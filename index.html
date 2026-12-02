@@ -130,6 +130,33 @@
   }
   .avisos { margin-top: 22px; padding-top: 18px; border-top: 1px dashed rgba(255,255,255,.18); }
   .avisos h3 { margin: 0 0 6px; }
+  /* ---------- Revisión de comida ---------- */
+  .revision { margin-top: 16px; padding: 14px; border: 2px solid var(--acid); background: rgba(215, 255, 61, .04); }
+  .revision h4 { margin: 0 0 4px; font: 800 1.1rem var(--body); text-transform: uppercase; letter-spacing: .03em; }
+  .rev-item { padding: 10px; margin: 8px 0; border: 1px solid var(--line); background: var(--bg); }
+  .rev-item.falta { border-color: #ff6b5b; }
+  .rev-cab { display: flex; gap: 8px; align-items: center; }
+  .rev-cab input { flex: 1; min-width: 0; font-weight: 700; }
+  .rev-quitar { flex: none; width: 40px; height: 44px; border: 2px solid var(--line); background: none; color: var(--chalk); font-size: 1rem; cursor: pointer; }
+  .rev-cant { display: grid; grid-template-columns: 44px 70px 44px 1fr; gap: 6px; margin-top: 8px; align-items: stretch; }
+  .rev-cant input { padding: 8px 4px; text-align: center; }
+  .rev-cant select { font-size: .9rem; padding: 8px 6px; min-width: 0; }
+  .rev-paso { border: 2px solid var(--line); background: var(--panel); color: var(--chalk); font: 700 1.3rem var(--mono); cursor: pointer; }
+  .rev-paso:active { transform: scale(.92); }
+  .rev-vals { margin: 8px 0 0; font: 600 .8rem var(--mono); color: var(--acid); }
+  .rev-aviso { margin: 6px 0 0; font-size: .85rem; color: #ff8f80; }
+  .rev-aviso.suave { color: #ffd27a; }
+  .rev-manual { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .rev-manual label { display: grid; gap: 3px; font: 600 .66rem var(--mono); text-transform: uppercase; }
+  .rev-manual input { padding: 8px 4px; text-align: center; }
+  .rev-mas { margin-top: 4px; }
+  .rev-total { display: grid; gap: 2px; margin: 14px 0 4px; padding: 12px; background: rgba(0, 0, 0, .3); border-left: 4px solid var(--acid); }
+  .rev-total .rev-etq { font: 600 .7rem var(--mono); letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+  .rev-total strong { font: 800 1.6rem var(--body); }
+  .rev-total .rev-macros { font: 600 .82rem var(--mono); }
+  .comida-det { display: block; font-size: .85rem; opacity: .85; margin: 2px 0; }
+  .comida-acc { display: flex; gap: 6px; align-items: center; flex: none; }
+  .btn-sec.peq { padding: 6px 10px; font-size: .78rem; }
   /* ---------- Rango e insignias ---------- */
   #vistaPerfil .panel:first-child { transition: background .6s ease; }
   .rango-card { margin: 4px 0 16px; padding: 14px 14px 12px; border: 2px solid var(--rango, #6b6b63); background: rgba(0, 0, 0, .25); }
@@ -1193,8 +1220,11 @@
           <form id="formComida" autocomplete="off" novalidate style="margin-top:18px">
             <div class="campo">
               <label for="comNombre">¿Qué comiste?</label>
-              <input type="text" id="comNombre" maxlength="120" placeholder="Ej. 2 huevos revueltos con pan integral y un plátano">
+              <textarea id="comNombre" rows="2" maxlength="500" placeholder="Ej.: 2 huevos revueltos con jamón, 3 tortillas de maíz y un vaso de jugo de naranja"></textarea>
             </div>
+            <button type="submit" class="btn-anotar">Calcular lo que comí</button>
+            <p class="estado" id="estadoComida" role="status"></p>
+            <div hidden>
             <div class="cuatro">
               <div class="campo"><label for="comKcal">kcal</label><input type="number" id="comKcal" min="0" max="5000" step="1" inputmode="numeric"></div>
               <div class="campo"><label for="comP">Prot. g</label><input type="number" id="comP" min="0" max="500" step="0.1" inputmode="decimal"></div>
@@ -1203,10 +1233,29 @@
             </div>
             <div class="acciones" style="margin-top:2px">
               <button type="button" class="btn-sec acid solo-ia" id="btnEstimar">Estimar con IA</button>
-              <button type="submit" class="btn-sec">Añadir al diario</button>
             </div>
-            <p class="estado" id="estadoComida" role="status"></p>
+            </div>
           </form>
+          <div class="revision" id="revisionComida" hidden>
+            <h4>Revisa tu comida</h4>
+            <p class="nota">Estas son las cantidades que encontré. Corrige lo que haga falta, añade o quita alimentos, y guarda.</p>
+            <div class="campo">
+              <label for="comTipo">¿Qué comida es?</label>
+              <select id="comTipo"><option>Desayuno</option><option>Almuerzo</option><option>Comida</option><option>Cena</option><option>Colación</option></select>
+            </div>
+            <div id="revItems"></div>
+            <div class="acciones rev-mas">
+              <button type="button" class="btn-sec" id="revAgregar">+ Añadir alimento</button>
+              <button type="button" class="btn-sec" id="revManual">+ Escribir valores a mano</button>
+            </div>
+            <div class="rev-total" id="revTotal" aria-live="polite"></div>
+            <p class="error" id="revError" role="alert"></p>
+            <div class="acciones">
+              <button type="button" class="btn-anotar" id="revGuardar">Guardar en el diario</button>
+              <button type="button" class="btn-sec" id="revCancelar">Cancelar</button>
+            </div>
+          </div>
+          <datalist id="listaAlimentos"></datalist>
 
           <div id="listaComidas" style="margin-top:8px"></div>
         </section>
@@ -2240,8 +2289,9 @@
     lista.forEach((x) => {
       const fila = el('div', null, 'comida');
       const info = el('div');
-      info.append(el('strong', x.nombre),
-        el('small', fmt0.format(x.kcal) + ' kcal · P ' + fmt.format(x.p) + ' · C ' + fmt.format(x.c) + ' · G ' + fmt.format(x.g) + (x.hora ? ' · ' + x.hora : '')));
+      info.append(el('strong', x.tipo || x.nombre));
+      if (x.tipo) info.append(el('span', x.nombre, 'comida-det'));
+      info.append(el('small', fmt0.format(x.kcal) + ' kcal · P ' + fmt.format(x.p) + ' · C ' + fmt.format(x.c) + ' · G ' + fmt.format(x.g) + (x.hora ? ' · ' + x.hora : '')));
       const b = el('button', 'Borrar', 'btn-borrar peq');
       b.type = 'button';
       b.setAttribute('aria-label', 'Borrar ' + x.nombre);
@@ -2251,7 +2301,16 @@
         guardarComidas();
         pintarHoy();
       });
-      fila.append(info, b);
+      const acc = el('div', null, 'comida-acc');
+      if (Array.isArray(x.items)) {
+        const ed = el('button', 'Editar', 'btn-sec peq');
+        ed.type = 'button';
+        ed.setAttribute('aria-label', 'Editar ' + (x.tipo || x.nombre));
+        ed.addEventListener('click', () => editarComida(x));
+        acc.append(ed);
+      }
+      acc.append(b);
+      fila.append(info, acc);
       cont.append(fila);
     });
   }
@@ -2294,25 +2353,641 @@
     const v = parseFloat($(id).value);
     return Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0;
   }
+  /* ====================================================================
+     ALIMENTOS: el usuario escribe lo que comió, la app lo interpreta y lo revisa antes de guardar
+     Datos por 100 g (o 100 ml): kcal, proteína, carbohidratos, grasa · porciones en gramos
+     ==================================================================== */
+  const ALIMENTOS_TXT = `Huevo|huevo cocido;huevo duro;huevo tibio;huevo hervido|143,12.6,0.7,9.5|pieza:50
+Huevo estrellado|huevo frito;huevo estrellado;estrellado|196,13.6,0.8,14.8|pieza:50
+Huevo revuelto|huevos revueltos;revuelto|166,11,1.6,12.5|pieza:60
+Huevo a la mexicana|huevos a la mexicana|140,8,3,10.5|pieza:75,plato:200
+Huevo con jamón|huevos con jamon|160,13,1.5,11|pieza:75,plato:200
+Huevo con chorizo|huevos con chorizo|235,13,2,19.5|pieza:70,plato:200
+Huevos rancheros|huevo ranchero|150,7,12,8.5|pieza:160,plato:320
+Omelette|omelet;omellete;tortilla de huevo|175,12,2,13|pieza:180
+Clara de huevo|claras;clara|52,10.9,0.7,0.2|pieza:33,taza:243
+Leche entera|leche;leche de vaca|61,3.2,4.8,3.3|vaso:240,taza:240,ml:1
+Leche semidescremada|leche light;leche semi;leche deslactosada light|46,3.3,4.9,1.5|vaso:240,taza:240,ml:1
+Leche deslactosada|deslactosada|58,3.2,4.9,3|vaso:240,taza:240,ml:1
+Leche descremada|leche light descremada;leche sin grasa|34,3.4,5,0.1|vaso:240,taza:240,ml:1
+Leche de almendra|leche de almendras|15,0.6,0.3,1.2|vaso:240,taza:240,ml:1
+Leche de soya|leche de soja|43,3.3,3.5,1.8|vaso:240,taza:240,ml:1
+Leche con chocolate|chocomilk;leche chocolatada;nesquik con leche|83,3.2,12,2.5|vaso:250,taza:240,ml:1
+Yogur natural|yogurt natural;yoghurt natural;yogur|61,3.5,4.7,3.3|pieza:150,taza:245
+Yogur griego|yogurt griego;griego|73,9.5,3.9,2|pieza:150,taza:245,cucharada:15
+Yogur bebible|yogurt bebible;yoplait;danone bebible|80,2.8,13,1.6|pieza:250,vaso:250
+Yakult||70,1.3,15,0|pieza:80
+Queso Oaxaca|quesillo;queso de hebra|320,24,2,24|rebanada:30,taza:110,pieza:30
+Queso panela|panela|216,18,3,15|rebanada:30,pieza:30
+Queso fresco|queso ranchero;queso|299,18,3,24|rebanada:30,pieza:30,cucharada:10
+Queso manchego|manchego|380,25,1,30|rebanada:20
+Queso amarillo|queso americano;queso de rebanada;queso para sandwich|330,18,6,26|rebanada:21
+Queso cottage|cottage|98,11,3.4,4.3|taza:225,cucharada:15
+Queso crema|philadelphia|342,6,4,34|cucharada:15
+Queso cotija|cotija|366,20,3,30|cucharada:7
+Queso chihuahua|chihuahua;queso menonita|374,22,1,31|rebanada:25
+Queso parmesano|parmesano|431,38,4,29|cucharada:5
+Crema|crema acida;crema mexicana;crema de rancho|250,2,3,26|cucharada:15
+Media crema|media crema nestle|195,2.4,4,19|cucharada:15
+Mantequilla||717,0.9,0.1,81|cucharada:14,cucharadita:5
+Margarina||717,0.2,0.7,80|cucharada:14,cucharadita:5
+Leche condensada|lechera|321,7.9,54,8.7|cucharada:20
+Helado|nieve de leche;helado de vainilla;helado de chocolate|207,3.5,24,11|bola:66,taza:132,pieza:66
+Café americano|cafe;cafe negro;americano;cafe solo;espresso|2,0.1,0,0|taza:240,ml:1
+Café con leche|cafe con leche;latte|30,1.6,2.5,1.5|taza:240,vaso:350,ml:1
+Capuchino|cappuccino;capuccino|41,2.2,3.6,2|taza:240,vaso:350,ml:1
+Café de olla||40,0.1,10,0|taza:240,ml:1
+Frappé|frappe;frapuccino;frappuccino;cafe frappe|75,1.5,13,1.8|vaso:350,ml:1
+Chocolate caliente|chocolate abuelita;chocolate con leche caliente|77,3.5,11,2.3|taza:240,ml:1
+Atole|atole de masa;atole de avena;atole de vainilla|80,2,15,1.5|vaso:240,taza:240,ml:1
+Champurrado||95,2,17,2|taza:240,vaso:240,ml:1
+Té|te;infusion;te verde;te de manzanilla|1,0,0.2,0|taza:240,ml:1
+Azúcar|azucar;azucar morena|387,0,100,0|cucharadita:4,cucharada:12,sobre:5
+Miel|miel de abeja;miel de maple;jarabe|304,0.3,82,0|cucharada:21,cucharadita:7
+Chocolate en polvo|nesquik;chocomilk en polvo;cocoa|380,3,85,3|cucharada:13
+Sustituto de azúcar|splenda;stevia;edulcorante|0,0,0,0|sobre:1
+Tortilla de maíz|tortilla;tortillas de maiz;tortilla maiz|218,5.7,44.6,2.9|pieza:30
+Tortilla de harina|tortilla harina;tortilla de trigo|304,8.2,50,7.9|pieza:45
+Tortilla de harina integral|tortilla integral|280,8,46,7|pieza:45
+Tostada|tostada horneada;tostadas sanissimo|450,6,62,20|pieza:13
+Totopos|chips;totopos de maiz;nachos solos|489,7,64,23|punado:30,bolsa:60,taza:28
+Pan blanco|pan de caja;pan bimbo;pan blanco de caja;pan para sandwich;pan|266,8.9,49,3.3|rebanada:25
+Pan integral|pan de caja integral;pan multigrano|247,13,41,3.4|rebanada:28
+Pan tostado|pan tostado de caja;tostadas de pan|407,11,74,6|pieza:10,rebanada:10
+Bolillo|pan bolillo;birote|275,9,55,2|pieza:65
+Telera|pan telera|275,9,55,2|pieza:80
+Concha|pan de concha|400,7,58,15|pieza:70
+Dona|donas;dona glaseada;dona de chocolate;donut|421,5,51,22|pieza:60
+Cuernito|croissant;cuerno|406,8,46,21|pieza:57
+Pan dulce|pan de dulce;bizcocho|390,7,57,15|pieza:70
+Oreja|pan oreja;orejas|500,6,55,28|pieza:50
+Bísquet|bisquet;biscuit|360,7,45,16|pieza:60
+Pan de muerto||380,8,55,14|pieza:100,rebanada:60
+Bagel||257,10,50,1.6|pieza:100
+Pan árabe|pan pita;pita|275,9,56,1.2|pieza:60
+Pan de hamburguesa|pan para hamburguesa|279,9,50,4|pieza:50
+Pan para hot dog|pan de hot dog;pan para hotdog|279,9,50,4|pieza:45
+Pan francés|french toast;pan frances|229,7.7,25,11|rebanada:65,pieza:65
+Hot cake|hotcake;hot cakes;panqueque;pancake;hotcakes|227,6.4,28,10|pieza:75
+Waffle|wafle;waffles|291,7.9,33,14|pieza:75
+Galletas Marías|galleta maria;marias|435,7,74,12|pieza:6,paquete:30
+Galletas con chispas|galleta de chocolate;chips ahoy;galletas de chispas;galleta|488,5,64,24|pieza:15
+Galletas saladas|saladitas;galletas habaneras;crackers|421,9,74,9|pieza:3,paquete:30
+Avena|avena cruda;hojuelas de avena;quaker|389,16.9,66,6.9|taza:80,cucharada:10,g:1
+Avena cocida|avena con leche;avena caliente;papilla de avena|85,3.7,12,2.5|taza:240,plato:300
+Granola||471,10,64,20|taza:100,cucharada:8
+Cereal|corn flakes;cereal de caja;hojuelas de maiz;cereal integral|357,7.5,84,0.4|taza:30
+Cereal azucarado|zucaritas;choco krispis;froot loops;cereal de chocolate|375,4.5,88,1.5|taza:40
+Arroz blanco|arroz;arroz cocido;arroz al vapor|130,2.7,28,0.3|taza:158,plato:200,cucharada:12,porcion:150
+Arroz rojo|arroz a la mexicana;arroz mexicano|150,3,26,4|taza:160,plato:200,cucharada:12,porcion:150
+Arroz integral|arroz integral cocido|123,2.7,25.6,1|taza:195,porcion:150
+Pasta|espagueti;spaghetti;macarrones;pasta cocida;fusilli;penne;coditos|158,5.8,31,0.9|taza:140,plato:250
+Sopa de fideo|sopa de pasta;fideo;sopa aguada;sopa de letras;sopa de codito;sopa|60,2,9,1.8|plato:250,taza:240
+Espagueti con crema|espagueti blanco;espagueti rojo;spaghetti a la crema|150,4,20,6|plato:250,taza:200
+Espagueti a la boloñesa|spaghetti bolonesa;pasta con carne|140,7,18,4.5|plato:300
+Lasaña|lasagna|160,9,14,8|porcion:250,rebanada:250
+Papa cocida|papa;papas cocidas;papa al horno;papa hervida|87,1.9,20,0.1|pieza:170,taza:156
+Papas a la francesa|papas fritas;papas a la francesa mcdonalds;french fries|312,3.4,41,15|orden:115,porcion:115
+Puré de papa|pure de papa;pure|113,1.9,16,4.2|taza:210,cucharada:15
+Papas de bolsa|sabritas;papitas;papas sabritas;papas fritas de bolsa|536,7,53,35|bolsa:45,punado:28
+Camote|batata;camote cocido|86,1.6,20,0.1|pieza:130
+Elote|mazorca;elote cocido|96,3.4,21,1.5|pieza:100
+Esquite|esquites;vaso de elote|150,4,18,7|vaso:220
+Elote preparado|elote con mayonesa;elote asado preparado|180,4,20,10|pieza:180
+Frijoles|frijoles de la olla;frijoles cocidos;frijol;frijoles negros;frijoles bayos|115,7.5,20,0.5|taza:170,plato:250,cucharada:15,porcion:150
+Frijoles refritos|frijol refrito;refritos|140,6,16,6|porcion:100,taza:240,cucharada:20
+Frijoles charros|frijol charro;charros|90,6,10,3|taza:240,plato:300
+Lentejas|lentejas cocidas;sopa de lentejas|116,9,20,0.4|taza:198,plato:250
+Garbanzos|garbanzo;garbanzos cocidos|164,8.9,27,2.6|taza:164
+Quinoa|quinua|120,4.4,21,1.9|taza:185
+Nopales|nopal;nopales cocidos;nopalitos|15,1.3,3.3,0.1|taza:150,pieza:60
+Ensalada verde|ensalada;ensalada de lechuga;ensalada mixta|17,1,3,0.2|plato:150,taza:60
+Verduras al vapor|verduras;verduras cocidas;vegetales;verdura mixta|40,2,7,0.3|taza:180,plato:200
+Brócoli|brocoli|35,2.4,7,0.4|taza:156
+Zanahoria|zanahorias|41,0.9,10,0.2|pieza:61,taza:128
+Lechuga||15,1.4,2.9,0.2|taza:40,hoja:10
+Jitomate|tomate;tomate rojo|18,0.9,3.9,0.2|pieza:120,rebanada:20
+Pepino||15,0.7,3.6,0.1|pieza:200,taza:120,rebanada:10
+Cebolla||40,1.1,9.3,0.1|pieza:110,cucharada:10,rebanada:15
+Chile jalapeño|jalapeno;chile serrano;chile|29,0.9,6.5,0.4|pieza:14
+Chiles en vinagre|chiles jalapenos en escabeche;rajas en vinagre|30,1,5,1|pieza:15,cucharada:15
+Calabacita|calabacitas;zucchini;calabaza italiana|17,1.2,3.1,0.3|pieza:200,taza:180
+Espinaca|espinacas|23,2.9,3.6,0.4|taza:30
+Champiñones|champinones;hongos;setas|22,3.1,3.3,0.3|taza:70
+Ejotes||31,1.8,7,0.2|taza:125
+Chícharos|chicharos;guisantes|84,5.4,15,0.4|taza:160
+Pimiento|pimiento morron;morron|20,0.9,4.6,0.2|pieza:120
+Coliflor||25,1.9,5,0.3|taza:107
+Apio||16,0.7,3,0.2|pieza:40
+Betabel|remolacha|43,1.6,10,0.2|pieza:80
+Jícama|jicama|38,0.7,9,0.1|taza:130
+Aguacate|palta|160,2,8.5,14.7|pieza:150,rebanada:25,cucharada:15
+Guacamole||150,2,8,13|cucharada:15,taza:230,porcion:60
+Salsa|salsa roja;salsa verde;salsa mexicana;salsa valentina;salsa picante|25,1,5,0.5|cucharada:16
+Pico de gallo|salsa pico de gallo|20,0.8,4,0.2|cucharada:15,taza:150
+Pechuga de pollo|pollo;pechuga;pollo asado;pollo a la plancha;pechuga asada;pollo cocido|165,31,0,3.6|pieza:170,filete:120,porcion:150
+Pierna de pollo|muslo de pollo;pierna y muslo;pollo con piel|232,24,0,15|pieza:100
+Pollo rostizado|pollo rostisado;pollo al carbon;pollo asado al carbon|223,24,0,13|porcion:150,pieza:120
+Pollo frito|pollo kentucky;pollo empanizado;kfc|260,24,9,15|pieza:140
+Pollo deshebrado|pollo desmenuzado|165,30,0,4|taza:140,cucharada:15,porcion:100
+Alitas|alitas de pollo;alitas bbq;alitas buffalo|290,24,1,21|pieza:32,orden:320
+Nuggets|nuggets de pollo;nuggets mcdonalds|296,15,18,18|pieza:16
+Milanesa de pollo|milanesa de pollo empanizada|260,22,14,13|pieza:130
+Milanesa de res|milanesa;milanesa empanizada|270,22,13,15|pieza:130
+Bistec|bistec de res;carne de res;bistec asado;filete de res;steak;carne;carne roja|217,27,0,11|pieza:120,filete:120,porcion:150
+Carne asada|asada|245,27,0,15|porcion:150,taza:140
+Arrachera||245,27,0,15|porcion:150,pieza:150
+Carne molida|carne molida de res;molida|250,26,0,15.6|taza:120,porcion:100
+Carne de hamburguesa|torta de carne;carne para hamburguesa|270,26,0,18|pieza:90
+Bistec a la mexicana|carne a la mexicana|160,17,4,8.5|porcion:200,plato:250
+Picadillo||140,10,7,8|porcion:150,taza:200
+Chuleta de cerdo|chuleta;chuleta ahumada|231,26,0,13|pieza:150
+Lomo de cerdo|lomo;carne de puerco;cerdo|200,27,0,9|porcion:150,rebanada:30
+Costillas|costillas de cerdo;costillas bbq;costilla|320,25,3,24|pieza:60,porcion:200
+Carnitas||280,26,0,19|porcion:100,taza:120
+Cochinita pibil|cochinita|200,22,3,11|porcion:120
+Barbacoa|barbacoa de res;barbacoa de borrego|210,24,1,12|porcion:120,taza:140
+Birria|birria de res;birria de chivo;consome de birria|180,20,3,10|plato:350,porcion:150
+Carne al pastor|pastor|240,20,4,16|porcion:100
+Suadero||290,22,0,22|porcion:100
+Cecina||240,30,0,13|porcion:150
+Machaca con huevo|machaca;carne seca con huevo|200,20,2,12|porcion:150
+Carne de puerco en salsa|puerco en salsa verde;carne en salsa verde;cerdo en salsa roja|170,17,4,10|porcion:200
+Pollo en salsa|pollo guisado;pollo en salsa verde;pollo en salsa roja|150,16,4,8|porcion:200
+Tinga de pollo|tinga|150,15,5,8|porcion:150,taza:200
+Chicharrón|chicharron;chicharron de cerdo|544,61,0,31|porcion:30,pieza:15
+Chicharrón en salsa|chicharron en salsa verde;chicharron en salsa roja|220,15,5,16|porcion:150,taza:200
+Chorizo||455,24,2,38|pieza:60,cucharada:15,porcion:50
+Longaniza||455,24,2,38|pieza:60,porcion:50
+Salchicha|salchicha de pavo;salchichas;salchicha fud;salchicha viena|180,12,4,13|pieza:40
+Salchicha de cerdo|salchicha para hot dog;salchicha jumbo|290,11,3,26|pieza:45
+Jamón de pavo|jamon;jamon de pavo|110,17,3,3.5|rebanada:20
+Jamón de cerdo|jamon de pierna;jamon york;jamon virginia|145,17,1.5,7.7|rebanada:20
+Pechuga de pavo|pechuga de pavo rebanada;pavo rebanado|105,18,3,2|rebanada:20
+Pavo|pavo asado;pechuga de pavo asada|147,30,0,2|porcion:150
+Tocino|tocineta;bacon|541,37,1.4,42|rebanada:8
+Salami||336,22,1.4,26|rebanada:10
+Pepperoni|peperoni|504,19,1.2,46|rebanada:2
+Atún en agua|atun;atun en agua;lata de atun|116,26,0,1|lata:100,porcion:100
+Atún en aceite|atun en aceite|198,29,0,8.2|lata:100
+Salmón|salmon|206,22,0,12|filete:150,porcion:150
+Pescado|filete de pescado;tilapia;pescado a la plancha;mojarra|128,26,0,2.7|filete:120,pieza:250
+Pescado empanizado|filete empanizado;pescado capeado|220,15,15,11|filete:120
+Camarones|camaron;camarones cocidos;camarones al mojo|99,24,0.2,0.3|taza:140,pieza:12,porcion:150
+Coctel de camarón|coctel de camaron;campechana|70,8,7,1|vaso:300,copa:300
+Ceviche|ceviche de pescado;ceviche de camaron|80,12,5,1.5|taza:200,porcion:150
+Sardinas|sardina;sardinas en tomate|186,18,2,12|pieza:40,lata:200
+Tofu||76,8,1.9,4.8|porcion:100
+Taco de pastor|tacos al pastor;taco al pastor|210,10,18,11|pieza:75,orden:300
+Taco de asada|tacos de asada;taco de carne asada|200,12,17,9|pieza:75,orden:300
+Taco de suadero|tacos de suadero|230,11,17,13|pieza:75,orden:300
+Taco de carnitas|tacos de carnitas|220,12,17,11|pieza:80,orden:320
+Taco de barbacoa|tacos de barbacoa|195,12,17,9|pieza:80,orden:320
+Taco de birria|tacos de birria;quesabirria|210,12,16,11|pieza:85,orden:340
+Taco de tripa|tacos de tripa;tripitas|250,10,16,16|pieza:70,orden:280
+Taco de pescado|tacos de pescado;taco de camaron;taco baja|220,9,22,11|pieza:110,orden:330
+Taco de guisado|tacos de guisado;taco de chicharron;taco de papa;taco de huevo|190,7,24,7|pieza:110,orden:330
+Taco de canasta|tacos de canasta;tacos al vapor;taco sudado|230,6,28,10|pieza:60,orden:300
+Taco de bistec|tacos de bistec;taco de res|200,12,17,9|pieza:75,orden:300
+Taco de pollo|tacos de pollo|180,12,17,7|pieza:75,orden:300
+Taco|tacos;taquito|205,11,18,10|pieza:75,orden:300
+Flautas|flauta;tacos dorados;taco dorado;flautas de pollo|260,11,24,13|pieza:70,orden:280
+Quesadilla|quesadillas;quesadilla de maiz;quesadilla con queso|260,11,24,13|pieza:90
+Quesadilla de harina|quesadilla en tortilla de harina|300,13,28,15|pieza:110
+Gringa|gringas|270,14,22,14|pieza:150
+Sincronizada|sincronizadas|260,13,24,12|pieza:130
+Burrito|burritos;burrito de carne;burrito de frijol|210,9,25,8|pieza:250
+Torta|tortas;torta de milanesa;torta cubana;torta de pierna|260,13,28,11|pieza:300
+Torta de jamón|torta de jamon|240,11,30,8|pieza:250
+Torta ahogada|tortas ahogadas|220,10,25,9|pieza:350
+Tamal|tamales;tamal de pollo;tamal verde;tamal rojo;tamal de rajas;tamal oaxaqueno|210,7,22,11|pieza:130
+Tamal de dulce|tamal dulce;tamal de rosa|260,3,40,10|pieza:120
+Guajolota|torta de tamal|250,7,38,8|pieza:220
+Enchiladas|enchilada;enchiladas verdes;enchiladas rojas;enchiladas de pollo|175,9,15,9|pieza:110,orden:330,plato:330
+Enchiladas suizas|enchilada suiza|190,10,13,11|pieza:120,orden:360
+Enfrijoladas|enfrijolada|170,8,20,7|pieza:110,orden:330
+Chilaquiles|chilaquiles verdes;chilaquiles rojos|160,4,18,8|plato:300,porcion:250,orden:300
+Chilaquiles con pollo|chilaquiles con huevo|165,9,15,8|plato:350,orden:350
+Molletes|mollete|230,10,28,9|pieza:110
+Sopes|sope|230,9,24,11|pieza:120
+Huarache|huaraches|230,10,26,10|pieza:200
+Gordita|gorditas;gordita de chicharron;gordita de harina|280,9,30,14|pieza:120
+Pambazo|pambazos|240,9,27,11|pieza:220
+Tlayuda|tlayudas;clayuda|230,11,22,11|pieza:400
+Tostada de tinga|tostadas de tinga;tostada de pollo;tostada de pata|190,9,15,10|pieza:110
+Tostada de ceviche|tostadas de ceviche;tostada de atun;tostada de mariscos|140,9,14,5|pieza:110
+Pozole|pozole rojo;pozole blanco;pozole verde;pozolillo|85,6,8,3|plato:450,taza:240
+Menudo|pancita;mondongo|75,8,3,3.5|plato:450
+Mole con pollo|mole;mole poblano;pollo en mole;mole rojo;mole verde|190,14,10,11|porcion:250,plato:300
+Chile relleno|chiles rellenos;chile relleno de queso|210,9,9,15|pieza:180
+Caldo de pollo|consome de pollo;sopa de pollo|40,4,3,1.5|plato:400,taza:240
+Caldo de res|cocido de res;puchero;caldo|50,5,4,2|plato:450
+Sopa de tortilla|sopa azteca|70,2,8,3.5|plato:300
+Albóndigas|albondigas;albondigas en caldo;albondiga|90,7,5,5|plato:350,pieza:40
+Crema de verduras|crema de champinones;crema de elote;sopa crema|70,2,7,4|plato:300
+Fajitas de pollo|fajitas|150,17,5,7|porcion:200
+Nachos con queso|nachos|340,9,33,19|orden:200,plato:200
+Hot dog|hotdog;jocho;hot dogs|260,10,22,15|pieza:110
+Hamburguesa|hamburguesas;hamburguesa sencilla|250,13,24,11|pieza:220
+Hamburguesa con queso|cheeseburger;hamburguesa doble|265,14,22,13|pieza:230
+Pizza|rebanada de pizza;pizza de pepperoni;pizza hawaiana|275,12,30,12|rebanada:110
+Pizza de queso|pizza de queso solo;pizza margarita|266,11,33,10|rebanada:105
+Sushi|rollo de sushi;maki|150,5,24,4|pieza:30,orden:240
+Ensalada César|ensalada cesar;ensalada con pollo|140,10,5,9|plato:300
+Sándwich de jamón|sandwich de jamon;sandwich;sandwich de jamon y queso;sincronizada de pan|260,14,26,11|pieza:150
+Sándwich de atún|sandwich de atun|230,12,22,10|pieza:180
+Club sándwich|club sandwich|250,14,22,12|pieza:250
+Plátano|platano;banana;banano|89,1.1,23,0.3|pieza:118
+Manzana||52,0.3,14,0.2|pieza:180
+Naranja||47,0.9,12,0.1|pieza:140
+Mandarina||53,0.8,13,0.3|pieza:88
+Toronja|pomelo|42,0.8,11,0.1|pieza:250
+Papaya||43,0.5,11,0.3|taza:145,rebanada:150
+Mango||60,0.8,15,0.4|pieza:170,taza:165
+Piña|pina|50,0.5,13,0.1|taza:165,rebanada:85
+Sandía|sandia|30,0.6,7.6,0.2|taza:152,rebanada:280
+Melón|melon|34,0.8,8,0.2|taza:160,rebanada:100
+Fresas|fresa|32,0.7,7.7,0.3|taza:150,pieza:12
+Uvas|uva|69,0.7,18,0.2|taza:150,pieza:5
+Pera||57,0.4,15,0.1|pieza:180
+Guayaba||68,2.6,14,1|pieza:55
+Durazno|melocoton|39,0.9,10,0.3|pieza:150
+Kiwi||61,1.1,15,0.5|pieza:75
+Arándanos|arandanos;blueberries;moras|57,0.7,14,0.3|taza:148
+Fruta picada|coctel de frutas;fruta;ensalada de frutas;vaso de fruta|50,0.7,12,0.2|vaso:250,taza:160
+Pasas|pasitas;uvas pasas|299,3.1,79,0.5|cucharada:10,punado:28
+Dátil|datil;datiles|277,1.8,75,0.2|pieza:24
+Tuna|tunas|41,0.7,9.6,0.5|pieza:100
+Limón|limon|29,1.1,9.3,0.3|pieza:30
+Cacahuates|cacahuate;mani;cacahuates salados|567,26,16,49|punado:28,taza:146,cucharada:9
+Cacahuates japoneses|japoneses|500,16,50,26|punado:30,bolsa:60
+Almendras|almendra|579,21,22,50|punado:28,pieza:1.2
+Nueces|nuez|654,15,14,65|punado:28,pieza:5
+Pepitas|semillas de calabaza|559,30,11,49|punado:28,cucharada:9
+Chía|chia;semillas de chia|486,17,42,31|cucharada:12
+Mantequilla de cacahuate|crema de cacahuate;peanut butter|588,25,20,50|cucharada:16,cucharadita:5
+Proteína en polvo|proteina;whey;whey protein;proteina de suero;batido de proteina en polvo|400,80,8,6|scoop:30,cucharada:8
+Proteína vegetal|proteina vegana;proteina de chicharo|380,70,12,6|scoop:33
+Licuado de proteína|batido de proteina;shake de proteina;proteina con leche|95,9,8,3|vaso:350,ml:1
+Barra de proteína|barrita de proteina;protein bar|380,30,40,12|pieza:60
+Creatina||0,0,0,0|scoop:5
+Chocolate|barra de chocolate;chocolate de leche;carlos v;snickers;kitkat|535,7.6,59,30|pieza:40,cuadro:5
+Gansito||400,4,56,18|pieza:50
+Pingüinos|pinguinos;pinguino;submarinos|380,4,58,15|pieza:40,paquete:80
+Mazapán|mazapan|500,13,57,24|pieza:28
+Paleta de agua|paleta helada;paleta de hielo|80,0,20,0|pieza:80
+Paleta de leche|paleta de crema|160,3,22,7|pieza:80
+Palomitas|palomitas de maiz;palomitas de mantequilla;popcorn|480,9,58,23|taza:11,bolsa:85
+Churro|churros|410,5,48,22|pieza:40
+Pastel|pastel de chocolate;pastel de tres leches;rebanada de pastel;cheesecake|370,4,53,16|rebanada:100
+Flan|flan napolitano|150,4.5,23,4.5|pieza:120,rebanada:120
+Gelatina||62,1.2,14,0|taza:140,vaso:140,pieza:140
+Arroz con leche||130,3.5,22,3.5|taza:200,vaso:200
+Frituras|doritos;cheetos;tostitos;frituras de bolsa|500,7,60,26|bolsa:58,punado:28
+Takis||510,6,58,28|bolsa:56,punado:28
+Aceite|aceite de oliva;aceite vegetal;aceite de cocina;aceite de coco|884,0,0,100|cucharada:14,cucharadita:5
+Mayonesa|mayo|680,1,0.6,75|cucharada:14,cucharadita:5
+Catsup|ketchup;salsa catsup|101,1,27,0.1|cucharada:17
+Mostaza||66,4,6,3|cucharada:15
+Aderezo|aderezo ranch;aderezo cesar;aderezo mil islas|450,1,6,47|cucharada:15
+Mermelada|mermelada de fresa;jalea|250,0.4,64,0.1|cucharada:20,cucharadita:7
+Nutella|crema de avellana|539,6.3,57,31|cucharada:19
+Agua|agua natural;agua simple;agua mineral|0,0,0,0|vaso:250,botella:600,ml:1
+Refresco|coca cola;coca;refresco de cola;pepsi;sprite;fanta;soda|42,0,10.6,0|lata:355,vaso:240,botella:600,ml:1
+Refresco light|coca light;coca zero;refresco sin azucar;refresco zero|0,0,0,0|lata:355,vaso:240,botella:600,ml:1
+Jugo de naranja|jugo;jugo natural;jugo de toronja|45,0.7,10.4,0.2|vaso:240,taza:240,ml:1
+Jugo envasado|jugo de caja;jugo del valle;boing;jugo de manzana|50,0,12,0|caja:250,vaso:240,ml:1
+Jugo verde||30,1,7,0.2|vaso:300,ml:1
+Agua de horchata|horchata|60,0.5,13,0.8|vaso:300,ml:1
+Agua de jamaica|jamaica|35,0,9,0|vaso:300,ml:1
+Agua fresca|agua de limon;agua de sabor;agua de fruta;agua de tamarindo;limonada|35,0,9,0|vaso:300,ml:1
+Licuado|licuado de platano;licuado de fresa;licuado de fruta;smoothie|80,3,13,2|vaso:300,ml:1
+Malteada|malteada de chocolate;malteada de vainilla;milkshake|112,3.5,18,3|vaso:350,ml:1
+Bebida deportiva|gatorade;powerade;electrolit;suero|26,0,6.4,0|botella:600,vaso:240,ml:1
+Bebida energética|monster;red bull;bebida energetica|45,0,11,0|lata:473,ml:1
+Cerveza|chela;cheve;caguama;cerveza clara;corona;modelo;tecate|43,0.5,3.6,0|lata:355,botella:355,vaso:355,ml:1
+Cerveza light|cerveza ligera;ultra;michelob ultra|29,0.2,1.6,0|lata:355,botella:355,ml:1
+Michelada|chelada;michelada preparada|40,0.6,4,0|vaso:500,ml:1
+Tequila|mezcal;vodka;whisky;ron;brandy|231,0,0,0|caballito:45,ml:1
+Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
+  const STOP = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'con', 'al', 'a', 'en', 'y', 'mi', 'unas', 'unos', 'para', 'sin', 'tipo', 'estilo', 'mas', 'poco', 'poquito']);
+  function sinAcentos(t) { return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ñ/g, 'n'); }
+  function singular(w) {
+    if (w.length > 4 && /[rnldjz]es$/.test(w)) w = w.slice(0, -2);
+    else
+    if (w.length > 3 && /s$/.test(w) && !/ss$/.test(w)) w = w.slice(0, -1);
+    if (w.length > 6 && /c?it[oa]$/.test(w)) w = w.replace(/c?it[oa]$/, ''); // diminutivos: cafecito, huevito, pozolito
+    if (/[^aeiou]qu$/.test(w) || /^.{1,4}qu$/.test(w)) w = w.slice(0, -2) + 'c'; // taquito → taco
+    return w;
+  }
+  function tokens(t) { return sinAcentos(t).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter((w) => w && !STOP.has(w)).map(singular); }
+  const ALIMENTOS = ALIMENTOS_TXT.split('\n').map((l) => {
+    const [n, sin, mac, uni] = l.split('|');
+    const [kcal, p, c, g] = mac.split(',').map(Number);
+    const u = {};
+    uni.split(',').forEach((x) => { const [k, v] = x.split(':'); u[k] = +v; });
+    const claves = [n].concat(sin ? sin.split(';') : []).map(tokens).filter((k) => k.length);
+    return { n, kcal, p, c, g, u, def: uni.split(':')[0], claves, liquido: 'ml' in u };
+  });
+  const UNIDAD_TXT = {
+    pieza: ['pieza', 'piezas'], rebanada: ['rebanada', 'rebanadas'], taza: ['taza', 'tazas'], cucharada: ['cucharada', 'cucharadas'],
+    cucharadita: ['cucharadita', 'cucharaditas'], vaso: ['vaso', 'vasos'], lata: ['lata', 'latas'], botella: ['botella', 'botellas'],
+    scoop: ['scoop', 'scoops'], plato: ['plato', 'platos'], porcion: ['porción', 'porciones'], orden: ['orden', 'órdenes'],
+    bolsa: ['bolsa', 'bolsas'], punado: ['puñado', 'puñados'], filete: ['filete', 'filetes'], copa: ['copa', 'copas'],
+    caballito: ['caballito', 'caballitos'], bola: ['bola', 'bolas'], hoja: ['hoja', 'hojas'], caja: ['caja', 'cajas'],
+    sobre: ['sobre', 'sobres'], cuadro: ['cuadro', 'cuadros'], paquete: ['paquete', 'paquetes'], g: ['g', 'g'], ml: ['ml', 'ml']
+  };
+  const UNIDAD_DE = {};
+  Object.entries({
+    pieza: 'pieza pz pza unidad entero', rebanada: 'rebanada reb loncha lonja slice tajada', taza: 'taza tazon bowl', cucharada: 'cucharada cda',
+    cucharadita: 'cucharadita cdita', vaso: 'vaso vasito', lata: 'lata latita', botella: 'botella botellita', scoop: 'scoop scop medida',
+    plato: 'plato platito', porcion: 'porcion racion', orden: 'orden', bolsa: 'bolsa bolsita', punado: 'punado punito', filete: 'filete',
+    copa: 'copa', caballito: 'caballito shot trago', bola: 'bola bolita', hoja: 'hoja', caja: 'caja cajita', sobre: 'sobre sobrecito',
+    cuadro: 'cuadro cuadrito', paquete: 'paquete paquetito', g: 'g gr grs gramo', kg: 'kg kilo kilogramo', ml: 'ml mililitro', l: 'l lt litro'
+  }).forEach(([u, ws]) => ws.split(' ').forEach((w) => { UNIDAD_DE[singular(w)] = u; }));
+  const NUM_PALABRA = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, medio: .5, media: .5, cuarto: .25 };
+  function leerNumero(w) {
+    if (w == null) return null;
+    if (w in NUM_PALABRA) return NUM_PALABRA[w];
+    if (/^\d+\/\d+$/.test(w)) { const [a, b] = w.split('/').map(Number); return b ? a / b : null; }
+    if (/^\d+(\.\d+)?$/.test(w)) return parseFloat(w);
+    return null;
+  }
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return 9;
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function parecido(a, b) { // 2 = igual, 1 = casi igual, 0 = distinto
+    if (a === b) return 2;
+    const m = Math.min(a.length, b.length);
+    if (m >= 3 && Math.abs(a.length - b.length) <= 2 && (a.startsWith(b) || b.startsWith(a))) return 1;
+    if (m >= 5 && lev(a, b) <= 1) return 1;
+    return 0;
+  }
+  function buscarAlimento(toks, preferir) { // devuelve { i, completo, sobra }; «preferir»: palabras que conviene cubrir
+    let mejor = null;
+    if (!toks.length) return null;
+    ALIMENTOS.forEach((a, i) => a.claves.forEach((k) => {
+      const usados = new Set(); let m = 0, exactos = 0, primero = 99;
+      k.forEach((kt) => {
+        for (let j = 0; j < toks.length; j++) {
+          if (usados.has(j)) continue;
+          const q = parecido(kt, toks[j]);
+          if (q) { usados.add(j); m++; if (q === 2) exactos++; primero = Math.min(primero, j); break; }
+        }
+      });
+      if (!m) return;
+      const completo = m === k.length;
+      if (!completo && m / k.length < .5) return;
+      const sobra = toks.length - m;
+      const extra = preferir ? 40 * k.filter((kt) => preferir.some((d) => parecido(kt, d))).length : 0;
+      const puntos = (completo ? 1000 : 0) + 100 * m + 10 * exactos - 30 * sobra - (completo ? 0 : 50 * (k.length - m)) - 5 * primero + extra;
+      if (!mejor || puntos > mejor.puntos) mejor = { i, completo, sobra, puntos, k, usados };
+    }));
+    return mejor;
+  }
+  function unidadPara(a, u) {
+    if (!u) return a.def;
+    if (u === 'kg' || u === 'g') return 'g';
+    if (u === 'l' || u === 'ml') return a.liquido ? 'ml' : 'g';
+    if (a.u[u]) return u;
+    const parecidas = { orden: ['orden', 'plato', 'porcion'], plato: ['plato', 'porcion', 'orden', 'taza'], porcion: ['porcion', 'plato', 'orden'], vaso: ['vaso', 'taza', 'botella'], taza: ['taza', 'vaso', 'plato'], botella: ['botella', 'vaso', 'lata'], lata: ['lata', 'botella', 'vaso'] };
+    return (parecidas[u] || []).find((x) => a.u[x]) || a.def;
+  }
+  function interpretarTrozo(trozo, preferir) {
+    let t = sinAcentos(trozo).replace(/(\d)\s*(kg|g|gr|grs|ml|lt|l)\b/g, '$1 $2').replace(/[^a-z0-9./ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t) return null;
+    let ws = t.split(' '), i = 0, cant = null, unidad = null;
+    const n0 = leerNumero(ws[0]);
+    if (n0 != null) { cant = n0; i = 1; if (/^\d+\/\d+$/.test(ws[1] || '')) { cant += leerNumero(ws[1]); i = 2; } }
+    if (ws[i] && UNIDAD_DE[singular(ws[i])]) { unidad = UNIDAD_DE[singular(ws[i])]; i++; }
+    if (cant == null && ws[i] && leerNumero(ws[i]) != null && ws[i + 1] && UNIDAD_DE[singular(ws[i + 1])]) { cant = leerNumero(ws[i]); unidad = UNIDAD_DE[singular(ws[i + 1])]; i += 2; }
+    let resto = ws.slice(i);
+    if (cant == null) { // cantidad al final: «pollo 150 g», «tacos 3»
+      const ult = resto.length - 1;
+      if (ult > 0 && UNIDAD_DE[singular(resto[ult])] && leerNumero(resto[ult - 1]) != null) { unidad = UNIDAD_DE[singular(resto[ult])]; cant = leerNumero(resto[ult - 1]); resto = resto.slice(0, -2); }
+      else if (ult > 0 && leerNumero(resto[ult]) != null) { cant = leerNumero(resto[ult]); resto = resto.slice(0, -1); }
+    }
+    if (cant == null) cant = 1;
+    if (unidad === 'kg') cant *= 1000;
+    if (unidad === 'l') cant *= 1000;
+    const toks = tokens(resto.join(' '));
+    const b = buscarAlimento(toks, preferir);
+    if (!b) return { texto: trozo.trim(), ali: -1, cant, uni: unidad };
+    const a = ALIMENTOS[b.i];
+    let uni = unidadPara(a, unidad);
+    if ((unidad === 'g' || unidad === 'kg' || unidad === 'ml' || unidad === 'l') && uni !== unidad && !(unidad === 'kg' && uni === 'g') && !(unidad === 'l' && uni === 'ml')) uni = a.liquido ? 'ml' : 'g';
+    return { texto: trozo.trim(), ali: b.i, cant: Math.round(cant * 100) / 100, uni, aprox: !b.completo, sobra: b.sobra, clave: b.k, toks };
+  }
+  function interpretarComida(texto) {
+    const limpio = sinAcentos(texto).replace(/\bun par de\b/g, '2 ')
+      .replace(/(\d+|un|una|uno|dos|tres|cuatro|cinco)\s+y\s+(medio|media)\b/g, (m, a) => String((leerNumero(a) || 0) + .5));
+    const items = [];
+    limpio.split(/[,;\n+]|\s+y\s+|\s+e\s+|\s+mas\s+|\s+tambien\s+/).map((x) => x.trim()).filter(Boolean).forEach((trozo) => {
+      const despues = /\scon\s/.test(trozo) ? tokens(trozo.split(/\s+con\s+/).slice(1).join(' ')) : null;
+      const entero = interpretarTrozo(trozo, despues);
+      if (despues) {
+        // ¿Es un platillo con «con» en su nombre (café con leche, huevo con chorizo, chilaquiles con pollo)?
+        const antes = tokens(trozo.split(/\s+con\s+/)[0]);
+        const toca = (lista) => entero.clave.some((kt) => lista.some((d) => parecido(kt, d)));
+        const cubre = entero && entero.ali >= 0 && !entero.aprox && entero.clave.length >= 2 && toca(antes) && toca(despues);
+        if (cubre && entero.sobra <= 1) { items.push(entero); return; }
+        trozo.split(/\s+con\s+/).forEach((sub, k) => { const it = interpretarTrozo(sub); if (it) { if (k > 0 && !/^\s*[\d½]/.test(sub) && it.ali >= 0) { it.cant = 1; } items.push(it); } });
+        return;
+      }
+      if (entero) items.push(entero);
+    });
+    return items;
+  }
+  function gramosDe(it) {
+    const a = ALIMENTOS[it.ali];
+    if (!a) return 0;
+    if (it.uni === 'g' || it.uni === 'ml') return it.cant;
+    return it.cant * (a.u[it.uni] || a.u[a.def]);
+  }
+  function valoresDe(it) {
+    if (it.manual) return { kcal: +it.kcal || 0, p: +it.p || 0, c: +it.c || 0, g: +it.g || 0 };
+    const a = ALIMENTOS[it.ali];
+    if (!a || !(it.cant > 0)) return { kcal: 0, p: 0, c: 0, g: 0 };
+    const f = gramosDe(it) / 100;
+    return { kcal: a.kcal * f, p: a.p * f, c: a.c * f, g: a.g * f };
+  }
+  function nombreUnidad(u, cant) { const t = UNIDAD_TXT[u] || [u, u]; return cant === 1 ? t[0] : t[1]; }
+  function resumenItem(it) {
+    if (it.manual) return it.nombre || 'Otro';
+    const a = ALIMENTOS[it.ali];
+    const q = fmt.format(it.cant);
+    if (it.uni === 'g' || it.uni === 'ml') return a.n + ' · ' + q + ' ' + it.uni;
+    if (it.uni === 'pieza') return a.n + ' ×' + q;
+    return a.n + ' · ' + q + ' ' + nombreUnidad(it.uni, it.cant);
+  }
+  const dlAli = $('listaAlimentos');
+  ALIMENTOS.forEach((a) => { const o = document.createElement('option'); o.value = a.n; dlAli.append(o); });
+
+  /* ---------- Revisión antes de guardar ---------- */
+  let borradorCom = [], editandoComida = null;
+  function tipoPorHora() { const h = new Date().getHours(); return h < 11 ? 'Desayuno' : h < 13 ? 'Almuerzo' : h < 18 ? 'Comida' : h < 23 ? 'Cena' : 'Colación'; }
+  function textoValores(v) { return fmt0.format(v.kcal) + ' kcal · P ' + fmt.format(Math.round(v.p * 10) / 10) + ' · C ' + fmt.format(Math.round(v.c * 10) / 10) + ' · G ' + fmt.format(Math.round(v.g * 10) / 10); }
+  function totalBorrador() { return borradorCom.reduce((t, it) => { const v = valoresDe(it); t.kcal += v.kcal; t.p += v.p; t.c += v.c; t.g += v.g; return t; }, { kcal: 0, p: 0, c: 0, g: 0 }); }
+  function pintarTotalBorrador() {
+    const t = totalBorrador(), c = $('revTotal');
+    c.textContent = '';
+    c.append(el('span', 'Total de esta comida', 'rev-etq'), el('strong', fmt0.format(t.kcal) + ' kcal'),
+      el('span', 'Proteína ' + fmt.format(Math.round(t.p * 10) / 10) + ' g · Carbos ' + fmt.format(Math.round(t.c * 10) / 10) + ' g · Grasas ' + fmt.format(Math.round(t.g * 10) / 10) + ' g', 'rev-macros'));
+  }
+  function pintarRevision() {
+    const c = $('revItems');
+    c.textContent = '';
+    if (!borradorCom.length) c.append(el('p', 'No hay alimentos. Añade uno con el botón de abajo.', 'nota'));
+    borradorCom.forEach((it, idx) => {
+      const fila = el('div', null, 'rev-item' + (!it.manual && it.ali < 0 ? ' falta' : ''));
+      const quitar = el('button', '✕', 'rev-quitar');
+      quitar.type = 'button';
+      quitar.setAttribute('aria-label', 'Quitar este alimento');
+      quitar.addEventListener('click', () => { borradorCom.splice(idx, 1); pintarRevision(); });
+      const cab = el('div', null, 'rev-cab');
+      const vals = el('p', '', 'rev-vals');
+      let refrescar = () => { vals.textContent = it.manual ? '' : (it.ali >= 0 ? textoValores(valoresDe(it)) + (it.uni !== 'g' && it.uni !== 'ml' ? ' · ' + fmt0.format(gramosDe(it)) + (ALIMENTOS[it.ali].liquido ? ' ml' : ' g') : '') : ''); pintarTotalBorrador(); };
+      if (it.manual) {
+        const nom = el('input'); nom.type = 'text'; nom.maxLength = 60; nom.placeholder = 'Nombre (ej. Pozole de la fonda)'; nom.value = it.nombre || '';
+        nom.className = 'rev-nombre'; nom.setAttribute('aria-label', 'Nombre del alimento');
+        nom.addEventListener('input', () => { it.nombre = nom.value; });
+        cab.append(nom, quitar);
+        fila.append(cab);
+        const grid = el('div', null, 'rev-manual');
+        [['kcal', 'kcal'], ['p', 'Prot. g'], ['c', 'Carb. g'], ['g', 'Grasa g']].forEach(([k, t]) => {
+          const lab = el('label'); const inp = el('input'); inp.type = 'number'; inp.min = '0'; inp.step = '0.1'; inp.inputMode = 'decimal'; inp.value = it[k] || '';
+          inp.addEventListener('input', () => { it[k] = parseFloat(inp.value) || 0; pintarTotalBorrador(); });
+          lab.append(el('span', t), inp); grid.append(lab);
+        });
+        fila.append(grid);
+      } else {
+        const nom = el('input'); nom.type = 'text'; nom.setAttribute('list', 'listaAlimentos'); nom.className = 'rev-nombre';
+        nom.placeholder = 'Busca un alimento'; nom.value = it.ali >= 0 ? ALIMENTOS[it.ali].n : '';
+        nom.setAttribute('aria-label', 'Alimento');
+        nom.addEventListener('change', () => {
+          const exacto = ALIMENTOS.findIndex((a) => sinAcentos(a.n) === sinAcentos(nom.value.trim()));
+          const b = exacto >= 0 ? { i: exacto, completo: true } : buscarAlimento(tokens(nom.value));
+          if (b) { it.ali = b.i; it.aprox = !b.completo; it.uni = unidadPara(ALIMENTOS[b.i], it.uni === 'g' || it.uni === 'ml' ? null : it.uni); }
+          else { it.ali = -1; it.texto = nom.value; }
+          pintarRevision();
+        });
+        cab.append(nom, quitar);
+        fila.append(cab);
+        if (it.ali < 0) fila.append(el('p', it.texto ? 'No encontré «' + it.texto + '». Escribe otro nombre o elígelo de la lista, o quítalo.' : 'Escribe el alimento y elígelo de la lista.', 'rev-aviso'));
+        else if (it.aprox && it.texto) fila.append(el('p', 'Entendí «' + it.texto + '» como «' + ALIMENTOS[it.ali].n + '». Cámbialo si no es correcto.', 'rev-aviso suave'));
+        if (it.ali >= 0) {
+          const a = ALIMENTOS[it.ali];
+          const linea = el('div', null, 'rev-cant');
+          const menos = el('button', '−', 'rev-paso'), mas = el('button', '+', 'rev-paso');
+          menos.type = mas.type = 'button';
+          menos.setAttribute('aria-label', 'Menos'); mas.setAttribute('aria-label', 'Más');
+          const cant = el('input'); cant.type = 'number'; cant.min = '0'; cant.step = 'any'; cant.inputMode = 'decimal'; cant.value = it.cant;
+          cant.setAttribute('aria-label', 'Cantidad');
+          const sel = el('select');
+          sel.setAttribute('aria-label', 'Unidad');
+          const unis = Object.keys(a.u).filter((u) => u !== 'g' && u !== 'ml').concat([a.liquido ? 'ml' : 'g']);
+          const textosUnidad = () => [...sel.options].forEach((o) => { const u = o.value; o.textContent = u === 'g' ? 'gramos' : u === 'ml' ? 'ml' : nombreUnidad(u, it.cant); });
+          unis.forEach((u) => { const o = document.createElement('option'); o.value = u; sel.append(o); });
+          textosUnidad();
+          sel.value = unis.includes(it.uni) ? it.uni : a.def;
+          it.uni = sel.value;
+          const paso = () => (it.uni === 'g' || it.uni === 'ml' ? (it.cant >= 100 ? 25 : 10) : (it.cant < 1 || (it.cant > 1 && it.cant % 1) ? .5 : 1));
+          const refrescar0 = refrescar;
+          refrescar = () => { textosUnidad(); refrescar0(); };
+          cant.addEventListener('input', () => { it.cant = Math.max(0, parseFloat(cant.value) || 0); refrescar(); });
+          menos.addEventListener('click', () => { it.cant = Math.max(0, Math.round((it.cant - (it.cant <= 1 && it.uni !== 'g' && it.uni !== 'ml' ? .5 : paso())) * 100) / 100); cant.value = it.cant; refrescar(); });
+          mas.addEventListener('click', () => { it.cant = Math.round((it.cant + paso()) * 100) / 100; cant.value = it.cant; refrescar(); });
+          sel.addEventListener('change', () => {
+            const gr = gramosDe(it);
+            it.uni = sel.value;
+            if (it.uni === 'g' || it.uni === 'ml') it.cant = Math.round(gr);
+            else it.cant = Math.max(.5, Math.round(gr / a.u[it.uni] * 2) / 2);
+            cant.value = it.cant; refrescar();
+          });
+          linea.append(menos, cant, mas, sel);
+          fila.append(linea, vals);
+        }
+      }
+      c.append(fila);
+      refrescar();
+    });
+    pintarTotalBorrador();
+    $('revError').textContent = '';
+  }
+  function abrirRevision(items, tipo) {
+    borradorCom = items;
+    $('comTipo').value = tipo || tipoPorHora();
+    $('revisionComida').hidden = false;
+    pintarRevision();
+    $('revisionComida').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function cerrarRevision() { borradorCom = []; editandoComida = null; $('revisionComida').hidden = true; }
+
   $('formComida').addEventListener('submit', (e) => {
     e.preventDefault();
-    const nombre = $('comNombre').value.trim().replace(/\s+/g, ' ');
-    const kcalRaw = parseFloat($('comKcal').value);
-    if (!nombre) { estado('estadoComida', 'Escribe qué comiste.', 'mal'); $('comNombre').focus(); return; }
-    if (!Number.isFinite(kcalRaw) || kcalRaw < 0 || kcalRaw > 5000) { estado('estadoComida', 'Indica las calorías (0–5000), o pulsa «Estimar con IA».', 'mal'); $('comKcal').focus(); return; }
+    const texto = $('comNombre').value.trim();
+    if (!texto) { estado('estadoComida', 'Escribe qué comiste, por ejemplo: 2 huevos, 3 tortillas y un café.', 'mal'); $('comNombre').focus(); return; }
+    const items = interpretarComida(texto);
+    if (!items.length) { estado('estadoComida', 'No entendí la comida. Sepárala con comas: «2 huevos, 1 bolillo, café».', 'mal'); return; }
+    const faltan = items.filter((x) => x.ali < 0).length;
+    estado('estadoComida', faltan ? 'Hay ' + faltan + (faltan === 1 ? ' alimento' : ' alimentos') + ' que no encontré: revísalos abajo.' : '', faltan ? 'mal' : '');
+    editandoComida = null;
+    abrirRevision(items);
+  });
+  $('revAgregar').addEventListener('click', () => {
+    borradorCom.push({ texto: '', ali: -1, cant: 1, uni: null });
+    pintarRevision();
+    const ins = $('revItems').querySelectorAll('.rev-nombre');
+    if (ins.length) ins[ins.length - 1].focus();
+  });
+  $('revManual').addEventListener('click', () => {
+    borradorCom.push({ manual: true, nombre: '', kcal: 0, p: 0, c: 0, g: 0 });
+    pintarRevision();
+    const ins = $('revItems').querySelectorAll('.rev-nombre');
+    if (ins.length) ins[ins.length - 1].focus();
+  });
+  $('revCancelar').addEventListener('click', () => { cerrarRevision(); estado('estadoComida', ''); });
+  $('revGuardar').addEventListener('click', () => {
+    const sinIdentificar = borradorCom.filter((it) => !it.manual && it.ali < 0);
+    if (sinIdentificar.length) { $('revError').textContent = 'Hay alimentos sin identificar: elige uno de la lista o quítalos con ✕.'; return; }
+    const validos = borradorCom.filter((it) => (it.manual ? (+it.kcal || 0) > 0 : it.cant > 0));
+    if (!validos.length) { $('revError').textContent = 'Añade al menos un alimento con cantidad.'; return; }
+    const t = totalBorrador();
     const d = new Date();
     const entrada = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      nombre, kcal: kcalRaw, p: num('comP', 500), c: num('comC', 800), g: num('comG', 500),
-      hora: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
+      id: editandoComida ? editandoComida.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      tipo: $('comTipo').value,
+      nombre: validos.map(resumenItem).join(', ').slice(0, 400),
+      kcal: Math.round(t.kcal), p: Math.round(t.p * 10) / 10, c: Math.round(t.c * 10) / 10, g: Math.round(t.g * 10) / 10,
+      hora: editandoComida ? editandoComida.hora : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'),
+      items: validos.map((it) => it.manual
+        ? { manual: true, nombre: String(it.nombre || 'Otro').slice(0, 60), kcal: +it.kcal || 0, p: +it.p || 0, c: +it.c || 0, g: +it.g || 0 }
+        : { a: ALIMENTOS[it.ali].n, q: it.cant, u: it.uni })
     };
-    const k = hoyClave();
-    (comidas[k] = comidas[k] || []).push(entrada);
+    const k = editandoComida ? editandoComida.dia : hoyClave();
+    comidas[k] = comidas[k] || [];
+    const pos = editandoComida ? comidas[k].findIndex((x) => x.id === editandoComida.id) : -1;
+    if (pos >= 0) comidas[k][pos] = entrada; else comidas[k].push(entrada);
     guardarComidas();
-    ['comNombre', 'comKcal', 'comP', 'comC', 'comG'].forEach((id) => { $(id).value = ''; });
-    estado('estadoComida', '');
+    cerrarRevision();
+    $('comNombre').value = '';
+    estado('estadoComida', '¡Guardado! ' + entrada.tipo + ': ' + fmt0.format(entrada.kcal) + ' kcal.', 'bien');
     pintarHoy();
   });
+  function editarComida(x) {
+    if (!Array.isArray(x.items)) return;
+    const items = x.items.map((it) => {
+      if (it.manual) return Object.assign({}, it);
+      const i = ALIMENTOS.findIndex((a) => a.n === it.a);
+      return { texto: it.a, ali: i, cant: +it.q || 1, uni: it.u };
+    });
+    editandoComida = { id: x.id, hora: x.hora, dia: hoyClave() };
+    abrirRevision(items, x.tipo);
+  }
 
   /* --- Conexión con la IA --- */
   const cfgIA = leer(K_IA, {});
