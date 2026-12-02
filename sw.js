@@ -1,6 +1,6 @@
 // LODE: funciona sin internet, recibe las actualizaciones al abrirse con conexión y muestra el aviso diario.
-const CACHE = 'lode-v1';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './bienvenida.jpg', './entrada.mp3', './record.mp3'];
+const CACHE = 'lode-v2';
+const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './bienvenida.jpg', './entrada.mp3', './record.mp3'];
 
 // El video de bienvenida se guarda según el teléfono: HEVC (iPhone/iPad/Mac) o H.264 (los demás).
 const VIDEO = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent) ? './bienvenida-hevc.mp4' : './bienvenida.mp4';
