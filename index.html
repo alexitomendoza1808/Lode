@@ -130,6 +130,62 @@
   }
   .avisos { margin-top: 22px; padding-top: 18px; border-top: 1px dashed rgba(255,255,255,.18); }
   .avisos h3 { margin: 0 0 6px; }
+  /* ---------- Rango e insignias ---------- */
+  #vistaPerfil .panel:first-child { transition: background .6s ease; }
+  .rango-card { margin: 4px 0 16px; padding: 14px 14px 12px; border: 2px solid var(--rango, #6b6b63); background: rgba(0, 0, 0, .25); }
+  .rango-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .rango-etq { font: 600 .72rem var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+  .rango-top strong { font: 800 1.35rem var(--body); letter-spacing: .06em; color: var(--rango, #f1efe6); text-shadow: 0 0 18px var(--rango-glow, transparent); }
+  .rango-barra { height: 10px; margin-top: 10px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+  .rango-barra span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--rango, #6b6b63), #fff); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+  .rango-pct { margin: 6px 0 0; font: 600 .78rem var(--mono); opacity: .85; }
+  .mis-insignias { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+  .mis-insignias .ins { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; background: rgba(0, 0, 0, .22); border: 1px solid var(--line); text-align: center; }
+  .mis-insignias .ins svg { width: 54px; height: 54px; }
+  .mis-insignias .ins.cero svg { filter: grayscale(1) brightness(.55); opacity: .6; }
+  .mis-insignias .ins b { font: 800 1.1rem var(--mono); }
+  .mis-insignias .ins small { font: 600 .62rem var(--mono); letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+  /* ---------- Festejo de récord a pantalla completa ---------- */
+  .festejo { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 24px; cursor: pointer;
+    background: radial-gradient(circle at 50% 42%, rgba(30, 30, 28, .55), rgba(0, 0, 0, .88));
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fsFondo .35s ease both; }
+  .festejo.cerrando { animation: fsFuera .35s ease forwards; }
+  .festejo canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .festejo-caja { position: relative; display: grid; justify-items: center; text-align: center; max-width: 340px; }
+  .festejo-rayos { position: absolute; top: 105px; left: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, var(--fs-c, #d7ff3d) 0deg 7deg, transparent 7deg 22deg);
+    -webkit-mask: radial-gradient(circle, #000 8%, transparent 62%); mask: radial-gradient(circle, #000 8%, transparent 62%);
+    opacity: .28; animation: fsGiro 9s linear infinite, fsAparece .6s ease both; }
+  .festejo-insignia { width: 210px; height: 210px; filter: drop-shadow(0 0 26px var(--fs-c, #d7ff3d)); animation: fsInsignia .9s cubic-bezier(.2, 1.5, .4, 1) both, fsFlota 3s ease-in-out .9s infinite; }
+  .festejo-insignia svg { width: 100%; height: 100%; }
+  .festejo-kicker { margin: 18px 0 0; font: 700 .8rem var(--mono); letter-spacing: .3em; color: var(--fs-c, #d7ff3d); animation: fsSube .5s ease .45s both; }
+  .festejo h2 { margin: 6px 0 4px; font: 800 2rem/1.05 var(--body); letter-spacing: .02em; text-transform: uppercase; animation: fsSube .5s ease .55s both; }
+  .festejo-detalle { margin: 4px 0 0; font-size: 1.05rem; opacity: .9; animation: fsSube .5s ease .65s both; }
+  .festejo-rango { margin: 16px 0 0; padding: 8px 14px; border: 2px solid var(--fs-rc, #fff); font: 800 .95rem var(--mono); letter-spacing: .08em; color: var(--fs-rc, #fff); animation: fsSube .5s ease .85s both, fsLatido 1.2s ease-in-out 1.4s infinite; }
+  .festejo-toque { margin: 22px 0 0; font: 600 .72rem var(--mono); letter-spacing: .14em; opacity: .55; animation: fsSube .5s ease 1.2s both; }
+  @keyframes fsFondo { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fsFuera { to { opacity: 0; transform: scale(1.04); } }
+  @keyframes fsGiro { to { transform: rotate(360deg); } }
+  @keyframes fsAparece { from { opacity: 0; transform: scale(.4); } }
+  @keyframes fsInsignia { 0% { opacity: 0; transform: scale(.1) rotate(-35deg); } 60% { opacity: 1; transform: scale(1.18) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
+  @keyframes fsFlota { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-8px) rotate(2deg); } }
+  @keyframes fsSube { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes fsLatido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  @media (prefers-reduced-motion: reduce) { .festejo-rayos, .festejo-insignia, .festejo-rango { animation: none; } }
+  .contacto-nombre { margin: 14px 0 0; font: 700 1.25rem var(--body); letter-spacing: .01em; }
+  .contacto-nombre + .telefono { margin-top: 2px; }
+  .semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+  .semana button {
+    display: grid; gap: 3px; justify-items: center; padding: 9px 0 7px; border: 2px solid var(--line); background: var(--bg); color: var(--chalk);
+    font: 700 .8rem var(--mono); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s, background .15s, border-color .15s;
+  }
+  .semana button span { font-size: 1.15rem; line-height: 1; }
+  .semana button small { font: 600 .58rem var(--mono); letter-spacing: .04em; opacity: .8; }
+  .semana button.e { border-color: var(--acid); background: rgba(215, 255, 61, .12); }
+  .semana button.hoy { outline: 2px dashed rgba(241, 239, 230, .5); outline-offset: 2px; }
+  .semana button:active { transform: scale(.92); }
+  .check { display: flex; gap: 8px; align-items: center; font-size: .92rem; margin: 4px 0; cursor: pointer; }
+  .check input { width: 20px; height: 20px; accent-color: var(--acid); }
   .btn-sec:hover { background: var(--chalk); color: #111; }
   .btn-sec:disabled { opacity: .55; cursor: progress; }
   .btn-sec.acid { border-color: var(--acid); color: var(--acid); }
@@ -502,19 +558,19 @@
   .bienvenida.sin-video { background: #000 url(bienvenida.jpg) center / cover no-repeat; }
   .bienvenida.sin-video video { display: none; }
   .bv-boton {
-    position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 9vh);
+    position: absolute; left: 50%; top: 61%;
     padding: 0; border: 0; background: none; cursor: pointer; color: inherit;
     -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-    opacity: 0; transform: translate(-50%, 30px) scale(.9);
+    opacity: 0; transform: translate(-50%, calc(-50% + 30px)) scale(.9);
     transition: opacity .8s ease, transform 1s cubic-bezier(.18, 1.35, .4, 1);
   }
-  .bv-boton.visible { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .bv-boton.visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   .bv-boton:focus-visible { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: 5px; border-radius: 999px; }
   .bv-flota { display: block; animation: bvFlotar 4.5s ease-in-out infinite; }
   /* Cristal tipo gota de agua: casi transparente, deja ver el video (apenas desenfocado y más vivo), con lente y reflejo */
   .bv-cristal {
     position: relative; display: flex; align-items: center; justify-content: center;
-    min-width: 152px; height: 54px; padding: 0 40px; border-radius: 999px; isolation: isolate;
+    min-width: 196px; height: 64px; padding: 0 50px; border-radius: 999px; isolation: isolate; overflow: hidden;
     background:
       radial-gradient(120% 95% at 50% 125%, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 58%),
       linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, .03));
@@ -524,13 +580,15 @@
       inset 0 0 14px rgba(0, 0, 0, .2),
       inset 0 -7px 12px -6px rgba(255, 255, 255, .22),
       inset 0 3px 6px -3px rgba(255, 255, 255, .28),
+      inset 0 0 12px rgba(175, 255, 230, .2),
+      0 0 14px rgba(160, 255, 225, .3), 0 0 32px rgba(160, 255, 225, .13),
       0 10px 22px rgba(0, 0, 0, .2), 0 2px 4px rgba(0, 0, 0, .12);
     transition: transform .16s cubic-bezier(.3, .7, .4, 1), background .16s ease;
     transform-origin: 50% 60%;
   }
   .bv-cristal::before { /* borde de la gota: fino y discreto */
-    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
-    background: linear-gradient(170deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, .06) 38%, rgba(255, 255, 255, .04) 64%, rgba(255, 255, 255, .24));
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+    background: linear-gradient(170deg, rgba(225, 255, 245, .85), rgba(185, 255, 232, .42) 38%, rgba(185, 255, 232, .38) 64%, rgba(225, 255, 245, .75));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   }
@@ -541,16 +599,32 @@
       radial-gradient(22% 40% at 12% 30%, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 70%);
   }
   .bv-texto {
-    font: 500 19px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Inter, system-ui, sans-serif;
+    font: 500 21px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Inter, system-ui, sans-serif;
     letter-spacing: -.01em; color: rgba(255, 255, 255, .94);
     text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
     -webkit-font-smoothing: antialiased;
+  }
+  .bv-luz {
+    position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; pointer-events: none; z-index: -1;
+    background: radial-gradient(circle, rgba(220, 255, 245, .42), rgba(190, 255, 235, .12) 42%, rgba(190, 255, 235, 0) 68%);
+    opacity: 0; transform: scale(.4); transition: opacity .25s ease, transform .45s cubic-bezier(.2, .8, .2, 1);
+  }
+  .bv-boton.pulsado .bv-luz { opacity: 1; transform: scale(1); }
+  .bv-gota-onda {
+    position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; pointer-events: none; opacity: 0;
+    border: 1.5px solid rgba(225, 255, 245, .6);
+    box-shadow: 0 0 12px rgba(170, 255, 230, .4), inset 0 0 10px rgba(170, 255, 230, .28);
+    animation: bvOnda 1.05s cubic-bezier(.15, .7, .3, 1) forwards;
+  }
+  @keyframes bvOnda {
+    0% { transform: scale(.25); opacity: .95; filter: blur(.4px); }
+    100% { transform: scale(7.5); opacity: 0; filter: blur(4px); }
   }
   .bv-boton.pulsado .bv-cristal { transform: scale(.93, .87); background: radial-gradient(120% 95% at 50% 125%, rgba(255, 255, 255, .24), rgba(255, 255, 255, 0) 60%), linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)); }
   .bv-boton.rebote .bv-cristal { animation: bvGelatina .6s cubic-bezier(.3, .7, .4, 1); }
   .bienvenida.saliendo { pointer-events: none; }
   /* ---------- Transición: la gota se abre desde el botón y la bitácora emerge ---------- */
-  .bv-boton.estalla { transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .35s ease; transform: translate(-50%, 0) scale(1.6); opacity: 0; }
+  .bv-boton.estalla { transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .35s ease; transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
   .bv-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .bienvenida.abriendo { background: transparent; }
   .bienvenida.abriendo video { visibility: hidden; }
@@ -578,7 +652,7 @@
 <div class="bienvenida" id="bienvenida">
   <video id="bvVideo" muted playsinline webkit-playsinline autoplay preload="auto" disableremoteplayback aria-hidden="true"></video>
   <button type="button" class="bv-boton" id="bvEntrar" aria-label="Entrar">
-    <span class="bv-flota"><span class="bv-cristal"><span class="bv-texto">Entrar</span></span></span>
+    <span class="bv-flota"><span class="bv-cristal"><span class="bv-luz" id="bvLuz"></span><span class="bv-texto">Entrar</span></span></span>
   </button>
 </div>
 <script>
@@ -604,7 +678,21 @@
   v.addEventListener('error', function () { if (HEVC && v.src.indexOf('hevc') > -1) { HEVC = ''; v.src = 'bienvenida.mp4'; var q = v.play(); if (q && q.catch) q.catch(sinVideo); } else sinVideo(); });
   var p = v.play(); if (p && p.catch) p.catch(sinVideo);
   setTimeout(mostrar, 5500);
-  b.addEventListener('pointerdown', function () { b.classList.remove('rebote'); b.classList.add('pulsado'); });
+  function ondas(x, y) { // ondas de agua desde el punto que se toca
+    for (var k = 0; k < 3; k++) {
+      var o = document.createElement('span'); o.className = 'bv-gota-onda';
+      o.style.left = x + 'px'; o.style.top = y + 'px'; o.style.animationDelay = (k * .13) + 's';
+      b.appendChild(o);
+      setTimeout(function (n) { return function () { n.remove(); }; }(o), 1500);
+    }
+  }
+  b.addEventListener('pointerdown', function (e) {
+    b.classList.remove('rebote'); b.classList.add('pulsado');
+    var rb = b.getBoundingClientRect(), x = e.clientX - rb.left, y = e.clientY - rb.top;
+    if (!(x >= 0 && y >= 0 && x <= rb.width && y <= rb.height)) { x = rb.width / 2; y = rb.height / 2; }
+    var luz = document.getElementById('bvLuz'); luz.style.left = x + 'px'; luz.style.top = y + 'px';
+    ondas(x, y);
+  });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { b.classList.remove('pulsado'); }); });
   function suave(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   /* Borde ondulado: radio que varía con el ángulo y el tiempo (como la orilla de una gota que se mueve) */
@@ -743,11 +831,13 @@
     <section class="caja contacto" aria-labelledby="tituloPlanes">
       <h3 id="tituloPlanes">Rutinas y planes personalizados</h3>
       <p class="nota">¿Quieres un plan hecho a tu medida, según tu objetivo, tu nivel y tus días disponibles? Escríbeme y lo diseñamos juntos.</p>
-      <div class="acciones">
-        <a class="btn-anotar" href="https://wa.me/526591028510?text=Hola%2C%20vengo%20de%20la%20app%20Bit%C3%A1cora%20de%20Hierro%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
-        <a class="btn-sec" href="tel:+526591028510">Llamar</a>
-      </div>
+      <p class="contacto-nombre">Alejandro Mendoza</p>
       <p class="telefono">+52 659 102 8510</p>
+      <div class="acciones">
+        <a class="btn-anotar" href="https://wa.me/526591028510?text=Hola%20Alejandro%2C%20vengo%20de%20la%20app%20Bit%C3%A1cora%20de%20Hierro%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer">WhatsApp con Alejandro</a>
+        <a class="btn-sec" href="tel:+526591028510">Llamar</a>
+        <a class="btn-sec" href="alejandro-mendoza.vcf" download="Alejandro Mendoza.vcf">Guardar contacto</a>
+      </div>
     </section>
   </div>
 
@@ -955,6 +1045,12 @@
     <div class="layout">
       <section class="panel" aria-labelledby="tituloPerfilUsr">
         <h2 id="tituloPerfilUsr">Tu perfil</h2>
+        <div class="rango-card" id="rangoCard">
+          <div class="rango-top"><span class="rango-etq">Rango</span><strong id="rangoNombre">NOVATO</strong></div>
+          <div class="rango-barra" aria-hidden="true"><span id="rangoBarra"></span></div>
+          <p class="rango-pct" id="rangoPct"></p>
+        </div>
+        <div class="mis-insignias" id="misInsignias" aria-label="Tus insignias"></div>
         <div class="perfil-foto">
           <div class="avatar" id="avatar" aria-hidden="true"></div>
           <label class="btn-sec" for="fotoPerfil">Cambiar foto</label>
@@ -988,6 +1084,25 @@
             <option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option>
           </select>
         </div>
+        <div class="avisos" aria-labelledby="tSemana">
+          <h3 id="tSemana">📅 Mi semana</h3>
+          <p class="nota">Toca cada día para marcarlo como día de entreno o de descanso. Las frases de Inicio y de las notificaciones cambian según el día.</p>
+          <div class="semana" id="miSemana" role="group" aria-label="Días de entreno y de descanso"></div>
+        </div>
+        <div class="avisos" aria-labelledby="tFrases">
+          <h3 id="tFrases">✍️ Tus frases</h3>
+          <p class="nota">Escribe tus propias frases, una por línea. Saldrán en Inicio y en las notificaciones. Usa <b>{apodo}</b> para que la app ponga tu apodo o tu nombre.</p>
+          <div class="campo">
+            <label for="frasesE">Para días de entreno</label>
+            <textarea id="frasesE" rows="3" maxlength="3000" placeholder="Ej.: Arriba, {apodo}: hoy se rompe la barra. 💥"></textarea>
+          </div>
+          <div class="campo">
+            <label for="frasesD">Para días de descanso</label>
+            <textarea id="frasesD" rows="3" maxlength="3000" placeholder="Ej.: Hoy a descansar, {apodo}. Mañana volvemos. 😴"></textarea>
+          </div>
+          <label class="check"><input type="checkbox" id="frasesMezclar" checked> Mezclarlas con las frases de la app</label>
+          <p class="estado" id="estadoFrases" role="status"></p>
+        </div>
         <div class="avisos" aria-labelledby="tAvisos">
           <h3 id="tAvisos">🔔 Aviso diario</h3>
           <p class="nota">Recibe cada día en la barra de notificaciones una frase con lo que te toca entrenar.</p>
@@ -998,8 +1113,8 @@
           <div class="campo">
             <label for="avisoModo">¿Qué días?</label>
             <select id="avisoModo">
-              <option value="rutina">Solo los días que tienen rutina</option>
-              <option value="todos">Todos los días</option>
+              <option value="rutina">Solo los días de entreno</option>
+              <option value="todos">Todos los días (también los de descanso)</option>
             </select>
           </div>
           <button type="button" class="btn-anotar" id="btnAvisos">Activar notificaciones</button>
@@ -1863,18 +1978,156 @@
       RECORDS[r.id] = sets.map((s) => {
         const f = [];
         if (tuvoAntes && s.tipo !== 'w') {
-          if (s.peso > 0 && s.peso > mejorPeso[k]) f.push('peso');
-          const iguales = lista.filter((h) => h.peso >= s.peso);
-          if (iguales.length && s.reps > Math.max(...iguales.map((h) => h.reps))) f.push('reps');
+          if (s.peso > 0 && s.peso > mejorPeso[k]) {
+            f.push('peso');
+            // récord doble: más peso y además más repeticiones que tu mejor serie (la más pesada) anterior
+            const mejores = lista.filter((h) => h.peso === mejorPeso[k]);
+            if (mejores.length && s.reps > Math.max(...mejores.map((h) => h.reps))) f.push('reps');
+          } else {
+            const iguales = lista.filter((h) => h.peso >= s.peso);
+            if (iguales.length && s.reps > Math.max(...iguales.map((h) => h.reps))) f.push('reps');
+          }
         }
         return f;
       });
       sets.forEach((s) => { if (s.tipo === 'w') return; lista.push(s); mejorPeso[k] = Math.max(mejorPeso[k] || 0, s.peso); });
     });
   }
+  /* ---------- Insignias, puntos y rangos ---------- */
+  const TIPO_INSIGNIA = {
+    peso: { nombre: 'Récord de peso', corto: 'Peso', color: '#ffc83d' },
+    reps: { nombre: 'Récord de repeticiones', corto: 'Reps', color: '#3de0c8' },
+    ambos: { nombre: 'Récord doble', corto: 'Doble', color: '#c77dff' }
+  };
+  const PUNTOS_INSIGNIA = { peso: 10, reps: 8, ambos: 25 };
+  const RANGOS_USUARIO = [
+    { n: 'Novato', min: 0, c: '#9a9a8f' }, { n: 'Aprendiz', min: 40, c: '#c98a4b' }, { n: 'Constante', min: 120, c: '#39c172' },
+    { n: 'Guerrero', min: 250, c: '#3d8bff' }, { n: 'Titán', min: 450, c: '#a46bff' }, { n: 'Bestia', min: 750, c: '#ff4d3d' },
+    { n: 'Legendario', min: 1200, c: '#ffcf3d' }
+  ];
+  function tipoInsignia(flags) { return flags.includes('peso') && flags.includes('reps') ? 'ambos' : flags.includes('peso') ? 'peso' : flags.includes('reps') ? 'reps' : null; }
+  function contarInsignias() {
+    const c = { peso: 0, reps: 0, ambos: 0 };
+    Object.values(RECORDS).forEach((arr) => arr.forEach((f) => { const t = tipoInsignia(f); if (t) c[t]++; }));
+    return c;
+  }
+  function puntosUsuario() {
+    const c = contarInsignias();
+    const sesiones = new Set(registros.map((r) => r.sesion || ('dia-' + diaClave(r.fecha)))).size;
+    return c.peso * PUNTOS_INSIGNIA.peso + c.reps * PUNTOS_INSIGNIA.reps + c.ambos * PUNTOS_INSIGNIA.ambos + sesiones * 2;
+  }
+  function rangoDe(p) {
+    let i = 0;
+    RANGOS_USUARIO.forEach((r, k) => { if (p >= r.min) i = k; });
+    const r = RANGOS_USUARIO[i], sig = RANGOS_USUARIO[i + 1];
+    return { i, r, sig, p, pct: sig ? Math.min(99, Math.floor((p - r.min) / (sig.min - r.min) * 100)) : 100 };
+  }
+  function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  let idSvg = 0;
+  function svgInsignia(tipo) {
+    const k = 'g' + (++idSvg);
+    const base = {
+      peso: ['#fff3b0', '#ffc83d', '#a8650f'],
+      reps: ['#c9fff6', '#3de0c8', '#0d6e66'],
+      ambos: ['#f3dcff', '#c77dff', '#5a1f9e']
+    }[tipo];
+    const icono = tipo === 'peso'
+      ? '<rect x="38" y="58" width="44" height="6" rx="3" fill="#2a1a05"/><rect x="30" y="46" width="9" height="30" rx="3" fill="#2a1a05"/><rect x="81" y="46" width="9" height="30" rx="3" fill="#2a1a05"/><rect x="22" y="52" width="7" height="18" rx="2" fill="#2a1a05"/><rect x="91" y="52" width="7" height="18" rx="2" fill="#2a1a05"/><text x="60" y="97" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="900" font-size="15" fill="#2a1a05">KG</text>'
+      : tipo === 'reps'
+        ? '<path d="M42 50a20 20 0 0 1 34-6" fill="none" stroke="#06312d" stroke-width="7" stroke-linecap="round"/><path d="M80 36l-2 14-13-5z" fill="#06312d"/><path d="M78 72a20 20 0 0 1-34 6" fill="none" stroke="#06312d" stroke-width="7" stroke-linecap="round"/><path d="M40 86l2-14 13 5z" fill="#06312d"/><text x="60" y="68" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="900" font-size="15" fill="#06312d">×</text><text x="60" y="104" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="900" font-size="13" fill="#06312d">REPS</text>'
+        : '<path d="M36 52l10 10 14-20 14 20 10-10-5 30H41z" fill="#2b0b52"/><circle cx="36" cy="50" r="5" fill="#2b0b52"/><circle cx="60" cy="38" r="5" fill="#2b0b52"/><circle cx="84" cy="50" r="5" fill="#2b0b52"/><text x="60" y="102" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="900" font-size="12" fill="#2b0b52">DOBLE</text>';
+    const forma = tipo === 'peso'
+      ? '<path d="M60 6l47 27v54l-47 27-47-27V33z"'
+      : tipo === 'reps' ? '<circle cx="60" cy="60" r="54"'
+        : '<path d="M60 4l15 12 19-2 4 18 16 10-8 17 8 17-16 10-4 18-19-2-15 12-15-12-19 2-4-18-16-10 8-17-8-17 16-10 4-18 19 2z"';
+    return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>' +
+      '<radialGradient id="' + k + 'a" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="' + base[0] + '"/><stop offset=".55" stop-color="' + base[1] + '"/><stop offset="1" stop-color="' + base[2] + '"/></radialGradient>' +
+      '<linearGradient id="' + k + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="' + base[2] + '"/></linearGradient></defs>' +
+      forma + ' fill="url(#' + k + 'a)" stroke="url(#' + k + 'b)" stroke-width="4"/>' +
+      '<ellipse cx="48" cy="30" rx="26" ry="10" fill="#fff" opacity=".28" transform="rotate(-20 48 30)"/>' + icono + '</svg>';
+  }
+  function pintarRango() {
+    const R = rangoDe(puntosUsuario());
+    const caja = $('rangoCard');
+    if (!caja) return;
+    $('rangoNombre').textContent = R.r.n.toUpperCase();
+    $('rangoBarra').style.width = R.pct + '%';
+    $('rangoPct').textContent = R.sig ? R.pct + '% · te faltan ' + (R.sig.min - R.p) + ' puntos para ' + R.sig.n.toUpperCase() : '100% · rango máximo alcanzado 👑';
+    const panel = document.querySelector('#vistaPerfil .panel');
+    panel.style.setProperty('--rango', R.r.c);
+    panel.style.setProperty('--rango-glow', rgba(R.r.c, .55));
+    panel.style.background = 'linear-gradient(165deg, ' + rgba(R.r.c, .34) + ' 0%, ' + rgba(R.r.c, .1) + ' 38%, var(--panel) 75%)';
+    const c = contarInsignias(), cont = $('misInsignias');
+    cont.textContent = '';
+    ['peso', 'reps', 'ambos'].forEach((t) => {
+      const d = el('div', null, 'ins' + (c[t] ? '' : ' cero'));
+      d.innerHTML = svgInsignia(t);
+      d.append(el('b', '×' + c[t]), el('small', TIPO_INSIGNIA[t].corto));
+      d.setAttribute('aria-label', TIPO_INSIGNIA[t].nombre + ': ' + c[t]);
+      cont.append(d);
+    });
+  }
+  let audioRecord = null;
+  function celebrarRecord(flags, r, rangoAntes) {
+    const tipo = tipoInsignia(flags);
+    if (!tipo) return;
+    const info = TIPO_INSIGNIA[tipo];
+    const R = rangoDe(puntosUsuario());
+    try { if (!audioRecord) audioRecord = new Audio('record.mp3'); audioRecord.currentTime = 0; const q = audioRecord.play(); if (q) q.catch(() => {}); } catch (e) { /* sin sonido */ }
+    try { if (navigator.vibrate) navigator.vibrate([60, 40, 120]); } catch (e) { /* nada */ }
+    const capa = el('div', null, 'festejo');
+    capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-label', info.nombre);
+    capa.style.setProperty('--fs-c', info.color);
+    const lienzo = document.createElement('canvas');
+    const caja = el('div', null, 'festejo-caja');
+    const rayos = el('div', null, 'festejo-rayos');
+    const ins = el('div', null, 'festejo-insignia'); ins.innerHTML = svgInsignia(tipo);
+    caja.append(rayos, ins, el('p', '¡NUEVO RÉCORD!', 'festejo-kicker'),
+      el('h2', tipo === 'peso' ? 'De peso' : tipo === 'reps' ? 'De repeticiones' : 'Peso y reps'),
+      el('p', r.nombre + ' · ' + r.reps + ' × ' + fmt.format(r.peso) + ' kg', 'festejo-detalle'));
+    if (R.i > rangoAntes) {
+      const sube = el('p', '⬆ ¡SUBISTE A ' + R.r.n.toUpperCase() + '!', 'festejo-rango');
+      sube.style.setProperty('--fs-rc', R.r.c);
+      caja.append(sube);
+    }
+    caja.append(el('p', 'TOCA PARA SEGUIR', 'festejo-toque'));
+    capa.append(lienzo, caja);
+    document.body.append(capa);
+    chispas(lienzo, [info.color, '#ffffff', R.r.c]);
+    let cerrado = false;
+    const cerrar = () => { if (cerrado) return; cerrado = true; capa.classList.add('cerrando'); setTimeout(() => capa.remove(), 380); };
+    capa.addEventListener('click', cerrar);
+    setTimeout(cerrar, R.i > rangoAntes ? 5200 : 3800);
+  }
+  function chispas(cv, colores) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+    const cx = W / 2, cy = Math.min(H * .38, 260), P = [];
+    for (let i = 0; i < 140; i++) {
+      const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 9;
+      P.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, r: 2 + Math.random() * 4, c: colores[i % colores.length], rot: Math.random() * 6, vr: (Math.random() - .5) * .3, forma: i % 3 });
+    }
+    const t0 = performance.now();
+    (function cuadro(ahora) {
+      const t = (ahora - t0) / 1000;
+      ctx.clearRect(0, 0, W, H);
+      P.forEach((p) => {
+        p.vy += .22; p.vx *= .985; p.vy *= .985; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        ctx.globalAlpha = Math.max(0, 1 - t / 2.6);
+        ctx.fillStyle = p.c;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        if (p.forma === 0) ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+        else { ctx.beginPath(); ctx.arc(0, 0, p.r * .7, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      });
+      if (t < 2.7 && cv.isConnected) requestAnimationFrame(cuadro);
+    })(t0);
+  }
   function insignias(flags) {
     const c = el('span', null, 'pr-wrap');
-    flags.forEach((f) => c.append(el('span', f === 'peso' ? 'Récord de peso' : 'Récord de reps', 'pr')));
+    if (flags.includes('peso') && flags.includes('reps')) c.append(el('span', 'Récord doble', 'pr'));
+    else flags.forEach((f) => c.append(el('span', f === 'peso' ? 'Récord de peso' : 'Récord de reps', 'pr')));
     return c;
   }
 
@@ -3155,6 +3408,7 @@
     const r = { id: idNuevo(), nombre: vivo.ej.nombre, series: 1, reps, peso, equipo: vivo.eq,
                 fecha: Date.now(), rutinaId: vivo.rutinaId || null, sesion: vivo.sesion };
     if (f.tipo) r.tipo = f.tipo;
+    const rangoAntes = rangoDe(puntosUsuario()).i;
     registros.unshift(r);
     guardar();
     recalcPR();
@@ -3164,8 +3418,9 @@
     pintarChips();
     actualizarSvgVivo();
     const flags = (RECORDS[r.id] || [[]])[0] || [];
+    if (flags.length && r.tipo !== 'w') celebrarRecord(flags, r, rangoAntes);
     const msgs = analizar(Object.assign({}, r, { excluirId: r.id, excluirSesion: vivo.sesion })).slice(1);
-    const txtRecord = flags.map((x) => (x === 'peso' ? 'nuevo récord de peso' : 'más repeticiones que nunca con ese peso')).join(' y ');
+    const txtRecord = flags.length === 2 ? 'récord doble: más peso y más repeticiones que tu mejor serie' : flags.map((x) => (x === 'peso' ? 'nuevo récord de peso' : 'más repeticiones que nunca con ese peso')).join(' y ');
     const txtGuardado = r.tipo === 'w' ? 'Calentamiento guardado: ' + reps + ' × ' + fmt.format(peso) + ' kg.'
       : 'Serie ' + (i + 1) + (r.tipo === 'd' ? ' (drop set)' : r.tipo === 'f' ? ' (al fallo)' : '') + ' guardada: ' + reps + ' × ' + fmt.format(peso) + ' kg.';
     const principal = flags.length ? M('sube', '¡Récord! ' + txtRecord.charAt(0).toUpperCase() + txtRecord.slice(1) + ' (serie ' + (i + 1) + ').') : M('ok', txtGuardado);
@@ -3425,6 +3680,8 @@
 
   function pintarPerfil() {
     recalcPR();
+    pintarRango();
+    if (typeof pintarSemana === 'function') pintarSemana();
     $('tratoSel').value = tratoUsuario();
     pintarMisEj();
     const nombre = usuario.nombre || '';
@@ -4603,9 +4860,20 @@
       'Las excusas no levantan pesas. Tú sí, {a}. ¡A darle! 🏋️',
       'Hoy es buen día para ser un poco más fuerte que ayer, {a}. 🔥',
       'Tu sofá te extraña, {a}, pero tu cuerpo te necesita más. 🛋️➡️🏋️',
-      '{A}, hoy no hay rutina programada: entreno libre, caminata o descanso de lujo. Tú decides. 🚶',
-      'Día libre, {a}. Si entrenas, suma; si descansas, también: el músculo crece mientras duermes. 😴💪',
-      'Hoy toca lo que tú quieras, {a}. Pero que sea algo. 😏'
+      'Hoy toca entrenar, {a}. Las pesas no se levantan con la mirada. 👀🏋️',
+      '{A}, hoy es día de hierro. Ponte los tenis y que tiemble el gym. 👟🔥',
+      'Día de entreno, {a}: hoy se suda, mañana se presume. 😎'
+    ],
+    descanso: [
+      'Hoy toca descanso, {a}. El músculo crece mientras tú estás de flojo… y eso también es entrenar. 😴💪',
+      'Día libre, {a}. Nada de pesas: hoy tu único ejercicio es levantar el control de la tele. 📺😂',
+      '{A}, hoy se descansa. Si vas al gym, que sea a saludar. 👋',
+      'Descanso oficial, {a}. Tus músculos te mandan saludos y te piden que no los molestes. 🛌',
+      'Hoy no se entrena, {a}: se come bien, se duerme rico y se crece. 🍗😴',
+      'Día de recuperación, {a}. Hasta las máquinas se apagan para no quemarse. 🔌',
+      '{A}, hoy toca sofá con conciencia tranquila. Te lo ganaste. 🛋️✅',
+      'Hoy es descanso, {a}. Estira un poquito, toma agua y deja que la magia pase sola. 💧✨',
+      'Día libre, {a}. Mañana volvemos con todo; hoy, modo ahorro de energía. 🔋'
     ],
     hecho: [
       'Entreno de hoy: hecho ✅. Ahora a comer y a dormir como bebé, {a}. 😴🍗',
@@ -4615,6 +4883,17 @@
     ]
   };
   const GRUPO_MUSCULO = { cuadriceps: 'pierna', isquios: 'pierna', gluteos: 'pierna', pantorrillas: 'pierna', pecho: 'pecho', espalda: 'espalda', hombros: 'hombros', biceps: 'brazos', triceps: 'brazos', abdomen: 'abdomen' };
+  /* Semana: cada día es de entreno ('e') o de descanso ('d'). Índice como getDay(): 0 = domingo. */
+  function semanaTipo(dia) {
+    const s = ajustes.semana;
+    if (Array.isArray(s) && s.length === 7) return s[dia] === 'd' ? 'd' : 'e';
+    if (rutinas.some((r) => (r.dias || []).length)) return rutinas.some((r) => (r.dias || []).includes(dia)) ? 'e' : 'd';
+    return 'e';
+  }
+  function frasesPropias(tipo) {
+    const f = ajustes.frases && typeof ajustes.frases === 'object' ? ajustes.frases[tipo] : null;
+    return Array.isArray(f) ? f.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 200)).slice(0, 40) : [];
+  }
   function tratoUsuario() {
     if (['m', 'f', 'n'].includes(usuario.trato)) return usuario.trato;
     const sx = perfil && perfil.sexo;
@@ -4625,6 +4904,7 @@
     const hoy = diaClave(ts);
     let grupo = 'general';
     if (permitirHecho && registros.some((r) => diaClave(r.fecha) === hoy)) grupo = 'hecho';
+    else if (semanaTipo(new Date(ts).getDay()) === 'd') grupo = 'descanso';
     else if (rt) {
       const cuenta = {};
       rt.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m) { const g = GRUPO_MUSCULO[m.p]; cuenta[g] = (cuenta[g] || 0) + (e.series || 1); } });
@@ -4633,12 +4913,14 @@
     }
     let h = 0;
     for (const ch of hoy + grupo) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    const lista = FRASES[grupo];
+    let lista = FRASES[grupo];
+    const propias = grupo === 'hecho' ? [] : frasesPropias(grupo === 'descanso' ? 'd' : 'e');
+    if (propias.length) lista = ajustes.frasesMezclar === false ? propias : lista.concat(propias);
     const plantilla = lista[h % lista.length];
     const nombre = String(usuario.nombre || '').trim().split(' ')[0];
     const apodos = APODOS[tratoUsuario()].concat(nombre ? [nombre, nombre] : []);
     const a = apodos[(h >>> 4) % apodos.length];
-    return plantilla.replace(/\{A\}/g, a.charAt(0).toUpperCase() + a.slice(1)).replace(/\{a\}/g, a);
+    return plantilla.replace(/\{(A|Apodo)\}/g, a.charAt(0).toUpperCase() + a.slice(1)).replace(/\{(a|apodo)\}/gi, a).replace(/\{nombre\}/gi, nombre || a);
   }
   function pintarInicio() {
     const ahora = Date.now();
@@ -4884,8 +5166,8 @@
       const f = new Date(base.getTime() + k * 86400000);
       const dia = f.getDay();
       const rt = rutinas.find((r) => (r.dias || []).includes(dia)) || null;
-      if (rt) msgs[dia] = { t: 'Hoy toca ' + rt.nombre + ' 💪', b: frasePara(rt, f.getTime(), false) };
-      else if (modo === 'todos') msgs[dia] = { t: 'Bitácora de Hierro', b: frasePara(null, f.getTime(), false) };
+      if (semanaTipo(dia) === 'e') msgs[dia] = { t: rt ? 'Hoy toca ' + rt.nombre + ' 💪' : 'Hoy toca entrenar 💪', b: frasePara(rt, f.getTime(), false) };
+      else if (modo === 'todos') msgs[dia] = { t: 'Día de descanso 😴', b: frasePara(null, f.getTime(), false) };
     }
     return msgs;
   }
@@ -4929,7 +5211,7 @@
     const p = problemaAvisos();
     if (p) estado('estadoAvisos', p, 'mal');
     else if (c.on && Notification.permission === 'denied') estado('estadoAvisos', 'Las notificaciones están bloqueadas. Actívalas en Ajustes del teléfono → Notificaciones → Bitácora.', 'mal');
-    else if (c.on) estado('estadoAvisos', 'Activadas: te aviso a las ' + c.hora + (c.modo === 'todos' ? ' todos los días.' : ' los días que tienen rutina.'), 'bien');
+    else if (c.on) estado('estadoAvisos', 'Activadas: te aviso a las ' + c.hora + (c.modo === 'todos' ? ' todos los días.' : ' los días de entreno.'), 'bien');
     else estado('estadoAvisos', '', '');
   }
   function guardarConfAvisos(c) { ajustes.avisos = c; guardarAjustes(); pintarAvisos(); }
@@ -4990,6 +5272,51 @@
   $('avisoModo').addEventListener('change', cambioAvisos);
   pintarAvisos();
   programarAvisos();
+
+  /* ---------- Mi semana y tus frases ---------- */
+  var ORDEN_SEMANA = [1, 2, 3, 4, 5, 6, 0];
+  var LETRA_DIA = { 0: 'D', 1: 'L', 2: 'M', 3: 'X', 4: 'J', 5: 'V', 6: 'S' };
+  function pintarSemana() {
+    const c = $('miSemana');
+    c.textContent = '';
+    const hoy = new Date().getDay();
+    ORDEN_SEMANA.forEach((d) => {
+      const t = semanaTipo(d);
+      const b = el('button', null, t + (d === hoy ? ' hoy' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(t === 'e'));
+      b.setAttribute('aria-label', NOMBRE_DIA[d] + ': ' + (t === 'e' ? 'entreno' : 'descanso'));
+      b.append(document.createTextNode(LETRA_DIA[d]), el('span', t === 'e' ? '💪' : '😴'), el('small', t === 'e' ? 'ENTRENO' : 'DESCANSO'));
+      b.addEventListener('click', () => {
+        const s = [0, 1, 2, 3, 4, 5, 6].map(semanaTipo);
+        s[d] = s[d] === 'e' ? 'd' : 'e';
+        ajustes.semana = s; guardarAjustes();
+        pintarSemana(); programarAvisos();
+        if ($('vistaInicio') && !$('vistaInicio').hidden) pintarInicio();
+      });
+      c.append(b);
+    });
+  }
+  function pintarFrases() {
+    const f = ajustes.frases || {};
+    if (document.activeElement !== $('frasesE')) $('frasesE').value = (f.e || []).join('\n');
+    if (document.activeElement !== $('frasesD')) $('frasesD').value = (f.d || []).join('\n');
+    $('frasesMezclar').checked = ajustes.frasesMezclar !== false;
+  }
+  let timerFrases = 0;
+  function guardarFrases() {
+    const lineas = (id) => $(id).value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 40);
+    ajustes.frases = { e: lineas('frasesE'), d: lineas('frasesD') };
+    ajustes.frasesMezclar = $('frasesMezclar').checked;
+    guardarAjustes();
+    programarAvisos();
+    const n = ajustes.frases.e.length + ajustes.frases.d.length;
+    estado('estadoFrases', n ? 'Guardadas: ' + n + (n === 1 ? ' frase tuya.' : ' frases tuyas.') : 'Sin frases propias: se usan las de la app.', 'bien');
+  }
+  ['frasesE', 'frasesD'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(timerFrases); timerFrases = setTimeout(guardarFrases, 700); }));
+  $('frasesMezclar').addEventListener('change', guardarFrases);
+  pintarSemana();
+  pintarFrases();
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* sin modo sin conexión */ }); });
