@@ -327,7 +327,7 @@
      ===================================================================== */
   .tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-    display: grid; grid-template-columns: repeat(4, 1fr);
+    display: grid; grid-template-columns: repeat(5, 1fr);
     background: #0e0e0d; border-top: 2px solid var(--chalk);
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
   }
@@ -433,12 +433,30 @@
   .nom-fila { display: grid; grid-template-columns: 1fr 44px; gap: 6px; }
 
   /* ---------- Diálogo de confirmación propio ---------- */
-  #dialogo { align-items: center; z-index: 90; padding: 16px; }
+  #dialogo, #dialogoFecha { align-items: center; z-index: 90; padding: 16px; }
   .dialogo-caja { width: min(100%, 440px); border-bottom: 2px solid var(--chalk); }
   .dialogo-caja p { margin: 0; font-size: 1.05rem; line-height: 1.5; }
   .dialogo-caja .acciones > * { flex: 1 1 0; }
   .dialogo-caja .btn-anotar { width: auto; font-size: 1.2rem; padding: 10px 14px; }
   #avisoNube { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); font-family: var(--mono); font-size: .78rem; }
+
+  /* ---------- Inicio ---------- */
+  .tabs button span { font-size: .6rem; letter-spacing: .03em; }
+  @media (min-width: 900px) { .tabs button span { font-size: 1.05rem; letter-spacing: .06em; } }
+  .inicio-saludo { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .inicio-saludo .avatar { width: 64px; height: 64px; margin: 0; font-size: 1.8rem; border-width: 2px; flex: none; }
+  .inicio-saludo h2 { margin: 0; font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .03em; font-size: clamp(1.6rem, 6vw, 2.3rem); line-height: 1.05; overflow-wrap: anywhere; }
+  .inicio-saludo .kicker { margin: 0 0 4px; }
+  .rutina-hoy h4 { margin: 0 0 8px; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.6rem; letter-spacing: .03em; line-height: 1.1; overflow-wrap: anywhere; }
+  .rutina-hoy .meta { font-family: var(--mono); font-size: .74rem; color: var(--muted); margin: 8px 0 0; }
+  .contacto { border-left-color: #25d366; }
+  .contacto .telefono { font-family: var(--mono); font-size: 1rem; margin: 12px 0 0; }
+  a.btn-anotar, a.btn-sec { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; }
+  .acciones > a.btn-anotar { width: auto; flex: 1 1 auto; font-size: 1.25rem; }
+  .sesion-acc { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .sesion-acc button { font-size: .85rem; padding: 6px 12px; }
+  .descartar { display: flex; justify-content: center; margin-top: 18px; }
+  input[type=datetime-local] { width: 100%; background: var(--bg); color: var(--chalk); border: 2px solid var(--line); border-radius: 0; padding: 11px 12px; font: 600 1rem var(--body); color-scheme: dark; }
 
   /* ---------- Revisión de rutinas ---------- */
   .revision { margin-top: 10px; }
@@ -461,7 +479,9 @@
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Secciones">
-    <button type="button" role="tab" id="tabEntrenar" aria-selected="true" aria-controls="vistaEntrenar">
+    <button type="button" role="tab" id="tabInicio" aria-selected="true" aria-controls="vistaInicio">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg><span>Inicio</span></button>
+    <button type="button" role="tab" id="tabEntrenar" aria-selected="false" aria-controls="vistaEntrenar" tabindex="-1">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg><span>Entrenar</span></button>
     <button type="button" role="tab" id="tabProgreso" aria-selected="false" aria-controls="vistaProgreso" tabindex="-1">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Progreso</span></button>
@@ -473,8 +493,42 @@
 
   <div class="aviso" id="avisoNube" role="status" hidden></div>
 
+  <!-- ================= INICIO ================= -->
+  <div id="vistaInicio" role="tabpanel" aria-labelledby="tabInicio">
+    <div class="inicio-saludo">
+      <div class="avatar" id="inicioAvatar" aria-hidden="true"></div>
+      <div><p class="kicker" id="inicioFecha"></p><h2 id="inicioSaludo">Hola</h2></div>
+    </div>
+
+    <div id="inicioActiva" class="banner" hidden>
+      <p id="inicioActivaTxt"></p>
+      <button type="button" class="btn-anotar" id="btnInicioReanudar">Continuar entreno</button>
+    </div>
+
+    <section class="caja rutina-hoy" aria-labelledby="tituloHoyEntreno">
+      <h3 id="tituloHoyEntreno">Tu entreno de hoy</h3>
+      <div id="inicioSugerencia"></div>
+      <div class="acciones">
+        <button type="button" class="btn-sec" id="btnInicioLibre">Entreno libre</button>
+        <button type="button" class="btn-sec" id="btnInicioRutinas">Ver mis rutinas</button>
+      </div>
+    </section>
+
+    <section class="marcadores" id="inicioTiles" aria-label="Tu semana"></section>
+
+    <section class="caja contacto" aria-labelledby="tituloPlanes">
+      <h3 id="tituloPlanes">Rutinas y planes personalizados</h3>
+      <p class="nota">¿Quieres un plan hecho a tu medida, según tu objetivo, tu nivel y tus días disponibles? Escríbeme y lo diseñamos juntos.</p>
+      <div class="acciones">
+        <a class="btn-anotar" href="https://wa.me/526591028510?text=Hola%2C%20vengo%20de%20la%20app%20Bit%C3%A1cora%20de%20Hierro%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
+        <a class="btn-sec" href="tel:+526591028510">Llamar</a>
+      </div>
+      <p class="telefono">+52 659 102 8510</p>
+    </section>
+  </div>
+
   <!-- ================= ENTRENAR ================= -->
-  <div id="vistaEntrenar" role="tabpanel" aria-labelledby="tabEntrenar">
+  <div id="vistaEntrenar" role="tabpanel" aria-labelledby="tabEntrenar" hidden>
 
     <div id="inicioEntreno">
       <div id="bannerActiva" class="banner" hidden>
@@ -482,6 +536,7 @@
         <div class="acciones" style="margin-top:0">
           <button type="button" class="btn-sec acid" id="btnReanudar">Continuar entreno</button>
           <button type="button" class="btn-sec" id="btnCerrarActiva">Darlo por terminado</button>
+          <button type="button" class="btn-borrar peq" id="btnDescartarActiva">Descartar</button>
         </div>
       </div>
 
@@ -544,6 +599,7 @@
         <h3>Empieza por un ejercicio</h3>
         <p class="nota">Busca en el catálogo o escribe el tuyo.</p>
         <button type="button" class="btn-anotar" id="btnVivoPrimerEj">+ Añadir ejercicio</button>
+        <div class="descartar"><button type="button" class="btn-borrar peq" id="btnVivoDescartar2">Descartar entreno</button></div>
       </section>
 
       <div id="vivoEjercicioBox" class="layout">
@@ -569,6 +625,7 @@
             <button type="button" class="btn-sec" id="btnVivoAnterior" aria-label="Ejercicio anterior">←</button>
             <button type="button" class="btn-anotar" id="btnVivoSiguiente">Siguiente →</button>
           </div>
+          <div class="descartar"><button type="button" class="btn-borrar peq" id="btnVivoDescartar">Descartar entreno</button></div>
         </section>
 
         <div>
@@ -587,7 +644,11 @@
       <section id="vivoResumen" class="caja" hidden>
         <h3>Entreno terminado</h3>
         <div id="vivoResumenDatos"></div>
-        <div class="acciones"><button type="button" class="btn-anotar" id="btnVivoSalir" style="width:auto;padding:12px 26px">Volver</button></div>
+        <p class="estado" id="estadoResumen" role="status"></p>
+        <div class="acciones">
+          <button type="button" class="btn-anotar" id="btnVivoSalir" style="width:auto;padding:12px 26px">Volver</button>
+          <button type="button" class="btn-sec" id="btnVivoFecha">Cambiar fecha</button>
+        </div>
       </section>
     </section>
   </div>
@@ -861,6 +922,18 @@
   </div>
 </div>
 
+<!-- Diálogo de fecha -->
+<div id="dialogoFecha" class="hoja" role="dialog" aria-modal="true" aria-labelledby="dfTitulo" hidden>
+  <div class="hoja-caja dialogo-caja">
+    <p id="dfTitulo">Fecha y hora del entreno</p>
+    <input type="datetime-local" id="dfValor" aria-label="Fecha y hora del entreno">
+    <div class="acciones">
+      <button type="button" class="btn-sec" id="dfNo">Cancelar</button>
+      <button type="button" class="btn-anotar" id="dfSi">Guardar</button>
+    </div>
+  </div>
+</div>
+
 <div id="tip" role="tooltip" hidden></div>
 <script>
 (() => {
@@ -992,6 +1065,40 @@
       avisoNube(code === 'quota_exceeded'
         ? 'Tu espacio en la cuenta está lleno. Descarga una copia y borra registros antiguos.'
         : 'No se pudo guardar en tu cuenta. Los cambios siguen en este dispositivo y se reintentará con el próximo cambio.');
+    });
+  }
+
+  /* Fechas legibles y selector de fecha propio */
+  function fechaLarga(ts) {
+    const d = new Date(ts);
+    if (isNaN(d)) return '';
+    const t = d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  function aLocal(ts) {
+    const d = new Date(ts), p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function pedirFecha(ts) {
+    return new Promise((resolve) => {
+      const d = $('dialogoFecha');
+      const foco = document.activeElement;
+      $('dfValor').value = aLocal(ts);
+      $('dfValor').max = aLocal(Date.now() + 86400000);
+      d.hidden = false;
+      $('dfValor').focus();
+      const fin = (v) => {
+        d.hidden = true;
+        $('dfSi').onclick = null; $('dfNo').onclick = null; d.onclick = null;
+        if (foco && foco.focus && document.contains(foco)) foco.focus();
+        resolve(v);
+      };
+      $('dfSi').onclick = () => {
+        const m = $('dfValor').value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+        fin(m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : null);
+      };
+      $('dfNo').onclick = () => fin(null);
+      d.onclick = (e) => { if (e.target === d) fin(null); };
     });
   }
 
@@ -2619,7 +2726,7 @@
   }
 
   function pintarEjercicioVivo() {
-    $('vivoTitulo').textContent = vivo.nombre;
+    $('vivoTitulo').textContent = vivo.nombre + ' · ' + fechaCorta(vivo.inicio);
     pintarChips();
     const n = vivo.ejercicios.length;
     $('vivoVacio').hidden = n > 0;
@@ -2860,6 +2967,41 @@
   });
   $('btnLibre').addEventListener('click', iniciarLibre);
   $('btnReanudar').addEventListener('click', () => { const a = leerActiva(); if (a) abrirSesion(a); });
+  async function descartarEntreno() {
+    if (!vivo) return;
+    const id = vivo.sesion;
+    const n = registros.filter((r) => r.sesion === id).length;
+    if (!await confirmar(n ? (n === 1 ? '¿Descartar este entreno? Se borrará la serie que guardaste.' : '¿Descartar este entreno? Se borrarán las ' + n + ' series que guardaste.') : '¿Descartar este entreno?', 'Descartar')) return;
+    registros = registros.filter((r) => r.sesion !== id);
+    guardar();
+    sesionesMeta = sesionesMeta.filter((x) => x.id !== id);
+    guardarSesiones();
+    recalcPR();
+    borrarActiva();
+    $('btnVivoSalir').click();
+  }
+  $('btnVivoDescartar').addEventListener('click', descartarEntreno);
+  $('btnVivoDescartar2').addEventListener('click', descartarEntreno);
+  $('btnVivoFecha').addEventListener('click', async () => {
+    if (!vivo) return;
+    const recs = registros.filter((r) => r.sesion === vivo.sesion);
+    if (!recs.length) { estado('estadoResumen', 'Este entreno no tiene series guardadas.', 'mal'); return; }
+    if (await cambiarFechaGrupo(recs, vivo.sesion)) {
+      const m = sesionesMeta.find((x) => x.id === vivo.sesion);
+      estado('estadoResumen', 'Fecha cambiada: ' + fechaLarga(m ? m.inicio : recs[0].fecha) + '.', 'bien');
+    }
+  });
+  $('btnDescartarActiva').addEventListener('click', async () => {
+    const a = leerActiva();
+    if (!a) return;
+    const n = registros.filter((r) => r.sesion === a.sesion).length;
+    if (!await confirmar('¿Descartar «' + a.nombre + (n === 1 ? '»? Se borrará su única serie.' : '»? Se borrarán sus ' + n + ' series.'), 'Descartar')) return;
+    registros = registros.filter((r) => r.sesion !== a.sesion);
+    guardar();
+    recalcPR();
+    borrarActiva();
+    pintarBanner();
+  });
   $('btnCerrarActiva').addEventListener('click', async () => {
     const a = leerActiva();
     if (!a || !await confirmar('¿Dar por terminado «' + a.nombre + '»? Las series guardadas se conservan.')) return;
@@ -2949,7 +3091,7 @@
       const hora = new Date(g.fecha).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
       const dur = meta && meta.fin > meta.inicio ? ' · ' + mmss(meta.fin - meta.inicio) : '';
       const cab = el('div', null, 'sesion-cab');
-      cab.append(el('strong', titulo), el('small', fechaCorta(g.fecha) + ' · ' + hora + dur));
+      cab.append(el('strong', titulo), el('small', fechaLarga(g.fecha) + ' · ' + hora + dur));
       const caja = el('article', null, 'sesion');
       caja.append(cab);
       const porEj = new Map();
@@ -2987,8 +3129,46 @@
           });
         });
       });
+      const acc = el('div', null, 'sesion-acc');
+      const bF = el('button', 'Cambiar fecha', 'btn-sec');
+      bF.type = 'button';
+      bF.addEventListener('click', async () => { if (await cambiarFechaGrupo(g.recs, g.id)) pintarPerfil(); });
+      const bB = el('button', 'Borrar entreno', 'btn-borrar peq');
+      bB.type = 'button';
+      bB.addEventListener('click', async () => {
+        const n = g.recs.reduce((t, r) => t + seriesDe(r).length, 0);
+        if (!await confirmar('¿Borrar el entreno «' + titulo + '» del ' + fechaLarga(g.fecha).toLowerCase() + (n === 1 ? '? Se borrará su única serie.' : '? Se borrarán sus ' + n + ' series.'), 'Borrar')) return;
+        borrarGrupo(g.recs, g.id);
+        pintarPerfil();
+      });
+      acc.append(bF, bB);
+      caja.append(acc);
       reg.append(caja);
     });
+  }
+
+  async function cambiarFechaGrupo(recs, metaId) {
+    if (!recs.length) return false;
+    const meta = sesionesMeta.find((x) => x.id === metaId);
+    const base = meta ? meta.inicio : Math.min(...recs.map((r) => r.fecha));
+    const nuevo = await pedirFecha(base);
+    if (nuevo == null || !Number.isFinite(nuevo)) return false;
+    const delta = nuevo - base;
+    if (!delta) return false;
+    const ids = new Set(recs.map((r) => r.id));
+    registros = registros.map((r) => (ids.has(r.id) ? Object.assign({}, r, { fecha: r.fecha + delta }) : r));
+    registros.sort((a, b) => (b.fecha || 0) - (a.fecha || 0));
+    guardar();
+    if (meta) { meta.inicio += delta; meta.fin += delta; sesionesMeta.sort((a, b) => a.inicio - b.inicio); guardarSesiones(); }
+    recalcPR();
+    return true;
+  }
+  function borrarGrupo(recs, metaId) {
+    const ids = new Set(recs.map((r) => r.id));
+    registros = registros.filter((r) => !ids.has(r.id));
+    guardar();
+    if (sesionesMeta.some((x) => x.id === metaId)) { sesionesMeta = sesionesMeta.filter((x) => x.id !== metaId); guardarSesiones(); }
+    recalcPR();
   }
 
   $('formUsuario').addEventListener('submit', (e) => {
@@ -3663,10 +3843,90 @@
     }
   });
 
+  /* ====================================================================
+     INICIO
+     ==================================================================== */
+  function siguienteRutina() {
+    if (!rutinas.length) return null;
+    let ultima = null, fUlt = 0;
+    registros.forEach((r) => { if (r.rutinaId && r.fecha > fUlt && rutinas.some((x) => x.id === r.rutinaId)) { fUlt = r.fecha; ultima = r.rutinaId; } });
+    if (!ultima) return rutinas[0];
+    const i = rutinas.findIndex((x) => x.id === ultima);
+    return rutinas[(i + 1) % rutinas.length];
+  }
+  function pintarInicio() {
+    const ahora = Date.now();
+    const h = new Date().getHours();
+    const nombre = String(usuario.nombre || '').trim().split(' ')[0];
+    $('inicioSaludo').textContent = (h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches') + (nombre ? ', ' + nombre : '');
+    $('inicioFecha').textContent = fechaLarga(ahora);
+    const av = $('inicioAvatar');
+    av.textContent = '';
+    if (usuario.foto) { const im = el('img'); im.src = usuario.foto; im.alt = ''; av.append(im); }
+    else av.append(el('span', (nombre.charAt(0) || '?').toUpperCase()));
+
+    const a = vivo ? null : leerActiva();
+    $('inicioActiva').hidden = !a;
+    if (a) {
+      const n = registros.filter((r) => r.sesion === a.sesion).length;
+      $('inicioActivaTxt').textContent = 'Tienes un entreno en curso: «' + a.nombre + '», con ' + n + (n === 1 ? ' serie guardada.' : ' series guardadas.');
+    }
+
+    const c = $('inicioSugerencia');
+    c.textContent = '';
+    const rt = siguienteRutina();
+    if (!rt) {
+      c.append(el('p', 'Aún no tienes rutinas. Crea la tuya o carga las de ejemplo para tener tu entreno listo cada día.', 'nota'));
+      const b = el('button', 'Crear mi primera rutina', 'btn-anotar');
+      b.type = 'button';
+      b.addEventListener('click', () => { mostrarTab('entrenar'); $('btnNuevaRutina').click(); });
+      c.append(b);
+    } else {
+      c.append(el('h4', rt.nombre));
+      const tags = el('div', null, 'tags');
+      const musc = [];
+      rt.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m && !musc.includes(m.p)) musc.push(m.p); });
+      musc.forEach((m) => tags.append(el('span', MUSCULOS[m], 'tag')));
+      if (musc.length) c.append(tags);
+      const uv = ultimaVezRutina(rt.id);
+      c.append(el('p', rt.ejercicios.length + ' ejercicios · ' + rt.ejercicios.reduce((t, e) => t + e.series, 0) + ' series · ' + (uv ? 'última vez: ' + fechaCorta(uv) : 'aún sin hacer'), 'meta'));
+      const b = el('button', 'Empezar ' + rt.nombre, 'btn-anotar');
+      b.type = 'button';
+      b.style.marginTop = '12px';
+      b.addEventListener('click', () => { mostrarTab('entrenar'); iniciarRutina(rt.id); });
+      c.append(b);
+    }
+
+    const tiles = $('inicioTiles');
+    tiles.textContent = '';
+    const tile = (etiqueta, valor, unidad) => {
+      const t = el('div', null, 'marcador');
+      const st = el('strong');
+      st.append(valor);
+      if (unidad) { st.append(' '); st.append(el('small', unidad)); }
+      t.append(el('span', etiqueta), st);
+      tiles.append(t);
+    };
+    const ini = inicioSemana(ahora);
+    const diasSemana = new Set(registros.filter((r) => r.fecha >= ini).map((r) => diaClave(r.fecha))).size;
+    const semDias = new Set(registros.map((r) => inicioSemana(r.fecha)));
+    let racha = 0, w = ini;
+    if (!semDias.has(w)) w = semanaMas(w, -1);
+    while (semDias.has(w)) { racha++; w = semanaMas(w, -1); }
+    const ultimo = registros.reduce((m, r) => Math.max(m, r.fecha || 0), 0);
+    const dias = ultimo ? Math.floor((new Date(new Date().toDateString()) - new Date(new Date(ultimo).toDateString())) / DIA) : null;
+    tile('Esta semana', String(diasSemana), diasSemana === 1 ? 'día' : 'días');
+    tile('Racha', String(racha), racha === 1 ? 'semana' : 'semanas');
+    tile('Último entreno', ultimo ? (dias === 0 ? 'Hoy' : dias === 1 ? 'Ayer' : 'Hace ' + dias) : '—', ultimo && dias > 1 ? 'días' : '');
+  }
+  $('btnInicioReanudar').addEventListener('click', () => { const a = leerActiva(); if (a) { mostrarTab('entrenar'); abrirSesion(a); } });
+  $('btnInicioLibre').addEventListener('click', () => { mostrarTab('entrenar'); iniciarLibre(); });
+  $('btnInicioRutinas').addEventListener('click', () => mostrarTab('entrenar'));
+
   /* ---------- Pestañas ---------- */
-  const TABS = ['entrenar', 'progreso', 'perfil', 'nutri'];
-  const ID_TAB = { entrenar: 'tabEntrenar', progreso: 'tabProgreso', perfil: 'tabPerfil', nutri: 'tabNutri' };
-  const ID_VISTA = { entrenar: 'vistaEntrenar', progreso: 'vistaProgreso', perfil: 'vistaPerfil', nutri: 'vistaNutri' };
+  const TABS = ['inicio', 'entrenar', 'progreso', 'perfil', 'nutri'];
+  const ID_TAB = { inicio: 'tabInicio', entrenar: 'tabEntrenar', progreso: 'tabProgreso', perfil: 'tabPerfil', nutri: 'tabNutri' };
+  const ID_VISTA = { inicio: 'vistaInicio', entrenar: 'vistaEntrenar', progreso: 'vistaProgreso', perfil: 'vistaPerfil', nutri: 'vistaNutri' };
   function mostrarTab(cual) {
     TABS.forEach((t) => {
       const sel = t === cual;
@@ -3677,6 +3937,7 @@
     tip.hidden = true;
     document.body.classList.toggle('en-sesion', cual === 'entrenar' && !!vivo && !$('entrenoVivo').hidden && $('vivoResumen').hidden);
     if (cual === 'entrenar' && !vivo) { renderRutinas(); pintarBanner(); }
+    if (cual === 'inicio') pintarInicio();
     if (cual === 'progreso') renderProgreso();
     if (cual === 'perfil') pintarPerfil();
     window.scrollTo({ top: 0 });
@@ -3747,6 +4008,7 @@
     if (actual === 'entrenar') { renderRutinas(); pintarBanner(); }
     else if (actual === 'progreso') renderProgreso();
     else if (actual === 'perfil') pintarPerfil();
+    else if (actual === 'inicio') pintarInicio();
   }
   function subirLocal() { // primera vez en esta cuenta: sube lo que haya en este dispositivo
     [CLAVE, K_PERFIL, K_COMIDAS, K_RUT, K_AJ, K_USUARIO, K_SES, K_ACTIVA].forEach((k) => {
@@ -3811,6 +4073,7 @@
   nuevoBorrador();
   renderRutinas();
   pintarBanner();
+  mostrarTab('inicio');
 })();
 </script>
 </body>
