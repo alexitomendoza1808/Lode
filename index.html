@@ -6,9 +6,10 @@
 <meta name="theme-color" content="#131312">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bitácora">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="boton-entrar.webp" as="image">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" type="image/png" href="icono-192.png">
 <title>Bitácora de Hierro · Entrenos y nutrición</title>
@@ -494,9 +495,79 @@
   /* ---------- Perfil: ajustes y borrado de series ---------- */
   .serie-linea .mini { width: 30px; height: 28px; font-size: .75rem; }
   .serie-linea .der { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+  /* ---------- Pantalla de bienvenida (video a pantalla completa + botón de cristal) ---------- */
+  html.con-bienvenida, html.con-bienvenida body { overflow: hidden; }
+  .bienvenida { position: fixed; inset: 0; z-index: 9999; background: #000; overflow: hidden; touch-action: manipulation; }
+  .bienvenida video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .bienvenida.sin-video { background: #000 url(bienvenida.jpg) center / cover no-repeat; }
+  .bienvenida.sin-video video { display: none; }
+  .bv-boton {
+    position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 8vh);
+    width: min(72vw, 330px); padding: 0; border: 0; background: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    opacity: 0; transform: translate(-50%, 40px) scale(.86);
+    transition: opacity .8s ease, transform 1s cubic-bezier(.18, 1.35, .4, 1);
+    filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .55));
+  }
+  .bv-boton.visible { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .bv-boton:focus-visible { outline: 3px solid #9fd3b8; outline-offset: 6px; border-radius: 999px; }
+  .bv-flota { display: block; animation: bvFlotar 3.8s ease-in-out infinite; }
+  .bv-cristal { display: block; position: relative; transition: transform .16s cubic-bezier(.3, .7, .4, 1); transform-origin: 50% 60%; }
+  .bv-cristal img { display: block; width: 100%; height: auto; transition: filter .16s ease; pointer-events: none; }
+  .bv-brillo {
+    position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+    -webkit-mask: url(boton-entrar.webp) center / 100% 100% no-repeat; mask: url(boton-entrar.webp) center / 100% 100% no-repeat;
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .38) 50%, transparent 62%) no-repeat;
+    background-size: 260% 100%; background-position: 160% 0;
+    animation: bvBarrido 4.2s ease-in-out 1.5s infinite;
+  }
+  .bv-boton.pulsado .bv-cristal { transform: scale(.93, .87); }
+  .bv-boton.pulsado .bv-cristal img { filter: brightness(1.18) saturate(1.1); }
+  .bv-boton.rebote .bv-cristal { animation: bvGelatina .6s cubic-bezier(.3, .7, .4, 1); }
+  .bienvenida.saliendo { animation: bvSalir .75s ease-in forwards; pointer-events: none; }
+  @keyframes bvFlotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes bvBarrido { 0% { background-position: 160% 0; } 35%, 100% { background-position: -60% 0; } }
+  @keyframes bvGelatina {
+    0% { transform: scale(.93, .87); } 30% { transform: scale(1.08, .94); } 55% { transform: scale(.97, 1.05); }
+    78% { transform: scale(1.02, .99); } 100% { transform: scale(1, 1); }
+  }
+  @keyframes bvSalir { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.08); } }
+  @media (prefers-reduced-motion: reduce) { .bv-flota, .bv-brillo { animation: none; } }
 </style>
 </head>
 <body>
+<div class="bienvenida" id="bienvenida">
+  <video id="bvVideo" src="bienvenida.mp4" muted playsinline webkit-playsinline autoplay preload="auto" disableremoteplayback aria-hidden="true"></video>
+  <button type="button" class="bv-boton" id="bvEntrar" aria-label="Entrar">
+    <span class="bv-flota"><span class="bv-cristal"><img src="boton-entrar.webp" alt="" draggable="false"><span class="bv-brillo"></span></span></span>
+  </button>
+</div>
+<script>
+/* Bienvenida: el video se ve una vez completo y después repite el cristal desde el segundo 7, que empalma sin corte. */
+(function () {
+  var bv = document.getElementById('bienvenida'), v = document.getElementById('bvVideo'), b = document.getElementById('bvEntrar');
+  var BUCLE = 7, APARECE = 2.6, SONIDO = ''; // SONIDO: ruta del audio de entrada cuando exista (p. ej. 'entrada.mp3')
+  document.documentElement.classList.add('con-bienvenida');
+  var visto = false;
+  function mostrar() { if (!visto) { visto = true; b.classList.add('visible'); } }
+  function sinVideo() { bv.classList.add('sin-video'); mostrar(); }
+  v.addEventListener('timeupdate', function () { if (v.currentTime >= APARECE) mostrar(); });
+  v.addEventListener('ended', function () { v.currentTime = BUCLE; var q = v.play(); if (q) q.catch(function () {}); });
+  v.addEventListener('error', sinVideo);
+  var p = v.play(); if (p && p.catch) p.catch(sinVideo);
+  setTimeout(mostrar, 4500);
+  b.addEventListener('pointerdown', function () { b.classList.remove('rebote'); b.classList.add('pulsado'); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { b.classList.remove('pulsado'); }); });
+  b.addEventListener('click', function () {
+    if (bv.classList.contains('saliendo')) return;
+    b.classList.remove('pulsado'); void b.offsetWidth; b.classList.add('rebote');
+    if (SONIDO) { try { var a = new Audio(SONIDO); a.play().catch(function () {}); } catch (e) { /* sin sonido */ } }
+    setTimeout(function () { bv.classList.add('saliendo'); }, 420);
+    setTimeout(function () { v.pause(); v.removeAttribute('src'); v.load(); bv.remove(); document.documentElement.classList.remove('con-bienvenida'); }, 1200);
+  });
+})();
+</script>
 <div class="wrap">
 
   <header class="top">

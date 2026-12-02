@@ -1,6 +1,6 @@
 // Bitácora de Hierro: funciona sin internet, recibe las actualizaciones al abrirse con conexión y muestra el aviso diario.
-const CACHE = 'bitacora-v3';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png'];
+const CACHE = 'bitacora-v4';
+const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './bienvenida.mp4', './bienvenida.jpg', './boton-entrar.webp'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
@@ -29,7 +29,9 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  // Iconos y manifiesto: primero la copia guardada.
+  // Video de bienvenida: desde la copia guardada, respondiendo por trozos (Safari pide el video por rangos).
+  if (req.url.endsWith('.mp4')) { e.respondWith(videoPorRangos(req)); return; }
+  // Iconos, imágenes y manifiesto: primero la copia guardada.
   e.respondWith(caches.match(req).then((r) => r || fetch(req)));
 });
 
@@ -57,3 +59,27 @@ self.addEventListener('notificationclick', (e) => {
     })
   );
 });
+
+async function videoPorRangos(req) {
+  const c = await caches.open(CACHE);
+  let res = await c.match(req.url, { ignoreSearch: true });
+  if (!res) {
+    try {
+      res = await fetch(req.url);
+      if (res.ok) await c.put(req.url, res.clone()); else return res;
+    } catch (err) { return fetch(req); }
+  }
+  const rango = req.headers.get('range');
+  if (!rango) return res;
+  const buf = await res.arrayBuffer();
+  const total = buf.byteLength;
+  const m = /bytes=(\d*)-(\d*)/.exec(rango);
+  let ini = 0, fin = total - 1;
+  if (m && m[1]) { ini = +m[1]; if (m[2]) fin = Math.min(+m[2], total - 1); }
+  else if (m && m[2]) { ini = Math.max(0, total - +m[2]); }
+  if (ini > fin || ini >= total) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + total } });
+  return new Response(buf.slice(ini, fin + 1), {
+    status: 206,
+    headers: { 'Content-Type': 'video/mp4', 'Content-Range': 'bytes ' + ini + '-' + fin + '/' + total, 'Content-Length': String(fin - ini + 1), 'Accept-Ranges': 'bytes' }
+  });
+}
