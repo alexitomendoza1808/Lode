@@ -459,6 +459,30 @@
   .frase { margin: 0 0 20px; padding: 16px 18px; border: 2px solid var(--acid); background: rgba(215,255,61,.06); font-size: 1.12rem; line-height: 1.5; font-weight: 600; }
   .frase::before { content: "“"; display: block; font-family: var(--display); font-size: 2.4rem; line-height: .6; color: var(--acid); margin-bottom: 6px; }
 
+  /* ---------- Días, superseries, tipos de serie, dibujos y ejercicios propios ---------- */
+  .chips-ej.dias button { min-width: 42px; text-align: center; font-family: var(--mono); font-weight: 700; }
+  .unir { display: block; width: 100%; background: transparent; border: 1px dashed var(--line); color: var(--muted); font: 600 .72rem var(--mono); padding: 7px; margin: -4px 0 10px; cursor: pointer; }
+  .unir.activo { border: 1px solid var(--acid); color: var(--acid); }
+  .ej-fila.en-ss { border-left: 4px solid var(--acid); }
+  .rutina li.ss { box-shadow: inset 3px 0 0 var(--acid); padding-left: 8px; }
+  button.serie-num { background: transparent; border: 1px solid transparent; cursor: pointer; padding: 0; min-height: 46px; }
+  button.serie-num:hover:not(:disabled) { border-color: var(--line); }
+  button.serie-num:disabled { cursor: default; }
+  .serie-num.t-w { color: #ffb13d; } .serie-num.t-d { color: #5aa9ff; } .serie-num.t-f { color: var(--danger); }
+  .pista { font-size: .78rem; margin: 6px 0 0; }
+  .como-fila { display: grid; grid-template-columns: 132px 1fr; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .como { background: #0e0e0d; border: 1px solid var(--line); aspect-ratio: 200 / 120; overflow: hidden; }
+  .como svg, .como img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .como-fila .musculos-linea { margin: 0; }
+  .ej-foto { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ej-foto img { width: 132px; height: 80px; object-fit: cover; border: 1px solid var(--line); }
+  #formEj { overflow-y: auto; flex: 1; padding-right: 4px; }
+  .mis-ej { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+  .mis-ej img, .mis-ej svg { width: 64px; height: 40px; object-fit: cover; background: #0e0e0d; border: 1px solid var(--line); display: block; }
+  .mis-ej strong { display: block; overflow-wrap: anywhere; }
+  .mis-ej small { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+  .mis-ej .acc { display: flex; gap: 6px; }
+
   /* ---------- Revisión de rutinas ---------- */
   .revision { margin-top: 10px; }
   .revision summary { cursor: pointer; font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: #ffb13d; }
@@ -555,6 +579,10 @@
             <label for="rNombre">Nombre de la rutina</label>
             <input type="text" id="rNombre" maxlength="60" placeholder="Ej. Día de empuje">
           </div>
+          <div class="campo">
+            <span class="etiqueta" id="lblDias">Días que toca (opcional)</span>
+            <div class="chips-ej dias" id="rDias" role="group" aria-labelledby="lblDias"></div>
+          </div>
           <span class="etiqueta">Ejercicios · equipo · series · reps</span>
           <div id="editorEjercicios"></div>
           <button type="button" class="btn-sec" id="btnAddEj" style="width:100%;margin-bottom:14px">+ Añadir ejercicio</button>
@@ -608,7 +636,10 @@
       <div id="vivoEjercicioBox" class="layout">
         <section class="panel" aria-labelledby="vivoEjercicio">
           <div class="vivo-cab"><h2 id="vivoEjercicio"></h2><span id="vivoProgreso"></span></div>
-          <p class="musculos-linea" id="vivoMusculos"></p>
+          <div class="como-fila">
+            <div class="como" aria-hidden="true"><svg id="svgComo" viewBox="0 0 200 120"></svg><img id="imgComo" alt="" hidden></div>
+            <p class="musculos-linea" id="vivoMusculos"></p>
+          </div>
           <div class="vista-previa">
             <svg id="svgVivo" viewBox="0 0 400 110" role="img" aria-label="Equipo cargado con el peso de la serie"></svg>
             <p id="textoVivo"></p>
@@ -619,6 +650,7 @@
           </div>
           <div class="serie-cab" aria-hidden="true"><span>#</span><span>Reps</span><span id="lblVPeso">Kg</span><span></span></div>
           <div id="vivoFilas"></div>
+          <p class="nota pista">Toca el número de una serie para marcarla como calentamiento (C), drop set (D) o al fallo (F).</p>
           <div class="acciones" style="margin-top:10px">
             <button type="button" class="btn-sec" id="btnVivoAdd">+ Serie</button>
             <button type="button" class="btn-sec" id="btnVivoQuitar">− Serie</button>
@@ -630,6 +662,7 @@
             <button type="button" class="btn-anotar" id="btnVivoSiguiente">Siguiente →</button>
           </div>
           <div class="descartar">
+            <button type="button" class="btn-sec" id="btnVivoSuper">⛓ Superserie con el siguiente</button>
             <button type="button" class="btn-borrar peq" id="btnVivoQuitarEj">Quitar este ejercicio</button>
             <button type="button" class="btn-borrar peq" id="btnVivoDescartar">Descartar entreno</button>
           </div>
@@ -740,6 +773,10 @@
         <p class="estado" id="estadoPerfil" role="status"></p>
 
         <div class="campo" style="margin-top:18px">
+          <label for="tratoSel">¿Cómo quieres que te hable la app?</label>
+          <select id="tratoSel"></select>
+        </div>
+        <div class="campo">
           <label for="objEntreno">Objetivo de entrenamiento</label>
           <select id="objEntreno">
             <option value="fuerza">Fuerza (3–6 reps)</option>
@@ -757,6 +794,12 @@
       </section>
       <div>
         <section class="marcadores seis" id="perfilTiles" aria-label="Resumen del perfil"></section>
+        <section class="caja" aria-labelledby="tMisEj">
+          <h3 id="tMisEj">Mis ejercicios</h3>
+          <p class="nota">Crea los ejercicios que no encuentres en el catálogo, con sus músculos y una foto de cómo se hacen.</p>
+          <div id="listaMisEj"></div>
+          <div class="acciones"><button type="button" class="btn-sec acid" id="btnNuevoEj">+ Crear ejercicio</button></div>
+        </section>
         <section class="caja" aria-labelledby="tRutinasHechas">
           <h3 id="tRutinasHechas">Rutinas realizadas</h3>
           <div id="perfilRutinas"></div>
@@ -922,6 +965,34 @@
       <button type="button" class="btn-sec" id="dialogoNo">Cancelar</button>
       <button type="button" class="btn-anotar" id="dialogoSi">Aceptar</button>
     </div>
+  </div>
+</div>
+
+<!-- Crear o editar un ejercicio propio -->
+<div id="hojaEj" class="hoja" role="dialog" aria-modal="true" aria-labelledby="ejTitulo" hidden>
+  <div class="hoja-caja">
+    <div class="hoja-cab">
+      <h3 id="ejTitulo">Crear ejercicio</h3>
+      <button type="button" class="mini" id="ejCerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="formEj" novalidate autocomplete="off">
+      <div class="campo"><label for="ejNombre">Nombre</label><input type="text" id="ejNombre" maxlength="60" placeholder="Ej. Remo en máquina Hammer"></div>
+      <div class="campo"><label for="ejEquipo">Equipo</label><select id="ejEquipo"></select></div>
+      <div class="campo"><label for="ejPrincipal">Músculo principal</label><select id="ejPrincipal"></select></div>
+      <div class="campo"><span class="etiqueta" id="lblSec">Músculos secundarios (opcional)</span><div class="chips-ej filtros" id="ejSecundarios" role="group" aria-labelledby="lblSec"></div></div>
+      <div class="campo"><label for="ejTipo">Tipo</label>
+        <select id="ejTipo"><option value="1">Compuesto (mueve varias articulaciones)</option><option value="0">Aislamiento (una sola articulación)</option></select></div>
+      <div class="campo"><span class="etiqueta">Imagen de cómo se hace</span>
+        <div class="ej-foto">
+          <img id="ejFotoVista" alt="Imagen del ejercicio" hidden>
+          <label class="btn-sec" for="ejFoto" id="ejFotoLbl">Elegir de la galería</label>
+          <button type="button" class="btn-borrar peq" id="ejFotoQuitar" hidden>Quitar</button>
+          <input type="file" id="ejFoto" accept="image/*" hidden>
+        </div>
+      </div>
+      <p class="error" id="ejError" role="alert"></p>
+      <button type="submit" class="btn-anotar">Guardar ejercicio</button>
+    </form>
   </div>
 </div>
 
@@ -1203,7 +1274,42 @@
     return { n, e: COD_EQ[e], p, s: s ? s.split(',') : [], c: c === '1' };
   });
   const CAT_MAP = new Map(CATALOGO.map((x) => [normalizar(x.n), x]));
-  function buscarCatalogo(nombre) { return CAT_MAP.get(normalizar(nombre)) || null; }
+  const K_EJ = 'bitacora-de-hierro.ejercicios.v1';
+  let EJ_PROPIOS = [];
+  let PROPIO_MAP = new Map();
+  function buscarCatalogo(nombre) { const k = normalizar(nombre); return PROPIO_MAP.get(k) || CAT_MAP.get(k) || null; }
+  function limpiarEjPropio(x) {
+    if (!x || typeof x.n !== 'string' || !x.n.trim()) return null;
+    const p = MUSCULOS[x.p] ? x.p : null;
+    if (!p) return null;
+    return {
+      id: typeof x.id === 'string' ? x.id.slice(0, 40) : idNuevo(),
+      n: x.n.trim().replace(/\s+/g, ' ').slice(0, 60),
+      e: EQUIPOS.includes(x.e) ? x.e : 'maquina',
+      p,
+      s: Array.isArray(x.s) ? [...new Set(x.s.filter((k) => MUSCULOS[k] && k !== p))].slice(0, 5) : [],
+      c: !!x.c,
+      img: typeof x.img === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(x.img) && x.img.length < 600000 ? x.img : '',
+      propio: true
+    };
+  }
+  function refrescarDatalist() {
+    let dl = document.getElementById('ejercicios');
+    if (!dl) { dl = document.createElement('datalist'); dl.id = 'ejercicios'; document.body.append(dl); }
+    dl.textContent = '';
+    EJ_PROPIOS.concat(CATALOGO).forEach((x) => { const o = document.createElement('option'); o.value = x.n; dl.append(o); });
+  }
+  function cargarEjPropios() {
+    const d = leer(K_EJ, []);
+    EJ_PROPIOS = Array.isArray(d) ? d.map(limpiarEjPropio).filter(Boolean) : [];
+    PROPIO_MAP = new Map(EJ_PROPIOS.map((x) => [normalizar(x.n), x]));
+    refrescarDatalist();
+  }
+  function guardarEjPropios() {
+    escribir(K_EJ, EJ_PROPIOS.map((x) => ({ id: x.id, n: x.n, e: x.e, p: x.p, s: x.s, c: x.c, img: x.img })));
+    PROPIO_MAP = new Map(EJ_PROPIOS.map((x) => [normalizar(x.n), x]));
+    refrescarDatalist();
+  }
 
   /* ---------- Detección del equipo según el nombre ---------- */
   function detectarEquipo(nombre) {
@@ -1527,7 +1633,7 @@
   /* ---------- Series individuales y récords ---------- */
   function seriesDe(r) { // cada registro es una o varias series iguales
     const n = Math.max(1, Math.round(r.series || 1));
-    return Array.from({ length: n }, () => ({ reps: r.reps, peso: r.peso }));
+    return Array.from({ length: n }, () => ({ reps: r.reps, peso: r.peso, tipo: r.tipo || '' }));
   }
   let RECORDS = {}; // id de registro -> [banderas por serie] ('peso' | 'reps')
   function recalcPR() {
@@ -1537,18 +1643,18 @@
     asc.forEach((r) => {
       const k = normalizar(r.nombre).trim();
       const lista = previas[k] || (previas[k] = []);
-      const tuvoAntes = lista.length > 0;
+      const tuvoAntes = lista.length > 0; // los calentamientos no cuentan para récords
       const sets = seriesDe(r);
       RECORDS[r.id] = sets.map((s) => {
         const f = [];
-        if (tuvoAntes) {
+        if (tuvoAntes && s.tipo !== 'w') {
           if (s.peso > 0 && s.peso > mejorPeso[k]) f.push('peso');
           const iguales = lista.filter((h) => h.peso >= s.peso);
           if (iguales.length && s.reps > Math.max(...iguales.map((h) => h.reps))) f.push('reps');
         }
         return f;
       });
-      sets.forEach((s) => { lista.push(s); mejorPeso[k] = Math.max(mejorPeso[k] || 0, s.peso); });
+      sets.forEach((s) => { if (s.tipo === 'w') return; lista.push(s); mejorPeso[k] = Math.max(mejorPeso[k] || 0, s.peso); });
     });
   }
   function insignias(flags) {
@@ -2136,8 +2242,8 @@
     });
   }
   function itemsHoja() {
-    const items = CATALOGO.map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s }));
-    const vistos = new Set(CATALOGO.map((x) => normalizar(x.n)));
+    const items = EJ_PROPIOS.map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s, propio: true })).concat(CATALOGO.map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s })));
+    const vistos = new Set(items.map((x) => normalizar(x.n)));
     const propio = (n) => {
       const k = normalizar(n);
       if (!k || vistos.has(k)) return;
@@ -2170,8 +2276,8 @@
     if (!res.length) lista.append(el('p', 'Sin resultados en el catálogo.', 'nota'));
     const exacto = crudo && itemsHoja().some((x) => normalizar(x.n) === normalizar(crudo));
     const bp = $('hojaPropio');
-    bp.hidden = !crudo || exacto;
-    bp.textContent = 'Añadir «' + crudo.slice(0, 50) + '» como ejercicio propio';
+    bp.hidden = !!exacto;
+    bp.textContent = crudo ? 'Crear «' + crudo.slice(0, 50) + '» como ejercicio nuevo' : '+ Crear ejercicio personalizado';
   }
   $('hojaBuscar').addEventListener('input', pintarHoja);
   $('hojaBuscar').addEventListener('keydown', (e) => {
@@ -2184,7 +2290,9 @@
   });
   $('hojaPropio').addEventListener('click', () => {
     const n = $('hojaBuscar').value.trim().replace(/\s+/g, ' ').slice(0, 60);
-    if (n) elegirDeHoja(n);
+    const cb = hojaCallback;
+    cerrarHoja();
+    abrirCreadorEj(n, cb);
   });
   $('hojaCerrar').addEventListener('click', cerrarHoja);
   $('hoja').addEventListener('click', (e) => { if (e.target === $('hoja')) cerrarHoja(); });
@@ -2274,17 +2382,20 @@
       nombre: String((e && e.nombre) || '').trim().slice(0, 60),
       equipo: e && (e.equipo === 'auto' || EQUIPOS.includes(normEq(e.equipo))) ? normEq(e.equipo) : 'auto',
       series: Math.min(99, Math.max(1, parseInt(e && e.series, 10) || 3)),
-      reps: Math.min(999, Math.max(1, parseInt(e && e.reps, 10) || 10))
+      reps: Math.min(999, Math.max(1, parseInt(e && e.reps, 10) || 10)),
+      unir: !!(e && e.unir)
     })).filter((e) => e.nombre);
     if (!ej.length) return null;
-    return { id: x.id.slice(0, 40), nombre: x.nombre.trim().slice(0, 60) || 'Rutina', ejercicios: ej };
+    ej[ej.length - 1].unir = false;
+    const dias = Array.isArray(x.dias) ? [...new Set(x.dias.map(Number).filter((d) => d >= 0 && d <= 6))] : [];
+    return { id: x.id.slice(0, 40), nombre: x.nombre.trim().slice(0, 60) || 'Rutina', ejercicios: ej, dias };
   }
   let rutinas = (() => { const d = leer(K_RUT, []); return Array.isArray(d) ? d.map(limpiarRutina).filter(Boolean) : []; })();
   const guardarRutinas = () => escribir(K_RUT, rutinas);
 
   let editando = null;
   let borrador = [];
-  const ejVacio = () => ({ nombre: '', equipo: 'auto', series: 3, reps: 10 });
+  const ejVacio = () => ({ nombre: '', equipo: 'auto', series: 3, reps: 10, unir: false });
 
   function numInput(valor, etiqueta, min, max, alCambiar) {
     const i = document.createElement('input');
@@ -2333,12 +2444,21 @@
       const nomFila = el('div', null, 'nom-fila');
       nomFila.append(nom, miniBtn('☰', 'Elegir del catálogo', '', () => abrirHoja('Elegir ejercicio', (n) => { ej.nombre = n; ej.equipo = 'auto'; pintarEditor(); })));
       fila.append(nomFila, lin);
+      if ((ej.unir && i < borrador.length - 1) || (i > 0 && borrador[i - 1].unir)) fila.classList.add('en-ss');
       cont.append(fila);
+      if (i < borrador.length - 1) {
+        const u = el('button', ej.unir ? '⛓ En superserie con el siguiente · toca para separar' : '⛓ Unir con el siguiente en superserie', 'unir' + (ej.unir ? ' activo' : ''));
+        u.type = 'button';
+        u.addEventListener('click', () => { ej.unir = !ej.unir; pintarEditor(); });
+        cont.append(u);
+      }
     });
   }
   function nuevoBorrador() {
     editando = null;
     borrador = [ejVacio()];
+    borradorDias = [];
+    pintarDias();
     $('rNombre').value = '';
     $('tituloRutina').textContent = 'Nueva rutina';
     $('btnGuardarRutina').textContent = 'Guardar rutina';
@@ -2359,17 +2479,19 @@
     const nombre = $('rNombre').value.trim().replace(/\s+/g, ' ');
     const ejercicios = borrador.map((x) => ({
       nombre: x.nombre.trim().replace(/\s+/g, ' '), equipo: x.equipo,
-      series: parseInt(x.series, 10), reps: parseInt(x.reps, 10)
+      series: parseInt(x.series, 10), reps: parseInt(x.reps, 10), unir: !!x.unir
     })).filter((x) => x.nombre);
+    if (ejercicios.length) ejercicios[ejercicios.length - 1].unir = false;
+    const dias = borradorDias.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
     const err = (m, campo) => { $('errorRutina').textContent = m; if (campo) campo.focus(); };
     if (!nombre) return err('Ponle un nombre a la rutina.', $('rNombre'));
     if (!ejercicios.length) return err('Añade al menos un ejercicio con nombre.');
     if (ejercicios.some((x) => !(x.series >= 1 && x.series <= 99 && x.reps >= 1 && x.reps <= 999))) return err('Revisa las series y repeticiones de cada ejercicio (números de 1 en adelante).');
     if (!editando && rutinas.length >= MAX_RUTINAS) return err('Llegaste al máximo de ' + MAX_RUTINAS + ' rutinas. Borra alguna para crear otra.');
     if (editando) {
-      rutinas = rutinas.map((r) => (r.id === editando ? { id: r.id, nombre, ejercicios } : r));
+      rutinas = rutinas.map((r) => (r.id === editando ? { id: r.id, nombre, ejercicios, dias } : r));
     } else {
-      rutinas.push({ id: idNuevo(), nombre, ejercicios });
+      rutinas.push({ id: idNuevo(), nombre, ejercicios, dias });
     }
     guardarRutinas();
     nuevoBorrador();
@@ -2401,8 +2523,9 @@
       musc.forEach((m) => tags.append(el('span', MUSCULOS[m], 'tag')));
       if (musc.length) card.append(tags);
       const ol = el('ol');
-      rt.ejercicios.forEach((e) => {
+      rt.ejercicios.forEach((e, j) => {
         const li = el('li');
+        if (e.unir || (j > 0 && rt.ejercicios[j - 1].unir)) li.classList.add('ss');
         const eq = e.equipo === 'auto' ? detectarEquipo(e.nombre) : e.equipo;
         li.append(el('span', e.nombre), el('em', e.series + '×' + e.reps + ' · ' + EQ_NOMBRE[eq].toLowerCase()));
         ol.append(li);
@@ -2411,6 +2534,7 @@
       const rev = revisarRutina(rt.ejercicios);
       if (rev.length) card.append(cajaRevision(rev));
       const uv = ultimaVezRutina(rt.id);
+      if ((rt.dias || []).length) card.append(el('p', 'Toca: ' + nombresDias(rt.dias), 'meta'));
       card.append(el('p', uv ? 'Última vez: ' + fechaCorta(uv) : 'Aún sin entrenar', 'meta'));
       const acc = el('div', null, 'acciones');
       const bEnt = el('button', 'Entrenar', 'btn-sec acid'); bEnt.type = 'button';
@@ -2419,6 +2543,8 @@
       bEd.addEventListener('click', () => {
         editando = rt.id;
         borrador = rt.ejercicios.map((x) => Object.assign({}, x));
+        borradorDias = (rt.dias || []).slice();
+        pintarDias();
         $('panelRutina').hidden = false;
         $('rNombre').value = rt.nombre;
         $('tituloRutina').textContent = 'Editar rutina';
@@ -2486,7 +2612,8 @@
 
   function ejDe(e) {
     return { nombre: String((e && e.nombre) || '').trim().slice(0, 60), equipo: (e && e.equipo) || 'auto',
-             series: Math.min(30, Math.max(1, parseInt(e && e.series, 10) || 3)), reps: Math.min(999, Math.max(1, parseInt(e && e.reps, 10) || 10)) };
+             series: Math.min(30, Math.max(1, parseInt(e && e.series, 10) || 3)), reps: Math.min(999, Math.max(1, parseInt(e && e.reps, 10) || 10)),
+             unir: !!(e && e.unir) };
   }
   function eqDeEj(ej) {
     const e = normEq(ej.equipo);
@@ -2653,9 +2780,9 @@
     const ej = vivo.ejercicios[i];
     const eq = eqDeEj(ej);
     const ult = ultimaSesionDe(ej.nombre, vivo.sesion);
-    const last = ult ? ult.series[ult.series.length - 1] : null;
+    const last = ultimaEfectiva(ult);
     const sg = sugerirSiguiente(eq, last, ajustes.objetivo);
-    const filas = hechasDe(i).sort((a, b) => a.fecha - b.fecha).map((r) => ({ reps: r.reps, peso: r.peso, rec: r }));
+    const filas = hechasDe(i).sort((a, b) => a.fecha - b.fecha).map((r) => ({ reps: r.reps, peso: r.peso, rec: r, tipo: r.tipo || '' }));
     const pesoBase = sg ? sg.peso : last ? last.peso : (eq === 'corporal' ? 0 : '');
     const repsBase = sg ? sg.reps : last ? last.reps : ej.reps;
     while (filas.length < ej.series) filas.push({ reps: repsBase, peso: pesoBase, rec: null });
@@ -2677,7 +2804,7 @@
       b.type = 'button';
       b.className = (i === vivo.idx ? 'activo' : '') + (n >= ej.series ? ' completo' : '');
       b.setAttribute('aria-current', i === vivo.idx ? 'step' : 'false');
-      b.append(ej.nombre, el('b', n + '/' + ej.series));
+      b.append((grupoDe(i).length > 1 ? '⛓ ' : '') + ej.nombre, el('b', n + '/' + ej.series));
       b.addEventListener('click', () => { vivo.idx = i; guardarActiva(); pintarEjercicioVivo(); });
       c.append(b);
     });
@@ -2703,6 +2830,10 @@
     $('vivoEjercicio').textContent = ej.nombre;
     $('vivoProgreso').textContent = (vivo.idx + 1) + ' / ' + n;
     const m = musculosDe({ nombre: ej.nombre });
+    mostrarComo(ej.nombre);
+    const g = grupoDe(vivo.idx);
+    $('btnVivoSuper').hidden = vivo.idx >= vivo.ejercicios.length - 1 && !(vivo.idx > 0 && vivo.ejercicios[vivo.idx - 1].unir);
+    $('btnVivoSuper').textContent = ej.unir ? '⛓ Separar de la superserie' : (vivo.idx > 0 && vivo.ejercicios[vivo.idx - 1].unir ? '⛓ Separar del anterior' : '⛓ Superserie con el siguiente');
     const ml = $('vivoMusculos');
     ml.textContent = '';
     ml.append(EQ_NOMBRE[vivo.eq]);
@@ -2710,12 +2841,13 @@
       ml.append(' · Principal: ', el('b', MUSCULOS[m.p]));
       if (m.s.length) ml.append(' · Secundarios: ' + m.s.map((k) => MUSCULOS[k]).join(', '));
     }
+    if (g.length > 1) ml.append(' · Superserie: ' + g.map((k) => vivo.ejercicios[k].nombre).join(' + '));
     $('lblVPeso').textContent = EQ_CORTO[vivo.eq] || 'Kg';
 
     const ult = ultimaSesionDe(ej.nombre, vivo.sesion);
     const caja = $('vivoUltima');
     caja.textContent = '';
-    if (ult) caja.append(el('p', fechaCorta(ult.fecha) + ' · ' + ult.series.map((s) => s.reps + '×' + fmt.format(s.peso)).join('  ·  '), 'ultima-txt'));
+    if (ult) caja.append(el('p', fechaCorta(ult.fecha) + ' · ' + ult.series.map((s) => (s.tipo === 'w' ? 'C ' : '') + s.reps + '×' + fmt.format(s.peso)).join('  ·  '), 'ultima-txt'));
     else caja.append(el('p', 'Primera vez que haces este ejercicio: lo que anotes será tu referencia.', 'nota'));
 
     prepararFilas(vivo.idx);
@@ -2735,7 +2867,7 @@
 
   function coachVivo(ult) {
     const f = filaActiva();
-    const last = ult ? ult.series[ult.series.length - 1] : null;
+    const last = ultimaEfectiva(ult);
     const sg = sugerirSiguiente(vivo.eq, last, ajustes.objetivo);
     const msgs = f ? analizar({ nombre: vivo.ej.nombre, equipo: vivo.eq, series: vivo.ej.series, reps: parseInt(f.reps, 10), peso: numero(f.peso), excluirSesion: vivo.sesion }).slice(1) : [];
     if (sg) msgs.unshift(M(sg.tipo === 'sube' ? 'sube' : sg.tipo === 'baja' ? 'aviso' : 'info', 'Hoy: ' + sg.motivo.charAt(0).toUpperCase() + sg.motivo.slice(1)));
@@ -2768,7 +2900,13 @@
     const alCambiar = () => { errorVivo(''); actualizarSvgVivo(); coachVivo(ultimaSesionDe(vivo.ej.nombre, vivo.sesion)); };
     filas.forEach((f, i) => {
       const fila = el('div', null, 'serie-fila' + (f.rec ? ' hecha' : ''));
-      fila.append(el('span', String(i + 1), 'serie-num'));
+      const TIPOS = ['', 'w', 'd', 'f'], LETRA = { w: 'C', d: 'D', f: 'F' }, NOMBRE_T = { '': 'normal', w: 'calentamiento', d: 'drop set', f: 'al fallo' };
+      const nb = el('button', LETRA[f.tipo || ''] || String(i + 1), 'serie-num' + (f.tipo ? ' t-' + f.tipo : ''));
+      nb.type = 'button';
+      nb.disabled = !!f.rec;
+      nb.setAttribute('aria-label', 'Serie ' + (i + 1) + ': ' + NOMBRE_T[f.tipo || ''] + (f.rec ? '' : '. Toca para cambiar el tipo'));
+      nb.addEventListener('click', () => { f.tipo = TIPOS[(TIPOS.indexOf(f.tipo || '') + 1) % TIPOS.length]; pintarFilas(); });
+      fila.append(nb);
       fila.append(campoNum(f, 'reps', 'Repeticiones de la serie ' + (i + 1), 1, 999, 1, !!f.rec, alCambiar));
       fila.append(campoNum(f, 'peso', EQ_CORTO[vivo.eq] + ' de la serie ' + (i + 1), 0, 999, 0.25, !!f.rec, alCambiar));
       if (f.rec) {
@@ -2801,6 +2939,7 @@
     errorVivo('');
     const r = { id: idNuevo(), nombre: vivo.ej.nombre, series: 1, reps, peso, equipo: vivo.eq,
                 fecha: Date.now(), rutinaId: vivo.rutinaId || null, sesion: vivo.sesion };
+    if (f.tipo) r.tipo = f.tipo;
     registros.unshift(r);
     guardar();
     recalcPR();
@@ -2812,9 +2951,34 @@
     const flags = (RECORDS[r.id] || [[]])[0] || [];
     const msgs = analizar(Object.assign({}, r, { excluirId: r.id, excluirSesion: vivo.sesion })).slice(1);
     const txtRecord = flags.map((x) => (x === 'peso' ? 'nuevo récord de peso' : 'más repeticiones que nunca con ese peso')).join(' y ');
-    msgs.unshift(flags.length
-      ? M('sube', '¡Récord! ' + txtRecord.charAt(0).toUpperCase() + txtRecord.slice(1) + ' (serie ' + (i + 1) + ').')
-      : M('ok', 'Serie ' + (i + 1) + ' guardada: ' + reps + ' × ' + fmt.format(peso) + ' kg. Descansa.'));
+    const txtGuardado = r.tipo === 'w' ? 'Calentamiento guardado: ' + reps + ' × ' + fmt.format(peso) + ' kg.'
+      : 'Serie ' + (i + 1) + (r.tipo === 'd' ? ' (drop set)' : r.tipo === 'f' ? ' (al fallo)' : '') + ' guardada: ' + reps + ' × ' + fmt.format(peso) + ' kg.';
+    const principal = flags.length ? M('sube', '¡Récord! ' + txtRecord.charAt(0).toUpperCase() + txtRecord.slice(1) + ' (serie ' + (i + 1) + ').') : M('ok', txtGuardado);
+    if (r.tipo === 'w') msgs.length = 0;
+    msgs.unshift(principal);
+    // Superserie: pasa al siguiente ejercicio del grupo sin descanso; al cerrar la vuelta, descansa y vuelve al primero
+    const g = grupoDe(vivo.idx);
+    if (g.length > 1) {
+      const pendiente = (k) => prepararFilas(k).some((x) => !x.rec);
+      const pos = g.indexOf(vivo.idx);
+      const sig = g.slice(pos + 1).find(pendiente);
+      if (sig != null) {
+        vivo.idx = sig;
+        guardarActiva();
+        pintarEjercicioVivo();
+        $('vivoMensajes').prepend(el('div', principal.texto + ' Superserie: sigue con «' + vivo.ejercicios[sig].nombre + '» sin descansar.', 'msg ' + principal.tipo));
+        return;
+      }
+      iniciarDescanso(ajustes.descanso || 90);
+      const primero = g.find(pendiente);
+      if (primero != null && primero !== vivo.idx) {
+        vivo.idx = primero;
+        guardarActiva();
+        pintarEjercicioVivo();
+        $('vivoMensajes').prepend(el('div', principal.texto + ' Fin de la vuelta: descansa y vuelve a «' + vivo.ejercicios[primero].nombre + '».', 'msg ' + principal.tipo));
+      } else pintarMensajes($('vivoMensajes'), msgs);
+      return;
+    }
     pintarMensajes($('vivoMensajes'), msgs);
     iniciarDescanso(ajustes.descanso || 90);
     if (ajustes.iaAuto && iaDisponible()) consejoIA(Object.assign({}, r, { excluirId: r.id }), UI_VIVO);
@@ -2914,15 +3078,16 @@
     const fin = Date.now();
     const rt = vivo.rutinaId && rutinas.find((x) => x.id === vivo.rutinaId);
     if (rt && vivo.ejercicios.length) {
-      const firma = (lista) => lista.map((e) => normalizar(e.nombre) + '×' + e.series).join('|');
+      const firma = (lista) => lista.map((e) => normalizar(e.nombre) + '×' + e.series + (e.unir ? '+' : '')).join('|');
       if (firma(rt.ejercicios) !== firma(vivo.ejercicios) &&
           await confirmar('Cambiaste ejercicios o series de «' + rt.nombre + '». ¿Guardar estos cambios en la rutina para la próxima vez?', 'Guardar en la rutina')) {
         const previos = new Map(rt.ejercicios.map((e) => [normalizar(e.nombre), e]));
         const nuevos = vivo.ejercicios.map((e) => {
           const p = previos.get(normalizar(e.nombre));
-          return { nombre: e.nombre, equipo: p ? p.equipo : (e.equipo || 'auto'), series: e.series, reps: p ? p.reps : e.reps };
+          return { nombre: e.nombre, equipo: p ? p.equipo : (e.equipo || 'auto'), series: e.series, reps: p ? p.reps : e.reps, unir: !!e.unir };
         });
-        rutinas = rutinas.map((x) => (x.id === rt.id ? { id: x.id, nombre: x.nombre, ejercicios: nuevos } : x));
+        if (nuevos.length) nuevos[nuevos.length - 1].unir = false;
+        rutinas = rutinas.map((x) => (x.id === rt.id ? { id: x.id, nombre: x.nombre, ejercicios: nuevos, dias: x.dias || [] } : x));
         guardarRutinas();
       }
     }
@@ -2965,7 +3130,7 @@
         const der = el('span', null, 'der');
         der.append(el('b', r.reps + ' × ' + fmt.format(r.peso) + ' kg'));
         if (fl.length) der.append(insignias(fl));
-        linea.append(el('span', 'Serie ' + (j + 1)), der);
+        linea.append(el('span', etiquetaSerie(r.tipo, j + 1)), der);
         c.append(linea);
       });
     });
@@ -3045,6 +3210,8 @@
 
   function pintarPerfil() {
     recalcPR();
+    $('tratoSel').value = tratoUsuario();
+    pintarMisEj();
     const nombre = usuario.nombre || '';
     if (document.activeElement !== $('uNombre')) $('uNombre').value = nombre;
     const av = $('avatar');
@@ -3131,7 +3298,7 @@
               });
               der.append(b);
             }
-            linea.append(el('span', 'Serie ' + n++), der);
+            linea.append(el('span', etiquetaSerie(s.tipo, s.tipo === 'w' ? 0 : n++)), der);
             caja.append(linea);
           });
         });
@@ -3180,6 +3347,11 @@
       estado('estadoPerfil', 'No se pudo usar esa imagen.', 'mal');
     }
   });
+  [['m', 'En masculino (campeón, titán, crack…)'], ['f', 'En femenino (campeona, titana, crack…)'], ['n', 'Neutro (crack, leyenda, figura…)']].forEach(([v, t]) => {
+    const o = document.createElement('option'); o.value = v; o.textContent = t; $('tratoSel').append(o);
+  });
+  $('tratoSel').value = tratoUsuario();
+  $('tratoSel').addEventListener('change', () => { usuario.trato = $('tratoSel').value; escribir(K_USUARIO, usuario); });
   $('objEntreno').value = ajustes.objetivo;
   $('descansoDef').value = String(ajustes.descanso);
   $('objEntreno').addEventListener('change', () => { ajustes.objetivo = $('objEntreno').value; guardarAjustes(); renderRutinas(); });
@@ -3703,7 +3875,8 @@
       const ejTxt = (f[C.ejercicio] || '').trim();
       if (!Number.isFinite(inicio) || !ejTxt) { malas++; return; }
       const tipo = C.tipo >= 0 ? normalizar(f[C.tipo] || '') : '';
-      if (/warm|calent/.test(tipo)) { calentamiento++; return; }
+      const tipoSerie = /warm|calent/.test(tipo) ? 'w' : /drop/.test(tipo) ? 'd' : /fail|fallo/.test(tipo) ? 'f' : '';
+      if (tipoSerie === 'w') calentamiento++;
       const reps = parseInt(String(f[C.reps] || '').replace(',', '.'), 10);
       if (!(reps >= 1)) { sinReps++; return; }
       let peso = 0;
@@ -3724,7 +3897,7 @@
       const orden = C.orden >= 0 ? (f[C.orden] || '') : '';
       ses.n++;
       nuevos.push({ id: 'hevy-' + hashTxt(claveSes + '|' + ejTxt + '|' + orden + '|' + ses.n), nombre: t.nombre, series: 1, reps, peso,
-                    equipo: t.equipo, fecha: inicio + ses.n * 1000, sesion: ses.id });
+                    equipo: t.equipo, fecha: inicio + ses.n * 1000, sesion: ses.id, ...(tipoSerie ? { tipo: tipoSerie } : {}) });
     });
     return { nuevos, sesiones: [...sesiones.values()], propios: [...propios], calentamiento, sinReps, malas };
   }
@@ -3744,9 +3917,11 @@
     }
     const fechas = aAñadir.map((r) => r.fecha);
     const sesNuevas = new Set(aAñadir.map((r) => r.sesion)).size;
-    const omitidas = [res.calentamiento ? res.calentamiento + ' de calentamiento' : '', res.sinReps ? res.sinReps + ' sin repeticiones (por tiempo o distancia)' : ''].filter(Boolean).join(' y ');
+    const omitidas = res.sinReps ? res.sinReps + ' sin repeticiones (por tiempo o distancia)' : '';
     const ok = await confirmar('Encontré ' + sesNuevas + (sesNuevas === 1 ? ' entreno' : ' entrenos') + ' con ' + aAñadir.length + ' series, del ' +
-      fechaCorta(Math.min(...fechas)) + ' al ' + fechaCorta(Math.max(...fechas)) + '.' + (omitidas ? ' Se omiten las series ' + omitidas + '.' : '') + ' ¿Importarlos?', 'Importar');
+      fechaCorta(Math.min(...fechas)) + ' al ' + fechaCorta(Math.max(...fechas)) + '.' +
+      (res.calentamiento ? (res.calentamiento === 1 ? ' Incluye 1 serie de calentamiento, que no cuenta' : ' Incluye ' + res.calentamiento + ' series de calentamiento, que no cuentan') + ' para tus récords.' : '') +
+      (omitidas ? (res.sinReps === 1 ? ' Se omite 1 serie' : ' Se omiten ' + res.sinReps + ' series') + ' sin repeticiones (por tiempo o distancia).' : '') + ' ¿Importarlos?', 'Importar');
     if (!ok) return;
     aAñadir.forEach((r) => registros.push(r));
     registros.sort((a, b) => (b.fecha || 0) - (a.fecha || 0));
@@ -3764,7 +3939,7 @@
   /* --- Copia de seguridad --- */
   let DESCARGAS = null;
   $('btnExportar').addEventListener('click', () => {
-    const datos = { version: 1, exportado: new Date().toISOString(), registros, rutinas, comidas, perfil, ajustes, usuario, sesiones: sesionesMeta };
+    const datos = { version: 1, exportado: new Date().toISOString(), registros, rutinas, comidas, perfil, ajustes, usuario, sesiones: sesionesMeta, ejercicios: EJ_PROPIOS.map((x) => ({ id: x.id, n: x.n, e: x.e, p: x.p, s: x.s, c: x.c, img: x.img })) };
     const texto = JSON.stringify(datos, null, 2);
     const nombre = 'bitacora-de-hierro-copia-' + hoyClave() + '.json';
     if (DESCARGAS) {
@@ -3814,6 +3989,11 @@
         });
       }
       if (!Object.keys(perfil || {}).length && d.perfil && typeof d.perfil === 'object') { perfil = d.perfil; escribir(K_PERFIL, perfil); }
+      if (Array.isArray(d.ejercicios)) {
+        const conocidos = new Set(EJ_PROPIOS.map((x) => normalizar(x.n)));
+        d.ejercicios.map(limpiarEjPropio).filter(Boolean).forEach((x) => { if (!conocidos.has(normalizar(x.n)) && !CAT_MAP.has(normalizar(x.n))) { EJ_PROPIOS.push(x); conocidos.add(normalizar(x.n)); } });
+        guardarEjPropios();
+      }
       if (d.usuario && typeof d.usuario === 'object') { usuario = Object.assign({}, d.usuario, usuario); escribir(K_USUARIO, usuario); }
       guardar(); guardarRutinas(); guardarComidas();
       if (Array.isArray(d.sesiones)) {
@@ -3832,6 +4012,313 @@
   });
 
   /* ====================================================================
+     DIBUJOS DE CÓMO SE HACE CADA EJERCICIO
+     Figuras esquemáticas por tipo de movimiento: la figura se mueve de la
+     posición inicial a la final (o se muestran ambas si se reduce el movimiento).
+     ==================================================================== */
+  const FRENTE = { h: [100, 20], t: [[100, 30], [100, 70]], l1: [[100, 70], [94, 90], [92, 110]], l2: [[100, 70], [106, 90], [108, 110]] };
+  const frente = (a1, a2, extra) => Object.assign({ h: FRENTE.h, L: [FRENTE.t, FRENTE.l1, FRENTE.l2, a1, a2], w: [a1[a1.length - 1], a2[a2.length - 1]] }, extra || {});
+  const POSES = {
+    banca: { props: [['r', 30, 78, 112, 7], ['r', 40, 85, 4, 27], ['r', 132, 85, 4, 27]],
+      S: { h: [30, 68], L: [[[40, 72], [104, 72]], [[104, 72], [128, 74], [132, 110]], [[46, 72], [60, 86], [52, 58]]], w: [[52, 58]] },
+      E: { h: [30, 68], L: [[[40, 72], [104, 72]], [[104, 72], [128, 74], [132, 110]], [[46, 72], [48, 50], [48, 28]]], w: [[48, 28]] } },
+    aperturas: { S: frente([[100, 32], [80, 36], [62, 40]], [[100, 32], [120, 36], [138, 40]]),
+                 E: frente([[100, 32], [90, 44], [98, 50]], [[100, 32], [110, 44], [102, 50]]) },
+    flexion: { S: { h: [40, 86], L: [[[50, 90], [110, 96]], [[110, 96], [135, 100], [160, 106]], [[54, 90], [68, 96], [54, 108]]] },
+               E: { h: [40, 58], L: [[[50, 64], [110, 84]], [[110, 84], [135, 95], [160, 106]], [[54, 66], [54, 88], [54, 108]]] } },
+    fondos: { props: [['l', 70, 60, 130, 60], ['r', 72, 60, 4, 52], ['r', 124, 60, 4, 52]],
+      S: { h: [100, 56], L: [[[100, 66], [104, 96]], [[104, 96], [92, 106], [80, 102]], [[100, 68], [84, 60], [100, 60]]] },
+      E: { h: [100, 24], L: [[[100, 34], [104, 64]], [[104, 64], [92, 78], [80, 74]], [[100, 36], [100, 48], [100, 60]]] } },
+    press_vertical: { S: frente([[100, 32], [84, 40], [82, 24]], [[100, 32], [116, 40], [118, 24]]),
+                      E: frente([[100, 32], [92, 16], [90, 2]], [[100, 32], [108, 16], [110, 2]]) },
+    elev_lateral: { S: frente([[100, 32], [96, 50], [96, 66]], [[100, 32], [104, 50], [104, 66]]),
+                    E: frente([[100, 32], [80, 32], [62, 32]], [[100, 32], [120, 32], [138, 32]]) },
+    jalon: { props: [['l', 60, 2, 140, 2]],
+      S: frente([[100, 32], [86, 18], [76, 4]], [[100, 32], [114, 18], [124, 4]]),
+      E: frente([[100, 32], [82, 42], [80, 26]], [[100, 32], [118, 42], [120, 26]]) },
+    encogimiento: { S: frente([[100, 34], [94, 52], [94, 70]], [[100, 34], [106, 52], [106, 70]]),
+                    E: Object.assign(frente([[100, 28], [94, 46], [94, 64]], [[100, 28], [106, 46], [106, 64]]), { h: [100, 16] }) },
+    remo: { S: { h: [56, 40], L: [[[64, 46], [110, 60]], [[110, 60], [106, 86], [110, 110]], [[68, 48], [68, 70], [68, 90]]], w: [[68, 90]] },
+            E: { h: [56, 40], L: [[[64, 46], [110, 60]], [[110, 60], [106, 86], [110, 110]], [[68, 48], [86, 60], [82, 72]]], w: [[82, 72]] } },
+    curl: { S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [102, 50], [104, 68]]], w: [[104, 68]] },
+            E: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [102, 50], [114, 36]]], w: [[114, 36]] } },
+    triceps: { props: [['l', 118, 0, 118, 6]],
+      S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [104, 50], [118, 42]]], w: [[118, 42]] },
+      E: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [104, 50], [106, 70]]], w: [[106, 70]] } },
+    sentadilla: { S: { h: [100, 12], L: [[[100, 22], [100, 58]], [[100, 58], [102, 84], [100, 110]], [[100, 24], [92, 30], [100, 22]]], w: [[100, 22]] },
+                  E: { h: [112, 44], L: [[[110, 54], [92, 80]], [[92, 80], [118, 88], [102, 110]], [[110, 56], [102, 62], [110, 54]]], w: [[110, 54]] } },
+    zancada: { S: { h: [100, 18], L: [[[100, 28], [100, 62]], [[100, 62], [104, 86], [104, 110]], [[100, 62], [96, 86], [96, 110]], [[100, 30], [100, 48], [100, 66]]], w: [[100, 66]] },
+               E: { h: [100, 44], L: [[[100, 54], [100, 84]], [[100, 84], [122, 86], [124, 110]], [[100, 84], [84, 100], [70, 108]], [[100, 56], [100, 74], [100, 92]]], w: [[100, 92]] } },
+    bisagra: { S: { h: [70, 44], L: [[[78, 50], [112, 62]], [[112, 62], [106, 86], [110, 110]], [[80, 52], [82, 72], [84, 92]]], w: [[84, 92]] },
+               E: { h: [104, 18], L: [[[104, 28], [106, 64]], [[106, 64], [106, 88], [108, 110]], [[104, 30], [104, 50], [104, 68]]], w: [[104, 68]] } },
+    hip_thrust: { props: [['r', 14, 56, 30, 10], ['r', 18, 66, 4, 46]],
+      S: { h: [26, 48], L: [[[36, 56], [86, 80]], [[86, 80], [116, 76], [122, 110]], [[40, 58], [60, 70], [84, 78]]], w: [[86, 78]] },
+      E: { h: [26, 48], L: [[[36, 56], [94, 54]], [[94, 54], [118, 62], [122, 110]], [[40, 58], [66, 56], [92, 52]]], w: [[94, 52]] } },
+    prensa: { props: [['r', 38, 74, 46, 8], ['l', 40, 74, 26, 36]],
+      S: { h: [32, 30], L: [[[40, 38], [78, 74]], [[78, 74], [100, 50], [124, 62]], [[44, 42], [60, 60], [76, 70]]], w: [[126, 62]] },
+      E: { h: [32, 30], L: [[[40, 38], [78, 74]], [[78, 74], [112, 58], [146, 46]], [[44, 42], [60, 60], [76, 70]]], w: [[148, 46]] } },
+    ext_pierna: { props: [['r', 76, 70, 40, 8], ['r', 92, 78, 6, 34]],
+      S: { h: [96, 22], L: [[[96, 32], [96, 70]], [[96, 70], [124, 70], [124, 100]], [[96, 34], [100, 52], [104, 70]]], w: [[124, 100]] },
+      E: { h: [96, 22], L: [[[96, 32], [96, 70]], [[96, 70], [124, 70], [152, 64]], [[96, 34], [100, 52], [104, 70]]], w: [[152, 64]] } },
+    curl_pierna: { props: [['r', 36, 64, 112, 7], ['r', 50, 71, 4, 41], ['r', 132, 71, 4, 41]],
+      S: { h: [40, 56], L: [[[50, 60], [110, 60]], [[110, 60], [138, 60], [166, 60]], [[54, 60], [48, 70], [40, 64]]], w: [[166, 58]] },
+      E: { h: [40, 56], L: [[[50, 60], [110, 60]], [[110, 60], [138, 60], [136, 32]], [[54, 60], [48, 70], [40, 64]]], w: [[136, 32]] } },
+    pantorrilla: { props: [['r', 86, 106, 30, 6]],
+      S: { h: [100, 20], L: [[[100, 30], [100, 66]], [[100, 66], [100, 88], [98, 106], [110, 106]], [[100, 32], [100, 50], [100, 68]]] },
+      E: { h: [100, 12], L: [[[100, 22], [100, 58]], [[100, 58], [100, 80], [104, 98], [110, 106]], [[100, 24], [100, 42], [100, 60]]] } },
+    crunch: { S: { h: [50, 98], L: [[[60, 100], [110, 102]], [[110, 102], [128, 84], [146, 104]], [[62, 100], [54, 92], [48, 96]]] },
+              E: { h: [64, 78], L: [[[72, 86], [110, 102]], [[110, 102], [128, 84], [146, 104]], [[74, 86], [64, 78], [60, 80]]] } },
+    plancha: { S: { h: [48, 80], L: [[[56, 84], [112, 92]], [[112, 92], [136, 98], [160, 104]], [[58, 86], [58, 104], [72, 104]]] },
+               E: { h: [48, 78], L: [[[56, 82], [112, 90]], [[112, 90], [136, 97], [160, 104]], [[58, 84], [58, 104], [72, 104]]] } },
+    generico: { S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [102, 50], [104, 68]]] },
+                E: { h: [100, 18], L: [[[100, 28], [100, 66]], [[100, 66], [100, 89], [100, 110]], [[100, 30], [104, 48], [108, 64]]] } }
+  };
+  const PATRONES = [
+    [/pec deck inverso|pajaros|elevaciones? (laterales|frontales)/, 'elev_lateral'],
+    [/pec ?deck|apertura|cruce de polea|contractora|crossover/, 'aperturas'],
+    [/flexion/, 'flexion'],
+    [/fondos/, 'fondos'],
+    [/jalon|dominada|pulldown|pullover en polea|brazos rectos/, 'jalon'],
+    [/encogimiento/, 'encogimiento'],
+    [/curl (femoral|de pierna|nordico)/, 'curl_pierna'],
+    [/triceps|press frances|pushdown/, 'triceps'],
+    [/curl/, 'curl'],
+    [/remo|face pull/, 'remo'],
+    [/banca|press (de pecho|inclinado|declinado|plano|cerrado)|pullover con/, 'banca'],
+    [/extension de (pierna|cuadriceps)/, 'ext_pierna'],
+    [/prensa/, 'prensa'],
+    [/zancada|bulgara|step up/, 'zancada'],
+    [/sentadilla|thruster|burpee/, 'sentadilla'],
+    [/peso muerto|buenos dias|rack pull|swing|cargada|hiperextension|lumbar|pull through/, 'bisagra'],
+    [/hip thrust|puente|patada de gluteo|abduccion/, 'hip_thrust'],
+    [/pantorrilla|gemelo/, 'pantorrilla'],
+    [/plancha|dead bug|pallof/, 'plancha'],
+    [/crunch|abdominal|elevacion de piernas|rueda|russian|lenador|bicicleta/, 'crunch'],
+    [/press|militar/, 'press_vertical']
+  ];
+  const PATRON_MUSCULO = { pecho: 'banca', espalda: 'remo', hombros: 'press_vertical', biceps: 'curl', triceps: 'triceps', abdomen: 'crunch',
+                           gluteos: 'hip_thrust', cuadriceps: 'sentadilla', isquios: 'bisagra', pantorrillas: 'pantorrilla' };
+  function patronDe(nombre) {
+    const n = normalizar(nombre);
+    for (const [re, k] of PATRONES) if (re.test(n)) return k;
+    const m = musculosDe({ nombre });
+    return (m && PATRON_MUSCULO[m.p]) || 'generico';
+  }
+  function dibujarComo(svg, nombre) {
+    limpiar(svg);
+    const P = POSES[patronDe(nombre)];
+    svgEl('line', { x1: 6, y1: 112, x2: 194, y2: 112, stroke: '#3a3b3e', 'stroke-width': 2 }, svg);
+    (P.props || []).forEach((p) => {
+      if (p[0] === 'r') svgEl('rect', { x: p[1], y: p[2], width: p[3], height: p[4], rx: 2, fill: '#3a3b3e' }, svg);
+      else svgEl('line', { x1: p[1], y1: p[2], x2: p[3], y2: p[4], stroke: '#6d7075', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+    });
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pts = (L) => L.map((q) => q.join(',')).join(' ');
+    const animar = (nodo, attr, a, b) => {
+      if (quieto) return;
+      svgEl('animate', { attributeName: attr, values: a + ';' + b + ';' + a, dur: '2.8s', repeatCount: 'indefinite',
+                         calcMode: 'spline', keyTimes: '0;0.5;1', keySplines: '.45 0 .55 1;.45 0 .55 1' }, nodo);
+    };
+    const figura = (pose, color, ancho, otra) => {
+      pose.L.forEach((L, i) => {
+        const pl = svgEl('polyline', { points: pts(L), fill: 'none', stroke: color, 'stroke-width': ancho, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+        if (otra) animar(pl, 'points', pts(L), pts(otra.L[i]));
+      });
+      const c = svgEl('circle', { cx: pose.h[0], cy: pose.h[1], r: 8, fill: '#131312', stroke: color, 'stroke-width': ancho - 1 }, svg);
+      if (otra) { animar(c, 'cx', pose.h[0], otra.h[0]); animar(c, 'cy', pose.h[1], otra.h[1]); }
+      (pose.w || []).forEach((w, i) => {
+        const pc = svgEl('circle', { cx: w[0], cy: w[1], r: 6, fill: color === ACIDO ? '#f1efe6' : 'none', stroke: color, 'stroke-width': 2 }, svg);
+        if (otra && otra.w && otra.w[i]) { animar(pc, 'cx', w[0], otra.w[i][0]); animar(pc, 'cy', w[1], otra.w[i][1]); }
+      });
+    };
+    if (quieto) { figura(P.S, '#6d7075', 4, null); figura(P.E, ACIDO, 5, null); }
+    else figura(P.S, ACIDO, 5, P.E);
+  }
+  function mostrarComo(nombre) {
+    const c = buscarCatalogo(nombre);
+    const img = $('imgComo'), svg = $('svgComo');
+    if (c && c.img) { img.src = c.img; img.hidden = false; svg.style.display = 'none'; }
+    else { img.hidden = true; img.removeAttribute('src'); svg.style.display = ''; dibujarComo(svg, nombre); }
+  }
+
+  /* ====================================================================
+     DÍAS DE LA SEMANA, SUPERSERIES Y TIPOS DE SERIE (ayudas)
+     ==================================================================== */
+  const DIAS = [[1, 'L', 'Lunes'], [2, 'M', 'Martes'], [3, 'X', 'Miércoles'], [4, 'J', 'Jueves'], [5, 'V', 'Viernes'], [6, 'S', 'Sábado'], [0, 'D', 'Domingo']];
+  const NOMBRE_DIA = { 0: 'domingo', 1: 'lunes', 2: 'martes', 3: 'miércoles', 4: 'jueves', 5: 'viernes', 6: 'sábado' };
+  let borradorDias = [];
+  function nombresDias(dias) { return DIAS.filter(([d]) => dias.includes(d)).map(([, , n]) => n.slice(0, 3)).join(' · '); }
+  function pintarDias() {
+    const c = $('rDias');
+    c.textContent = '';
+    DIAS.forEach(([d, letra, nombre]) => {
+      const on = borradorDias.includes(d);
+      const b = el('button', letra, on ? 'activo' : '');
+      b.type = 'button';
+      b.title = nombre;
+      b.setAttribute('aria-label', nombre);
+      b.setAttribute('aria-pressed', String(on));
+      b.addEventListener('click', () => { borradorDias = on ? borradorDias.filter((x) => x !== d) : borradorDias.concat(d); pintarDias(); });
+      c.append(b);
+    });
+  }
+  function grupoDe(i) {
+    const E = vivo.ejercicios;
+    let a = i, b = i;
+    while (a > 0 && E[a - 1].unir) a--;
+    while (b < E.length - 1 && E[b].unir) b++;
+    const g = [];
+    for (let k = a; k <= b; k++) g.push(k);
+    return g;
+  }
+  function ultimaEfectiva(ult) {
+    if (!ult) return null;
+    const ef = ult.series.filter((s) => s.tipo !== 'w');
+    return ef.length ? ef[ef.length - 1] : null;
+  }
+  function etiquetaSerie(tipo, n) {
+    if (tipo === 'w') return 'Calentamiento';
+    return 'Serie ' + n + (tipo === 'd' ? ' · drop set' : tipo === 'f' ? ' · al fallo' : '');
+  }
+  $('btnVivoSuper').addEventListener('click', () => {
+    if (!vivo || !vivo.ejercicios.length) return;
+    const E = vivo.ejercicios, i = vivo.idx;
+    if (E[i].unir) E[i].unir = false;
+    else if (i > 0 && E[i - 1].unir) E[i - 1].unir = false;
+    else if (i < E.length - 1) E[i].unir = true;
+    guardarActiva();
+    pintarEjercicioVivo();
+  });
+
+  /* ====================================================================
+     EJERCICIOS PERSONALIZADOS
+     ==================================================================== */
+  let ejCallback = null, ejEditando = null, ejFoto = '', ejSec = [];
+  function reducirImagen(file, max) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * k));
+        c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('imagen')); };
+      img.src = url;
+    });
+  }
+  function pintarSecundarios() {
+    const c = $('ejSecundarios');
+    c.textContent = '';
+    const p = $('ejPrincipal').value;
+    ORDEN_MUSCULOS.filter((k) => k !== p).forEach((k) => {
+      const on = ejSec.includes(k);
+      const b = el('button', MUSCULOS[k], on ? 'activo' : '');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(on));
+      b.addEventListener('click', () => { ejSec = on ? ejSec.filter((x) => x !== k) : ejSec.concat(k); pintarSecundarios(); });
+      c.append(b);
+    });
+  }
+  function pintarFotoEj() {
+    const im = $('ejFotoVista');
+    im.hidden = !ejFoto;
+    if (ejFoto) im.src = ejFoto; else im.removeAttribute('src');
+    $('ejFotoLbl').textContent = ejFoto ? 'Cambiar imagen' : 'Elegir de la galería';
+    $('ejFotoQuitar').hidden = !ejFoto;
+  }
+  function abrirCreadorEj(nombre, cb, editarId) {
+    if (!$('ejEquipo').options.length) {
+      EQUIPOS.forEach((q) => { const o = document.createElement('option'); o.value = q; o.textContent = EQ_NOMBRE[q]; $('ejEquipo').append(o); });
+      ORDEN_MUSCULOS.forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = MUSCULOS[k]; $('ejPrincipal').append(o); });
+    }
+    ejCallback = cb || null;
+    ejEditando = editarId || null;
+    const x = editarId ? EJ_PROPIOS.find((e) => e.id === editarId) : null;
+    $('ejTitulo').textContent = x ? 'Editar ejercicio' : 'Crear ejercicio';
+    $('ejNombre').value = x ? x.n : (nombre || '');
+    $('ejNombre').disabled = !!x;
+    const m = x ? { p: x.p, s: x.s } : (nombre ? musculosDe({ nombre }) : null);
+    $('ejEquipo').value = x ? x.e : (nombre ? detectarEquipo(nombre) : 'maquina');
+    $('ejPrincipal').value = m ? m.p : 'pecho';
+    ejSec = m ? m.s.slice() : [];
+    $('ejTipo').value = x ? (x.c ? '1' : '0') : '1';
+    ejFoto = x ? x.img : '';
+    $('ejError').textContent = '';
+    pintarSecundarios();
+    pintarFotoEj();
+    $('hojaEj').hidden = false;
+    setTimeout(() => (x ? $('ejEquipo') : $('ejNombre')).focus(), 60);
+  }
+  function cerrarCreadorEj() { $('hojaEj').hidden = true; ejCallback = null; }
+  $('ejCerrar').addEventListener('click', cerrarCreadorEj);
+  $('hojaEj').addEventListener('click', (e) => { if (e.target === $('hojaEj')) cerrarCreadorEj(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('hojaEj').hidden && $('dialogo').hidden) cerrarCreadorEj(); });
+  $('ejPrincipal').addEventListener('change', () => { ejSec = ejSec.filter((k) => k !== $('ejPrincipal').value); pintarSecundarios(); });
+  $('ejFoto').addEventListener('change', async () => {
+    const f = $('ejFoto').files[0];
+    $('ejFoto').value = '';
+    if (!f) return;
+    if (f.type.indexOf('image/') !== 0) { $('ejError').textContent = 'Elige un archivo de imagen.'; return; }
+    try { ejFoto = await reducirImagen(f, 420); $('ejError').textContent = ''; pintarFotoEj(); }
+    catch (err) { $('ejError').textContent = 'No se pudo usar esa imagen.'; }
+  });
+  $('ejFotoQuitar').addEventListener('click', () => { ejFoto = ''; pintarFotoEj(); });
+  $('formEj').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const n = $('ejNombre').value.trim().replace(/\s+/g, ' ').slice(0, 60);
+    const err = (m, campo) => { $('ejError').textContent = m; if (campo) campo.focus(); };
+    if (!n) return err('Ponle un nombre al ejercicio.', $('ejNombre'));
+    if (!ejEditando) {
+      if (CAT_MAP.has(normalizar(n))) return err('Ese ejercicio ya está en el catálogo: búscalo con ese nombre.', $('ejNombre'));
+      if (PROPIO_MAP.has(normalizar(n))) return err('Ya creaste un ejercicio con ese nombre.', $('ejNombre'));
+    }
+    if (!ejFoto && !await confirmar('¿Guardar sin imagen? Puedes añadir una foto de tu galería para verla cuando hagas el ejercicio.', 'Guardar sin imagen')) return;
+    const p = $('ejPrincipal').value;
+    const obj = limpiarEjPropio({ id: ejEditando || idNuevo(), n, e: $('ejEquipo').value, p, s: ejSec, c: $('ejTipo').value === '1', img: ejFoto });
+    EJ_PROPIOS = ejEditando ? EJ_PROPIOS.map((x) => (x.id === ejEditando ? obj : x)) : EJ_PROPIOS.concat(obj);
+    guardarEjPropios();
+    const cb = ejCallback;
+    cerrarCreadorEj();
+    if (cb) cb(obj.n);
+    if (!$('vistaPerfil').hidden) pintarPerfil();
+  });
+  function pintarMisEj() {
+    const c = $('listaMisEj');
+    c.textContent = '';
+    if (!EJ_PROPIOS.length) { c.append(el('p', 'Aún no has creado ejercicios.', 'nota')); return; }
+    EJ_PROPIOS.forEach((x) => {
+      const f = el('div', null, 'mis-ej');
+      if (x.img) { const im = el('img'); im.src = x.img; im.alt = ''; f.append(im); }
+      else { const sv = svgEl('svg', { viewBox: '0 0 200 120', 'aria-hidden': 'true' }); f.append(sv); dibujarComo(sv, x.n); }
+      const t = el('div');
+      t.append(el('strong', x.n), el('small', EQ_NOMBRE[x.e] + ' · ' + MUSCULOS[x.p] + (x.s.length ? ' + ' + x.s.map((k) => MUSCULOS[k]).join(', ') : '')));
+      const acc = el('div', null, 'acc');
+      const bE = el('button', 'Editar', 'btn-sec');
+      bE.type = 'button';
+      bE.style.padding = '6px 10px';
+      bE.addEventListener('click', () => abrirCreadorEj('', null, x.id));
+      const bB = el('button', '✕', 'mini del');
+      bB.type = 'button';
+      bB.setAttribute('aria-label', 'Borrar ' + x.n);
+      bB.addEventListener('click', async () => {
+        if (!await confirmar('¿Borrar el ejercicio «' + x.n + '»? Tus series ya registradas con él se conservan.', 'Borrar')) return;
+        EJ_PROPIOS = EJ_PROPIOS.filter((y) => y.id !== x.id);
+        guardarEjPropios();
+        pintarMisEj();
+      });
+      acc.append(bE, bB);
+      f.append(t, acc);
+      c.append(f);
+    });
+  }
+  $('btnNuevoEj').addEventListener('click', () => abrirCreadorEj('', null));
+
+  /* ====================================================================
      INICIO
      ==================================================================== */
   function siguienteRutina() {
@@ -3842,54 +4329,81 @@
     const i = rutinas.findIndex((x) => x.id === ultima);
     return rutinas[(i + 1) % rutinas.length];
   }
-  /* Frase del día: informal, con humor, según lo que toca entrenar */
+  /* Frase del día: informal, con humor, según la rutina programada para hoy */
+  const APODOS = {
+    m: ['campeón', 'máquina', 'crack', 'fiera', 'titán', 'guerrero', 'bestia', 'jefe', 'tigre', 'mi rey', 'monstruo', 'leyenda'],
+    f: ['campeona', 'máquina', 'crack', 'fiera', 'titana', 'guerrera', 'bestia', 'jefa', 'tigresa', 'mi reina', 'leona', 'leyenda'],
+    n: ['crack', 'máquina', 'fiera', 'leyenda', 'figura', 'estrella']
+  };
   const FRASES = {
     pierna: [
-      'Levántate de la cama, campeón: hoy toca pierna y el cuerpo lo sabe. ¡Corre a entrenar esas piernas de pollo! 💪',
-      'Hoy es día de pierna. Mañana bajar escaleras será deporte extremo, pero vale cada escalón. 🦵🔥',
-      'Nadie se salta el día de pierna… bueno, muchos sí, pero tú no eres cualquiera. ¡A la sentadilla! 🏋️',
-      'Hoy toca pierna: si mañana no caminas como pingüino, no cuenta. 🐧💪',
-      'Pierna hoy, campeón. Que los pantalones empiecen a apretar por las razones correctas. 🍗➡️🦵'
+      'Levántate de la cama, {a}: hoy toca pierna y el cuerpo lo sabe. ¡Corre a entrenar esas piernas de pollo! 💪',
+      'Hoy es día de pierna, {a}. Mañana bajar escaleras será deporte extremo, pero vale cada escalón. 🦵🔥',
+      'Nadie se salta el día de pierna… bueno, muchos sí, pero tú no, {a}. ¡A la sentadilla! 🏋️',
+      'Hoy toca pierna: si mañana no caminas como pingüino, no cuenta. 🐧 ¡Vamos, {a}!',
+      '{A}, hoy es pierna. Que los pantalones empiecen a apretar por las razones correctas. 🍗➡️🦵',
+      'Día de pierna, {a}. El ascensor de mañana te va a parecer el mejor invento de la humanidad. 😂',
+      'Hoy se entrena pierna, {a}. Un edificio sin cimientos se cae, y tú no viniste a caerte. 🏗️💪',
+      'Pierna hoy. Respira hondo, {a}: la sentadilla no se va a hacer sola. 😤'
     ],
     pecho: [
-      'Hoy es día de pecho, campeón. ¡Vamos a llenar esa camiseta! 💪',
-      'Día de pecho: la banca ya te está esperando y se puso nerviosa. 🏋️😬',
-      'Hoy toca pecho. Saca el pecho… literal, que hoy se entrena. 🦍',
-      'Pecho hoy. Si te preguntan cuánto levantas, que la respuesta sea «más que la semana pasada». 😎'
+      'Hoy es día de pecho, {a}. ¡Vamos a llenar esa camiseta! 💪',
+      'Día de pecho: la banca ya te está esperando y se puso nerviosa. 🏋️😬 ¡A darle, {a}!',
+      'Hoy toca pecho, {a}. Saca el pecho… literal, que hoy se entrena. 🦍',
+      '{A}, hoy es pecho. Si te preguntan cuánto levantas, que la respuesta sea «más que la semana pasada». 😎',
+      'Pecho hoy, {a}. Que el espejo del gym te pida autógrafo. 🪞🔥',
+      'Día de pecho: hoy es lunes internacional del press de banca, aunque no sea lunes. 😂 ¡Vamos, {a}!',
+      'Hoy toca pecho, {a}. Empuja fuerte, que esas camisetas no se van a estirar solas. 👕'
     ],
     espalda: [
-      'Hoy toca espalda: que te vean de lejos y piensen que traes alas. 🦅',
-      'Día de espalda, campeón. Jalones, remos y cero excusas. 💪',
-      'Hoy es espalda. Lo que no ves en el espejo también cuenta… y mucho. 😏',
-      'Espalda hoy: a ver si dejas de caber por las puertas de frente. 🚪💪'
+      'Hoy toca espalda, {a}: que te vean de lejos y piensen que traes alas. 🦅',
+      'Día de espalda, {a}. Jalones, remos y cero excusas. 💪',
+      'Hoy es espalda. Lo que no ves en el espejo también cuenta… y mucho, {a}. 😏',
+      'Espalda hoy, {a}: a ver si dejas de caber por las puertas de frente. 🚪💪',
+      '{A}, hoy se entrena espalda. Que tu sombra empiece a verse más ancha. 🌑',
+      'Día de espalda: hoy se jala como si el último de la fila se llevara la última pizza. 🍕 ¡Vamos, {a}!'
     ],
     hombros: [
-      'Hoy toca hombro: que tus camisetas empiecen a quejarse. 😤',
-      'Día de hombros, campeón. Que parezca que traes hombreras sin traerlas. 🏈',
-      'Hombros hoy. Arriba esas pesas, que el techo no se va a tocar solo. 🙌'
+      'Hoy toca hombro, {a}: que tus camisetas empiecen a quejarse. 😤',
+      'Día de hombros, {a}. Que parezca que traes hombreras sin traerlas. 🏈',
+      'Hombros hoy. Arriba esas pesas, {a}, que el techo no se va a tocar solo. 🙌',
+      '{A}, hoy toca hombro: hoy fabricamos percheros de lujo. 🧥💪',
+      'Día de hombros: elevaciones laterales hasta que los brazos digan «ya, por favor». 😂 ¡A darle, {a}!'
     ],
     brazos: [
-      'Hoy toca brazo: prepárate para no poder peinarte después. 💪😂',
-      'Día de brazos. Las mangas cortas ya te están esperando. 🔥',
-      'Hoy es brazo, campeón. Que el bíceps salude solito cuando levantes la mano. 👋💪'
+      'Hoy toca brazo, {a}: prepárate para no poder peinarte después. 💪😂',
+      'Día de brazos, {a}. Las mangas cortas ya te están esperando. 🔥',
+      'Hoy es brazo. Que el bíceps salude solito cuando levantes la mano, {a}. 👋💪',
+      '{A}, hoy toca brazo: el bombeo de hoy es para presumir en la foto. 📸',
+      'Día de brazos: curl, tríceps y una que otra mirada al espejo. Está permitido, {a}. 😎'
     ],
     abdomen: [
-      'Hoy toca abdomen. El six pack ya existe, solo hay que sacarlo de su escondite. 🍫',
-      'Día de core, campeón. Que reírte te duela de lo fuerte que estás. 😂🔥'
+      'Hoy toca abdomen, {a}. El six pack ya existe, solo hay que sacarlo de su escondite. 🍫',
+      'Día de core, {a}. Que reírte te duela de lo fuerte que estás. 😂🔥',
+      '{A}, hoy es abdomen: plancha, crunch y cero quejas… bueno, pocas. 😅'
     ],
     general: [
-      'Levántate, campeón: el gimnasio no se va a entrenar solo. 💪',
-      'Las excusas no levantan pesas. Tú sí. ¡A darle! 🏋️',
-      'Hoy es buen día para ser un poco más fuerte que ayer. Mueve ese cuerpo. 🔥',
-      'Tu sofá te extraña, pero tu cuerpo te necesita más. ¡A entrenar! 🛋️➡️🏋️'
+      'Levántate, {a}: el gimnasio no se va a entrenar solo. 💪',
+      'Las excusas no levantan pesas. Tú sí, {a}. ¡A darle! 🏋️',
+      'Hoy es buen día para ser un poco más fuerte que ayer, {a}. 🔥',
+      'Tu sofá te extraña, {a}, pero tu cuerpo te necesita más. 🛋️➡️🏋️',
+      '{A}, hoy no hay rutina programada: entreno libre, caminata o descanso de lujo. Tú decides. 🚶',
+      'Día libre, {a}. Si entrenas, suma; si descansas, también: el músculo crece mientras duermes. 😴💪',
+      'Hoy toca lo que tú quieras, {a}. Pero que sea algo. 😏'
     ],
     hecho: [
-      'Entreno de hoy: hecho ✅. Ahora a comer como campeón y a dormir como bebé. 😴🍗',
-      'Ya cumpliste hoy, máquina. Mañana tu cuerpo te pasará la factura… y valdrá la pena. 💪',
-      'Hoy ya entrenaste. Presúmelo con moderación… o sin moderación, te lo ganaste. 😎'
+      'Entreno de hoy: hecho ✅. Ahora a comer y a dormir como bebé, {a}. 😴🍗',
+      'Ya cumpliste hoy, {a}. Mañana tu cuerpo te pasará la factura… y valdrá la pena. 💪',
+      'Hoy ya entrenaste, {a}. Presúmelo con moderación… o sin moderación, te lo ganaste. 😎',
+      '¡Misión cumplida, {a}! Agua, proteína y a descansar. 🥤'
     ]
   };
   const GRUPO_MUSCULO = { cuadriceps: 'pierna', isquios: 'pierna', gluteos: 'pierna', pantorrillas: 'pierna', pecho: 'pecho', espalda: 'espalda', hombros: 'hombros', biceps: 'brazos', triceps: 'brazos', abdomen: 'abdomen' };
+  function tratoUsuario() {
+    if (['m', 'f', 'n'].includes(usuario.trato)) return usuario.trato;
+    const sx = perfil && perfil.sexo;
+    return sx === 'h' ? 'm' : sx === 'm' ? 'f' : 'n';
+  }
   function fraseDelDia(rt) {
     const hoy = diaClave(Date.now());
     let grupo = 'general';
@@ -3900,10 +4414,14 @@
       const top = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a])[0];
       if (top) grupo = top;
     }
-    const lista = FRASES[grupo];
     let h = 0;
-    for (const c of hoy + grupo) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return lista[h % lista.length];
+    for (const ch of hoy + grupo) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const lista = FRASES[grupo];
+    const plantilla = lista[h % lista.length];
+    const nombre = String(usuario.nombre || '').trim().split(' ')[0];
+    const apodos = APODOS[tratoUsuario()].concat(nombre ? [nombre, nombre] : []);
+    const a = apodos[(h >>> 4) % apodos.length];
+    return plantilla.replace(/\{A\}/g, a.charAt(0).toUpperCase() + a.slice(1)).replace(/\{a\}/g, a);
   }
   function pintarInicio() {
     const ahora = Date.now();
@@ -3925,28 +4443,44 @@
 
     const c = $('inicioSugerencia');
     c.textContent = '';
-    const rt = siguienteRutina();
+    const dia = new Date().getDay();
+    const deHoy = rutinas.filter((r) => (r.dias || []).includes(dia));
+    const conDias = rutinas.some((r) => (r.dias || []).length);
+    const rt = deHoy[0] || null;
     $('inicioFrase').textContent = fraseDelDia(rt);
-    if (!rt) {
-      c.append(el('p', 'Aún no tienes rutinas. Crea la tuya o carga las de ejemplo para tener tu entreno listo cada día.', 'nota'));
+    const tarjeta = (r, etiqueta) => {
+      if (etiqueta) c.append(el('p', etiqueta, 'meta'));
+      c.append(el('h4', r.nombre));
+      const tags = el('div', null, 'tags');
+      const musc = [];
+      r.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m && !musc.includes(m.p)) musc.push(m.p); });
+      musc.forEach((m) => tags.append(el('span', MUSCULOS[m], 'tag')));
+      if (musc.length) c.append(tags);
+      const uv = ultimaVezRutina(r.id);
+      c.append(el('p', r.ejercicios.length + ' ejercicios · ' + r.ejercicios.reduce((t, e) => t + e.series, 0) + ' series · ' + (uv ? 'última vez: ' + fechaCorta(uv) : 'aún sin hacer'), 'meta'));
+      const b = el('button', 'Empezar ' + r.nombre, 'btn-anotar');
+      b.type = 'button';
+      b.style.marginTop = '12px';
+      b.addEventListener('click', () => { mostrarTab('entrenar'); iniciarRutina(r.id); });
+      c.append(b);
+    };
+    if (!rutinas.length) {
+      c.append(el('p', 'Aún no tienes rutinas. Crea la tuya, elige qué días toca, y aquí verás cada día lo que te corresponde.', 'nota'));
       const b = el('button', 'Crear mi primera rutina', 'btn-anotar');
       b.type = 'button';
       b.addEventListener('click', () => { mostrarTab('entrenar'); $('btnNuevaRutina').click(); });
       c.append(b);
+    } else if (rt) {
+      tarjeta(rt, 'Programada para hoy' + (deHoy.length > 1 ? ' (y ' + (deHoy.length - 1) + ' más)' : ''));
+    } else if (conDias) {
+      c.append(el('p', 'Hoy no tienes rutina programada. Descansa, sal a caminar o haz un entreno libre.', 'nota'));
+      for (let k = 1; k <= 7; k++) {
+        const d = (dia + k) % 7;
+        const prox = rutinas.find((r) => (r.dias || []).includes(d));
+        if (prox) { c.append(el('p', 'Próxima: ' + prox.nombre + (k === 1 ? ' mañana' : ' el ' + NOMBRE_DIA[d]) + '.', 'meta')); break; }
+      }
     } else {
-      c.append(el('h4', rt.nombre));
-      const tags = el('div', null, 'tags');
-      const musc = [];
-      rt.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m && !musc.includes(m.p)) musc.push(m.p); });
-      musc.forEach((m) => tags.append(el('span', MUSCULOS[m], 'tag')));
-      if (musc.length) c.append(tags);
-      const uv = ultimaVezRutina(rt.id);
-      c.append(el('p', rt.ejercicios.length + ' ejercicios · ' + rt.ejercicios.reduce((t, e) => t + e.series, 0) + ' series · ' + (uv ? 'última vez: ' + fechaCorta(uv) : 'aún sin hacer'), 'meta'));
-      const b = el('button', 'Empezar ' + rt.nombre, 'btn-anotar');
-      b.type = 'button';
-      b.style.marginTop = '12px';
-      b.addEventListener('click', () => { mostrarTab('entrenar'); iniciarRutina(rt.id); });
-      c.append(b);
+      tarjeta(siguienteRutina(), 'Sugerencia: la que sigue a tu última rutina. Asigna días a tus rutinas para que la app sepa qué te toca cada día.');
     }
 
     const tiles = $('inicioTiles');
@@ -4015,11 +4549,8 @@
   $('editorEjercicios').addEventListener('change', revisarEditor);
   new MutationObserver(revisarEditor).observe($('editorEjercicios'), { childList: true });
 
-  /* ---------- Datalist del editor con todo el catálogo ---------- */
-  const dl = document.createElement('datalist');
-  dl.id = 'ejercicios';
-  CATALOGO.forEach((x) => { const o = document.createElement('option'); o.value = x.n; dl.append(o); });
-  document.body.append(dl);
+  /* ---------- Ejercicios propios y datalist del editor ---------- */
+  cargarEjPropios();
 
   /* ---------- Sincronización con tu cuenta (solo cuando la app se abre como página publicada) ---------- */
   function volcarDocs() {
@@ -4047,6 +4578,7 @@
     if (![60, 90, 120, 150, 180, 240].includes(ajustes.descanso)) ajustes.descanso = 90;
     const ss = leer(K_SES, []);
     sesionesMeta = Array.isArray(ss) ? ss.filter((x) => x && typeof x.id === 'string' && Number.isFinite(x.inicio)) : [];
+    cargarEjPropios();
     recalcPR();
     rellenarPerfil();
     const v = validarPerfil(perfil || {});
@@ -4055,6 +4587,7 @@
     pintarHoy();
     $('objEntreno').value = ajustes.objetivo;
     $('descansoDef').value = String(ajustes.descanso);
+    $('tratoSel').value = tratoUsuario();
     if (vivo) return;
     const actual = TABS.find((t) => $(ID_TAB[t]).getAttribute('aria-selected') === 'true') || 'entrenar';
     if (actual === 'entrenar') { renderRutinas(); pintarBanner(); }
@@ -4063,7 +4596,7 @@
     else if (actual === 'inicio') pintarInicio();
   }
   function subirLocal() { // primera vez en esta cuenta: sube lo que haya en este dispositivo
-    [CLAVE, K_PERFIL, K_COMIDAS, K_RUT, K_AJ, K_USUARIO, K_SES, K_ACTIVA].forEach((k) => {
+    [CLAVE, K_PERFIL, K_COMIDAS, K_RUT, K_AJ, K_USUARIO, K_SES, K_ACTIVA, K_EJ].forEach((k) => {
       const v = leer(k, null);
       if (v == null || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)) return;
       CACHE[k] = v;
