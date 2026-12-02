@@ -184,8 +184,7 @@
   .semana button.e { border-color: var(--acid); background: rgba(215, 255, 61, .12); }
   .semana button.hoy { outline: 2px dashed rgba(241, 239, 230, .5); outline-offset: 2px; }
   .semana button:active { transform: scale(.92); }
-  .check { display: flex; gap: 8px; align-items: center; font-size: .92rem; margin: 4px 0; cursor: pointer; }
-  .check input { width: 20px; height: 20px; accent-color: var(--acid); }
+
   .btn-sec:hover { background: var(--chalk); color: #111; }
   .btn-sec:disabled { opacity: .55; cursor: progress; }
   .btn-sec.acid { border-color: var(--acid); color: var(--acid); }
@@ -1066,7 +1065,7 @@
         <p class="estado" id="estadoPerfil" role="status"></p>
 
         <div class="campo" style="margin-top:18px">
-          <label for="tratoSel">¿Cómo quieres que te hable la app?</label>
+          <label for="tratoSel">Género</label>
           <select id="tratoSel"></select>
         </div>
         <div class="campo">
@@ -1088,20 +1087,6 @@
           <h3 id="tSemana">📅 Mi semana</h3>
           <p class="nota">Toca cada día para marcarlo como día de entreno o de descanso. Las frases de Inicio y de las notificaciones cambian según el día.</p>
           <div class="semana" id="miSemana" role="group" aria-label="Días de entreno y de descanso"></div>
-        </div>
-        <div class="avisos" aria-labelledby="tFrases">
-          <h3 id="tFrases">✍️ Tus frases</h3>
-          <p class="nota">Escribe tus propias frases, una por línea. Saldrán en Inicio y en las notificaciones. Usa <b>{apodo}</b> para que la app ponga tu apodo o tu nombre.</p>
-          <div class="campo">
-            <label for="frasesE">Para días de entreno</label>
-            <textarea id="frasesE" rows="3" maxlength="3000" placeholder="Ej.: Arriba, {apodo}: hoy se rompe la barra. 💥"></textarea>
-          </div>
-          <div class="campo">
-            <label for="frasesD">Para días de descanso</label>
-            <textarea id="frasesD" rows="3" maxlength="3000" placeholder="Ej.: Hoy a descansar, {apodo}. Mañana volvemos. 😴"></textarea>
-          </div>
-          <label class="check"><input type="checkbox" id="frasesMezclar" checked> Mezclarlas con las frases de la app</label>
-          <p class="estado" id="estadoFrases" role="status"></p>
         </div>
         <div class="avisos" aria-labelledby="tAvisos">
           <h3 id="tAvisos">🔔 Aviso diario</h3>
@@ -3820,7 +3805,7 @@
       estado('estadoPerfil', 'No se pudo usar esa imagen.', 'mal');
     }
   });
-  [['m', 'En masculino (campeón, titán, crack…)'], ['f', 'En femenino (campeona, titana, crack…)'], ['n', 'Neutro (crack, leyenda, figura…)']].forEach(([v, t]) => {
+  [['f', 'Femenino'], ['m', 'Masculino'], ['n', 'Neutro']].forEach(([v, t]) => {
     const o = document.createElement('option'); o.value = v; o.textContent = t; $('tratoSel').append(o);
   });
   $('tratoSel').value = tratoUsuario();
@@ -4890,10 +4875,6 @@
     if (rutinas.some((r) => (r.dias || []).length)) return rutinas.some((r) => (r.dias || []).includes(dia)) ? 'e' : 'd';
     return 'e';
   }
-  function frasesPropias(tipo) {
-    const f = ajustes.frases && typeof ajustes.frases === 'object' ? ajustes.frases[tipo] : null;
-    return Array.isArray(f) ? f.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 200)).slice(0, 40) : [];
-  }
   function tratoUsuario() {
     if (['m', 'f', 'n'].includes(usuario.trato)) return usuario.trato;
     const sx = perfil && perfil.sexo;
@@ -4913,9 +4894,7 @@
     }
     let h = 0;
     for (const ch of hoy + grupo) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    let lista = FRASES[grupo];
-    const propias = grupo === 'hecho' ? [] : frasesPropias(grupo === 'descanso' ? 'd' : 'e');
-    if (propias.length) lista = ajustes.frasesMezclar === false ? propias : lista.concat(propias);
+    const lista = FRASES[grupo];
     const plantilla = lista[h % lista.length];
     const nombre = String(usuario.nombre || '').trim().split(' ')[0];
     const apodos = APODOS[tratoUsuario()].concat(nombre ? [nombre, nombre] : []);
@@ -5297,26 +5276,7 @@
       c.append(b);
     });
   }
-  function pintarFrases() {
-    const f = ajustes.frases || {};
-    if (document.activeElement !== $('frasesE')) $('frasesE').value = (f.e || []).join('\n');
-    if (document.activeElement !== $('frasesD')) $('frasesD').value = (f.d || []).join('\n');
-    $('frasesMezclar').checked = ajustes.frasesMezclar !== false;
-  }
-  let timerFrases = 0;
-  function guardarFrases() {
-    const lineas = (id) => $(id).value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 40);
-    ajustes.frases = { e: lineas('frasesE'), d: lineas('frasesD') };
-    ajustes.frasesMezclar = $('frasesMezclar').checked;
-    guardarAjustes();
-    programarAvisos();
-    const n = ajustes.frases.e.length + ajustes.frases.d.length;
-    estado('estadoFrases', n ? 'Guardadas: ' + n + (n === 1 ? ' frase tuya.' : ' frases tuyas.') : 'Sin frases propias: se usan las de la app.', 'bien');
-  }
-  ['frasesE', 'frasesD'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(timerFrases); timerFrases = setTimeout(guardarFrases, 700); }));
-  $('frasesMezclar').addEventListener('change', guardarFrases);
   pintarSemana();
-  pintarFrases();
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* sin modo sin conexión */ }); });
