@@ -1,6 +1,6 @@
 // Bitácora de Hierro: funciona sin internet, recibe las actualizaciones al abrirse con conexión y muestra el aviso diario.
-const CACHE = 'bitacora-v4';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './bienvenida.mp4', './bienvenida.jpg', './boton-entrar.webp'];
+const CACHE = 'bitacora-v5';
+const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './bienvenida.mp4', './bienvenida.jpg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));

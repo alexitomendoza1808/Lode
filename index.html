@@ -9,7 +9,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bitácora">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="boton-entrar.webp" as="image">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" type="image/png" href="icono-192.png">
 <title>Bitácora de Hierro · Entrenos y nutrición</title>
@@ -503,44 +502,59 @@
   .bienvenida.sin-video { background: #000 url(bienvenida.jpg) center / cover no-repeat; }
   .bienvenida.sin-video video { display: none; }
   .bv-boton {
-    position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 8vh);
-    width: min(72vw, 330px); padding: 0; border: 0; background: none; cursor: pointer;
+    position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 9vh);
+    padding: 0; border: 0; background: none; cursor: pointer; color: inherit;
     -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-    opacity: 0; transform: translate(-50%, 40px) scale(.86);
+    opacity: 0; transform: translate(-50%, 30px) scale(.9);
     transition: opacity .8s ease, transform 1s cubic-bezier(.18, 1.35, .4, 1);
-    filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .55));
   }
   .bv-boton.visible { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  .bv-boton:focus-visible { outline: 3px solid #9fd3b8; outline-offset: 6px; border-radius: 999px; }
-  .bv-flota { display: block; animation: bvFlotar 3.8s ease-in-out infinite; }
-  .bv-cristal { display: block; position: relative; transition: transform .16s cubic-bezier(.3, .7, .4, 1); transform-origin: 50% 60%; }
-  .bv-cristal img { display: block; width: 100%; height: auto; transition: filter .16s ease; pointer-events: none; }
-  .bv-brillo {
-    position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
-    -webkit-mask: url(boton-entrar.webp) center / 100% 100% no-repeat; mask: url(boton-entrar.webp) center / 100% 100% no-repeat;
-    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .38) 50%, transparent 62%) no-repeat;
-    background-size: 260% 100%; background-position: 160% 0;
-    animation: bvBarrido 4.2s ease-in-out 1.5s infinite;
+  .bv-boton:focus-visible { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: 5px; border-radius: 999px; }
+  .bv-flota { display: block; animation: bvFlotar 4.5s ease-in-out infinite; }
+  /* Cristal tipo Liquid Glass: translúcido, desenfoca el video de detrás, borde fino y discreto */
+  .bv-cristal {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-width: 152px; height: 54px; padding: 0 40px; border-radius: 999px; isolation: isolate;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .05) 48%, rgba(255, 255, 255, .09) 100%);
+    -webkit-backdrop-filter: blur(16px) saturate(170%) brightness(1.04); backdrop-filter: blur(16px) saturate(170%) brightness(1.04);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, .22),
+      inset 0 -1px 1px rgba(255, 255, 255, .08),
+      inset 0 10px 18px -10px rgba(255, 255, 255, .16),
+      inset 0 -12px 20px -12px rgba(0, 0, 0, .22),
+      0 6px 18px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .18);
+    transition: transform .16s cubic-bezier(.3, .7, .4, 1), background .16s ease;
+    transform-origin: 50% 60%;
   }
-  .bv-boton.pulsado .bv-cristal { transform: scale(.93, .87); }
-  .bv-boton.pulsado .bv-cristal img { filter: brightness(1.18) saturate(1.1); }
+  .bv-cristal::before { /* borde de cristal fino, más claro arriba y abajo */
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(170deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .08) 40%, rgba(255, 255, 255, .06) 62%, rgba(255, 255, 255, .26));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .bv-texto {
+    font: 500 19px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Inter, system-ui, sans-serif;
+    letter-spacing: -.01em; color: rgba(255, 255, 255, .94);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .22), 0 0 10px rgba(255, 255, 255, .08);
+    -webkit-font-smoothing: antialiased;
+  }
+  .bv-boton.pulsado .bv-cristal { transform: scale(.93, .87); background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .1) 50%, rgba(255, 255, 255, .14)); }
   .bv-boton.rebote .bv-cristal { animation: bvGelatina .6s cubic-bezier(.3, .7, .4, 1); }
   .bienvenida.saliendo { animation: bvSalir .75s ease-in forwards; pointer-events: none; }
-  @keyframes bvFlotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-  @keyframes bvBarrido { 0% { background-position: 160% 0; } 35%, 100% { background-position: -60% 0; } }
+  @keyframes bvFlotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
   @keyframes bvGelatina {
     0% { transform: scale(.93, .87); } 30% { transform: scale(1.08, .94); } 55% { transform: scale(.97, 1.05); }
     78% { transform: scale(1.02, .99); } 100% { transform: scale(1, 1); }
   }
   @keyframes bvSalir { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.08); } }
-  @media (prefers-reduced-motion: reduce) { .bv-flota, .bv-brillo { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .bv-flota { animation: none; } }
 </style>
 </head>
 <body>
 <div class="bienvenida" id="bienvenida">
   <video id="bvVideo" src="bienvenida.mp4" muted playsinline webkit-playsinline autoplay preload="auto" disableremoteplayback aria-hidden="true"></video>
   <button type="button" class="bv-boton" id="bvEntrar" aria-label="Entrar">
-    <span class="bv-flota"><span class="bv-cristal"><img src="boton-entrar.webp" alt="" draggable="false"><span class="bv-brillo"></span></span></span>
+    <span class="bv-flota"><span class="bv-cristal"><span class="bv-texto">Entrar</span></span></span>
   </button>
 </div>
 <script>
