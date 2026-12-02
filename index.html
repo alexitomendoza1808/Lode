@@ -455,7 +455,9 @@
   .acciones > a.btn-anotar { width: auto; flex: 1 1 auto; font-size: 1.25rem; }
   .sesion-acc { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
   .sesion-acc button { font-size: .85rem; padding: 6px 12px; }
-  .descartar { display: flex; justify-content: center; margin-top: 18px; }
+  .descartar { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .frase { margin: 0 0 20px; padding: 16px 18px; border: 2px solid var(--acid); background: rgba(215,255,61,.06); font-size: 1.12rem; line-height: 1.5; font-weight: 600; }
+  .frase::before { content: "“"; display: block; font-family: var(--display); font-size: 2.4rem; line-height: .6; color: var(--acid); margin-bottom: 6px; }
 
   /* ---------- Revisión de rutinas ---------- */
   .revision { margin-top: 10px; }
@@ -503,6 +505,8 @@
       <p id="inicioActivaTxt"></p>
       <button type="button" class="btn-anotar" id="btnInicioReanudar">Continuar entreno</button>
     </div>
+
+    <p class="frase" id="inicioFrase"></p>
 
     <section class="caja rutina-hoy" aria-labelledby="tituloHoyEntreno">
       <h3 id="tituloHoyEntreno">Tu entreno de hoy</h3>
@@ -617,6 +621,7 @@
           <div id="vivoFilas"></div>
           <div class="acciones" style="margin-top:10px">
             <button type="button" class="btn-sec" id="btnVivoAdd">+ Serie</button>
+            <button type="button" class="btn-sec" id="btnVivoQuitar">− Serie</button>
             <button type="button" class="btn-sec acid" id="btnVivoAddEj">+ Ejercicio</button>
           </div>
           <p class="error" id="errorVivo" role="alert"></p>
@@ -624,7 +629,10 @@
             <button type="button" class="btn-sec" id="btnVivoAnterior" aria-label="Ejercicio anterior">←</button>
             <button type="button" class="btn-anotar" id="btnVivoSiguiente">Siguiente →</button>
           </div>
-          <div class="descartar"><button type="button" class="btn-borrar peq" id="btnVivoDescartar">Descartar entreno</button></div>
+          <div class="descartar">
+            <button type="button" class="btn-borrar peq" id="btnVivoQuitarEj">Quitar este ejercicio</button>
+            <button type="button" class="btn-borrar peq" id="btnVivoDescartar">Descartar entreno</button>
+          </div>
         </section>
 
         <div>
@@ -2823,6 +2831,44 @@
     pintarChips();
   }
 
+  $('btnVivoQuitar').addEventListener('click', () => {
+    if (!vivo || !vivo.ejercicios.length) return;
+    const filas = vivo.filas[vivo.idx];
+    const u = filas[filas.length - 1];
+    if (u && u.rec) { errorVivo('La última serie ya está guardada: usa su botón Borrar si quieres quitarla.'); return; }
+    if (filas.length <= 1) { errorVivo('Queda una sola serie. Para quitar el ejercicio usa «Quitar este ejercicio».'); return; }
+    filas.pop();
+    vivo.ejercicios[vivo.idx].series = filas.length;
+    errorVivo('');
+    guardarActiva();
+    pintarFilas();
+    pintarChips();
+    actualizarSvgVivo();
+  });
+  $('btnVivoQuitarEj').addEventListener('click', async () => {
+    if (!vivo || !vivo.ejercicios.length) return;
+    const idx = vivo.idx;
+    const ej = vivo.ejercicios[idx];
+    const hechas = hechasDe(idx);
+    const txt = hechas.length
+      ? '¿Quitar «' + ej.nombre + '» de este entreno? ' + (hechas.length === 1 ? 'Se borrará la serie que guardaste.' : 'Se borrarán las ' + hechas.length + ' series que guardaste.')
+      : '¿Quitar «' + ej.nombre + '» de este entreno?';
+    if (!await confirmar(txt, 'Quitar')) return;
+    if (hechas.length) {
+      const ids = new Set(hechas.map((r) => r.id));
+      registros = registros.filter((r) => !ids.has(r.id));
+      guardar();
+      recalcPR();
+    }
+    vivo.ejercicios.splice(idx, 1);
+    const nuevas = {};
+    Object.keys(vivo.filas).forEach((k) => { const i = +k; if (i < idx) nuevas[i] = vivo.filas[i]; else if (i > idx) nuevas[i - 1] = vivo.filas[i]; });
+    vivo.filas = nuevas;
+    vivo.idx = Math.min(idx, Math.max(0, vivo.ejercicios.length - 1));
+    guardarActiva();
+    pintarEjercicioVivo();
+  });
+
   $('btnVivoAdd').addEventListener('click', () => {
     if (!vivo || !vivo.ejercicios.length) return;
     const filas = vivo.filas[vivo.idx];
@@ -2866,6 +2912,20 @@
     const hechos = registros.filter((r) => r.sesion === vivo.sesion);
     if (!await confirmar(hechos.length ? '¿Terminar el entreno?' : 'No guardaste ninguna serie. ¿Salir del entreno?', hechos.length ? 'Terminar' : 'Salir')) return;
     const fin = Date.now();
+    const rt = vivo.rutinaId && rutinas.find((x) => x.id === vivo.rutinaId);
+    if (rt && vivo.ejercicios.length) {
+      const firma = (lista) => lista.map((e) => normalizar(e.nombre) + '×' + e.series).join('|');
+      if (firma(rt.ejercicios) !== firma(vivo.ejercicios) &&
+          await confirmar('Cambiaste ejercicios o series de «' + rt.nombre + '». ¿Guardar estos cambios en la rutina para la próxima vez?', 'Guardar en la rutina')) {
+        const previos = new Map(rt.ejercicios.map((e) => [normalizar(e.nombre), e]));
+        const nuevos = vivo.ejercicios.map((e) => {
+          const p = previos.get(normalizar(e.nombre));
+          return { nombre: e.nombre, equipo: p ? p.equipo : (e.equipo || 'auto'), series: e.series, reps: p ? p.reps : e.reps };
+        });
+        rutinas = rutinas.map((x) => (x.id === rt.id ? { id: x.id, nombre: x.nombre, ejercicios: nuevos } : x));
+        guardarRutinas();
+      }
+    }
     if (hechos.length && !sesionesMeta.some((s) => s.id === vivo.sesion)) {
       sesionesMeta.push({ id: vivo.sesion, nombre: vivo.nombre, rutinaId: vivo.rutinaId || null, inicio: vivo.inicio, fin });
       guardarSesiones();
@@ -3782,6 +3842,69 @@
     const i = rutinas.findIndex((x) => x.id === ultima);
     return rutinas[(i + 1) % rutinas.length];
   }
+  /* Frase del día: informal, con humor, según lo que toca entrenar */
+  const FRASES = {
+    pierna: [
+      'Levántate de la cama, campeón: hoy toca pierna y el cuerpo lo sabe. ¡Corre a entrenar esas piernas de pollo! 💪',
+      'Hoy es día de pierna. Mañana bajar escaleras será deporte extremo, pero vale cada escalón. 🦵🔥',
+      'Nadie se salta el día de pierna… bueno, muchos sí, pero tú no eres cualquiera. ¡A la sentadilla! 🏋️',
+      'Hoy toca pierna: si mañana no caminas como pingüino, no cuenta. 🐧💪',
+      'Pierna hoy, campeón. Que los pantalones empiecen a apretar por las razones correctas. 🍗➡️🦵'
+    ],
+    pecho: [
+      'Hoy es día de pecho, campeón. ¡Vamos a llenar esa camiseta! 💪',
+      'Día de pecho: la banca ya te está esperando y se puso nerviosa. 🏋️😬',
+      'Hoy toca pecho. Saca el pecho… literal, que hoy se entrena. 🦍',
+      'Pecho hoy. Si te preguntan cuánto levantas, que la respuesta sea «más que la semana pasada». 😎'
+    ],
+    espalda: [
+      'Hoy toca espalda: que te vean de lejos y piensen que traes alas. 🦅',
+      'Día de espalda, campeón. Jalones, remos y cero excusas. 💪',
+      'Hoy es espalda. Lo que no ves en el espejo también cuenta… y mucho. 😏',
+      'Espalda hoy: a ver si dejas de caber por las puertas de frente. 🚪💪'
+    ],
+    hombros: [
+      'Hoy toca hombro: que tus camisetas empiecen a quejarse. 😤',
+      'Día de hombros, campeón. Que parezca que traes hombreras sin traerlas. 🏈',
+      'Hombros hoy. Arriba esas pesas, que el techo no se va a tocar solo. 🙌'
+    ],
+    brazos: [
+      'Hoy toca brazo: prepárate para no poder peinarte después. 💪😂',
+      'Día de brazos. Las mangas cortas ya te están esperando. 🔥',
+      'Hoy es brazo, campeón. Que el bíceps salude solito cuando levantes la mano. 👋💪'
+    ],
+    abdomen: [
+      'Hoy toca abdomen. El six pack ya existe, solo hay que sacarlo de su escondite. 🍫',
+      'Día de core, campeón. Que reírte te duela de lo fuerte que estás. 😂🔥'
+    ],
+    general: [
+      'Levántate, campeón: el gimnasio no se va a entrenar solo. 💪',
+      'Las excusas no levantan pesas. Tú sí. ¡A darle! 🏋️',
+      'Hoy es buen día para ser un poco más fuerte que ayer. Mueve ese cuerpo. 🔥',
+      'Tu sofá te extraña, pero tu cuerpo te necesita más. ¡A entrenar! 🛋️➡️🏋️'
+    ],
+    hecho: [
+      'Entreno de hoy: hecho ✅. Ahora a comer como campeón y a dormir como bebé. 😴🍗',
+      'Ya cumpliste hoy, máquina. Mañana tu cuerpo te pasará la factura… y valdrá la pena. 💪',
+      'Hoy ya entrenaste. Presúmelo con moderación… o sin moderación, te lo ganaste. 😎'
+    ]
+  };
+  const GRUPO_MUSCULO = { cuadriceps: 'pierna', isquios: 'pierna', gluteos: 'pierna', pantorrillas: 'pierna', pecho: 'pecho', espalda: 'espalda', hombros: 'hombros', biceps: 'brazos', triceps: 'brazos', abdomen: 'abdomen' };
+  function fraseDelDia(rt) {
+    const hoy = diaClave(Date.now());
+    let grupo = 'general';
+    if (registros.some((r) => diaClave(r.fecha) === hoy)) grupo = 'hecho';
+    else if (rt) {
+      const cuenta = {};
+      rt.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m) { const g = GRUPO_MUSCULO[m.p]; cuenta[g] = (cuenta[g] || 0) + (e.series || 1); } });
+      const top = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a])[0];
+      if (top) grupo = top;
+    }
+    const lista = FRASES[grupo];
+    let h = 0;
+    for (const c of hoy + grupo) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return lista[h % lista.length];
+  }
   function pintarInicio() {
     const ahora = Date.now();
     const h = new Date().getHours();
@@ -3803,6 +3926,7 @@
     const c = $('inicioSugerencia');
     c.textContent = '';
     const rt = siguienteRutina();
+    $('inicioFrase').textContent = fraseDelDia(rt);
     if (!rt) {
       c.append(el('p', 'Aún no tienes rutinas. Crea la tuya o carga las de ejemplo para tener tu entreno listo cada día.', 'nota'));
       const b = el('button', 'Crear mi primera rutina', 'btn-anotar');
