@@ -1,4 +1,4 @@
-// Bitácora de Hierro: servidor de avisos diarios (Cloudflare Worker + D1).
+// LODE: servidor de avisos diarios (Cloudflare Worker + D1).
 // Guarda solo la suscripción push, la hora, la zona horaria y las frases de cada día de la semana.
 // Secretos (no están en este archivo): VAPID_PRIVADA (JWK). Variables: VAPID_PUBLICA, VAPID_SUB.
 
@@ -95,7 +95,7 @@ const resp = (req, obj, st = 200) => new Response(JSON.stringify(obj), { status:
 async function peticion(req, env) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   const ruta = new URL(req.url).pathname;
-  if (req.method === 'GET' && ruta === '/') return resp(req, { ok: true, servicio: 'bitacora-avisos' });
+  if (req.method === 'GET' && ruta === '/') return resp(req, { ok: true, servicio: 'lode-avisos' });
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
   if ((+req.headers.get('Content-Length') || 0) > 8000) return resp(req, { error: 'demasiado grande' }, 413);
   let d;
@@ -131,7 +131,7 @@ async function peticion(req, env) {
     if (Date.now() - (s.prueba || 0) < 20000) return resp(req, { error: 'espera unos segundos' }, 429);
     await env.DB.prepare('UPDATE subs SET prueba = ? WHERE endpoint = ?').bind(Date.now(), endpoint).run();
     const msgs = JSON.parse(s.msgs);
-    const m = msgs[partes(Date.now(), s.tz).dow] || msgs.find(Boolean) || { t: 'Bitácora de Hierro', b: '¡Las notificaciones funcionan! 💪' };
+    const m = msgs[partes(Date.now(), s.tz).dow] || msgs.find(Boolean) || { t: 'LODE', b: '¡Las notificaciones funcionan! 💪' };
     const st = await enviar(env, s, m);
     if (st === 404 || st === 410) await env.DB.prepare('DELETE FROM subs WHERE endpoint = ?').bind(endpoint).run();
     return resp(req, { ok: st >= 200 && st < 300, estado: st }, st >= 200 && st < 300 ? 200 : 502);

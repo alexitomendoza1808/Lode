@@ -1,5 +1,5 @@
-// Bitácora de Hierro: funciona sin internet, recibe las actualizaciones al abrirse con conexión y muestra el aviso diario.
-const CACHE = 'bitacora-v12';
+// LODE: funciona sin internet, recibe las actualizaciones al abrirse con conexión y muestra el aviso diario.
+const CACHE = 'lode-v1';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './bienvenida.jpg', './entrada.mp3', './record.mp3'];
 
 // El video de bienvenida se guarda según el teléfono: HEVC (iPhone/iPad/Mac) o H.264 (los demás).
@@ -42,12 +42,12 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { b: e.data ? e.data.text() : '' }; }
-  const titulo = d.t || 'Bitácora de Hierro';
+  const titulo = d.t || 'LODE';
   e.waitUntil(self.registration.showNotification(titulo, {
     body: d.b || '¡Hoy toca entrenar! 💪',
     icon: './icono-192.png',
     badge: './icono-192.png',
-    tag: 'bitacora-aviso-diario',
+    tag: 'lode-aviso-diario',
     data: { url: './' }
   }));
 });

@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Bitácora">
+<meta name="apple-mobile-web-app-title" content="LODE">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" type="image/png" href="icono-192.png">
-<title>Bitácora de Hierro · Entrenos y nutrición</title>
+<title>LODE · Entrenos y nutrición</title>
 <style>
   :root {
     --bg: #131312;
@@ -649,7 +649,7 @@
   .bv-boton.pulsado .bv-cristal { transform: scale(.93, .87); background: radial-gradient(120% 95% at 50% 125%, rgba(255, 255, 255, .24), rgba(255, 255, 255, 0) 60%), linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)); }
   .bv-boton.rebote .bv-cristal { animation: bvGelatina .6s cubic-bezier(.3, .7, .4, 1); }
   .bienvenida.saliendo { pointer-events: none; }
-  /* ---------- Transición: la gota se abre desde el botón y la bitácora emerge ---------- */
+  /* ---------- Transición: la gota se abre desde el botón y LODE emerge ---------- */
   .bv-boton.estalla { transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .35s ease; transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
   .bv-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .bienvenida.abriendo { background: transparent; }
@@ -809,7 +809,7 @@
 
   <header class="top">
     <p class="kicker">// Entrenos y nutrición</p>
-    <h1>Bitácora<span class="outline">de hierro</span></h1>
+    <h1>LODE</h1>
     <p class="lema">Barra, mancuernas, poleas o máquinas: anota cada serie y míralo cargarse. Tus datos se quedan en este dispositivo.</p>
     <div class="sello" aria-hidden="true"><div><b>100%</b>local<br>tus datos</div></div>
   </header>
@@ -860,7 +860,7 @@
       <p class="contacto-nombre">Alejandro Mendoza</p>
       <p class="telefono">+52 659 102 8510</p>
       <div class="acciones">
-        <a class="btn-anotar" href="https://wa.me/526591028510?text=Hola%20Alejandro%2C%20vengo%20de%20la%20app%20Bit%C3%A1cora%20de%20Hierro%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer">WhatsApp con Alejandro</a>
+        <a class="btn-anotar" href="https://wa.me/526591028510?text=Hola%20Alejandro%2C%20vengo%20de%20la%20app%20LODE%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer">WhatsApp con Alejandro</a>
         <a class="btn-sec" href="tel:+526591028510">Llamar</a>
         <a class="btn-sec" href="alejandro-mendoza.vcf" download="Alejandro Mendoza.vcf">Guardar contacto</a>
       </div>
@@ -1368,12 +1368,22 @@
   // IA desactivada en esta versión. Para reactivarla, pon IA_ACTIVA = true y conecta un servidor.
   const IA_ACTIVA = false;
 
-  const CLAVE = 'bitacora-de-hierro.registros.v1';
-  const K_PERFIL = 'bitacora-de-hierro.perfil.v1';
-  const K_COMIDAS = 'bitacora-de-hierro.comidas.v1';
-  const K_IA = 'bitacora-de-hierro.ia.v1';
-  const K_RUT = 'bitacora-de-hierro.rutinas.v1';
-  const K_AJ = 'bitacora-de-hierro.ajustes.v1';
+  /* Migración: la app antes se llamaba «Bitácora de Hierro»; sus datos pasan a las claves nuevas sin perder nada */
+  try {
+    const VIEJO = 'bitacora-de-hierro.', viejas = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(VIEJO) === 0) viejas.push(k); }
+    for (const k of viejas) {
+      const nueva = 'lode.' + k.slice(VIEJO.length);
+      if (localStorage.getItem(nueva) == null) localStorage.setItem(nueva, localStorage.getItem(k));
+      localStorage.removeItem(k);
+    }
+  } catch (e) { /* sin almacenamiento */ }
+  const CLAVE = 'lode.registros.v1';
+  const K_PERFIL = 'lode.perfil.v1';
+  const K_COMIDAS = 'lode.comidas.v1';
+  const K_IA = 'lode.ia.v1';
+  const K_RUT = 'lode.rutinas.v1';
+  const K_AJ = 'lode.ajustes.v1';
   const NS = 'http://www.w3.org/2000/svg';
   const BARRA_KG = 20;
   // Discos estándar de competición (kg, color, alto y grosor visual)
@@ -1420,7 +1430,7 @@
 
   /* ---------- Almacenamiento ---------- */
   /* Memoria + navegador + (cuando la app se abre como página publicada) tu cuenta de Claude */
-  const PREFIJO = 'bitacora-de-hierro.';
+  const PREFIJO = 'lode.';
   const CACHE = {};
   const NUBE = { col: null, docs: {}, ultimo: {}, colas: {}, timers: {}, error: false, pendiente: false };
   const SOLO_LOCAL = new Set([PREFIJO + 'ia.v1']);
@@ -1638,7 +1648,7 @@
     return { n, e: COD_EQ[e], p, s: s ? s.split(',') : [], c: c === '1' };
   });
   const CAT_MAP = new Map(CATALOGO.map((x) => [normalizar(x.n), x]));
-  const K_EJ = 'bitacora-de-hierro.ejercicios.v1';
+  const K_EJ = 'lode.ejercicios.v1';
   let EJ_PROPIOS = [];
   let PROPIO_MAP = new Map();
   function buscarCatalogo(nombre) { const k = normalizar(nombre); return PROPIO_MAP.get(k) || CAT_MAP.get(k) || null; }
@@ -3714,8 +3724,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* ====================================================================
      ENTRENAR: SESIÓN EN VIVO (serie por serie, con cronómetros)
      ==================================================================== */
-  const K_SES = 'bitacora-de-hierro.sesiones.v1';
-  const K_ACTIVA = 'bitacora-de-hierro.activa.v1';
+  const K_SES = 'lode.sesiones.v1';
+  const K_ACTIVA = 'lode.activa.v1';
   const UI_VIVO = { boton: 'btnVivoIA', estado: 'estadoVivo', caja: 'respuestaVivo' };
   let sesionesMeta = (() => {
     const d = leer(K_SES, []);
@@ -4314,7 +4324,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* ====================================================================
      PERFIL (datos, foto, ajustes y registro completo de series)
      ==================================================================== */
-  const K_USUARIO = 'bitacora-de-hierro.usuario.v1';
+  const K_USUARIO = 'lode.usuario.v1';
   let usuario = leer(K_USUARIO, {});
   if (!usuario || typeof usuario !== 'object' || Array.isArray(usuario)) usuario = {};
   if (![60, 90, 120, 150, 180, 240].includes(ajustes.descanso)) ajustes.descanso = 90;
@@ -5074,7 +5084,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   $('btnExportar').addEventListener('click', () => {
     const datos = { version: 1, exportado: new Date().toISOString(), registros, rutinas, comidas, perfil, ajustes, usuario, sesiones: sesionesMeta, ejercicios: EJ_PROPIOS.map((x) => ({ id: x.id, n: x.n, e: x.e, p: x.p, s: x.s, c: x.c, img: x.img })) };
     const texto = JSON.stringify(datos, null, 2);
-    const nombre = 'bitacora-de-hierro-copia-' + hoyClave() + '.json';
+    const nombre = 'lode-copia-' + hoyClave() + '.json';
     if (DESCARGAS) {
       DESCARGAS.save({ filename: nombre, data: texto })
         .then(() => estado('estadoCopia', 'Copia descargada.', 'bien'))
@@ -5140,7 +5150,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       pintarMetas(); pintarHoy();
       estado('estadoCopia', 'Copia restaurada: ' + nr + ' registros y ' + nrut + ' rutinas nuevas añadidas.', 'bien');
     } catch (e) {
-      estado('estadoCopia', 'No se pudo leer el archivo: ¿es una copia de la Bitácora de Hierro?', 'mal');
+      estado('estadoCopia', 'No se pudo leer el archivo: ¿es una copia de LODE?', 'mal');
     }
   });
 
@@ -5797,9 +5807,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   })();
 
   /* ====================================================================
-     AVISO DIARIO (notificaciones push con el servidor bitacora-avisos)
+     AVISO DIARIO (notificaciones push con el servidor lode-avisos)
      ==================================================================== */
-  const AVISOS_URL = 'https://bitacora-avisos.alexitomendoza1808.workers.dev';
+  const AVISOS_URL = 'https://lode-avisos.alexitomendoza1808.workers.dev';
   const VAPID_PUB = 'BPqd2HD8pCoJLAzjeybwbG80Jc6WN76-Q1fS8nvoIu9hfzLwYQS_MFf1YQWDsdY5Ya_3jIvwG7tSPa6jBuGj0i0';
   function confAvisos() {
     const a = ajustes.avisos && typeof ajustes.avisos === 'object' ? ajustes.avisos : {};
@@ -5864,7 +5874,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('btnAvisoPrueba').hidden = !c.on;
     const p = problemaAvisos();
     if (p) estado('estadoAvisos', p, 'mal');
-    else if (c.on && Notification.permission === 'denied') estado('estadoAvisos', 'Las notificaciones están bloqueadas. Actívalas en Ajustes del teléfono → Notificaciones → Bitácora.', 'mal');
+    else if (c.on && Notification.permission === 'denied') estado('estadoAvisos', 'Las notificaciones están bloqueadas. Actívalas en Ajustes del teléfono → Notificaciones → LODE.', 'mal');
     else if (c.on) estado('estadoAvisos', 'Activadas: te aviso a las ' + c.hora + (c.modo === 'todos' ? ' todos los días.' : ' los días de entreno.'), 'bien');
     else estado('estadoAvisos', '', '');
   }
@@ -5887,7 +5897,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const p = problemaAvisos();
     if (p) { estado('estadoAvisos', p, 'mal'); return; }
     const permiso = await Notification.requestPermission();
-    if (permiso !== 'granted') { estado('estadoAvisos', 'Sin permiso no puedo avisarte. Puedes activarlo en Ajustes del teléfono → Notificaciones → Bitácora.', 'mal'); return; }
+    if (permiso !== 'granted') { estado('estadoAvisos', 'Sin permiso no puedo avisarte. Puedes activarlo en Ajustes del teléfono → Notificaciones → LODE.', 'mal'); return; }
     b.disabled = true;
     estado('estadoAvisos', 'Activando…', '');
     c.on = true;
