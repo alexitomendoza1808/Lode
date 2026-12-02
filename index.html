@@ -605,6 +605,8 @@
         <button type="button" class="btn-sec" id="btnExportar">Descargar copia</button>
         <button type="button" class="btn-sec" id="btnImportar">Restaurar copia</button>
         <input type="file" id="archivoCopia" accept="application/json,.json" hidden>
+        <button type="button" class="btn-sec acid" id="btnHevy">Importar de Hevy</button>
+        <input type="file" id="archivoHevy" accept=".csv,text/csv,text/plain" hidden>
       </div>
     </div>
     <p class="estado" id="estadoCopia" role="status"></p>
@@ -3369,6 +3371,226 @@
         $('respuestaAnalisis').hidden = false;
       });
     } catch (err) { estado('estadoAnalisis', err.message, 'mal'); }
+  });
+
+  /* ====================================================================
+     IMPORTAR DESDE HEVY (archivo CSV de «Exportar entrenamientos»)
+     ==================================================================== */
+  function leerCSV(texto) {
+    texto = String(texto).replace(/^﻿/, '');
+    const primera = texto.split(/\r?\n/, 1)[0] || '';
+    const sep = (primera.match(/;/g) || []).length > (primera.match(/,/g) || []).length ? ';' : ',';
+    const filas = [];
+    let fila = [], campo = '', comillas = false;
+    for (let i = 0; i < texto.length; i++) {
+      const c = texto[i];
+      if (comillas) {
+        if (c === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else comillas = false; }
+        else campo += c;
+      } else if (c === '"') comillas = true;
+      else if (c === sep) { fila.push(campo); campo = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && texto[i + 1] === '\n') i++;
+        fila.push(campo); campo = '';
+        if (fila.some((x) => x.trim() !== '')) filas.push(fila);
+        fila = [];
+      } else campo += c;
+    }
+    fila.push(campo);
+    if (fila.some((x) => x.trim() !== '')) filas.push(fila);
+    return filas;
+  }
+  const MESES = { jan: 0, ene: 0, feb: 1, mar: 2, apr: 3, abr: 3, may: 4, jun: 5, jul: 6, aug: 7, ago: 7, sep: 8, set: 8, oct: 9, nov: 10, dec: 11, dic: 11 };
+  function hora12(h, ampm) { if (!ampm) return h; return (h % 12) + (/^p/i.test(ampm) ? 12 : 0); }
+  function fechaImport(txt) {
+    const s = String(txt || '').trim();
+    if (!s) return NaN;
+    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) {
+      if (/(Z|[+-]\d{2}:?\d{2})$/.test(s)) { const t = Date.parse(s.replace(' ', 'T')); if (!isNaN(t)) return t; }
+      return new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 12), +(m[5] || 0), +(m[6] || 0)).getTime();
+    }
+    m = s.match(/^(\d{1,2})\s+([a-zA-Zé]{3,})\.?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})\s*([ap]\.?\s?m\.?)?/i);
+    if (m) { const mes = MESES[normalizar(m[2]).slice(0, 3)]; if (mes != null) return new Date(+m[3], mes, +m[1], hora12(+m[4], m[6]), +m[5]).getTime(); }
+    m = s.match(/^([a-zA-Z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})\s*([ap]\.?\s?m\.?)?/i);
+    if (m) { const mes = MESES[normalizar(m[1]).slice(0, 3)]; if (mes != null) return new Date(+m[3], mes, +m[2], hora12(+m[4], m[6]), +m[5]).getTime(); }
+    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2}))?/);
+    if (m) return new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 12), +(m[5] || 0)).getTime();
+    const t = Date.parse(s);
+    return isNaN(t) ? NaN : t;
+  }
+  function columnasImport(cab) {
+    const n = cab.map((h) => normalizar(h).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, ''));
+    const col = (...alias) => { for (const a of alias) { const i = n.indexOf(a); if (i >= 0) return i; } return -1; };
+    return {
+      titulo: col('title', 'workout_name', 'workout', 'titulo', 'nombre_del_entrenamiento', 'entrenamiento', 'rutina'),
+      inicio: col('start_time', 'date', 'start', 'fecha', 'inicio', 'hora_de_inicio'),
+      fin: col('end_time', 'end', 'fin', 'hora_de_fin'),
+      ejercicio: col('exercise_title', 'exercise_name', 'exercise', 'ejercicio', 'nombre_del_ejercicio'),
+      orden: col('set_index', 'set_order', 'set', 'serie'),
+      tipo: col('set_type', 'type', 'tipo', 'tipo_de_serie'),
+      kg: col('weight_kg', 'weight_kgs', 'peso_kg', 'weight', 'peso'),
+      lbs: col('weight_lbs', 'weight_lb', 'peso_lbs', 'peso_lb'),
+      reps: col('reps', 'repetitions', 'repeticiones')
+    };
+  }
+  // Nombres de Hevy (en inglés) → ejercicio del catálogo. Clave: «nombre|equipo» (equipo vacío = por defecto)
+  const HEVY_TXT = [
+    'bench press||Press de banca', 'bench press|mancuernas|Press de banca con mancuernas', 'bench press|smith|Press de banca en Smith', 'bench press|maquina|Press de pecho en máquina',
+    'incline bench press||Press de banca inclinado', 'incline bench press|mancuernas|Press inclinado con mancuernas', 'incline bench press|smith|Press inclinado en Smith', 'incline bench press|maquina|Press inclinado en máquina',
+    'decline bench press||Press de banca declinado', 'decline bench press|mancuernas|Press declinado con mancuernas', 'decline bench press|smith|Press declinado en Smith',
+    'close grip bench press||Press de banca agarre cerrado', 'chest press||Press de pecho en máquina', 'incline chest press||Press inclinado en máquina',
+    'chest fly||Pec deck', 'chest fly|mancuernas|Aperturas con mancuernas', 'incline chest fly|mancuernas|Aperturas inclinadas con mancuernas', 'butterfly||Pec deck', 'pec deck||Pec deck',
+    'cable fly crossovers||Cruce de poleas', 'cable crossover||Cruce de poleas', 'cable fly||Cruce de poleas', 'low cable fly crossovers||Cruce de poleas bajo', 'low cable fly||Cruce de poleas bajo',
+    'pullover|mancuernas|Pullover con mancuerna', 'push up||Flexiones', 'decline push up||Flexiones declinadas', 'diamond push up||Flexiones diamante',
+    'chest dip||Fondos en paralelas', 'triceps dip||Fondos', 'dips||Fondos', 'bench dip||Fondos en banco',
+    'pull up||Dominadas', 'pull up|maquina|Dominadas asistidas', 'chin up||Dominadas supinas', 'lat pulldown||Jalón al pecho', 'lat pulldown close grip||Jalón al pecho agarre cerrado',
+    'reverse grip lat pulldown||Jalón al pecho agarre supino', 'straight arm lat pulldown||Jalón con brazos rectos', 'seated cable row||Remo en polea baja', 'seated row||Remo en máquina',
+    'bent over row||Remo con barra', 'bent over row|mancuernas|Remo con mancuerna', 'dumbbell row||Remo con mancuerna', 'pendlay row||Remo Pendlay', 't bar row||Remo en T',
+    'chest supported incline row|mancuernas|Remo con mancuernas en banco inclinado', 'inverted row||Remo invertido',
+    'deadlift||Peso muerto', 'romanian deadlift||Peso muerto rumano', 'romanian deadlift|mancuernas|Peso muerto rumano con mancuernas', 'romanian deadlift|smith|Peso muerto rumano en Smith',
+    'stiff leg deadlift||Peso muerto piernas rígidas', 'sumo deadlift||Peso muerto sumo', 'rack pull||Rack pull', 'good morning||Buenos días',
+    'shrug||Encogimientos con barra', 'shrug|mancuernas|Encogimientos con mancuernas', 'shrug|smith|Encogimientos en Smith', 'back extension||Hiperextensiones', 'hyperextension||Hiperextensiones',
+    'overhead press||Press militar', 'overhead press|mancuernas|Press de hombros con mancuernas', 'overhead press|smith|Press militar en Smith', 'seated overhead press||Press militar sentado',
+    'shoulder press||Press militar', 'shoulder press|mancuernas|Press de hombros con mancuernas', 'shoulder press|maquina|Press de hombros en máquina', 'arnold press||Press Arnold',
+    'lateral raise||Elevaciones laterales con mancuernas', 'lateral raise|polea|Elevaciones laterales en polea', 'lateral raise|maquina|Elevaciones laterales en máquina',
+    'front raise||Elevaciones frontales con mancuernas', 'front raise|barra|Elevaciones frontales con barra', 'front raise|polea|Elevaciones frontales en polea',
+    'rear delt reverse fly||Pájaros con mancuernas', 'rear delt reverse fly|maquina|Pec deck inverso', 'reverse fly||Pájaros con mancuernas', 'reverse fly|maquina|Pec deck inverso',
+    'face pull||Face pull', 'upright row||Remo al mentón', 'upright row|polea|Remo al mentón en polea',
+    'bicep curl||Curl de bíceps con barra', 'bicep curl|mancuernas|Curl de bíceps con mancuernas', 'bicep curl|polea|Curl en polea', 'ez bar biceps curl||Curl con barra Z',
+    'hammer curl||Curl martillo con mancuernas', 'hammer curl|polea|Curl en polea con cuerda', 'concentration curl||Curl concentrado', 'incline curl||Curl inclinado con mancuernas',
+    'preacher curl||Curl predicador con barra', 'preacher curl|mancuernas|Curl predicador con mancuerna', 'preacher curl|maquina|Curl predicador en máquina', 'spider curl||Curl araña', 'reverse curl||Curl invertido con barra',
+    'triceps pushdown||Extensión de tríceps en polea', 'triceps rope pushdown||Extensión de tríceps con cuerda', 'triceps extension||Extensión de tríceps en polea',
+    'triceps extension|mancuernas|Extensión de tríceps tras nuca con mancuerna', 'triceps extension|maquina|Extensión de tríceps en máquina',
+    'overhead triceps extension||Extensión de tríceps tras nuca en polea', 'overhead triceps extension|mancuernas|Extensión de tríceps tras nuca con mancuerna',
+    'skullcrusher||Press francés', 'skullcrusher|mancuernas|Press francés con mancuernas', 'triceps kickback||Patada de tríceps con mancuerna', 'triceps kickback|polea|Patada de tríceps en polea',
+    'crunch||Crunch', 'crunch|polea|Crunch en polea', 'crunch|maquina|Crunch en máquina', 'cable crunch||Crunch en polea', 'plank||Plancha', 'side plank||Plancha lateral',
+    'hanging leg raise||Elevación de piernas colgado', 'lying leg raise||Elevación de piernas en banco', 'leg raise||Elevación de piernas en banco', 'ab wheel||Rueda abdominal',
+    'russian twist||Russian twist', 'bicycle crunch||Abdominales bicicleta', 'dead bug||Dead bug',
+    'squat||Sentadilla', 'squat|smith|Sentadilla en Smith', 'squat|corporal|Sentadilla con peso corporal', 'full squat||Sentadilla', 'front squat||Sentadilla frontal',
+    'goblet squat||Sentadilla goblet', 'hack squat||Sentadilla hack', 'pendulum squat||Sentadilla pendular', 'sissy squat||Sentadilla sissy',
+    'bulgarian split squat||Sentadilla búlgara con mancuernas', 'bulgarian split squat|smith|Sentadilla búlgara en Smith', 'leg press||Prensa de piernas', 'leg press horizontal||Prensa de piernas',
+    'leg extension||Extensión de pierna', 'single leg extensions||Extensión de pierna a una pierna', 'lunge||Zancadas con mancuernas', 'lunge|barra|Zancadas con barra', 'lunge|smith|Zancadas en Smith',
+    'walking lunge||Zancadas caminando', 'step up||Step up con mancuernas',
+    'lying leg curl||Curl femoral tumbado', 'seated leg curl||Curl femoral sentado', 'standing leg curl||Curl femoral de pie', 'leg curl||Curl femoral', 'nordic hamstrings curls||Curl nórdico',
+    'hip thrust||Hip thrust', 'hip thrust|smith|Hip thrust en Smith', 'hip thrust|maquina|Hip thrust en máquina', 'glute bridge||Puente de glúteo',
+    'glute kickback||Patada de glúteo en polea', 'glute kickback|maquina|Patada de glúteo en máquina', 'hip abduction||Abducción de cadera en máquina', 'cable pull through||Pull through en polea',
+    'kettlebell swing||Kettlebell swing', 'standing calf raise||Elevación de pantorrillas de pie', 'standing calf raise|smith|Elevación de pantorrillas en Smith',
+    'standing calf raise|mancuernas|Elevación de pantorrillas con mancuernas', 'seated calf raise||Elevación de pantorrillas sentado', 'calf press||Elevación de pantorrillas en prensa',
+    'calf raise||Elevación de pantorrillas', 'burpee||Burpees', 'thruster||Thruster con barra', 'power clean||Cargada de potencia'
+  ];
+  const HEVY_MAP = new Map(HEVY_TXT.map((t) => { const [b, e, n] = t.split('|'); return [b + '|' + e, n]; }));
+  function equipoTexto(t) {
+    const n = normalizar(t);
+    if (/smith/.test(n)) return 'smith';
+    if (/dumbbell|mancuerna|kettlebell|pesa rusa/.test(n)) return 'mancuernas';
+    if (/cable|polea/.test(n)) return 'polea';
+    if (/assisted|asistid|machine|maquina|plate loaded/.test(n)) return 'maquina';
+    if (/bodyweight|weighted|band|peso corporal|lastre|banda/.test(n)) return 'corporal';
+    if (/barbell|barra|ez bar|trap bar/.test(n)) return 'barra';
+    return '';
+  }
+  const SUFIJO_EQ = { mancuernas: ' con mancuernas', smith: ' en Smith', polea: ' en polea', maquina: ' en máquina' };
+  function traducirEjercicio(crudo) {
+    const nombre = String(crudo || '').trim().replace(/\s+/g, ' ');
+    const directo = buscarCatalogo(nombre);
+    if (directo) return { nombre: directo.n, equipo: directo.e };
+    const m = nombre.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+    const baseTxt = m ? m[1] : nombre;
+    const eq = m ? equipoTexto(m[2]) : '';
+    const limpio = (t) => normalizar(t).replace(/[^a-z0-9]+/g, ' ').trim();
+    const bases = [limpio(baseTxt), limpio(baseTxt.split(' - ')[0])];
+    const familia = (e) => (e === 'polea_alta' || e === 'polea_baja' ? 'polea' : ['ext_pierna', 'curl_pierna', 'pec_deck', 'maquina'].includes(e) ? 'maquina' : e);
+    for (const b of bases) {
+      const exacto = eq && HEVY_MAP.get(b + '|' + eq);
+      const ce = exacto && buscarCatalogo(exacto);
+      if (ce) return { nombre: ce.n, equipo: ce.e };
+      const def = HEVY_MAP.get(b + '|');
+      const cd = def && buscarCatalogo(def);
+      if (cd && (!eq || eq === 'barra' || familia(cd.e) === eq)) return { nombre: cd.n, equipo: cd.e };
+    }
+    for (const cand of [baseTxt + (SUFIJO_EQ[eq] || ''), baseTxt]) { // nombres ya en español
+      const c = buscarCatalogo(cand);
+      if (c && (!eq || cand !== baseTxt || c.e === eq || eq === 'barra')) return { nombre: c.n, equipo: c.e };
+    }
+    const eqFinal = eq === 'polea' ? 'polea_alta' : eq;
+    return { nombre: nombre.slice(0, 60), equipo: eqFinal || detectarEquipo(nombre), propio: true };
+  }
+  function hashTxt(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+
+  function analizarImport(texto) {
+    const filas = leerCSV(texto);
+    if (filas.length < 2) throw new Error('El archivo está vacío.');
+    const C = columnasImport(filas[0]);
+    if (C.ejercicio < 0 || C.inicio < 0 || C.reps < 0) {
+      throw new Error('No reconozco este archivo. Usa el CSV de Hevy: Perfil → Ajustes → Exportar e importar datos → Exportar entrenamientos.');
+    }
+    const sesiones = new Map();
+    const nuevos = [];
+    const propios = new Set();
+    let calentamiento = 0, sinReps = 0, malas = 0;
+    const tradCache = new Map();
+    filas.slice(1).forEach((f) => {
+      const inicio = fechaImport(f[C.inicio]);
+      const ejTxt = (f[C.ejercicio] || '').trim();
+      if (!Number.isFinite(inicio) || !ejTxt) { malas++; return; }
+      const tipo = C.tipo >= 0 ? normalizar(f[C.tipo] || '') : '';
+      if (/warm|calent/.test(tipo)) { calentamiento++; return; }
+      const reps = parseInt(String(f[C.reps] || '').replace(',', '.'), 10);
+      if (!(reps >= 1)) { sinReps++; return; }
+      let peso = 0;
+      const kg = C.kg >= 0 ? parseFloat(String(f[C.kg] || '').replace(',', '.')) : NaN;
+      const lb = C.lbs >= 0 ? parseFloat(String(f[C.lbs] || '').replace(',', '.')) : NaN;
+      if (Number.isFinite(kg)) peso = kg; else if (Number.isFinite(lb)) peso = lb * 0.45359237;
+      peso = Math.max(0, Math.min(999, Math.round(peso * 100) / 100));
+      const titulo = C.titulo >= 0 ? (f[C.titulo] || '').trim() : '';
+      const claveSes = titulo + '|' + inicio;
+      if (!sesiones.has(claveSes)) {
+        const fin = C.fin >= 0 ? fechaImport(f[C.fin]) : NaN;
+        sesiones.set(claveSes, { id: 'hevy-' + hashTxt(claveSes), nombre: (titulo || 'Entreno').slice(0, 60), rutinaId: null, inicio, fin: Number.isFinite(fin) && fin > inicio ? fin : inicio, n: 0 });
+      }
+      const ses = sesiones.get(claveSes);
+      if (!tradCache.has(ejTxt)) tradCache.set(ejTxt, traducirEjercicio(ejTxt));
+      const t = tradCache.get(ejTxt);
+      if (t.propio) propios.add(t.nombre);
+      const orden = C.orden >= 0 ? (f[C.orden] || '') : '';
+      ses.n++;
+      nuevos.push({ id: 'hevy-' + hashTxt(claveSes + '|' + ejTxt + '|' + orden + '|' + ses.n), nombre: t.nombre, series: 1, reps, peso,
+                    equipo: t.equipo, fecha: inicio + ses.n * 1000, sesion: ses.id });
+    });
+    return { nuevos, sesiones: [...sesiones.values()], propios: [...propios], calentamiento, sinReps, malas };
+  }
+
+  $('btnHevy').addEventListener('click', () => $('archivoHevy').click());
+  $('archivoHevy').addEventListener('change', async () => {
+    const f = $('archivoHevy').files[0];
+    $('archivoHevy').value = '';
+    if (!f) return;
+    let res;
+    try { res = analizarImport(await f.text()); } catch (e) { estado('estadoCopia', e.message, 'mal'); return; }
+    const ids = new Set(registros.map((r) => r.id));
+    const aAñadir = res.nuevos.filter((r) => !ids.has(r.id));
+    if (!aAñadir.length) {
+      estado('estadoCopia', res.nuevos.length ? 'Esos entrenos ya estaban importados.' : 'No encontré series válidas en el archivo.', res.nuevos.length ? '' : 'mal');
+      return;
+    }
+    const fechas = aAñadir.map((r) => r.fecha);
+    const sesNuevas = new Set(aAñadir.map((r) => r.sesion)).size;
+    const omitidas = [res.calentamiento ? res.calentamiento + ' de calentamiento' : '', res.sinReps ? res.sinReps + ' sin repeticiones (por tiempo o distancia)' : ''].filter(Boolean).join(' y ');
+    const ok = await confirmar('Encontré ' + sesNuevas + (sesNuevas === 1 ? ' entreno' : ' entrenos') + ' con ' + aAñadir.length + ' series, del ' +
+      fechaCorta(Math.min(...fechas)) + ' al ' + fechaCorta(Math.max(...fechas)) + '.' + (omitidas ? ' Se omiten las series ' + omitidas + '.' : '') + ' ¿Importarlos?', 'Importar');
+    if (!ok) return;
+    aAñadir.forEach((r) => registros.push(r));
+    registros.sort((a, b) => (b.fecha || 0) - (a.fecha || 0));
+    guardar();
+    const sids = new Set(sesionesMeta.map((x) => x.id));
+    res.sesiones.forEach((x) => { if (!sids.has(x.id)) sesionesMeta.push({ id: x.id, nombre: x.nombre, rutinaId: null, inicio: x.inicio, fin: x.fin }); });
+    sesionesMeta.sort((a, b) => a.inicio - b.inicio);
+    guardarSesiones();
+    recalcPR();
+    renderProgreso();
+    estado('estadoCopia', 'Importados ' + sesNuevas + ' entrenos y ' + aAñadir.length + ' series de Hevy.' +
+      (res.propios.length ? ' Estos ejercicios no están en el catálogo y se guardaron con su nombre original: ' + res.propios.slice(0, 6).join(', ') + (res.propios.length > 6 ? '…' : '') + '.' : ''), 'bien');
   });
 
   /* --- Copia de seguridad --- */
