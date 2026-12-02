@@ -433,7 +433,7 @@
   .nom-fila { display: grid; grid-template-columns: 1fr 44px; gap: 6px; }
 
   /* ---------- Diálogo de confirmación propio ---------- */
-  #dialogo, #dialogoFecha { align-items: center; z-index: 90; padding: 16px; }
+  #dialogo { align-items: center; z-index: 90; padding: 16px; }
   .dialogo-caja { width: min(100%, 440px); border-bottom: 2px solid var(--chalk); }
   .dialogo-caja p { margin: 0; font-size: 1.05rem; line-height: 1.5; }
   .dialogo-caja .acciones > * { flex: 1 1 0; }
@@ -456,7 +456,6 @@
   .sesion-acc { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
   .sesion-acc button { font-size: .85rem; padding: 6px 12px; }
   .descartar { display: flex; justify-content: center; margin-top: 18px; }
-  input[type=datetime-local] { width: 100%; background: var(--bg); color: var(--chalk); border: 2px solid var(--line); border-radius: 0; padding: 11px 12px; font: 600 1rem var(--body); color-scheme: dark; }
 
   /* ---------- Revisión de rutinas ---------- */
   .revision { margin-top: 10px; }
@@ -644,11 +643,7 @@
       <section id="vivoResumen" class="caja" hidden>
         <h3>Entreno terminado</h3>
         <div id="vivoResumenDatos"></div>
-        <p class="estado" id="estadoResumen" role="status"></p>
-        <div class="acciones">
-          <button type="button" class="btn-anotar" id="btnVivoSalir" style="width:auto;padding:12px 26px">Volver</button>
-          <button type="button" class="btn-sec" id="btnVivoFecha">Cambiar fecha</button>
-        </div>
+        <div class="acciones"><button type="button" class="btn-anotar" id="btnVivoSalir" style="width:auto;padding:12px 26px">Volver</button></div>
       </section>
     </section>
   </div>
@@ -922,18 +917,6 @@
   </div>
 </div>
 
-<!-- Diálogo de fecha -->
-<div id="dialogoFecha" class="hoja" role="dialog" aria-modal="true" aria-labelledby="dfTitulo" hidden>
-  <div class="hoja-caja dialogo-caja">
-    <p id="dfTitulo">Fecha y hora del entreno</p>
-    <input type="datetime-local" id="dfValor" aria-label="Fecha y hora del entreno">
-    <div class="acciones">
-      <button type="button" class="btn-sec" id="dfNo">Cancelar</button>
-      <button type="button" class="btn-anotar" id="dfSi">Guardar</button>
-    </div>
-  </div>
-</div>
-
 <div id="tip" role="tooltip" hidden></div>
 <script>
 (() => {
@@ -1068,40 +1051,13 @@
     });
   }
 
-  /* Fechas legibles y selector de fecha propio */
+  /* Fechas legibles */
   function fechaLarga(ts) {
     const d = new Date(ts);
     if (isNaN(d)) return '';
     const t = d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
-  function aLocal(ts) {
-    const d = new Date(ts), p = (n) => String(n).padStart(2, '0');
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
-  }
-  function pedirFecha(ts) {
-    return new Promise((resolve) => {
-      const d = $('dialogoFecha');
-      const foco = document.activeElement;
-      $('dfValor').value = aLocal(ts);
-      $('dfValor').max = aLocal(Date.now() + 86400000);
-      d.hidden = false;
-      $('dfValor').focus();
-      const fin = (v) => {
-        d.hidden = true;
-        $('dfSi').onclick = null; $('dfNo').onclick = null; d.onclick = null;
-        if (foco && foco.focus && document.contains(foco)) foco.focus();
-        resolve(v);
-      };
-      $('dfSi').onclick = () => {
-        const m = $('dfValor').value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-        fin(m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : null);
-      };
-      $('dfNo').onclick = () => fin(null);
-      d.onclick = (e) => { if (e.target === d) fin(null); };
-    });
-  }
-
   /* Confirmación dentro de la página (las ventanas del sistema se bloquean en algunas vistas) */
   function confirmar(texto, si) {
     return new Promise((resolve) => {
@@ -2982,15 +2938,6 @@
   }
   $('btnVivoDescartar').addEventListener('click', descartarEntreno);
   $('btnVivoDescartar2').addEventListener('click', descartarEntreno);
-  $('btnVivoFecha').addEventListener('click', async () => {
-    if (!vivo) return;
-    const recs = registros.filter((r) => r.sesion === vivo.sesion);
-    if (!recs.length) { estado('estadoResumen', 'Este entreno no tiene series guardadas.', 'mal'); return; }
-    if (await cambiarFechaGrupo(recs, vivo.sesion)) {
-      const m = sesionesMeta.find((x) => x.id === vivo.sesion);
-      estado('estadoResumen', 'Fecha cambiada: ' + fechaLarga(m ? m.inicio : recs[0].fecha) + '.', 'bien');
-    }
-  });
   $('btnDescartarActiva').addEventListener('click', async () => {
     const a = leerActiva();
     if (!a) return;
@@ -3130,9 +3077,6 @@
         });
       });
       const acc = el('div', null, 'sesion-acc');
-      const bF = el('button', 'Cambiar fecha', 'btn-sec');
-      bF.type = 'button';
-      bF.addEventListener('click', async () => { if (await cambiarFechaGrupo(g.recs, g.id)) pintarPerfil(); });
       const bB = el('button', 'Borrar entreno', 'btn-borrar peq');
       bB.type = 'button';
       bB.addEventListener('click', async () => {
@@ -3141,28 +3085,12 @@
         borrarGrupo(g.recs, g.id);
         pintarPerfil();
       });
-      acc.append(bF, bB);
+      acc.append(bB);
       caja.append(acc);
       reg.append(caja);
     });
   }
 
-  async function cambiarFechaGrupo(recs, metaId) {
-    if (!recs.length) return false;
-    const meta = sesionesMeta.find((x) => x.id === metaId);
-    const base = meta ? meta.inicio : Math.min(...recs.map((r) => r.fecha));
-    const nuevo = await pedirFecha(base);
-    if (nuevo == null || !Number.isFinite(nuevo)) return false;
-    const delta = nuevo - base;
-    if (!delta) return false;
-    const ids = new Set(recs.map((r) => r.id));
-    registros = registros.map((r) => (ids.has(r.id) ? Object.assign({}, r, { fecha: r.fecha + delta }) : r));
-    registros.sort((a, b) => (b.fecha || 0) - (a.fecha || 0));
-    guardar();
-    if (meta) { meta.inicio += delta; meta.fin += delta; sesionesMeta.sort((a, b) => a.inicio - b.inicio); guardarSesiones(); }
-    recalcPR();
-    return true;
-  }
   function borrarGrupo(recs, metaId) {
     const ids = new Set(recs.map((r) => r.id));
     registros = registros.filter((r) => !ids.has(r.id));
