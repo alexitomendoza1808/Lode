@@ -576,7 +576,7 @@
 </head>
 <body>
 <div class="bienvenida" id="bienvenida">
-  <video id="bvVideo" src="bienvenida.mp4" muted playsinline webkit-playsinline autoplay preload="auto" disableremoteplayback aria-hidden="true"></video>
+  <video id="bvVideo" muted playsinline webkit-playsinline autoplay preload="auto" disableremoteplayback aria-hidden="true"></video>
   <button type="button" class="bv-boton" id="bvEntrar" aria-label="Entrar">
     <span class="bv-flota"><span class="bv-cristal"><span class="bv-texto">Entrar</span></span></span>
   </button>
@@ -585,7 +585,10 @@
 /* Bienvenida: el video se ve una vez completo y después repite el cristal desde el segundo 7, que empalma sin corte. */
 (function () {
   var bv = document.getElementById('bienvenida'), v = document.getElementById('bvVideo'), b = document.getElementById('bvEntrar');
-  var BUCLE = 7, APARECE = 2.6;
+  var BUCLE = 7.5, APARECE = 3.8; // bucle: la malla de puntos; el botón aparece cuando el puño estalla
+  // iPhone: HEVC a 60 cuadros (más fluido); los demás: H.264. Si falla el HEVC, se usa el H.264.
+  var HEVC = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? 'bienvenida-hevc.mp4' : '';
+  v.src = HEVC || 'bienvenida.mp4';
   var SONIDO = 'entrada.mp3'; // burbujas y acorde
   var audio = null;
   try { audio = new Audio(SONIDO); audio.preload = 'auto'; } catch (e) { audio = null; }
@@ -594,10 +597,13 @@
   function mostrar() { if (!visto) { visto = true; b.classList.add('visible'); } }
   function sinVideo() { bv.classList.add('sin-video'); mostrar(); }
   v.addEventListener('timeupdate', function () { if (v.currentTime >= APARECE) mostrar(); });
-  v.addEventListener('ended', function () { v.currentTime = BUCLE; var q = v.play(); if (q) q.catch(function () {}); });
-  v.addEventListener('error', sinVideo);
+  // Bucle sin volver al puño: justo antes del final salta al segundo BUCLE (y, si llega a terminar, igual).
+  function aBucle() { var q = v.play(); if (q && q.catch) q.catch(function () {}); v.currentTime = BUCLE; }
+  v.addEventListener('timeupdate', function () { if (v.duration && v.currentTime > v.duration - .3) aBucle(); });
+  v.addEventListener('ended', aBucle);
+  v.addEventListener('error', function () { if (HEVC && v.src.indexOf('hevc') > -1) { HEVC = ''; v.src = 'bienvenida.mp4'; var q = v.play(); if (q && q.catch) q.catch(sinVideo); } else sinVideo(); });
   var p = v.play(); if (p && p.catch) p.catch(sinVideo);
-  setTimeout(mostrar, 4500);
+  setTimeout(mostrar, 5500);
   b.addEventListener('pointerdown', function () { b.classList.remove('rebote'); b.classList.add('pulsado'); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { b.classList.remove('pulsado'); }); });
   function suave(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -660,10 +666,10 @@
         if (rk <= 4) continue;
         trazarGota(ctx, cx, cy, rk, ph + k * .7, amp * (1 + k * .25));
         ctx.lineWidth = k === 0 ? 2.2 : 1.3;
-        ctx.strokeStyle = 'rgba(225,255,240,' + ((k === 0 ? .34 : .2 / k) * fade * amp) + ')';
+        ctx.strokeStyle = 'rgba(255,255,255,' + ((k === 0 ? .34 : .2 / k) * fade * amp) + ')';
         ctx.stroke();
       }
-      trazarGota(ctx, cx, cy, r + 6, ph, amp); ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(200,255,230,' + (.06 * fade) + ')'; ctx.stroke();
+      trazarGota(ctx, cx, cy, r + 6, ph, amp); ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(255,255,255,' + (.06 * fade) + ')'; ctx.stroke();
       if (t < 1) requestAnimationFrame(paso);
       else {
         v.pause(); v.removeAttribute('src'); v.load(); bv.remove();

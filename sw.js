@@ -1,9 +1,12 @@
 // Bitácora de Hierro: funciona sin internet, recibe las actualizaciones al abrirse con conexión y muestra el aviso diario.
-const CACHE = 'bitacora-v8';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './bienvenida.mp4', './bienvenida.jpg', './entrada.mp3'];
+const CACHE = 'bitacora-v9';
+const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './bienvenida.jpg', './entrada.mp3'];
+
+// El video de bienvenida se guarda según el teléfono: HEVC (iPhone/iPad/Mac) o H.264 (los demás).
+const VIDEO = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent) ? './bienvenida-hevc.mp4' : './bienvenida.mp4';
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.concat([VIDEO]))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
