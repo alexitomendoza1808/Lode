@@ -83,13 +83,14 @@
 
   label, .etiqueta { display: block; font-family: var(--mono); font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
   .campo { margin-bottom: 14px; }
-  input[type=text], input[type=number], input[type=password], select, textarea {
+  input[type=text], input[type=time], input[type=number], input[type=password], select, textarea {
     width: 100%; background: var(--bg); color: var(--chalk); border: 2px solid var(--line); border-radius: 0;
     padding: 11px 12px; font: 600 1.05rem var(--body); outline: none; transition: border-color .15s;
   }
   select { cursor: pointer; font-size: 1rem; }
   input:focus, select:focus, textarea:focus { border-color: var(--acid); }
   input[type=number] { font-family: var(--mono); -moz-appearance: textfield; appearance: textfield; text-align: center; }
+  input[type=time] { font-family: var(--mono); color-scheme: dark; min-height: 48px; -webkit-appearance: none; appearance: none; text-align: left; }
   input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -127,6 +128,8 @@
     font: 400 1.1rem var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 9px 16px;
     transition: background .12s, color .12s;
   }
+  .avisos { margin-top: 22px; padding-top: 18px; border-top: 1px dashed rgba(255,255,255,.18); }
+  .avisos h3 { margin: 0 0 6px; }
   .btn-sec:hover { background: var(--chalk); color: #111; }
   .btn-sec:disabled { opacity: .55; cursor: progress; }
   .btn-sec.acid { border-color: var(--acid); color: var(--acid); }
@@ -790,6 +793,24 @@
             <option value="60">1:00</option><option value="90">1:30</option><option value="120">2:00</option>
             <option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option>
           </select>
+        </div>
+        <div class="avisos" aria-labelledby="tAvisos">
+          <h3 id="tAvisos">🔔 Aviso diario</h3>
+          <p class="nota">Recibe cada día en la barra de notificaciones una frase con lo que te toca entrenar.</p>
+          <div class="campo">
+            <label for="avisoHora">Hora del aviso</label>
+            <input type="time" id="avisoHora" value="08:00" step="300">
+          </div>
+          <div class="campo">
+            <label for="avisoModo">¿Qué días?</label>
+            <select id="avisoModo">
+              <option value="rutina">Solo los días que tienen rutina</option>
+              <option value="todos">Todos los días</option>
+            </select>
+          </div>
+          <button type="button" class="btn-anotar" id="btnAvisos">Activar notificaciones</button>
+          <button type="button" class="btn-sec" id="btnAvisoPrueba" style="margin-top:10px;width:100%" hidden>Enviarme una de prueba</button>
+          <p class="estado" id="estadoAvisos" role="status"></p>
         </div>
       </section>
       <div>
@@ -2391,7 +2412,7 @@
     return { id: x.id.slice(0, 40), nombre: x.nombre.trim().slice(0, 60) || 'Rutina', ejercicios: ej, dias };
   }
   let rutinas = (() => { const d = leer(K_RUT, []); return Array.isArray(d) ? d.map(limpiarRutina).filter(Boolean) : []; })();
-  const guardarRutinas = () => escribir(K_RUT, rutinas);
+  const guardarRutinas = () => { escribir(K_RUT, rutinas); programarAvisos(); };
 
   let editando = null;
   let borrador = [];
@@ -3330,6 +3351,7 @@
     e.preventDefault();
     usuario.nombre = $('uNombre').value.trim().replace(/\s+/g, ' ').slice(0, 40);
     escribir(K_USUARIO, usuario);
+    programarAvisos();
     estado('estadoPerfil', 'Nombre guardado.', 'bien');
     pintarPerfil();
   });
@@ -3351,7 +3373,7 @@
     const o = document.createElement('option'); o.value = v; o.textContent = t; $('tratoSel').append(o);
   });
   $('tratoSel').value = tratoUsuario();
-  $('tratoSel').addEventListener('change', () => { usuario.trato = $('tratoSel').value; escribir(K_USUARIO, usuario); });
+  $('tratoSel').addEventListener('change', () => { usuario.trato = $('tratoSel').value; escribir(K_USUARIO, usuario); programarAvisos(); });
   $('objEntreno').value = ajustes.objetivo;
   $('descansoDef').value = String(ajustes.descanso);
   $('objEntreno').addEventListener('change', () => { ajustes.objetivo = $('objEntreno').value; guardarAjustes(); renderRutinas(); });
@@ -4404,10 +4426,11 @@
     const sx = perfil && perfil.sexo;
     return sx === 'h' ? 'm' : sx === 'm' ? 'f' : 'n';
   }
-  function fraseDelDia(rt) {
-    const hoy = diaClave(Date.now());
+  function fraseDelDia(rt) { return frasePara(rt, Date.now(), true); }
+  function frasePara(rt, ts, permitirHecho) {
+    const hoy = diaClave(ts);
     let grupo = 'general';
-    if (registros.some((r) => diaClave(r.fecha) === hoy)) grupo = 'hecho';
+    if (permitirHecho && registros.some((r) => diaClave(r.fecha) === hoy)) grupo = 'hecho';
     else if (rt) {
       const cuenta = {};
       rt.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m) { const g = GRUPO_MUSCULO[m.p]; cuenta[g] = (cuenta[g] || 0) + (e.series || 1); } });
@@ -4642,6 +4665,137 @@
       avisoNube('No se pudo conectar con tu cuenta: los cambios se guardan solo en este dispositivo.');
     });
   })();
+
+  /* ====================================================================
+     AVISO DIARIO (notificaciones push con el servidor bitacora-avisos)
+     ==================================================================== */
+  const AVISOS_URL = 'https://bitacora-avisos.alexitomendoza1808.workers.dev';
+  const VAPID_PUB = 'BPqd2HD8pCoJLAzjeybwbG80Jc6WN76-Q1fS8nvoIu9hfzLwYQS_MFf1YQWDsdY5Ya_3jIvwG7tSPa6jBuGj0i0';
+  function confAvisos() {
+    const a = ajustes.avisos && typeof ajustes.avisos === 'object' ? ajustes.avisos : {};
+    return { on: a.on === true, hora: /^\d\d:\d\d$/.test(a.hora) ? a.hora : '08:00', modo: a.modo === 'todos' ? 'todos' : 'rutina' };
+  }
+  function esIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function instalada() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+  function problemaAvisos() {
+    if (window.claude || !window.isSecureContext) return 'Las notificaciones solo funcionan en la app publicada (alexitomendoza1808.github.io).';
+    if (esIOS() && !instalada()) return 'En iPhone primero añade la app a tu pantalla de inicio (botón Compartir → «Añadir a pantalla de inicio») y ábrela desde ese icono.';
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return esIOS() ? 'Tu iPhone necesita iOS 16.4 o posterior para recibir notificaciones.' : 'Este navegador no admite notificaciones.';
+    return '';
+  }
+  function mensajesSemana(modo) {
+    const msgs = [null, null, null, null, null, null, null];
+    const base = new Date(); base.setHours(12, 0, 0, 0);
+    for (let k = 0; k < 7; k++) {
+      const f = new Date(base.getTime() + k * 86400000);
+      const dia = f.getDay();
+      const rt = rutinas.find((r) => (r.dias || []).includes(dia)) || null;
+      if (rt) msgs[dia] = { t: 'Hoy toca ' + rt.nombre + ' 💪', b: frasePara(rt, f.getTime(), false) };
+      else if (modo === 'todos') msgs[dia] = { t: 'Bitácora de Hierro', b: frasePara(null, f.getTime(), false) };
+    }
+    return msgs;
+  }
+  function claveServidor() {
+    const b = atob(VAPID_PUB.replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(b, (c) => c.charCodeAt(0));
+  }
+  async function llamarAvisos(ruta, cuerpo) {
+    const r = await fetch(AVISOS_URL + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+    let d = {};
+    try { d = await r.json(); } catch (e) { /* sin cuerpo */ }
+    if (!r.ok) throw new Error(d.error || ('error ' + r.status));
+    return d;
+  }
+  async function suscripcion(crear) {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub && crear) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveServidor() });
+    return sub;
+  }
+  async function sincronizarAvisos(crear) {
+    const c = confAvisos();
+    if (!c.on || problemaAvisos() || Notification.permission === 'denied') return false;
+    const sub = await suscripcion(crear);
+    if (!sub) return false;
+    const [h, m] = c.hora.split(':').map(Number);
+    await llamarAvisos('/suscribir', { sub: sub.toJSON(), hora: h * 60 + m, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', msgs: mensajesSemana(c.modo) });
+    return true;
+  }
+  var timerAvisos = 0; // var: guardarRutinas puede llamarla antes de esta línea
+  function programarAvisos() {
+    clearTimeout(timerAvisos);
+    timerAvisos = setTimeout(() => { sincronizarAvisos(false).catch(() => { /* se reintenta al abrir la app */ }); }, 2500);
+  }
+  function pintarAvisos() {
+    const c = confAvisos();
+    $('avisoHora').value = c.hora;
+    $('avisoModo').value = c.modo;
+    $('btnAvisos').textContent = c.on ? 'Desactivar notificaciones' : 'Activar notificaciones';
+    $('btnAvisoPrueba').hidden = !c.on;
+    const p = problemaAvisos();
+    if (p) estado('estadoAvisos', p, 'mal');
+    else if (c.on && Notification.permission === 'denied') estado('estadoAvisos', 'Las notificaciones están bloqueadas. Actívalas en Ajustes del teléfono → Notificaciones → Bitácora.', 'mal');
+    else if (c.on) estado('estadoAvisos', 'Activadas: te aviso a las ' + c.hora + (c.modo === 'todos' ? ' todos los días.' : ' los días que tienen rutina.'), 'bien');
+    else estado('estadoAvisos', '', '');
+  }
+  function guardarConfAvisos(c) { ajustes.avisos = c; guardarAjustes(); pintarAvisos(); }
+  $('btnAvisos').addEventListener('click', async () => {
+    const c = confAvisos();
+    const b = $('btnAvisos');
+    if (c.on) {
+      b.disabled = true;
+      try {
+        const sub = await suscripcion(false);
+        if (sub) { await llamarAvisos('/baja', { sub: { endpoint: sub.endpoint } }).catch(() => {}); await sub.unsubscribe(); }
+      } catch (e) { /* se da de baja igualmente */ }
+      b.disabled = false;
+      c.on = false;
+      guardarConfAvisos(c);
+      estado('estadoAvisos', 'Notificaciones desactivadas.', 'bien');
+      return;
+    }
+    const p = problemaAvisos();
+    if (p) { estado('estadoAvisos', p, 'mal'); return; }
+    const permiso = await Notification.requestPermission();
+    if (permiso !== 'granted') { estado('estadoAvisos', 'Sin permiso no puedo avisarte. Puedes activarlo en Ajustes del teléfono → Notificaciones → Bitácora.', 'mal'); return; }
+    b.disabled = true;
+    estado('estadoAvisos', 'Activando…', '');
+    c.on = true;
+    ajustes.avisos = c; guardarAjustes();
+    try {
+      if (!(await sincronizarAvisos(true))) throw new Error('permiso');
+      pintarAvisos();
+    } catch (e) {
+      c.on = false;
+      guardarConfAvisos(c);
+      estado('estadoAvisos', 'No se pudo activar (' + e.message + '). Revisa tu conexión e inténtalo otra vez.', 'mal');
+    }
+    b.disabled = false;
+  });
+  $('btnAvisoPrueba').addEventListener('click', async () => {
+    const b = $('btnAvisoPrueba');
+    b.disabled = true;
+    try {
+      await sincronizarAvisos(true);
+      const sub = await suscripcion(false);
+      await llamarAvisos('/prueba', { sub: { endpoint: sub.endpoint } });
+      estado('estadoAvisos', 'Enviada. Debería llegarte en unos segundos.', 'bien');
+    } catch (e) {
+      estado('estadoAvisos', 'No se pudo enviar (' + e.message + ').', 'mal');
+    }
+    setTimeout(() => { b.disabled = false; }, 20000);
+  });
+  const cambioAvisos = () => {
+    const c = confAvisos();
+    c.hora = $('avisoHora').value || '08:00';
+    c.modo = $('avisoModo').value;
+    guardarConfAvisos(c);
+    programarAvisos();
+  };
+  $('avisoHora').addEventListener('change', cambioAvisos);
+  $('avisoModo').addEventListener('change', cambioAvisos);
+  pintarAvisos();
+  programarAvisos();
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* sin modo sin conexión */ }); });
