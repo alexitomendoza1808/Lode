@@ -1,5 +1,5 @@
 // Bitácora de Hierro: funciona sin internet, recibe las actualizaciones al abrirse con conexión y muestra el aviso diario.
-const CACHE = 'bitacora-v6';
+const CACHE = 'bitacora-v7';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './bienvenida.mp4', './bienvenida.jpg'];
 
 self.addEventListener('install', (e) => {

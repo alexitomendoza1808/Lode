@@ -548,13 +548,34 @@
   }
   .bv-boton.pulsado .bv-cristal { transform: scale(.93, .87); background: radial-gradient(120% 95% at 50% 125%, rgba(255, 255, 255, .24), rgba(255, 255, 255, 0) 60%), linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)); }
   .bv-boton.rebote .bv-cristal { animation: bvGelatina .6s cubic-bezier(.3, .7, .4, 1); }
-  .bienvenida.saliendo { animation: bvSalir .75s ease-in forwards; pointer-events: none; }
+  .bienvenida.saliendo { pointer-events: none; }
+  /* ---------- Transición: la gota se abre desde el botón y la bitácora emerge ---------- */
+  .bv-boton.estalla { transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .35s ease; transform: translate(-50%, 0) scale(1.6); opacity: 0; }
+  .bv-onda {
+    position: fixed; left: 0; top: 0; z-index: 10000; border-radius: 50%; pointer-events: none; will-change: transform, width, height;
+    -webkit-backdrop-filter: blur(6px) saturate(190%) brightness(1.18); backdrop-filter: blur(6px) saturate(190%) brightness(1.18);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), inset 0 0 24px rgba(255, 255, 255, .12), 0 0 30px rgba(160, 255, 210, .08);
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 34px), #000 calc(100% - 8px), #000 calc(100% - 1px), transparent 100%);
+    mask: radial-gradient(closest-side, transparent calc(100% - 34px), #000 calc(100% - 8px), #000 calc(100% - 1px), transparent 100%);
+  }
+  .bv-onda.eco { -webkit-backdrop-filter: blur(3px) brightness(1.08); backdrop-filter: blur(3px) brightness(1.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+  .bienvenida video { transform-origin: var(--ox, 50%) var(--oy, 80%); }
+  html.app-entrando .wrap > header.top { animation: apTitulo 1.1s cubic-bezier(.16, .9, .2, 1) both; animation-delay: .18s; }
+  html.app-entrando .wrap > header.top h1 { animation: apLetras 1.3s cubic-bezier(.16, .9, .2, 1) both; animation-delay: .18s; }
+  html.app-entrando #vistaInicio > * { animation: apBloque .9s cubic-bezier(.16, .9, .2, 1) both; }
+  html.app-entrando .tabs { animation: apTabs .8s cubic-bezier(.2, .9, .25, 1.12) both; animation-delay: .55s; }
+  @keyframes apTitulo { from { opacity: 0; transform: translateY(26px) scale(.94); filter: blur(12px); } to { opacity: 1; transform: none; filter: blur(0); } }
+  @keyframes apLetras { from { letter-spacing: .14em; } to { letter-spacing: normal; } }
+  @keyframes apBloque { from { opacity: 0; transform: translateY(34px) scale(.97); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+  @keyframes apTabs { from { transform: translateY(110%); } to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    html.app-entrando .wrap > header.top, html.app-entrando .wrap > header.top h1, html.app-entrando #vistaInicio > *, html.app-entrando .tabs { animation-duration: .01s; animation-delay: 0s; }
+  }
   @keyframes bvFlotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
   @keyframes bvGelatina {
     0% { transform: scale(.93, .87); } 30% { transform: scale(1.08, .94); } 55% { transform: scale(.97, 1.05); }
     78% { transform: scale(1.02, .99); } 100% { transform: scale(1, 1); }
   }
-  @keyframes bvSalir { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.08); } }
   @media (prefers-reduced-motion: reduce) { .bv-flota { animation: none; } }
 </style>
 </head>
@@ -569,7 +590,12 @@
 /* Bienvenida: el video se ve una vez completo y después repite el cristal desde el segundo 7, que empalma sin corte. */
 (function () {
   var bv = document.getElementById('bienvenida'), v = document.getElementById('bvVideo'), b = document.getElementById('bvEntrar');
-  var BUCLE = 7, APARECE = 2.6, SONIDO = ''; // SONIDO: ruta del audio de entrada cuando exista (p. ej. 'entrada.mp3')
+  var BUCLE = 7, APARECE = 2.6;
+  var SONIDOS = ['1-gota-de-cristal', '2-whoosh-liquido', '3-apertura-cine', '4-burbujas', '5-golpe-de-hierro', '6-destello'];
+  var elegido = parseInt(new URLSearchParams(location.search).get('sonido'), 10);
+  var SONIDO = 'sonidos/' + SONIDOS[(elegido >= 1 && elegido <= SONIDOS.length ? elegido : 1) - 1] + '.mp3';
+  var audio = null;
+  try { audio = new Audio(SONIDO); audio.preload = 'auto'; } catch (e) { audio = null; }
   document.documentElement.classList.add('con-bienvenida');
   var visto = false;
   function mostrar() { if (!visto) { visto = true; b.classList.add('visible'); } }
@@ -581,12 +607,48 @@
   setTimeout(mostrar, 4500);
   b.addEventListener('pointerdown', function () { b.classList.remove('rebote'); b.classList.add('pulsado'); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { b.classList.remove('pulsado'); }); });
+  function onda(clase) { var o = document.createElement('div'); o.className = 'bv-onda' + (clase ? ' ' + clase : ''); document.body.appendChild(o); return o; }
+  function ponerOnda(o, cx, cy, r, op) { o.style.width = o.style.height = (2 * r) + 'px'; o.style.transform = 'translate(' + (cx - r) + 'px,' + (cy - r) + 'px)'; o.style.opacity = op; }
+  function suave(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function abrirGota() {
+    var rc = b.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
+    var W = window.innerWidth, H = window.innerHeight;
+    var R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) + 90;
+    var o1 = onda(), o2 = onda('eco'), D = 1150, t0 = performance.now();
+    bv.style.setProperty('--ox', cx + 'px'); bv.style.setProperty('--oy', cy + 'px');
+    // la bitácora empieza a emerger mientras la gota se abre
+    var bloques = document.querySelectorAll('#vistaInicio > *');
+    for (var i = 0; i < bloques.length; i++) bloques[i].style.animationDelay = (.3 + i * .08) + 's';
+    document.documentElement.classList.add('app-entrando');
+    b.classList.add('estalla');
+    function paso(ahora) {
+      var t = Math.min(1, (ahora - t0) / D), e = suave(t), r = 20 + (R - 20) * e;
+      var m = 'radial-gradient(circle at ' + cx + 'px ' + cy + 'px, transparent ' + r + 'px, #000 ' + (r + 80) + 'px)';
+      bv.style.webkitMaskImage = m; bv.style.maskImage = m;
+      v.style.transform = 'scale(' + (1 + .14 * e) + ')';
+      v.style.filter = 'brightness(' + (1 + .25 * e) + ')';
+      ponerOnda(o1, cx, cy, r + 40, t < .85 ? 1 : (1 - t) / .15);
+      var t2 = Math.max(0, Math.min(1, (ahora - t0 - 160) / D)), e2 = suave(t2);
+      ponerOnda(o2, cx, cy, 10 + (R * .8) * e2, t2 <= 0 ? 0 : .8 * (1 - t2));
+      if (t < 1) requestAnimationFrame(paso);
+      else {
+        o1.remove(); o2.remove();
+        v.pause(); v.removeAttribute('src'); v.load(); bv.remove();
+        document.documentElement.classList.remove('con-bienvenida');
+        setTimeout(function () {
+          document.documentElement.classList.remove('app-entrando');
+          for (var j = 0; j < bloques.length; j++) bloques[j].style.animationDelay = '';
+        }, 1400);
+      }
+    }
+    requestAnimationFrame(paso);
+  }
   b.addEventListener('click', function () {
     if (bv.classList.contains('saliendo')) return;
+    bv.classList.add('saliendo');
     b.classList.remove('pulsado'); void b.offsetWidth; b.classList.add('rebote');
-    if (SONIDO) { try { var a = new Audio(SONIDO); a.play().catch(function () {}); } catch (e) { /* sin sonido */ } }
-    setTimeout(function () { bv.classList.add('saliendo'); }, 420);
-    setTimeout(function () { v.pause(); v.removeAttribute('src'); v.load(); bv.remove(); document.documentElement.classList.remove('con-bienvenida'); }, 1200);
+    if (audio) { try { audio.currentTime = 0; var q = audio.play(); if (q) q.catch(function () {}); } catch (e) { /* sin sonido */ } }
+    setTimeout(abrirGota, 260);
   });
 })();
 </script>
