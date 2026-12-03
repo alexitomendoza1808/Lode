@@ -2032,7 +2032,7 @@
     'Curl femoral acostado|CP|isquios||0',
     'Hip thrust con barra|B|gluteos|isquios|1',
     'Elevación de gemelos de pie|MQ|pantorrillas||0',
-    'Crunch con peso|M|abdomen||0',
+    'Crunch con peso|D|abdomen||0',
     'Russian twist con peso|D|abdomen||0'
   ];
   const COD_EQ = { B: 'barra', S: 'smith', M: 'mancuernas', D: 'disco', PA: 'polea_alta', PB: 'polea_baja', EP: 'ext_pierna', CP: 'curl_pierna', PD: 'pec_deck', MQ: 'maquina', C: 'corporal' };
@@ -3654,11 +3654,23 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function fkg(kg) { return UNIDAD_ACTUAL === 'lb' ? fmt.format(Math.round(kg / LB * 2) / 2) + ' lb' : fmt.format(kg) + ' kg'; }
 
   // Qué hacer la próxima vez, a partir de la última serie y del objetivo
-  function sugerirSiguiente(eq, u, objetivo) {
+  /* Rango de repeticiones de cada ejercicio: el del objetivo, salvo abdomen y pantorrillas, que trabajan con más repeticiones.
+     En los ejercicios alternos (russian twist) se cuentan las de los dos lados juntas. */
+  function rangoDeEj(nombre, objetivo) {
+    const base = RANGOS[objetivo] || RANGOS.hipertrofia;
+    if (!nombre) return base;
+    const n = normalizar(nombre);
+    if (/russian|giro ruso|bicicleta|lenador/.test(n)) return { min: 20, max: 40, txt: '20–40 contando los dos lados', nombre: 'abdomen', paso: 2 };
+    const m = musculosDe({ nombre });
+    if (m && m.p === 'abdomen') return { min: 12, max: 30, txt: '12–30', nombre: 'abdomen' };
+    if (m && m.p === 'pantorrillas') return { min: 10, max: 25, txt: '10–25', nombre: 'pantorrillas' };
+    return base;
+  }
+  function sugerirSiguiente(eq, u, objetivo, nombre) {
     if (!u) return null;
-    const rg = RANGOS[objetivo];
+    const rg = rangoDeEj(nombre || (u && u.nombre), objetivo);
     if (u.peso === 0) {
-      return { tipo: 'mantiene', peso: 0, reps: u.reps + 1, motivo: 'con peso corporal intenta ' + (u.reps + 1) + ' repeticiones o añade lastre.' };
+      return { tipo: 'mantiene', peso: 0, reps: u.reps + (rg.paso || 1), motivo: 'con peso corporal intenta ' + (u.reps + (rg.paso || 1)) + ' repeticiones o añade lastre.' };
     }
     const paso = pasoPeso(eq, u.peso);
     if (u.reps >= rg.max) {
@@ -3671,7 +3683,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       return { tipo: 'baja', peso: nuevo, reps: rg.min,
         motivo: 'solo hiciste ' + u.reps + ' reps (tu rango es ' + rg.txt + '): baja a ' + fkg(nuevo) + ' para llegar a ' + rg.min + '.' };
     }
-    const reps = Math.min(rg.max, u.reps + 1);
+    const reps = Math.min(rg.max, u.reps + (rg.paso || 1));
     return { tipo: 'mantiene', peso: u.peso, reps,
       motivo: 'repite ' + fkg(u.peso) + ' e intenta ' + reps + ' reps (rango ' + rg.txt + ').' };
   }
@@ -3680,7 +3692,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
   // Análisis instantáneo (sin IA) de lo que el usuario está a punto de anotar o acaba de anotar
   function analizar(d) {
-    const rg = RANGOS[ajustes.objetivo];
+    const rg = rangoDeEj(d.nombre, ajustes.objetivo);
     const hist = historialDe(d.nombre, d.excluirId).filter((r) => !d.excluirSesion || r.sesion !== d.excluirSesion);
     const u = hist[0];
     const msgs = [];
@@ -3716,7 +3728,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }
     if (d.series > 6) msgs.push(M('info', 'Más de 6 series de un mismo ejercicio suele aportar poco; mejor reparte el volumen en otro ejercicio.'));
 
-    const sg = sugerirSiguiente(d.equipo, { peso: d.peso, reps: d.reps }, ajustes.objetivo);
+    const sg = sugerirSiguiente(d.equipo, { peso: d.peso, reps: d.reps }, ajustes.objetivo, d.nombre);
     if (sg && sg.tipo !== 'baja') msgs.push(M(sg.tipo === 'sube' ? 'sube' : 'info', 'Próxima vez: ' + sg.motivo));
     return msgs.slice(0, 6);
   }
@@ -4330,7 +4342,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const eq = eqDeEj(ej);
     const ult = ultimaSesionDe(ej.nombre, vivo.sesion);
     const last = ultimaEfectiva(ult);
-    const sg = sugerirSiguiente(eq, last, ajustes.objetivo);
+    const sg = sugerirSiguiente(eq, last, ajustes.objetivo, ej.nombre);
     const u = unidadDe(ej.nombre);
     const filas = hechasDe(i).sort((a, b) => a.fecha - b.fecha).map((r) => ({ reps: r.reps, peso: aUnidad(r.peso, u), rec: r, tipo: r.tipo || '' }));
     const pesoBase = aUnidad(sg ? sg.peso : last ? last.peso : (eq === 'corporal' ? 0 : ''), u);
@@ -4450,7 +4462,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const last = ultimaEfectiva(ult);
     const u = unidadDe(vivo.ej.nombre);
     UNIDAD_ACTUAL = u;
-    const sg = sugerirSiguiente(vivo.eq, last, ajustes.objetivo);
+    const sg = sugerirSiguiente(vivo.eq, last, ajustes.objetivo, vivo.ej.nombre);
     const msgs = f ? analizar({ nombre: vivo.ej.nombre, equipo: vivo.eq, series: vivo.ej.series, reps: parseInt(f.reps, 10), peso: aKg(numero(f.peso), u), excluirSesion: vivo.sesion }).slice(1) : [];
     UNIDAD_ACTUAL = 'kg';
     if (sg) msgs.unshift(M(sg.tipo === 'sube' ? 'sube' : sg.tipo === 'baja' ? 'aviso' : 'info', 'Hoy: ' + sg.motivo.charAt(0).toUpperCase() + sg.motivo.slice(1)));
