@@ -130,6 +130,9 @@
   }
   .avisos { margin-top: 22px; padding-top: 18px; border-top: 1px dashed rgba(255,255,255,.18); }
   .avisos h3 { margin: 0 0 6px; }
+  .unidad-sel { display: inline-flex; margin: 4px 0 8px; border: 2px solid var(--line); }
+  .unidad-sel button { min-width: 52px; padding: 6px 12px; border: 0; background: transparent; color: var(--muted); font: 700 .85rem var(--mono); letter-spacing: .1em; cursor: pointer; }
+  .unidad-sel button[aria-pressed="true"] { background: var(--acid); color: #111; }
   /* ---------- Revisión de comida ---------- */
   .revision { margin-top: 16px; padding: 14px; border: 2px solid var(--acid); background: rgba(215, 255, 61, .04); }
   .revision h4 { margin: 0 0 4px; font: 800 1.1rem var(--body); text-transform: uppercase; letter-spacing: .03em; }
@@ -1222,6 +1225,9 @@
       <div id="vivoEjercicioBox" class="layout">
         <section class="panel" aria-labelledby="vivoEjercicio">
           <div class="vivo-cab"><h2 id="vivoEjercicio"></h2><span id="vivoProgreso"></span></div>
+          <div class="unidad-sel" role="group" aria-label="Unidad de peso de este ejercicio">
+            <button type="button" id="uniKg" aria-pressed="true">KG</button><button type="button" id="uniLb" aria-pressed="false">LB</button>
+          </div>
           <div class="como-fila">
             <div class="como" aria-hidden="true"><svg id="svgComo" viewBox="0 0 200 120"></svg><img id="imgComo" alt="" hidden></div>
             <p class="musculos-linea" id="vivoMusculos"></p>
@@ -2430,7 +2436,7 @@
     const ins = el('div', null, 'festejo-insignia'); ins.innerHTML = svgInsignia(tipo);
     caja.append(rayos, ins, el('p', '¡NUEVO RÉCORD!', 'festejo-kicker'),
       el('h2', tipo === 'peso' ? 'De peso' : tipo === 'reps' ? 'De repeticiones' : 'Peso y reps'),
-      el('p', r.nombre + ' · ' + r.reps + ' × ' + fmt.format(r.peso) + ' kg', 'festejo-detalle'));
+      el('p', r.nombre + ' · ' + r.reps + ' × ' + (r.u === 'lb' ? fmt.format(aUnidad(r.peso, 'lb')) + ' lb' : fmt.format(r.peso) + ' kg'), 'festejo-detalle'));
     if (R.i > rangoAntes) {
       const sube = el('p', '⬆ ¡SUBISTE A ' + R.r.n.toUpperCase() + '!', 'festejo-rango');
       sube.style.setProperty('--fs-rc', R.r.c);
@@ -3535,6 +3541,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const e1rm = (peso, reps) => peso * (1 + reps / 30);
   function pasoPeso(eq) { eq = normEq(eq); return eq === 'mancuernas' ? 4 : (eq === 'barra' || eq === 'smith' || eq === 'corporal') ? 2.5 : 5; }
   function redondear(v, paso) { return Math.max(0, Math.round(v / paso) * paso); }
+  /* Unidades: todo se guarda en kg; cada ejercicio puede mostrarse y anotarse en kg o en lb */
+  const LB = 0.45359237;
+  var UNIDAD_ACTUAL = 'kg';
+  function unidadDe(nombre) { const m = ajustes.unidades && typeof ajustes.unidades === 'object' ? ajustes.unidades : {}; return m[normalizar(nombre)] === 'lb' ? 'lb' : 'kg'; }
+  function aUnidad(kg, u) { if (kg === '' || kg == null || !Number.isFinite(+kg)) return kg; return u === 'lb' ? Math.round(kg / LB * 2) / 2 : Math.round(kg * 100) / 100; }
+  function aKg(v, u) { return u === 'lb' ? Math.round(v * LB * 1000) / 1000 : v; }
+  function fkg(kg) { return UNIDAD_ACTUAL === 'lb' ? fmt.format(Math.round(kg / LB * 2) / 2) + ' lb' : fmt.format(kg) + ' kg'; }
 
   // Qué hacer la próxima vez, a partir de la última serie y del objetivo
   function sugerirSiguiente(eq, u, objetivo) {
@@ -3547,16 +3560,16 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (u.reps >= rg.max) {
       const nuevo = Math.max(u.peso + paso, redondear(u.peso * 1.05, paso));
       return { tipo: 'sube', peso: nuevo, reps: rg.min,
-        motivo: 'llegaste a ' + u.reps + ' reps con ' + fmt.format(u.peso) + ' kg (tope de tu rango ' + rg.txt + '): sube a ' + fmt.format(nuevo) + ' kg y busca ' + rg.min + ' o más.' };
+        motivo: 'llegaste a ' + u.reps + ' reps con ' + fkg(u.peso) + ' (tope de tu rango ' + rg.txt + '): sube a ' + fkg(nuevo) + ' y busca ' + rg.min + ' o más.' };
     }
     if (u.reps < rg.min) {
       const nuevo = Math.max(paso, Math.min(u.peso - paso, redondear(u.peso * 0.93, paso)));
       return { tipo: 'baja', peso: nuevo, reps: rg.min,
-        motivo: 'solo hiciste ' + u.reps + ' reps (tu rango es ' + rg.txt + '): baja a ' + fmt.format(nuevo) + ' kg para llegar a ' + rg.min + '.' };
+        motivo: 'solo hiciste ' + u.reps + ' reps (tu rango es ' + rg.txt + '): baja a ' + fkg(nuevo) + ' para llegar a ' + rg.min + '.' };
     }
     const reps = Math.min(rg.max, u.reps + 1);
     return { tipo: 'mantiene', peso: u.peso, reps,
-      motivo: 'repite ' + fmt.format(u.peso) + ' kg e intenta ' + reps + ' reps (rango ' + rg.txt + ').' };
+      motivo: 'repite ' + fkg(u.peso) + ' e intenta ' + reps + ' reps (rango ' + rg.txt + ').' };
   }
 
   const M = (tipo, texto) => ({ tipo, texto });
@@ -3568,7 +3581,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const u = hist[0];
     const msgs = [];
     if (u) {
-      msgs.push(M('info', 'Última vez: ' + (u.series > 1 ? u.series + '×' : '') + u.reps + ' reps' + (u.peso ? ' con ' + fmt.format(u.peso) + ' kg' : ' con peso corporal') + ' (' + fechaCorta(u.fecha) + ').'));
+      msgs.push(M('info', 'Última vez: ' + (u.series > 1 ? u.series + '×' : '') + u.reps + ' reps' + (u.peso ? ' con ' + fkg(u.peso) + '' : ' con peso corporal') + ' (' + fechaCorta(u.fecha) + ').'));
     } else {
       msgs.push(M('info', 'Primera vez que registras este ejercicio: será tu referencia.'));
     }
@@ -3579,23 +3592,23 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (d.peso > 0) {
       if (d.reps < rg.min) {
         const bajo = Math.max(paso, redondear(d.peso * 0.9, paso));
-        msgs.push(M('aviso', d.reps + ' rep' + (d.reps === 1 ? '' : 's') + ' con ' + fmt.format(d.peso) + ' kg es poco para tu objetivo de ' + rg.nombre + ' (rango ' + rg.txt + '): el peso es demasiado alto. Prueba con ' + fmt.format(bajo) + ' kg.'));
+        msgs.push(M('aviso', d.reps + ' rep' + (d.reps === 1 ? '' : 's') + ' con ' + fkg(d.peso) + ' es poco para tu objetivo de ' + rg.nombre + ' (rango ' + rg.txt + '): el peso es demasiado alto. Prueba con ' + fkg(bajo) + '.'));
       } else if (d.reps > rg.max) {
         const nuevo = Math.max(d.peso + paso, redondear(d.peso * 1.05, paso));
-        msgs.push(M('sube', 'Con ' + d.reps + ' reps el peso se queda ligero para ' + rg.nombre + ' (rango ' + rg.txt + '): sube a ' + fmt.format(nuevo) + ' kg.'));
+        msgs.push(M('sube', 'Con ' + d.reps + ' reps el peso se queda ligero para ' + rg.nombre + ' (rango ' + rg.txt + '): sube a ' + fkg(nuevo) + '.'));
       } else {
         msgs.push(M('ok', d.reps + ' reps está dentro de tu rango de ' + rg.nombre + ' (' + rg.txt + ').'));
       }
     }
     if (u && u.peso > 0 && d.peso > 0) {
       const cambio = (e1rm(d.peso, d.reps) - e1rm(u.peso, u.reps)) / e1rm(u.peso, u.reps);
-      if (d.peso > u.peso) msgs.push(M('ok', 'Subiste ' + fmt.format(d.peso - u.peso) + ' kg respecto a la última vez.'));
+      if (d.peso > u.peso) msgs.push(M('ok', 'Subiste ' + fkg(d.peso - u.peso) + ' respecto a la última vez.'));
       else if (d.peso === u.peso && d.reps > u.reps) msgs.push(M('ok', '+' + (d.reps - u.reps) + ' rep' + (d.reps - u.reps === 1 ? '' : 's') + ' con el mismo peso: estás progresando.'));
       else if (cambio < -0.05) msgs.push(M('aviso', 'Rindes algo menos que la última vez. Revisa descanso entre series, sueño y comida.'));
     }
     if (hist.length >= 2 && d.peso > 0 && hist[0].peso === d.peso && hist[1].peso === d.peso &&
         d.reps <= hist[0].reps && hist[0].reps <= hist[1].reps) {
-      msgs.push(M('aviso', 'Llevas 3 sesiones sin progresar con ' + fmt.format(d.peso) + ' kg. Prueba una semana de descarga (-10 %), más descanso entre series o una variante del ejercicio.'));
+      msgs.push(M('aviso', 'Llevas 3 sesiones sin progresar con ' + fkg(d.peso) + '. Prueba una semana de descarga (-10 %), más descanso entre series o una variante del ejercicio.'));
     }
     if (d.series > 6) msgs.push(M('info', 'Más de 6 series de un mismo ejercicio suele aportar poco; mejor reparte el volumen en otro ejercicio.'));
 
@@ -4227,8 +4240,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const ult = ultimaSesionDe(ej.nombre, vivo.sesion);
     const last = ultimaEfectiva(ult);
     const sg = sugerirSiguiente(eq, last, ajustes.objetivo);
-    const filas = hechasDe(i).sort((a, b) => a.fecha - b.fecha).map((r) => ({ reps: r.reps, peso: r.peso, rec: r, tipo: r.tipo || '' }));
-    const pesoBase = sg ? sg.peso : last ? last.peso : (eq === 'corporal' ? 0 : '');
+    const u = unidadDe(ej.nombre);
+    const filas = hechasDe(i).sort((a, b) => a.fecha - b.fecha).map((r) => ({ reps: r.reps, peso: aUnidad(r.peso, u), rec: r, tipo: r.tipo || '' }));
+    const pesoBase = aUnidad(sg ? sg.peso : last ? last.peso : (eq === 'corporal' ? 0 : ''), u);
     const repsBase = sg ? sg.reps : last ? last.reps : ej.reps;
     while (filas.length < ej.series) filas.push({ reps: repsBase, peso: pesoBase, rec: null });
     vivo.filas[i] = filas;
@@ -4287,12 +4301,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (m.s.length) ml.append(' · Secundarios: ' + m.s.map((k) => MUSCULOS[k]).join(', '));
     }
     if (g.length > 1) ml.append(' · Superserie: ' + g.map((k) => vivo.ejercicios[k].nombre).join(' + '));
-    $('lblVPeso').textContent = EQ_CORTO[vivo.eq] || 'Kg';
+    const uni = unidadDe(ej.nombre);
+    $('lblVPeso').textContent = (EQ_CORTO[vivo.eq] || 'Kg').replace(/^Kg/, uni === 'lb' ? 'Lb' : 'Kg');
+    $('uniKg').setAttribute('aria-pressed', String(uni === 'kg'));
+    $('uniLb').setAttribute('aria-pressed', String(uni === 'lb'));
 
     const ult = ultimaSesionDe(ej.nombre, vivo.sesion);
     const caja = $('vivoUltima');
     caja.textContent = '';
-    if (ult) caja.append(el('p', fechaCorta(ult.fecha) + ' · ' + ult.series.map((s) => (s.tipo === 'w' ? 'C ' : '') + s.reps + '×' + fmt.format(s.peso)).join('  ·  '), 'ultima-txt'));
+    if (ult) caja.append(el('p', fechaCorta(ult.fecha) + ' · ' + ult.series.map((s) => (s.tipo === 'w' ? 'C ' : '') + s.reps + '×' + fmt.format(aUnidad(s.peso, uni))).join('  ·  ') + ' ' + uni, 'ultima-txt'));
     else caja.append(el('p', 'Primera vez que haces este ejercicio: lo que anotes será tu referencia.', 'nota'));
 
     prepararFilas(vivo.idx);
@@ -4310,21 +4327,54 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     actualizarSvgVivo();
   }
 
+  function descripcionCargaLb(eq, lb) { // lo mismo que descripcionCarga, pero en libras (barra olímpica de 45 lb)
+    eq = normEq(eq);
+    const f = (v) => fmt.format(Math.round(v * 4) / 4);
+    if (!(lb > 0)) return eq === 'corporal' ? 'Peso corporal' : eq === 'smith' ? 'Barra Smith sin discos' : 'Sin peso';
+    if (eq === 'barra') return lb <= 45 ? 'Barra sin discos' : 'Total ' + f(lb) + ' lb · barra 45 lb + ' + f((lb - 45) / 2) + ' lb por lado';
+    if (eq === 'smith') return f(lb / 2) + ' lb por lado · la barra no cuenta';
+    if (eq === 'mancuernas') return 'Total ' + f(lb) + ' lb · 2 mancuernas de ' + f(lb / 2) + ' lb';
+    if (eq === 'corporal') return 'Peso corporal + ' + f(lb) + ' lb de lastre';
+    return 'Pila de ' + f(lb) + ' lb';
+  }
+  function cambiarUnidad(nueva) {
+    if (!vivo || !vivo.ej) return;
+    const vieja = unidadDe(vivo.ej.nombre);
+    if (vieja === nueva) return;
+    ajustes.unidades = ajustes.unidades && typeof ajustes.unidades === 'object' ? ajustes.unidades : {};
+    if (nueva === 'lb') ajustes.unidades[normalizar(vivo.ej.nombre)] = 'lb'; else delete ajustes.unidades[normalizar(vivo.ej.nombre)];
+    guardarAjustes();
+    (vivo.filas[vivo.idx] || []).forEach((f) => {
+      if (f.rec) f.peso = aUnidad(f.rec.peso, nueva);
+      else if (f.peso !== '' && Number.isFinite(numero(f.peso))) f.peso = aUnidad(aKg(numero(f.peso), vieja), nueva);
+    });
+    pintarEjercicioVivo();
+  }
+  $('uniKg').addEventListener('click', () => cambiarUnidad('kg'));
+  $('uniLb').addEventListener('click', () => cambiarUnidad('lb'));
+
   function coachVivo(ult) {
     const f = filaActiva();
     const last = ultimaEfectiva(ult);
+    const u = unidadDe(vivo.ej.nombre);
+    UNIDAD_ACTUAL = u;
     const sg = sugerirSiguiente(vivo.eq, last, ajustes.objetivo);
-    const msgs = f ? analizar({ nombre: vivo.ej.nombre, equipo: vivo.eq, series: vivo.ej.series, reps: parseInt(f.reps, 10), peso: numero(f.peso), excluirSesion: vivo.sesion }).slice(1) : [];
+    const msgs = f ? analizar({ nombre: vivo.ej.nombre, equipo: vivo.eq, series: vivo.ej.series, reps: parseInt(f.reps, 10), peso: aKg(numero(f.peso), u), excluirSesion: vivo.sesion }).slice(1) : [];
+    UNIDAD_ACTUAL = 'kg';
     if (sg) msgs.unshift(M(sg.tipo === 'sube' ? 'sube' : sg.tipo === 'baja' ? 'aviso' : 'info', 'Hoy: ' + sg.motivo.charAt(0).toUpperCase() + sg.motivo.slice(1)));
     pintarMensajes($('vivoMensajes'), msgs);
   }
 
   function actualizarSvgVivo() {
     const f = filaActiva();
+    const u = unidadDe(vivo.ej.nombre);
     const p = f ? numero(f.peso) : 0;
-    const peso = Number.isFinite(p) && p >= 0 ? p : 0;
+    const mostrado = Number.isFinite(p) && p >= 0 ? p : 0;
+    const peso = aKg(mostrado, u);
     const info = dibujar($('svgVivo'), vivo.eq, peso);
-    $('textoVivo').textContent = descripcionCarga(vivo.eq, peso, info);
+    let txt = descripcionCarga(vivo.eq, peso, info);
+    if (u === 'lb') txt = descripcionCargaLb(vivo.eq, mostrado);
+    $('textoVivo').textContent = txt;
   }
 
   function campoNum(obj, clave, etiqueta, min, max, paso, bloqueado, alCambiar) {
@@ -4353,7 +4403,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       nb.addEventListener('click', () => { f.tipo = TIPOS[(TIPOS.indexOf(f.tipo || '') + 1) % TIPOS.length]; pintarFilas(); });
       fila.append(nb);
       fila.append(campoNum(f, 'reps', 'Repeticiones de la serie ' + (i + 1), 1, 999, 1, !!f.rec, alCambiar));
-      fila.append(campoNum(f, 'peso', EQ_CORTO[vivo.eq] + ' de la serie ' + (i + 1), 0, 999, 0.25, !!f.rec, alCambiar));
+      const uniF = unidadDe(vivo.ej.nombre);
+      fila.append(campoNum(f, 'peso', EQ_CORTO[vivo.eq].replace(/^Kg/, uniF === 'lb' ? 'Lb' : 'Kg') + ' de la serie ' + (i + 1), 0, uniF === 'lb' ? 2200 : 999, uniF === 'lb' ? 0.5 : 0.25, !!f.rec, alCambiar));
       if (f.rec) {
         const b = el('button', 'Borrar', 'btn-borrar peq');
         b.type = 'button';
@@ -4379,12 +4430,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const f = filas[i];
     const reps = parseInt(f.reps, 10);
     const peso = numero(f.peso);
+    const uni = unidadDe(vivo.ej.nombre), maxP = uni === 'lb' ? 2200 : 999;
     if (!(reps >= 1 && reps <= 999)) { errorVivo('Las repeticiones deben ser 1 o más.'); return; }
-    if (!(Number.isFinite(peso) && peso >= 0 && peso <= 999)) { errorVivo('Indica el peso: de 0 a 999 kg (0 si no usas peso).'); return; }
+    if (!(Number.isFinite(peso) && peso >= 0 && peso <= maxP)) { errorVivo('Indica el peso: de 0 a ' + maxP + ' ' + uni + ' (0 si no usas peso).'); return; }
     errorVivo('');
-    const r = { id: idNuevo(), nombre: vivo.ej.nombre, series: 1, reps, peso, equipo: vivo.eq,
+    const r = { id: idNuevo(), nombre: vivo.ej.nombre, series: 1, reps, peso: aKg(peso, uni), equipo: vivo.eq,
                 fecha: Date.now(), rutinaId: vivo.rutinaId || null, sesion: vivo.sesion };
+    if (uni === 'lb') r.u = 'lb';
     if (f.tipo) r.tipo = f.tipo;
+    UNIDAD_ACTUAL = uni;
     const rangoAntes = rangoDe(puntosUsuario()).i;
     registros.unshift(r);
     guardar();
@@ -4396,10 +4450,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     actualizarSvgVivo();
     const flags = (RECORDS[r.id] || [[]])[0] || [];
     if (flags.length && r.tipo !== 'w') celebrarRecord(flags, r, rangoAntes);
+    UNIDAD_ACTUAL = uni;
     const msgs = analizar(Object.assign({}, r, { excluirId: r.id, excluirSesion: vivo.sesion })).slice(1);
+    UNIDAD_ACTUAL = 'kg';
     const txtRecord = flags.length === 2 ? 'récord doble: más peso y más repeticiones que tu mejor serie' : flags.map((x) => (x === 'peso' ? 'nuevo récord de peso' : 'más repeticiones que nunca con ese peso')).join(' y ');
-    const txtGuardado = r.tipo === 'w' ? 'Calentamiento guardado: ' + reps + ' × ' + fmt.format(peso) + ' kg.'
-      : 'Serie ' + (i + 1) + (r.tipo === 'd' ? ' (drop set)' : r.tipo === 'f' ? ' (al fallo)' : '') + ' guardada: ' + reps + ' × ' + fmt.format(peso) + ' kg.';
+    const txtGuardado = r.tipo === 'w' ? 'Calentamiento guardado: ' + reps + ' × ' + fmt.format(peso) + ' ' + uni + '.'
+      : 'Serie ' + (i + 1) + (r.tipo === 'd' ? ' (drop set)' : r.tipo === 'f' ? ' (al fallo)' : '') + ' guardada: ' + reps + ' × ' + fmt.format(peso) + ' ' + uni + '.';
+    UNIDAD_ACTUAL = 'kg';
     const principal = flags.length ? M('sube', '¡Récord! ' + txtRecord.charAt(0).toUpperCase() + txtRecord.slice(1) + ' (serie ' + (i + 1) + ').') : M('ok', txtGuardado);
     if (r.tipo === 'w') msgs.length = 0;
     msgs.unshift(principal);
@@ -4731,7 +4788,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
           sets.forEach((s, j) => {
             const linea = el('div', null, 'serie-linea');
             const der = el('span', null, 'der');
-            der.append(el('b', s.reps + ' × ' + fmt.format(s.peso) + ' kg'));
+            der.append(el('b', s.reps + ' × ' + (r.u === 'lb' ? fmt.format(aUnidad(s.peso, 'lb')) + ' lb' : fmt.format(s.peso) + ' kg')));
             const fl = (RECORDS[r.id] || [])[j] || [];
             if (fl.length) der.append(insignias(fl));
             if (j === sets.length - 1) {
