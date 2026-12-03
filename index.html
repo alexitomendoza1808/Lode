@@ -757,6 +757,39 @@
   .metal-val b { font-weight: 200; font-size: clamp(38px, 12.5vw, 60px); line-height: 1; letter-spacing: -.02em; }
   .metal-val.palabra b { font-size: clamp(28px, 9vw, 44px); font-weight: 300; }
   .metal-val small { font-weight: 300; font-size: clamp(13px, 4.2vw, 20px); line-height: 1.15; margin-top: 2px; }
+  /* ---------- Convertidor kg ⇄ lb con efecto de metal y cristal ---------- */
+  .conv { position: relative; isolation: isolate; margin: 6px 0 22px; padding: 18px 16px 16px; border-radius: 28px; overflow: hidden;
+    background: rgba(12, 12, 14, .55); -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 22px rgba(255, 255, 255, .05), 0 12px 28px rgba(0, 0, 0, .55); }
+  .conv::before { /* aro metálico iridiscente */
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2.5px; pointer-events: none; z-index: 2;
+    background: conic-gradient(from var(--ang, 0deg), #e9e9ef, #8e8e98, #ff8a3d, #ffffff, #3d8bff, #8e8e98, #f2f2f6, #c43dff, #e9e9ef);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: convAro 14s linear infinite; }
+  @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  @keyframes convAro { to { --ang: 360deg; } }
+  .conv-metal { position: absolute; inset: 0; z-index: -1; overflow: hidden; opacity: .55; }
+  .conv-flujo { position: absolute; inset: -40%; background: url(metal-interior.webp) center / 100% 100% no-repeat; filter: brightness(.7) contrast(1.1);
+    animation: metalFlujo2 26s ease-in-out infinite alternate; }
+  .conv::after { /* reflejo que cruza el cristal */
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: screen;
+    background: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, .14) 50%, transparent 62%) no-repeat; background-size: 260% 100%;
+    animation: vBrillo 8s ease-in-out infinite; }
+  .conv > *:not(.conv-metal) { position: relative; z-index: 3; }
+  .conv-tit { margin-bottom: 12px; }
+  .conv-fila { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+  .conv-campo { display: flex; align-items: center; gap: 5px; padding: 4px 10px; text-transform: none; letter-spacing: 0; border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .02)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22), inset 0 2px 4px rgba(255, 255, 255, .12), inset 0 -6px 12px rgba(0, 0, 0, .35); }
+  .conv-campo input { flex: 1; min-width: 0; width: 100%; padding: 10px 0; border: 0; background: none; outline: none; text-align: right;
+    font: 200 clamp(21px, 6.4vw, 34px)/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; color: #f2f2f6; -moz-appearance: textfield; appearance: textfield; }
+  .conv-campo input::-webkit-outer-spin-button, .conv-campo input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .conv-campo:focus-within { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6), inset 0 2px 4px rgba(255, 255, 255, .15), 0 0 14px rgba(160, 200, 255, .25); }
+  .conv-campo span { font: 300 clamp(14px, 4.2vw, 19px) -apple-system, system-ui, sans-serif; color: #b9b9c4; text-transform: none; letter-spacing: 0; }
+  .conv-igual { width: 42px; height: 42px; border-radius: 50%; border: 0; cursor: pointer; color: #f2f2f6; font-size: 18px;
+    background: radial-gradient(circle at 50% 30%, #3a3d44, #101115 65%); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35), 0 3px 8px rgba(0, 0, 0, .6);
+    transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+  .conv-igual:active { transform: rotate(180deg) scale(.9); }
+  .conv-nota { margin: 10px 2px 0; font-size: .82rem; color: #9d9da8; text-align: center; }
   /* ---------- Saludo ---------- */
   .v-saludo { display: flex; align-items: center; gap: 12px; min-height: 92px; }
   .saludo-txt { flex: 1; min-width: 0; text-align: center; }
@@ -1125,6 +1158,17 @@
       <feTurbulence id="fMetalTurb" type="fractalNoise" baseFrequency="0.018 0.022" numOctaves="2" seed="7" result="r"/>
       <feDisplacementMap id="fMetalDesp" in="SourceGraphic" in2="r" scale="0" xChannelSelector="R" yChannelSelector="B"/>
     </filter></svg>
+
+    <section class="conv" aria-labelledby="tConv">
+      <span class="conv-metal" aria-hidden="true"><span class="conv-flujo"></span></span>
+      <h3 id="tConv" class="metal-tit conv-tit">Convertidor de peso</h3>
+      <div class="conv-fila">
+        <label class="conv-campo"><input type="number" id="convKg" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Kilogramos"><span>kg</span></label>
+        <button type="button" class="conv-igual" id="convInv" aria-label="Limpiar">⇄</button>
+        <label class="conv-campo"><input type="number" id="convLb" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Libras"><span>lb</span></label>
+      </div>
+      <p class="conv-nota" id="convNota">Escribe en cualquiera de los dos y se convierte al instante.</p>
+    </section>
 
     <section class="caja contacto" aria-labelledby="tituloPlanes">
       <h3 id="tituloPlanes">Rutinas y planes personalizados</h3>
@@ -6215,6 +6259,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
   }
   window.addEventListener('resize', ajustarTextosCristal);
+  /* Convertidor kg ⇄ lb */
+  (function () {
+    const kg = $('convKg'), lb = $('convLb'), nota = $('convNota');
+    const red = (v) => String(Math.round(v * 100) / 100);
+    const decir = (k, l) => { nota.textContent = k > 0 ? fmt.format(Math.round(k * 100) / 100) + ' kg = ' + fmt.format(Math.round(l * 100) / 100) + ' lb' : 'Escribe en cualquiera de los dos y se convierte al instante.'; };
+    kg.addEventListener('input', () => { const v = parseFloat(kg.value); if (Number.isFinite(v) && v >= 0) { lb.value = red(v / LB); decir(v, v / LB); } else { lb.value = ''; decir(0); } });
+    lb.addEventListener('input', () => { const v = parseFloat(lb.value); if (Number.isFinite(v) && v >= 0) { kg.value = red(v * LB); decir(v * LB, v); } else { kg.value = ''; decir(0); } });
+    $('convInv').addEventListener('click', () => { kg.value = ''; lb.value = ''; decir(0); kg.focus(); });
+  })();
   /* Cuadros de metal: al tocarlos se hunden y el metal se ondula */
   $('inicioTiles').addEventListener('pointerdown', (e) => {
     const m = e.target.closest('.metal'); if (!m) return;
