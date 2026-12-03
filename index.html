@@ -5620,6 +5620,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
             E: { h: [56, 40], L: [[[64, 46], [110, 60]], [[110, 60], [106, 86], [110, 110]], [[68, 48], [86, 60], [82, 72]]], w: [[82, 72]] } },
     curl: { S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [102, 50], [104, 68]]], w: [[104, 68]] },
             E: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [102, 50], [114, 36]]], w: [[114, 36]] } },
+    // tríceps por encima de la cabeza: codos arriba junto a la cabeza, el antebrazo baja detrás de la nuca y se estira hacia arriba y adelante
+    triceps_cabeza_polea: { props: [['r', 18, 4, 6, 108], ['l', 24, 100, 96, 38]], S: { h: [126, 42], L: [[[114, 52], [92, 84]], [[92, 84], [106, 97], [104, 110]], [[114, 54], [116, 25], [98, 37]]], w: [[98, 37]] }, E: { h: [126, 42], L: [[[114, 52], [92, 84]], [[92, 84], [106, 97], [104, 110]], [[114, 54], [116, 25], [119, 3]]], w: [[119, 3]] } },
+    triceps_cabeza: { S: { h: [126, 42], L: [[[114, 52], [92, 84]], [[92, 84], [106, 97], [104, 110]], [[114, 54], [116, 25], [98, 37]]], w: [[98, 37]] }, E: { h: [126, 42], L: [[[114, 52], [92, 84]], [[92, 84], [106, 97], [104, 110]], [[114, 54], [116, 25], [119, 3]]], w: [[119, 3]] } },
     triceps: { props: [['l', 118, 0, 118, 6]],
       S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [104, 50], [118, 42]]], w: [[118, 42]] },
       E: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [104, 50], [106, 70]]], w: [[106, 70]] } },
@@ -5666,6 +5669,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     [/encogimiento/, 'encogimiento'],
     [/curl (femoral|de pierna|nordico)/, 'curl_pierna'],
     [/granjero|colgarse/, 'encogimiento'],
+    [/(triceps|extension).*(por encima de la cabeza|tras nuca).*polea|(triceps|extension).*polea.*(por encima de la cabeza|tras nuca)/, 'triceps_cabeza_polea'],
+    [/(triceps|extension).*(por encima de la cabeza|tras nuca)|overhead/, 'triceps_cabeza'],
     [/triceps|press frances|pushdown/, 'triceps'],
     [/curl/, 'curl'],
     [/remo|face pull/, 'remo'],
