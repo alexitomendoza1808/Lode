@@ -845,6 +845,69 @@
     transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
   .conv-igual:active { transform: rotate(180deg) scale(.9); }
   .conv-nota { margin: 10px 2px 0; font-size: .82rem; color: #9d9da8; text-align: center; }
+  /* ---------- Contacto premium: cristal oscuro, aro iridiscente, metal líquido y botones de luz ---------- */
+  .cp { position: relative; isolation: isolate; margin: 4px 0 0; padding: 22px 18px 18px; border-radius: 30px; overflow: hidden;
+    background: radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, .06), rgba(0, 0, 0, 0) 60%), rgba(8, 8, 10, .72);
+    -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), inset 0 0 30px rgba(255, 255, 255, .04), 0 18px 40px rgba(0, 0, 0, .6);
+    transform: skewY(calc(var(--v, 0) * .5deg)); }
+  .cp::before { /* aro metálico iridiscente que gira */
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; z-index: 3;
+    background: conic-gradient(from var(--ang, 0deg), #f2f2f6, #7d7d88, #ff3a1c, #ffffff, #2fa8ff, #7d7d88, #f2f2f6, #2ee08a, #f2f2f6);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: convAro 12s linear infinite reverse; }
+  .cp::after { /* reflejo holográfico que cruza la tarjeta */
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: screen;
+    background: linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, .12) 46%, rgba(160, 220, 255, .14) 50%, rgba(255, 255, 255, .1) 54%, transparent 64%) no-repeat;
+    background-size: 280% 100%; animation: vBrillo 9s ease-in-out 1s infinite; }
+  .cp-metal { position: absolute; inset: 0; z-index: -2; overflow: hidden; opacity: calc(.38 + var(--e, 0) * .25); }
+  .cp-flujo { position: absolute; inset: -45%; background: url(metal-interior.webp) center / 100% 100% no-repeat; filter: brightness(.55) contrast(1.15);
+    animation: metalFlujo3 40s linear infinite; }
+  .cp-rejilla { /* retícula futurista muy sutil */
+    position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .35;
+    background-image: linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
+    background-size: 22px 22px; -webkit-mask: radial-gradient(120% 90% at 50% 0%, #000, transparent 75%); mask: radial-gradient(120% 90% at 50% 0%, #000, transparent 75%); }
+  .cp > *:not(.cp-metal):not(.cp-rejilla) { position: relative; z-index: 4; }
+  .cp-kicker { margin: 0 0 8px; text-align: center; font: 600 .68rem var(--mono); letter-spacing: .24em; color: #ff3a1c; text-shadow: 0 0 8px rgba(255, 58, 28, .6); }
+  .cp-punto { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: #2ee08a; box-shadow: 0 0 8px #2ee08a, 0 0 16px rgba(46, 224, 138, .5); vertical-align: 1px; animation: gRespira 1.6s ease-in-out infinite; }
+  .cp-tit { margin: 0; text-align: center; font: 300 clamp(26px, 8vw, 36px)/1.05 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; letter-spacing: -.02em; text-transform: none;
+    color: transparent; background: linear-gradient(180deg, #ffffff 0%, #dcdce4 38%, #8e8e98 54%, #f4f4f8 100%); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-stroke: .5px rgba(255, 255, 255, .5); filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .8)); }
+  .cp-txt { margin: 10px auto 16px; max-width: 30ch; text-align: center; font: 400 .92rem/1.45 -apple-system, system-ui, sans-serif; color: #a9a9b4; }
+  .cp-coach { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 22px; margin-bottom: 14px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -8px 16px rgba(0, 0, 0, .35); }
+  .cp-avatar { position: relative; flex: none; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 28%, #ffffff, #b9b9c4 28%, #5b5b66 62%, #1b1b20 100%);
+    box-shadow: inset 0 2px 3px rgba(255, 255, 255, .7), inset 0 -4px 8px rgba(0, 0, 0, .55), 0 4px 12px rgba(0, 0, 0, .6); }
+  .cp-avatar::before { /* aro de luz que gira alrededor del monograma */
+    content: ''; position: absolute; inset: -4px; border-radius: 50%; padding: 2px;
+    background: conic-gradient(from var(--ang, 0deg), transparent 0 60%, #ff3a1c 75%, #fff 82%, transparent 90%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: convAro 3.5s linear infinite; }
+  .cp-avatar span { font: 700 1.25rem -apple-system, system-ui, sans-serif; letter-spacing: .02em; color: #15151a; text-shadow: 0 1px 0 rgba(255, 255, 255, .6); }
+  .cp-datos p { margin: 0; }
+  .cp-nombre { font: 600 1.12rem -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; color: #f4f4f8; letter-spacing: -.01em; }
+  .cp-rol { margin-top: 2px !important; font: 600 .62rem var(--mono); letter-spacing: .18em; color: #ff3a1c; text-shadow: 0 0 6px rgba(255, 58, 28, .45); }
+  .cp-tel { margin-top: 4px !important; font: 300 1.02rem -apple-system, system-ui, sans-serif; color: #c9c9d3; letter-spacing: .04em; }
+  .cp-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cp-btn { --c: 46, 224, 138; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 10px 12px;
+    border-radius: 18px; text-decoration: none; color: #f4f4f8; -webkit-tap-highlight-color: transparent;
+    font: 600 .92rem -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: .01em;
+    background: radial-gradient(90% 120% at 50% 120%, rgba(var(--c), calc(.32 + var(--e, 0) * .3)), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .02) 45%, rgba(0, 0, 0, .3)), rgba(10, 12, 16, .6);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .26), inset 0 2px 4px rgba(255, 255, 255, .22), inset 0 -10px 16px -8px rgba(var(--c), .7),
+      0 8px 20px -6px rgba(var(--c), calc(.45 + var(--e, 0) * .4)), 0 2px 8px rgba(0, 0, 0, .6);
+    transition: transform .16s cubic-bezier(.3, .7, .4, 1); }
+  .cp-btn svg { width: 22px; height: 22px; flex: none; color: rgb(var(--c)); filter: drop-shadow(0 0 6px rgba(var(--c), .6)); }
+  .cp-ancho { grid-column: 1 / -1; min-height: 58px; font-size: 1.02rem; }
+  .cp-azul { --c: 47, 168, 255; }
+  .cp-plata { --c: 200, 200, 214; }
+  .cp-btn::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .22) 50%, transparent 62%) no-repeat; background-size: 280% 100%; background-position: 160% 0; }
+  .cp-btn.pulsado { transform: scale(.95, .9); }
+  .cp-btn.rebote { animation: bvGelatina .6s cubic-bezier(.3, .7, .4, 1); }
+  .cp-btn.rebote::after { animation: vBarrido .8s ease-out; }
+  .cp-btn .g-onda { --g1: rgb(var(--c)); }
   /* ---------- Saludo ---------- */
   .v-saludo { display: flex; align-items: center; gap: 12px; min-height: 92px; }
   .saludo-txt { flex: 1; min-width: 0; text-align: center; }
@@ -1227,15 +1290,33 @@
       <p class="conv-nota" id="convNota">Escribe en cualquiera de los dos y se convierte al instante.</p>
     </section>
 
-    <section class="caja contacto" aria-labelledby="tituloPlanes">
-      <h3 id="tituloPlanes">Rutinas y planes personalizados</h3>
-      <p class="nota">¿Quieres un plan hecho a tu medida, según tu objetivo, tu nivel y tus días disponibles? Escríbeme y lo diseñamos juntos.</p>
-      <p class="contacto-nombre">Alejandro Mendoza</p>
-      <p class="telefono">+52 659 102 8510</p>
-      <div class="acciones">
-        <a class="btn-anotar" href="https://wa.me/526591028510?text=Hola%20Alejandro%2C%20vengo%20de%20la%20app%20LODE%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer">WhatsApp con Alejandro</a>
-        <a class="btn-sec" href="tel:+526591028510">Llamar</a>
-        <a class="btn-sec" href="alejandro-mendoza.vcf" download="Alejandro Mendoza.vcf">Guardar contacto</a>
+    <section class="contacto cp" aria-labelledby="tituloPlanes">
+      <span class="cp-metal" aria-hidden="true"><span class="cp-flujo"></span></span>
+      <span class="cp-rejilla" aria-hidden="true"></span>
+      <p class="cp-kicker"><span class="cp-punto"></span>DISPONIBLE · RESPONDO HOY</p>
+      <h3 id="tituloPlanes" class="cp-tit">Planes personalizados</h3>
+      <p class="cp-txt">Tu rutina y tu alimentación, diseñadas para tu objetivo, tu nivel y los días que tienes. Sin plantillas.</p>
+      <div class="cp-coach">
+        <div class="cp-avatar" aria-hidden="true"><span>AM</span></div>
+        <div class="cp-datos">
+          <p class="cp-nombre">Alejandro Mendoza</p>
+          <p class="cp-rol">COACH · CREADOR DE LODE</p>
+          <p class="cp-tel">+52 659 102 8510</p>
+        </div>
+      </div>
+      <div class="cp-botones">
+        <a class="cp-btn cp-verde cp-ancho" href="https://wa.me/526591028510?text=Hola%20Alejandro%2C%20vengo%20de%20la%20app%20LODE%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 8.2c.3-.7.6-.7.9-.7h.5c.2 0 .4 0 .6.5l.7 1.6c.1.2.1.4 0 .6l-.5.7c-.1.2-.1.4 0 .5.5.9 1.4 1.8 2.4 2.3.2.1.4.1.5 0l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .5-.2 1.1-.6 1.4-.5.4-1.3.6-2.3.3-1.6-.5-3.6-2.1-4.6-3.8-.7-1.2-.9-2.4-.4-3.3z" fill="currentColor"/></svg>
+          <span>Escríbeme por WhatsApp</span>
+        </a>
+        <a class="cp-btn cp-azul" href="tel:+526591028510">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.1-1.9 1.3a12 12 0 0 0 6.4 6.4l1.3-1.9 4.1 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span>Llamar</span>
+        </a>
+        <a class="cp-btn cp-plata" href="alejandro-mendoza.vcf" download="Alejandro Mendoza.vcf">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 20c.8-3.6 3.4-5.6 6.5-5.6 1.4 0 2.6.4 3.6 1.1M18 13v7M14.5 16.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Guardar contacto</span>
+        </a>
       </div>
     </section>
     </div>
@@ -6378,6 +6459,20 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
   }
   window.addEventListener('resize', ajustarTextosCristal);
+  /* Botones del contacto: se hunden, sueltan una onda y rebotan (el enlace se abre tras la animación) */
+  document.querySelectorAll('.cp-btn').forEach((b) => {
+    b.addEventListener('pointerdown', (e) => {
+      b.classList.remove('rebote'); b.classList.add('pulsado');
+      const r = b.getBoundingClientRect(), o = el('span', null, 'g-onda');
+      o.style.left = (e.clientX - r.left) + 'px'; o.style.top = (e.clientY - r.top) + 'px';
+      b.append(o); setTimeout(() => o.remove(), 1000);
+    });
+    const soltar = () => { if (!b.classList.contains('pulsado')) return; b.classList.remove('pulsado'); void b.offsetWidth; b.classList.add('rebote'); };
+    b.addEventListener('pointerup', soltar);
+    b.addEventListener('pointerleave', () => b.classList.remove('pulsado'));
+    b.addEventListener('pointercancel', () => b.classList.remove('pulsado'));
+    b.addEventListener('animationend', (e) => { if (e.animationName === 'bvGelatina') b.classList.remove('rebote'); });
+  });
   /* Convertidor kg ⇄ lb */
   (function () {
     const kg = $('convKg'), lb = $('convLb'), nota = $('convNota');
