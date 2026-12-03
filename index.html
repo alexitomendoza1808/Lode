@@ -4441,6 +4441,23 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (eq === 'corporal') return 'Peso corporal + ' + f(lb) + ' lb de lastre';
     return 'Pila de ' + f(lb) + ' lb';
   }
+  /* Series descendentes: la primera serie efectiva debe ser la más exigente.
+     Si una serie supera a la anterior (más peso, o más reps con el mismo peso), en la anterior sobró energía. */
+  function esfuerzo(peso, reps) { return peso > 0 ? peso * (1 + reps / 30) : reps; } // estimación tipo 1RM (Epley)
+  function serieAnteriorEfectiva(filas, hasta) {
+    for (let k = hasta - 1; k >= 0; k--) { const f = filas[k]; if (f && f.rec && f.rec.tipo !== 'w') return f.rec; }
+    return null;
+  }
+  function avisoSerieAscendente(prev, peso, reps, tipo, numSerie, futura) {
+    if (!prev || tipo === 'w' || tipo === 'd' || !(reps >= 1)) return null;
+    const subePeso = peso > prev.peso + 0.01;
+    const masReps = Math.abs(peso - prev.peso) <= 0.01 && reps > prev.reps;
+    if (!(subePeso || masReps) || esfuerzo(peso, reps) <= esfuerzo(prev.peso, prev.reps) * 1.02) return null;
+    const que = subePeso ? 'más peso' : 'más repeticiones con el mismo peso';
+    return futura
+      ? M('aviso', 'Vas a hacer ' + que + ' que en la serie anterior. No es lo más efectivo: la primera serie debe ser la más pesada y las siguientes igual o un poco por debajo. Si puedes subir ahora, es que en la anterior te sobró energía; la próxima vez carga más en la primera.')
+      : M('aviso', 'La serie ' + numSerie + ' superó a la anterior (' + que + '). Eso indica que en la serie anterior te sobró energía. Lo más efectivo es que la primera serie sea la más exigente e ir bajando poco a poco: la próxima vez empieza con más peso o más repeticiones.');
+  }
   function cambiarUnidad(nueva) {
     if (!vivo || !vivo.ej) return;
     const vieja = unidadDe(vivo.ej.nombre);
@@ -4464,6 +4481,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     UNIDAD_ACTUAL = u;
     const sg = sugerirSiguiente(vivo.eq, last, ajustes.objetivo, vivo.ej.nombre);
     const msgs = f ? analizar({ nombre: vivo.ej.nombre, equipo: vivo.eq, series: vivo.ej.series, reps: parseInt(f.reps, 10), peso: aKg(numero(f.peso), u), excluirSesion: vivo.sesion }).slice(1) : [];
+    if (f && !f.rec) {
+      const filas = vivo.filas[vivo.idx] || [];
+      const asc = avisoSerieAscendente(serieAnteriorEfectiva(filas, filas.indexOf(f)), aKg(numero(f.peso), u), parseInt(f.reps, 10), f.tipo, filas.indexOf(f) + 1, true);
+      if (asc) msgs.unshift(asc);
+    }
     UNIDAD_ACTUAL = 'kg';
     if (sg) msgs.unshift(M(sg.tipo === 'sube' ? 'sube' : sg.tipo === 'baja' ? 'aviso' : 'info', 'Hoy: ' + sg.motivo.charAt(0).toUpperCase() + sg.motivo.slice(1)));
     pintarMensajes($('vivoMensajes'), msgs);
@@ -4563,6 +4585,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     UNIDAD_ACTUAL = 'kg';
     const principal = flags.length ? M('sube', '¡Récord! ' + txtRecord.charAt(0).toUpperCase() + txtRecord.slice(1) + ' (serie ' + (i + 1) + ').') : M('ok', txtGuardado);
     if (r.tipo === 'w') msgs.length = 0;
+    const asc = avisoSerieAscendente(serieAnteriorEfectiva(filas, i), r.peso, r.reps, r.tipo, i + 1, false);
+    if (asc) msgs.unshift(asc);
     msgs.unshift(principal);
     // Superserie: pasa al siguiente ejercicio del grupo sin descanso; al cerrar la vuelta, descansa y vuelve al primero
     const g = grupoDe(vivo.idx);
