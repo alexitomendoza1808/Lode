@@ -1844,9 +1844,9 @@
     'Remo en T|B|espalda|biceps|1', 'Remo en Smith|S|espalda|biceps|1', 'Remo con mancuerna|M|espalda|biceps|1',
     'Remo con mancuernas en banco inclinado|M|espalda|biceps,hombros|1', 'Remo en polea baja|PB|espalda|biceps|1',
     'Remo en polea baja agarre abierto|PB|espalda|hombros,biceps|1', 'Remo en máquina|MQ|espalda|biceps|1',
-    'Remo invertido|C|espalda|biceps|1', 'Peso muerto|B|espalda|isquios,gluteos|1', 'Rack pull|B|espalda|gluteos,isquios|1',
-    'Encogimientos con barra|B|espalda|hombros|0', 'Encogimientos con mancuernas|M|espalda|hombros|0',
-    'Encogimientos en Smith|S|espalda|hombros|0', 'Hiperextensiones|C|espalda|gluteos,isquios|0',
+    'Remo invertido|C|espalda|biceps|1', 'Peso muerto|B|espalda|isquios,gluteos,trapecio,antebrazo|1', 'Rack pull|B|espalda|gluteos,isquios|1',
+    'Encogimientos con barra|B|trapecio|hombros|0', 'Encogimientos con mancuernas|M|trapecio|hombros|0',
+    'Encogimientos en Smith|S|trapecio|hombros|0', 'Hiperextensiones|C|espalda|gluteos,isquios|0',
     'Extensión lumbar en máquina|MQ|espalda|gluteos|0',
     // Hombros
     'Press militar|B|hombros|triceps|1', 'Press militar sentado|B|hombros|triceps|1', 'Press militar en Smith|S|hombros|triceps|1',
@@ -1856,14 +1856,14 @@
     'Elevaciones laterales en máquina|MQ|hombros||0', 'Elevaciones frontales con mancuernas|M|hombros|pecho|0',
     'Elevaciones frontales en polea|PB|hombros|pecho|0', 'Elevaciones frontales con barra|B|hombros|pecho|0',
     'Pájaros con mancuernas|M|hombros|espalda|0', 'Pec deck inverso|PD|hombros|espalda|0',
-    'Face pull|PA|hombros|espalda|0', 'Face pull con cuerda|PA|hombros|espalda|0',
-    'Remo al mentón|B|hombros|espalda,biceps|1', 'Remo al mentón en polea|PB|hombros|espalda|1',
+    'Face pull|PA|hombros|espalda,trapecio|0', 'Face pull con cuerda|PA|hombros|espalda|0',
+    'Remo al mentón|B|hombros|trapecio,biceps|1', 'Remo al mentón en polea|PB|hombros|trapecio|1',
     // Bíceps
     'Curl de bíceps con barra|B|biceps||0', 'Curl con barra Z|B|biceps||0', 'Curl de bíceps con mancuernas|M|biceps||0',
-    'Curl martillo con mancuernas|M|biceps||0', 'Curl concentrado|M|biceps||0', 'Curl inclinado con mancuernas|M|biceps||0',
+    'Curl martillo con mancuernas|M|biceps|antebrazo|0', 'Curl concentrado|M|biceps||0', 'Curl inclinado con mancuernas|M|biceps||0',
     'Curl predicador con barra|B|biceps||0', 'Curl predicador con mancuerna|M|biceps||0', 'Curl predicador en máquina|MQ|biceps||0',
     'Curl en polea|PB|biceps||0', 'Curl en polea con cuerda|PB|biceps||0', 'Curl en polea alta|PA|biceps||0',
-    'Curl araña|B|biceps||0', 'Curl invertido con barra|B|biceps||0',
+    'Curl araña|B|biceps||0', 'Curl invertido con barra|B|antebrazo|biceps|0',
     // Tríceps
     'Extensión de tríceps con cuerda|PA|triceps||0', 'Extensión de tríceps en polea|PA|triceps||0',
     'Extensión de tríceps con barra en polea|PA|triceps||0', 'Extensión de tríceps tras nuca en polea|PB|triceps||0',
@@ -1909,6 +1909,11 @@
     // Cuerpo completo
     'Burpees|C|cuadriceps|pecho,hombros|1', 'Thruster con barra|B|cuadriceps|hombros,gluteos|1',
     'Cargada de potencia|B|gluteos|isquios,espalda,hombros|1',
+    // Trapecio y antebrazo
+    'Encogimientos en máquina|MQ|trapecio|hombros|0', 'Encogimientos con mancuernas sentado|M|trapecio||0',
+    'Curl de muñeca con barra|B|antebrazo||0', 'Curl de muñeca con mancuerna|M|antebrazo||0',
+    'Curl de muñeca inverso|B|antebrazo||0', 'Curl de muñeca en polea|PB|antebrazo||0',
+    'Paseo del granjero|M|antebrazo|trapecio,abdomen|1', 'Rodillo de muñeca|C|antebrazo||0', 'Colgarse de la barra|C|antebrazo|espalda|0',
     // Añadidos de la rutina de Alejandro
     'Press plano con barra|B|pecho|triceps,hombros|1',
     'Press plano con barra (libre)|B|pecho|triceps,hombros|1',
@@ -1919,8 +1924,8 @@
     'Face pull en polea alta (cuerda)|PA|hombros|espalda|0',
     'Extensión de tríceps por encima de la cabeza con polea|PB|triceps||0',
     'Extensión de tríceps por encima de la cabeza en polea (cuerda)|PB|triceps||0',
-    'Encogimiento de hombros en polea baja (barra)|PB|espalda|hombros|0',
-    'Encogimientos con barra en polea|PB|espalda|hombros|0',
+    'Encogimiento de hombros en polea baja (barra)|PB|trapecio|hombros|0',
+    'Encogimientos con barra en polea|PB|trapecio|hombros|0',
     'Jalón al pecho unilateral|PA|espalda|biceps|1',
     'Jalón al pecho en polea (triángulo cerrado)|PA|espalda|biceps|1',
     'Remo con barra de pie|B|espalda|biceps,hombros|1',
@@ -1929,7 +1934,7 @@
     'Remo sentado en polea baja (barra)|PB|espalda|biceps|1',
     'Pullover en polea alta (barra corta)|PA|espalda|triceps|0',
     'Curl predicador|B|biceps||0',
-    'Curl inverso con polea|PB|biceps||0',
+    'Curl inverso con polea|PB|antebrazo|biceps|0',
     'Peso muerto rumano con barra|B|isquios|gluteos,espalda|1',
     'Extensión de piernas|EP|cuadriceps||0',
     'Búlgaras con mancuernas|M|cuadriceps|gluteos|1',
@@ -3470,12 +3475,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      MÚSCULOS, HISTORIAL Y COACH EN VIVO
      ==================================================================== */
   const MUSCULOS = {
-    pecho: 'Pecho', espalda: 'Espalda', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps',
+    pecho: 'Pecho', espalda: 'Espalda', trapecio: 'Trapecio', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', antebrazo: 'Antebrazo',
     abdomen: 'Abdomen', gluteos: 'Glúteos', cuadriceps: 'Cuádriceps', isquios: 'Isquios', pantorrillas: 'Pantorrillas'
   };
   const ORDEN_MUSCULOS = Object.keys(MUSCULOS);
   // [expresión sobre el nombre normalizado (sin tildes), músculo principal, músculo secundario]
   const REGLAS_MUSCULO = [
+    [/encogimiento|shrug|trapecio/, 'trapecio', 'hombros'],
+    [/curl (inverso|invertido)|muneca|antebrazo|granjero|farmer|wrist|rodillo/, 'antebrazo', 'biceps'],
     [/face ?pull/, 'hombros', 'espalda'],
     [/triceps|pushdown|press frances|rompecraneos|fondos/, 'triceps', null],
     [/rumano|femoral|curl de pierna|isquio|buenos dias|good morning/, 'isquios', 'gluteos'],
@@ -3487,7 +3494,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     [/militar|hombro|arnold|elevaciones? (laterales|frontales|posteriores)|pajaros|vuelos|remo al menton|shoulder/, 'hombros', 'triceps'],
     [/banca|press (de pecho|plano|inclinado|declinado)|apertura|pec ?deck|cruce de polea|crossover|flexion|chest/, 'pecho', 'triceps'],
     [/curl|biceps|martillo|predicador/, 'biceps', null],
-    [/dominada|jalon|jaron|pulldown|remo|pullover|encogimiento|trapecio|dorsal|pull ?up|chin ?up|espalda|hiperextension|lumbar|polea alta/, 'espalda', 'biceps']
+    [/dominada|jalon|jaron|pulldown|remo|pullover|dorsal|pull ?up|chin ?up|espalda|hiperextension|lumbar|polea alta/, 'espalda', 'biceps']
   ];
   function musculosDe(r) {
     if (r.musculo && MUSCULOS[r.musculo]) return { p: r.musculo, s: [] };
@@ -4904,8 +4911,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       // partes neutras
       forma(svg, 'circle', { cx, cy: 20, r: 13 });
       forma(svg, 'rect', { x: cx - 5, y: 32, width: 10, height: 8, rx: 2 });
-      forma(svg, 'rect', { x: cx - 46, y: 102, width: 12, height: 38, rx: 6 });
-      forma(svg, 'rect', { x: cx + 34, y: 102, width: 12, height: 38, rx: 6 });
+      let ga = grupo('antebrazo');
+      forma(ga, 'rect', { x: cx - 46, y: 102, width: 12, height: 38, rx: 6 }, 'antebrazo');
+      forma(ga, 'rect', { x: cx + 34, y: 102, width: 12, height: 38, rx: 6 }, 'antebrazo');
       forma(svg, 'circle', { cx: cx - 40, cy: 146, r: 6 });
       forma(svg, 'circle', { cx: cx + 40, cy: 146, r: 6 });
       forma(svg, 'rect', { x: cx - 22, y: 126, width: 44, height: 10, rx: 4 });
@@ -4919,6 +4927,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         forma(g, 'rect', { x: cx - 15, y: 84, width: 30, height: 42, rx: 6 }, 'abdomen');
         [98, 110].forEach((y) => svgEl('line', { x1: cx - 15, y1: y, x2: cx + 15, y2: y, stroke: BORDE, 'stroke-width': 1 }, g));
         svgEl('line', { x1: cx, y1: 84, x2: cx, y2: 126, stroke: BORDE, 'stroke-width': 1 }, g);
+        g = grupo('trapecio');
+        forma(g, 'polygon', { points: [[cx - 6, 36], [cx - 24, 44], [cx - 14, 50]].map((p) => p.join(',')).join(' ') }, 'trapecio');
+        forma(g, 'polygon', { points: [[cx + 6, 36], [cx + 24, 44], [cx + 14, 50]].map((p) => p.join(',')).join(' ') }, 'trapecio');
         g = grupo('hombros');
         forma(g, 'circle', { cx: cx - 34, cy: 52, r: 12 }, 'hombros');
         forma(g, 'circle', { cx: cx + 34, cy: 52, r: 12 }, 'hombros');
@@ -4931,6 +4942,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       } else {
         let g = grupo('espalda');
         forma(g, 'polygon', { points: [[cx - 28, 58], [cx + 28, 58], [cx + 20, 124], [cx - 20, 124]].map((p) => p.join(',')).join(' ') }, 'espalda');
+        g = grupo('trapecio');
+        forma(g, 'polygon', { points: [[cx - 6, 34], [cx + 6, 34], [cx + 24, 46], [cx + 14, 72], [cx, 80], [cx - 14, 72], [cx - 24, 46]].map((p) => p.join(',')).join(' ') }, 'trapecio');
         g = grupo('hombros');
         forma(g, 'circle', { cx: cx - 34, cy: 52, r: 12 }, 'hombros');
         forma(g, 'circle', { cx: cx + 34, cy: 52, r: 12 }, 'hombros');
@@ -5524,6 +5537,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     [/jalon|dominada|pulldown|pullover en polea|brazos rectos/, 'jalon'],
     [/encogimiento/, 'encogimiento'],
     [/curl (femoral|de pierna|nordico)/, 'curl_pierna'],
+    [/granjero|colgarse/, 'encogimiento'],
     [/triceps|press frances|pushdown/, 'triceps'],
     [/curl/, 'curl'],
     [/remo|face pull/, 'remo'],
@@ -5539,7 +5553,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     [/crunch|abdominal|elevacion de piernas|rueda|russian|lenador|bicicleta/, 'crunch'],
     [/press|militar/, 'press_vertical']
   ];
-  const PATRON_MUSCULO = { pecho: 'banca', espalda: 'remo', hombros: 'press_vertical', biceps: 'curl', triceps: 'triceps', abdomen: 'crunch',
+  const PATRON_MUSCULO = { pecho: 'banca', espalda: 'remo', trapecio: 'encogimiento', antebrazo: 'curl', hombros: 'press_vertical', biceps: 'curl', triceps: 'triceps', abdomen: 'crunch',
                            gluteos: 'hip_thrust', cuadriceps: 'sentadilla', isquios: 'bisagra', pantorrillas: 'pantorrilla' };
   function patronDe(nombre) {
     const n = normalizar(nombre);
@@ -5852,7 +5866,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       '¡Misión cumplida, {a}! Agua, proteína y a descansar. 🥤'
     ]
   };
-  const GRUPO_MUSCULO = { cuadriceps: 'pierna', isquios: 'pierna', gluteos: 'pierna', pantorrillas: 'pierna', pecho: 'pecho', espalda: 'espalda', hombros: 'hombros', biceps: 'brazos', triceps: 'brazos', abdomen: 'abdomen' };
+  const GRUPO_MUSCULO = { cuadriceps: 'pierna', isquios: 'pierna', gluteos: 'pierna', pantorrillas: 'pierna', pecho: 'pecho', espalda: 'espalda', trapecio: 'espalda', hombros: 'hombros', biceps: 'brazos', triceps: 'brazos', antebrazo: 'brazos', abdomen: 'abdomen' };
   /* Semana: cada día es de entreno ('e') o de descanso ('d'). Índice como getDay(): 0 = domingo. */
   function semanaTipo(dia) {
     const s = ajustes.semana;
