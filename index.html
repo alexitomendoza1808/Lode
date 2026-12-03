@@ -598,6 +598,10 @@
   .inicio-pie { position: relative; z-index: 0; width: 100vw; margin-left: calc(50% - 50vw); aspect-ratio: 720 / 1044; margin-top: calc(-100vw * 1044 / 720 * .58);
     margin-bottom: calc(-24px - 86px - env(safe-area-inset-bottom)); background: #000; overflow: hidden; }
   .inicio-pie video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Videos decorativos: nunca se muestran los controles ni el botón de play del sistema */
+  video { pointer-events: none; }
+  video::-webkit-media-controls, video::-webkit-media-controls-panel, video::-webkit-media-controls-overlay-play-button,
+  video::-webkit-media-controls-start-playback-button, video::-webkit-media-controls-play-button { display: none !important; -webkit-appearance: none; opacity: 0 !important; }
   /* Video del líquido oscuro: entre la frase y los cuadros de metal, de borde a borde, con los bordes fundidos en negro */
   .inicio-liquida { position: relative; width: 100vw; margin-left: calc(50% - 50vw); aspect-ratio: 1280 / 656; background: #000; overflow: hidden; }
   .inicio-liquida video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
@@ -1011,7 +1015,7 @@
 </head>
 <body>
 <div class="bienvenida" id="bienvenida">
-  <video id="bvVideo" muted playsinline webkit-playsinline autoplay preload="auto" disableremoteplayback aria-hidden="true"></video>
+  <video id="bvVideo" muted playsinline webkit-playsinline autoplay preload="auto" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
   <button type="button" class="bv-boton" id="bvEntrar" aria-label="Entrar">
     <span class="bv-flota"><span class="bv-cristal"><span class="bv-luz" id="bvLuz"></span><span class="bv-texto">Entrar</span></span></span>
   </button>
@@ -1168,7 +1172,7 @@
   <!-- ================= INICIO ================= -->
   <div id="vistaInicio" role="tabpanel" aria-labelledby="tabInicio">
     <section class="inicio-hero" aria-label="LODE: registra tus entrenamientos, planifica tu alimentación">
-      <video id="heroVideo" muted playsinline webkit-playsinline preload="auto" poster="inicio.jpg" disableremoteplayback aria-hidden="true"></video>
+      <video id="heroVideo" muted playsinline webkit-playsinline preload="auto" poster="inicio.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
       <button type="button" class="g-img azul hero-1" id="btnInicioRutinas" aria-label="Ver mis rutinas">
         <span class="g-luz" aria-hidden="true"></span>
         <span class="g-cuerpo" aria-hidden="true"><span class="g-brillo"></span><span class="g-txt">VER MIS RUTINAS</span></span>
@@ -1204,7 +1208,7 @@
       </filter></svg>
 
     <section class="inicio-liquida" aria-hidden="true">
-      <video id="liqVideo" class="video-auto" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="liquida-h.jpg" disableremoteplayback></video>
+      <video id="liqVideo" class="video-auto" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="liquida-h.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
     </section>
     <section class="metal-fila" id="inicioTiles" aria-label="Tu semana"></section>
     <svg class="sr" width="0" height="0" aria-hidden="true" focusable="false"><filter id="fMetal" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
@@ -1679,7 +1683,7 @@
   </footer>
   <!-- Ondas azules: al final de todas las pestañas, justo debajo del último apartado -->
   <section class="inicio-pie" aria-hidden="true">
-    <video id="pieVideo" class="video-auto" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="pie.jpg" disableremoteplayback></video>
+    <video id="pieVideo" class="video-auto" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="pie.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
   </section>
 </div>
 
@@ -6253,6 +6257,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
   }
   window.addEventListener('scroll', pieActualizar, { passive: true });
+  ['touchstart', 'pointerdown', 'touchmove'].forEach((t) => document.addEventListener(t, () => {
+    pieActualizar(); heroActualizar();
+  }, { passive: true }));
   document.addEventListener('visibilitychange', pieActualizar);
 
   /* ---------- Botones de cristal: se hunden, rebotan y su luz reacciona al tocar la pantalla ---------- */
@@ -6705,12 +6712,17 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); });
         buscar();
       }).catch(() => { /* sin modo sin conexión */ });
-      // cuando se instala una versión nueva, se recarga una vez para mostrarla (si no se está entrenando)
+      // Versión nueva instalada: si aún se ve la bienvenida (no se ha pulsado «Entrar»), se recarga al momento sin que se note.
+      // Si ya se entró, no se interrumpe: se aplica la próxima vez que se abra la app (al salir de ella se recarga en segundo plano).
       let recargada = !navigator.serviceWorker.controller; // la primera instalación no recarga
+      let pendiente = false;
+      const bienvenidaVisible = () => { const bv = document.getElementById('bienvenida'); return !!bv && !bv.classList.contains('saliendo'); };
+      const recargar = () => { if (recargada) return; recargada = true; location.reload(); };
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (recargada || vivo) return;
-        recargada = true; location.reload();
+        if (recargada) return;
+        if (bienvenidaVisible()) recargar(); else pendiente = true;
       });
+      document.addEventListener('visibilitychange', () => { if (document.hidden && pendiente && !vivo) recargar(); });
     });
   }
 
