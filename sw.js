@@ -1,5 +1,5 @@
 // LODE: funciona sin internet, recibe las actualizaciones al abrirse con conexión y muestra el aviso diario.
-const CACHE = 'lode-v7';
+const CACHE = 'lode-v8';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './bienvenida.jpg', './inicio.jpg', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp', './entrada.mp3', './record.mp3'];
 
 // El video de bienvenida se guarda según el teléfono: HEVC (iPhone/iPad/Mac) o H.264 (los demás).
@@ -25,7 +25,7 @@ self.addEventListener('fetch', (e) => {
   // La página: primero la red (para recibir cambios), si no hay conexión, la copia guardada.
   if (req.mode === 'navigate' || req.url.endsWith('/index.html')) {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' }) // siempre la versión más nueva, sin copias intermedias
         .then((res) => {
           if (res.ok) { const copia = res.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copia)); }
           return res;

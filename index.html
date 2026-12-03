@@ -6293,7 +6293,20 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   pintarSemana();
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* sin modo sin conexión */ }); });
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+        // busca versión nueva al abrir la app y cada vez que vuelve a primer plano
+        const buscar = () => reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); });
+        buscar();
+      }).catch(() => { /* sin modo sin conexión */ });
+      // cuando se instala una versión nueva, se recarga una vez para mostrarla (si no se está entrenando)
+      let recargada = !navigator.serviceWorker.controller; // la primera instalación no recarga
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (recargada || vivo) return;
+        recargada = true; location.reload();
+      });
+    });
   }
 
   /* ---------- Inicio ---------- */
