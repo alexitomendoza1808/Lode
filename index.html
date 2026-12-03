@@ -1757,14 +1757,14 @@
   ];
 
   /* ---------- Equipos ---------- */
-  const EQUIPOS = ['barra', 'smith', 'mancuernas', 'polea_alta', 'polea_baja', 'ext_pierna', 'curl_pierna', 'pec_deck', 'maquina', 'corporal'];
+  const EQUIPOS = ['barra', 'smith', 'mancuernas', 'disco', 'polea_alta', 'polea_baja', 'ext_pierna', 'curl_pierna', 'pec_deck', 'maquina', 'corporal'];
   const EQ_NOMBRE = {
-    barra: 'Barra', smith: 'Máquina Smith', mancuernas: 'Mancuernas', polea_alta: 'Polea alta', polea_baja: 'Polea baja',
+    barra: 'Barra', smith: 'Máquina Smith', mancuernas: 'Mancuernas', disco: 'Disco o mancuerna suelta', polea_alta: 'Polea alta', polea_baja: 'Polea baja',
     ext_pierna: 'Extensión de pierna', curl_pierna: 'Curl de pierna', pec_deck: 'Pec deck', maquina: 'Máquina',
     corporal: 'Peso corporal', polea: 'Polea alta'
   };
   const EQ_CORTO = {
-    barra: 'Kg total', smith: 'Kg discos', mancuernas: 'Kg total (las 2)', corporal: 'Lastre',
+    barra: 'Kg total', smith: 'Kg discos', mancuernas: 'Kg total (las 2)', disco: 'Kg del disco', corporal: 'Lastre',
     polea_alta: 'Kg pila', polea_baja: 'Kg pila', ext_pierna: 'Kg pila', curl_pierna: 'Kg pila', pec_deck: 'Kg pila', maquina: 'Kg pila'
   };
   const normEq = (e) => (e === 'polea' ? 'polea_alta' : e);
@@ -2033,9 +2033,9 @@
     'Hip thrust con barra|B|gluteos|isquios|1',
     'Elevación de gemelos de pie|MQ|pantorrillas||0',
     'Crunch con peso|M|abdomen||0',
-    'Russian twist con peso|M|abdomen||0'
+    'Russian twist con peso|D|abdomen||0'
   ];
-  const COD_EQ = { B: 'barra', S: 'smith', M: 'mancuernas', PA: 'polea_alta', PB: 'polea_baja', EP: 'ext_pierna', CP: 'curl_pierna', PD: 'pec_deck', MQ: 'maquina', C: 'corporal' };
+  const COD_EQ = { B: 'barra', S: 'smith', M: 'mancuernas', D: 'disco', PA: 'polea_alta', PB: 'polea_baja', EP: 'ext_pierna', CP: 'curl_pierna', PD: 'pec_deck', MQ: 'maquina', C: 'corporal' };
   const CATALOGO = CATALOGO_TXT.map((t) => {
     const [n, e, p, s, c] = t.split('|');
     return { n, e: COD_EQ[e], p, s: s ? s.split(',') : [], c: c === '1' };
@@ -2089,6 +2089,7 @@
     if (/curl (femoral|de pierna)|leg curl/.test(n)) return 'curl_pierna';
     if (/polea baja|remo en polea|cable bajo/.test(n)) return 'polea_baja';
     if (/polea|jalon|jaron|cuerda|\bcable|pulldown|face ?pull|crossover|cruce de/.test(n)) return 'polea_alta';
+    if (/disco suelto|con disco|\bplate\b/.test(n)) return 'disco';
     if (/mancuerna|dumbbell|kettlebell|pesa rusa|\bdb\b/.test(n)) return 'mancuernas';
     if (/maquina|prensa|hack|pendular|asistid/.test(n)) return 'maquina';
     if (/dominada|fondos|flexion|plancha|burpee|crunch|abdominal|peso corporal|puente/.test(n)) return 'corporal';
@@ -2370,11 +2371,29 @@
     return {};
   }
 
+  /* --- Un disco suelto (o una sola mancuerna) sujeto con las manos --- */
+  function dibujarDisco(svg, peso) {
+    limpiar(svg);
+    acero(svg);
+    const kg = Math.max(0, peso);
+    const COLORES = [[25, '#d62828'], [20, '#1f5fd6'], [15, '#e8b90c'], [10, '#1ea153'], [5, '#e9e9e4'], [2.5, '#2b2b2b'], [0, '#a7adb5']];
+    const color = (COLORES.find(([k]) => kg >= k) || COLORES[COLORES.length - 1])[1];
+    const r = 16 + Math.min(kg, 25) * 1.45;
+    const g = svgEl('g', { class: 'plate r', style: '--i:0;--dx:0px' }, svg);
+    svgEl('circle', { cx: 200, cy: 55, r, fill: color, stroke: NEGRO, 'stroke-width': 1.5 }, g);
+    svgEl('circle', { cx: 200, cy: 55, r: r * .72, fill: 'none', stroke: 'rgba(0,0,0,.25)', 'stroke-width': 2 }, g);
+    svgEl('circle', { cx: 200, cy: 55, r: 5, fill: '#111', stroke: '#777', 'stroke-width': 1 }, g);
+    texto(svg, 200, 55 + r * .45, kg > 0 ? fmt.format(kg) : '', { fill: kg >= 5 && kg < 10 ? '#111' : '#fff', 'font-size': Math.max(9, r * .32), style: ESTILO_MONO, 'font-weight': 700 });
+    texto(svg, 334, 62, kg > 0 ? fmt.format(kg) + ' kg' : 'Sin peso', { fill: ACIDO, 'font-size': 22, style: ESTILO_DISPLAY });
+    texto(svg, 334, 76, 'UN SOLO DISCO', { fill: '#8d8a7f', 'font-size': 7.5, style: ESTILO_MONO + ';letter-spacing:.18em' });
+    return {};
+  }
   function dibujar(svg, equipo, peso) {
     const p = Number.isFinite(peso) && peso >= 0 ? peso : 0;
     switch (normEq(equipo)) {
       case 'smith': return dibujarBarra(svg, p, true);
       case 'mancuernas': return dibujarMancuernas(svg, p);
+      case 'disco': return dibujarDisco(svg, p);
       case 'polea_alta': return dibujarPolea(svg, p, false);
       case 'polea_baja': return dibujarPolea(svg, p, true);
       case 'ext_pierna': return dibujarExtPierna(svg, p);
@@ -2393,6 +2412,7 @@
     }
     if (eq === 'smith') return peso > 0 ? fmt.format(peso / 2) + ' kg por lado · la barra no cuenta' : 'Barra Smith sin discos';
     if (eq === 'mancuernas') return peso > 0 ? 'Total ' + fmt.format(peso) + ' kg · 2 mancuernas de ' + fmt.format(peso / 2) + ' kg' : 'Sin peso';
+    if (eq === 'disco') return peso > 0 ? 'Un disco (o una mancuerna) de ' + fmt.format(peso) + ' kg sujeto con las dos manos' : 'Sin peso';
     if (eq === 'corporal') return peso > 0 ? 'Peso corporal + ' + fmt.format(peso) + ' kg de lastre' : 'Peso corporal';
     return 'Pila de ' + fmt.format(peso) + ' kg · ' + info.k + ' placa' + (info.k === 1 ? '' : 's') + ' de ' + fmt.format(info.kgPlaca) + ' kg';
   }
@@ -3623,7 +3643,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       .sort((a, b) => b.fecha - a.fecha);
   }
   const e1rm = (peso, reps) => peso * (1 + reps / 30);
-  function pasoPeso(eq) { eq = normEq(eq); return eq === 'mancuernas' ? 4 : (eq === 'barra' || eq === 'smith' || eq === 'corporal') ? 2.5 : 5; }
+  function pasoPeso(eq) { eq = normEq(eq); return eq === 'mancuernas' ? 4 : eq === 'disco' ? 2.5 : (eq === 'barra' || eq === 'smith' || eq === 'corporal') ? 2.5 : 5; }
   function redondear(v, paso) { return Math.max(0, Math.round(v / paso) * paso); }
   /* Unidades: todo se guarda en kg; cada ejercicio puede mostrarse y anotarse en kg o en lb */
   const LB = 0.45359237;
@@ -4405,6 +4425,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (eq === 'barra') return lb <= 45 ? 'Barra sin discos' : 'Total ' + f(lb) + ' lb · barra 45 lb + ' + f((lb - 45) / 2) + ' lb por lado';
     if (eq === 'smith') return f(lb / 2) + ' lb por lado · la barra no cuenta';
     if (eq === 'mancuernas') return 'Total ' + f(lb) + ' lb · 2 mancuernas de ' + f(lb / 2) + ' lb';
+    if (eq === 'disco') return 'Un disco (o una mancuerna) de ' + f(lb) + ' lb sujeto con las dos manos';
     if (eq === 'corporal') return 'Peso corporal + ' + f(lb) + ' lb de lastre';
     return 'Pila de ' + f(lb) + ' lb';
   }
