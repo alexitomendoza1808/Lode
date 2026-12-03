@@ -1673,7 +1673,7 @@
     corporal: 'Peso corporal', polea: 'Polea alta'
   };
   const EQ_CORTO = {
-    barra: 'Kg total', smith: 'Kg discos', mancuernas: 'Kg c/u', corporal: 'Lastre',
+    barra: 'Kg total', smith: 'Kg discos', mancuernas: 'Kg total (las 2)', corporal: 'Lastre',
     polea_alta: 'Kg pila', polea_baja: 'Kg pila', ext_pierna: 'Kg pila', curl_pierna: 'Kg pila', pec_deck: 'Kg pila', maquina: 'Kg pila'
   };
   const normEq = (e) => (e === 'polea' ? 'polea_alta' : e);
@@ -2088,11 +2088,11 @@
     return { lista, resto };
   }
 
-  /* --- Par de mancuernas (el peso es el de cada una) --- */
+  /* --- Par de mancuernas: el peso anotado es el TOTAL de las dos; cada una pesa la mitad --- */
   function dibujarMancuernas(svg, peso) {
     limpiar(svg);
     const fondo = acero(svg);
-    const kg = Math.max(0, peso);
+    const kg = Math.max(0, peso) / 2;
     const hh = Math.min(94, 34 + Math.min(kg, 50) * 1.2);
     const hw = 15 + Math.min(kg, 50) * 0.28;
     const mitad = 40;
@@ -2301,7 +2301,7 @@
       return 'Barra 20 kg + ' + fmt.format((peso - BARRA_KG) / 2) + ' kg por lado' + (info.resto > 0 ? ' (aprox.)' : '');
     }
     if (eq === 'smith') return peso > 0 ? fmt.format(peso / 2) + ' kg por lado · la barra no cuenta' : 'Barra Smith sin discos';
-    if (eq === 'mancuernas') return 'Par de mancuernas · 2 × ' + fmt.format(peso) + ' kg';
+    if (eq === 'mancuernas') return peso > 0 ? 'Total ' + fmt.format(peso) + ' kg · 2 mancuernas de ' + fmt.format(peso / 2) + ' kg' : 'Sin peso';
     if (eq === 'corporal') return peso > 0 ? 'Peso corporal + ' + fmt.format(peso) + ' kg de lastre' : 'Peso corporal';
     return 'Pila de ' + fmt.format(peso) + ' kg · ' + info.k + ' placa' + (info.k === 1 ? '' : 's') + ' de ' + fmt.format(info.kgPlaca) + ' kg';
   }
@@ -3533,7 +3533,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       .sort((a, b) => b.fecha - a.fecha);
   }
   const e1rm = (peso, reps) => peso * (1 + reps / 30);
-  function pasoPeso(eq) { eq = normEq(eq); return eq === 'mancuernas' ? 2 : (eq === 'barra' || eq === 'smith' || eq === 'corporal') ? 2.5 : 5; }
+  function pasoPeso(eq) { eq = normEq(eq); return eq === 'mancuernas' ? 4 : (eq === 'barra' || eq === 'smith' || eq === 'corporal') ? 2.5 : 5; }
   function redondear(v, paso) { return Math.max(0, Math.round(v / paso) * paso); }
 
   // Qué hacer la próxima vez, a partir de la última serie y del objetivo
@@ -3629,7 +3629,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const prompt =
       'Objetivo de entrenamiento: ' + rg.nombre + ' (rango ' + rg.txt + ' repeticiones).\n' +
       'Persona: ' + contextoPersona() + '.\n' +
-      'Ejercicio: ' + d.nombre + ' (equipo: ' + d.equipo + (d.equipo === 'mancuernas' ? ', el peso es de cada mancuerna' : '') + ').\n' +
+      'Ejercicio: ' + d.nombre + ' (equipo: ' + d.equipo + (d.equipo === 'mancuernas' ? ', el peso es el total de las dos mancuernas juntas' : '') + ').\n' +
       'Serie actual: ' + (Number.isFinite(d.series) ? d.series : '?') + ' series de ' + d.reps + ' repeticiones con ' + fmt.format(d.peso) + ' kg.\n' +
       'Historial reciente de este ejercicio (más reciente primero):\n' +
       (hist.map((h) => '- ' + fechaCorta(h.fecha) + ': ' + h.series + 'x' + h.reps + ' con ' + fmt.format(h.peso) + ' kg').join('\n') || '(sin historial)') + '\n' +
