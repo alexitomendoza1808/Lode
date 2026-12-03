@@ -592,7 +592,9 @@
   body.en-inicio { background: #000; }
   body.en-inicio header.top { display: none; }
   /* Video de la parte de abajo de Inicio: de borde a borde, llega hasta detrás de la barra de pestañas */
-  body.en-inicio .wrap > footer { display: none; }
+  .wrap > footer { margin: 0; padding: 0; }
+  /* el contenido de cada pestaña queda por encima del video de las ondas */
+  .wrap > [role="tabpanel"], .wrap > footer, .wrap > header { position: relative; z-index: 1; }
   .inicio-pie { position: relative; z-index: 0; width: 100vw; margin-left: calc(50% - 50vw); aspect-ratio: 720 / 1044; margin-top: calc(-100vw * 1044 / 720 * .58);
     margin-bottom: calc(-24px - 86px - env(safe-area-inset-bottom)); background: #000; overflow: hidden; }
   .inicio-pie video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -603,7 +605,7 @@
   @media (min-width: 700px) { .inicio-liquida { width: 540px; margin-left: auto; margin-right: auto; } }
   /* el último apartado queda justo encima de las ondas azules (sin franja negra en medio) */
   .inicio-cuerpo > .contacto { position: relative; z-index: 2; }
-  .inicio-pie::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22%; background: linear-gradient(#000, rgba(0, 0, 0, 0)); pointer-events: none; }
+  .inicio-pie { -webkit-mask: linear-gradient(transparent 22%, #000 52%); mask: linear-gradient(transparent 22%, #000 52%); pointer-events: none; }
   @media (min-width: 621px) { .inicio-pie { margin-bottom: calc(-60px - 86px - env(safe-area-inset-bottom)); } }
   @media (min-width: 700px) { .inicio-pie { width: 540px; margin-left: auto; margin-right: auto; margin-top: calc(-540px * 1044 / 720 * .58); } }
   .inicio-hero {
@@ -1233,9 +1235,6 @@
       </div>
     </section>
     </div>
-    <section class="inicio-pie" aria-hidden="true">
-      <video id="pieVideo" class="video-auto" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="pie.jpg" disableremoteplayback></video>
-    </section>
   </div>
 
   <!-- ================= ENTRENAR ================= -->
@@ -1678,6 +1677,10 @@
   <footer>
     <div class="aviso" id="avisoStorage" hidden>No se pudo guardar en este navegador (¿modo privado o almacenamiento lleno?). Los cambios se perderán al cerrar la página.</div>
   </footer>
+  <!-- Ondas azules: al final de todas las pestañas, justo debajo del último apartado -->
+  <section class="inicio-pie" aria-hidden="true">
+    <video id="pieVideo" class="video-auto" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="pie.jpg" disableremoteplayback></video>
+  </section>
 </div>
 
 <!-- Hoja del catálogo de ejercicios -->
@@ -6244,7 +6247,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   // el navegador lo reproduce cuando está a la vista y lo pausa fuera de ella (o en otras pestañas)
   function pieActualizar() {
     [pieV, liqV].forEach((v) => {
-      if ($('vistaInicio').hidden || document.hidden) { if (!v.paused) v.pause(); return; }
+      if (document.hidden || (v === liqV && $('vistaInicio').hidden)) { if (!v.paused) v.pause(); return; }
       const r = v.getBoundingClientRect();
       if (v.paused && r.top < window.innerHeight && r.bottom > 0) { const q = v.play(); if (q && q.catch) q.catch(() => {}); }
     });
