@@ -698,6 +698,47 @@
   @keyframes vBrillo { 0%, 30% { background-position: 160% 0; } 70%, 100% { background-position: -60% 0; } }
   @keyframes vDestello { 0%, 100% { opacity: .25; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.15); } }
   @keyframes vLuz { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.6); } }
+  /* ---------- Cuadros de metal líquido: Esta semana · Racha · Último entreno ---------- */
+  .metal-fila { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 22px; }
+  .metal-tit { margin: 0 0 6px; text-align: center; white-space: nowrap;
+    font: 700 clamp(13px, 4vw, 20px)/1.1 "Marker Felt", "Chalkboard SE", "Comic Sans MS", "Segoe Print", cursive;
+    color: #4d0f0a; -webkit-text-stroke: 1.1px #c4382a; paint-order: stroke fill; text-shadow: 0 0 8px rgba(196, 56, 42, .35); }
+  .metal { position: relative; aspect-ratio: 600 / 592; isolation: isolate;
+    transform: skewY(calc(var(--v, 0) * .8deg)) scale(calc(1 + var(--e, 0) * .015)); transition: transform .2s cubic-bezier(.3, .7, .4, 1); }
+  .metal.toque { transform: scale(.96); }
+  .metal-base { position: absolute; inset: 0; background: url(metal.webp) center / 100% 100% no-repeat;
+    animation: metalIris 16s linear infinite; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); }
+  .metal-liq { position: absolute; inset: 0; overflow: hidden;
+    -webkit-mask: url(metal-interior.webp) center / 100% 100% no-repeat; mask: url(metal-interior.webp) center / 100% 100% no-repeat; }
+  .metal-flujo { position: absolute; inset: -18%; background: url(metal-interior.webp) center / 100% 100% no-repeat;
+    animation: metalFlujo 18s ease-in-out infinite alternate; }
+  .metal-item:nth-child(2) .metal-flujo { animation-duration: 21s; animation-delay: -6s; }
+  .metal-item:nth-child(3) .metal-flujo { animation-duration: 24s; animation-delay: -12s; }
+  .metal-fila.ondula .metal-flujo { filter: url(#fMetal); }
+  .metal-luz { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+    -webkit-mask: url(metal-interior.webp) center / 100% 100% no-repeat; mask: url(metal-interior.webp) center / 100% 100% no-repeat;
+    background: radial-gradient(38% 30% at var(--lx, 30%) var(--ly, 25%), rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 70%);
+    animation: metalLuz 9s ease-in-out infinite; opacity: calc(.8 + var(--e, 0) * .6); }
+  .metal-item:nth-child(2) .metal-luz { animation-delay: -3s; }
+  .metal-item:nth-child(3) .metal-luz { animation-delay: -6s; }
+  @keyframes metalIris { from { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)) hue-rotate(0deg); } to { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)) hue-rotate(360deg); } }
+  @keyframes metalFlujo {
+    0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+    33% { transform: translate(-5%, 4%) rotate(7deg) scale(1.06); }
+    66% { transform: translate(4%, -3%) rotate(-5deg) scale(1.03); }
+    100% { transform: translate(-2%, -5%) rotate(10deg) scale(1.08); }
+  }
+  @property --lx { syntax: '<percentage>'; inherits: false; initial-value: 30%; }
+  @property --ly { syntax: '<percentage>'; inherits: false; initial-value: 25%; }
+  @keyframes metalLuz { 0%, 100% { --lx: 25%; --ly: 22%; } 35% { --lx: 72%; --ly: 30%; } 70% { --lx: 55%; --ly: 75%; } }
+  .metal-val { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2; pointer-events: none; padding-top: 6%; }
+  .metal-val b, .metal-val small {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; color: transparent;
+    background: linear-gradient(180deg, #ffffff 0%, #d9d9e0 38%, #8e8e98 52%, #f1f1f6 100%); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-stroke: .6px rgba(255, 255, 255, .55); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .7)); }
+  .metal-val b { font-weight: 200; font-size: clamp(38px, 12.5vw, 60px); line-height: 1; letter-spacing: -.02em; }
+  .metal-val.palabra b { font-size: clamp(28px, 9vw, 44px); font-weight: 300; }
+  .metal-val small { font-weight: 300; font-size: clamp(13px, 4.2vw, 20px); line-height: 1.15; margin-top: 2px; }
   /* ---------- Saludo ---------- */
   .v-saludo { display: flex; align-items: center; gap: 12px; min-height: 92px; }
   .saludo-txt { flex: 1; min-width: 0; text-align: center; }
@@ -1061,7 +1102,11 @@
         <feDisplacementMap id="fDesp" in="SourceGraphic" in2="ruido" scale="0" xChannelSelector="R" yChannelSelector="G"/>
       </filter></svg>
 
-    <section class="marcadores" id="inicioTiles" aria-label="Tu semana"></section>
+    <section class="metal-fila" id="inicioTiles" aria-label="Tu semana"></section>
+    <svg class="sr" width="0" height="0" aria-hidden="true" focusable="false"><filter id="fMetal" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence id="fMetalTurb" type="fractalNoise" baseFrequency="0.018 0.022" numOctaves="2" seed="7" result="r"/>
+      <feDisplacementMap id="fMetalDesp" in="SourceGraphic" in2="r" scale="0" xChannelSelector="R" yChannelSelector="B"/>
+    </filter></svg>
 
     <section class="caja contacto" aria-labelledby="tituloPlanes">
       <h3 id="tituloPlanes">Rutinas y planes personalizados</h3>
@@ -5834,13 +5879,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
     const tiles = $('inicioTiles');
     tiles.textContent = '';
-    const tile = (etiqueta, valor, unidad) => {
-      const t = el('div', null, 'marcador');
-      const st = el('strong');
-      st.append(valor);
-      if (unidad) { st.append(' '); st.append(el('small', unidad)); }
-      t.append(el('span', etiqueta), st);
-      tiles.append(t);
+    const dos = (n) => String(n).padStart(2, '0');
+    const metal = (titulo, grande, peque, palabra) => {
+      const it = el('div', null, 'metal-item');
+      const caja = el('div', null, 'metal');
+      caja.append(el('span', null, 'metal-base'));
+      const liq = el('span', null, 'metal-liq'); liq.append(el('span', null, 'metal-flujo')); caja.append(liq);
+      caja.append(el('span', null, 'metal-luz'));
+      const val = el('div', null, 'metal-val' + (palabra ? ' palabra' : ''));
+      val.append(el('b', grande)); if (peque) val.append(el('small', peque));
+      caja.append(val);
+      it.append(el('p', titulo, 'metal-tit'), caja);
+      tiles.append(it);
     };
     const ini = inicioSemana(ahora);
     const diasSemana = new Set(registros.filter((r) => r.fecha >= ini).map((r) => diaClave(r.fecha))).size;
@@ -5850,9 +5900,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     while (semDias.has(w)) { racha++; w = semanaMas(w, -1); }
     const ultimo = registros.reduce((m, r) => Math.max(m, r.fecha || 0), 0);
     const dias = ultimo ? Math.floor((new Date(new Date().toDateString()) - new Date(new Date(ultimo).toDateString())) / DIA) : null;
-    tile('Esta semana', String(diasSemana), diasSemana === 1 ? 'día' : 'días');
-    tile('Racha', String(racha), racha === 1 ? 'semana' : 'semanas');
-    tile('Último entreno', ultimo ? (dias === 0 ? 'Hoy' : dias === 1 ? 'Ayer' : 'Hace ' + dias) : '—', ultimo && dias > 1 ? 'días' : '');
+    metal('Esta semana', dos(diasSemana), diasSemana === 1 ? 'Día' : 'Días');
+    metal('Racha', dos(racha), racha === 1 ? 'Semana' : 'Semanas');
+    if (!ultimo) metal('Último entreno', '—', 'Sin entrenos', true);
+    else if (dias === 0) metal('Último entreno', 'Hoy', '', true);
+    else if (dias === 1) metal('Último entreno', 'Ayer', '', true);
+    else metal('Último entreno', dos(dias), 'Días atrás');
   }
   $('btnInicioReanudar').addEventListener('click', () => { const a = leerActiva(); if (a) setTimeout(() => { mostrarTab('entrenar'); abrirSesion(a); }, 260); });
   $('btnInicioRutinas').addEventListener('click', () => setTimeout(() => mostrarTab('entrenar'), 260));
@@ -5931,6 +5984,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
   /* Energía del movimiento: al deslizar la pantalla (o mover el dedo en cualquier sitio) todo Inicio reacciona */
   const vistaIni = $('vistaInicio');
+  let faseMetal = 0;
   let energia = 0, velo = 0, ultY = window.scrollY, ultT = performance.now(), animando = false, yaBarrido = 0;
   function empujar(cantidad, signo) {
     energia = Math.min(1, energia + cantidad);
@@ -5946,6 +6000,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (energia < .004 && Math.abs(velo) < .004) { energia = 0; velo = 0; animando = false; }
     vistaIni.style.setProperty('--e', energia.toFixed(3));
     vistaIni.style.setProperty('--v', velo.toFixed(3));
+    // el metal líquido se ondula con el movimiento
+    const filaMetal = $('inicioTiles'), desp = document.getElementById('fMetalDesp'), turb = document.getElementById('fMetalTurb');
+    if (filaMetal && desp) {
+      faseMetal += .03 + energia * .05;
+      desp.setAttribute('scale', (energia * 22).toFixed(2));
+      turb.setAttribute('baseFrequency', (0.018 + Math.sin(faseMetal) * .005).toFixed(4) + ' ' + (0.022 + Math.cos(faseMetal * .7) * .006).toFixed(4));
+      filaMetal.classList.toggle('ondula', energia > .015);
+    }
     if (animando) requestAnimationFrame(latido);
   }
   window.addEventListener('scroll', () => {
@@ -6007,6 +6069,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
   }
   window.addEventListener('resize', ajustarTextosCristal);
+  /* Cuadros de metal: al tocarlos se hunden y el metal se ondula */
+  $('inicioTiles').addEventListener('pointerdown', (e) => {
+    const m = e.target.closest('.metal'); if (!m) return;
+    m.classList.add('toque'); empujar(.6, 1);
+    const fin = () => m.classList.remove('toque');
+    m.addEventListener('pointerup', fin, { once: true }); m.addEventListener('pointerleave', fin, { once: true }); m.addEventListener('pointercancel', fin, { once: true });
+  });
   /* Cuadros de vidrio: se hunden un poco y la luz aparece donde tocas */
   document.querySelectorAll('.vidrio').forEach((v) => {
     v.addEventListener('pointerdown', (e) => {
