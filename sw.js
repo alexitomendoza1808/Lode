@@ -1,46 +1,62 @@
-// LODE: funciona sin internet, recibe las actualizaciones al abrirse con conexión y muestra el aviso diario.
-const CACHE = 'lode-v23';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './bienvenida.jpg', './inicio.jpg', './pie.jpg', './metal.webp', './metal-interior.webp', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp', './entrada.mp3', './record.mp3'];
-
-// El video de bienvenida se guarda según el teléfono: HEVC (iPhone/iPad/Mac) o H.264 (los demás).
-const APPLE = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent);
-const VIDEO = APPLE ? './bienvenida-hevc.mp4' : './bienvenida.mp4';
-const VIDEO_INICIO = APPLE ? './inicio-hevc.mp4' : './inicio.mp4';
-const VIDEO_PIE = APPLE ? './pie-hevc.mp4' : './pie.mp4';
+// LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
+// Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
+const APP = 'lode-app-v24';
+const MEDIOS = 'lode-medios-v1';
+const ARCHIVOS_APP = ['./', './index.html', './manifest.webmanifest'];
+const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './bienvenida.jpg', './inicio.jpg', './pie.jpg',
+  './metal.webp', './metal-interior.webp', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp',
+  './entrada.mp3', './record.mp3'];
+const ES_MEDIO = /\.(mp4|jpg|jpeg|png|webp|mp3|vcf)(\?|$)/;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.concat([VIDEO, VIDEO_INICIO, VIDEO_PIE]))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const app = await caches.open(APP);
+    await app.addAll(ARCHIVOS_APP.map((u) => new Request(u, { cache: 'reload' })));
+    const m = await caches.open(MEDIOS);
+    await Promise.all(MEDIOS_LIGEROS.map(async (u) => { if (!(await m.match(u))) { try { await m.add(new Request(u, { cache: 'reload' })); } catch (err) { /* se guardará al usarse */ } } }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil((async () => {
+    const m = await caches.open(MEDIOS);
+    for (const k of await caches.keys()) {
+      if (k === APP || k === MEDIOS) continue;
+      // conservar los videos e imágenes que ya estaban guardados en versiones anteriores (no volver a descargarlos)
+      const vieja = await caches.open(k);
+      for (const req of await vieja.keys()) {
+        if (ES_MEDIO.test(req.url) && !(await m.match(req.url))) { const r = await vieja.match(req); if (r) await m.put(req.url, r); }
+      }
+      await caches.delete(k);
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  // La página: primero la red (para recibir cambios), si no hay conexión, la copia guardada.
+  // La página: se abre al instante con la copia guardada y se renueva en segundo plano.
   if (req.mode === 'navigate' || req.url.endsWith('/index.html')) {
-    e.respondWith(
-      fetch(req, { cache: 'no-store' }) // siempre la versión más nueva, sin copias intermedias
-        .then((res) => {
-          if (res.ok) { const copia = res.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copia)); }
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
+    const red = fetch(req, { cache: 'no-store' }).then((res) => {
+      if (res.ok) { const copia = res.clone(); caches.open(APP).then((c) => c.put('./index.html', copia)); }
+      return res;
+    });
+    e.respondWith(caches.open(APP).then((c) => c.match('./index.html')).then((guardada) => guardada || red).catch(() => red));
+    e.waitUntil(red.catch(() => {}));
     return;
   }
-  // Video de bienvenida: desde la copia guardada, respondiendo por trozos (Safari pide el video por rangos).
-  if (req.url.endsWith('.mp4')) { e.respondWith(videoPorRangos(req)); return; }
-  // Iconos, imágenes y manifiesto: primero la copia guardada.
-  e.respondWith(caches.match(req).then((r) => r || fetch(req)));
+  // Videos: desde la copia guardada (por trozos, como los pide Safari); si aún no está, se reproduce desde internet al momento y se guarda aparte.
+  if (/\.mp4(\?|$)/.test(req.url)) { e.respondWith(videoPorRangos(req, e)); return; }
+  // Imágenes, sonidos y demás: primero la copia guardada.
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then((r) => r || fetch(req).then((res) => {
+    if (res.ok && ES_MEDIO.test(req.url)) { const copia = res.clone(); caches.open(MEDIOS).then((c) => c.put(req.url.split('?')[0], copia)); }
+    return res;
+  })));
 });
 
+const guardando = new Set(), enMemoria = new Map();
 // Aviso diario: llega del servidor con el título y la frase ya preparados.
 self.addEventListener('push', (e) => {
   let d = {};
@@ -66,18 +82,24 @@ self.addEventListener('notificationclick', (e) => {
   );
 });
 
-async function videoPorRangos(req) {
-  const c = await caches.open(CACHE);
-  let res = await c.match(req.url, { ignoreSearch: true });
+async function videoPorRangos(req, evento) {
+  const url = req.url.split('?')[0];
+  const c = await caches.open(MEDIOS);
+  const res = await c.match(url);
   if (!res) {
-    try {
-      res = await fetch(req.url);
-      if (res.ok) await c.put(req.url, res.clone()); else return res;
-    } catch (err) { return fetch(req); }
+    // sin copia: no se hace esperar al video; se sirve directo de internet y se guarda completo en segundo plano
+    if (!guardando.has(url)) {
+      guardando.add(url);
+      const descarga = fetch(url).then((r) => (r.ok ? c.put(url, r) : null)).catch(() => {}).finally(() => guardando.delete(url));
+      if (evento) evento.waitUntil(descarga);
+    }
+    return fetch(req);
   }
   const rango = req.headers.get('range');
   if (!rango) return res;
-  const buf = await res.arrayBuffer();
+  // el video leído se guarda en memoria para responder rápido a los trozos que pide Safari
+  if (!enMemoria.has(url)) enMemoria.set(url, res.arrayBuffer());
+  const buf = await enMemoria.get(url);
   const total = buf.byteLength;
   const m = /bytes=(\d*)-(\d*)/.exec(rango);
   let ini = 0, fin = total - 1;
