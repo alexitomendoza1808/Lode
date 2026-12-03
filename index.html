@@ -3,6 +3,44 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* Sonido de LODE: se mezcla con tu música (Spotify, etc.) en vez de pausarla, y se puede apagar en Perfil. */
+(function () {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* iOS 17+: modo ambiente */ }
+  var ctx = null, datos = {}, buffers = {};
+  function activo() { try { var a = JSON.parse(localStorage.getItem('lode.ajustes.v1') || '{}'); return !a || a.sonidos !== false; } catch (e) { return true; } }
+  function contexto() { // solo se crea cuando de verdad va a sonar algo (evita «clics» y cortes de la música)
+    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; } }
+    if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { /* nada */ } }
+    return ctx;
+  }
+  function precargar(url) { if (!datos[url]) datos[url] = fetch(url).then(function (r) { return r.arrayBuffer(); }).catch(function () { return null; }); return datos[url]; }
+  function tocar(url, volumen) {
+    if (!activo()) return;
+    var c = contexto(); if (!c) return;
+    (buffers[url] ? Promise.resolve(buffers[url]) : precargar(url).then(function (ab) {
+      if (!ab) return null;
+      return new Promise(function (ok) { c.decodeAudioData(ab.slice(0), function (b) { buffers[url] = b; ok(b); }, function () { ok(null); }); });
+    })).then(function (b) {
+      if (!b) return;
+      var src = c.createBufferSource(), g = c.createGain();
+      g.gain.value = volumen == null ? .8 : volumen;
+      src.buffer = b; src.connect(g); g.connect(c.destination); src.start();
+    });
+  }
+  function pitido() { // aviso de fin de descanso: dos tonos suaves, con entrada y salida graduales (sin «clic»)
+    if (!activo()) return;
+    var c = contexto(); if (!c) return;
+    [0, .34].forEach(function (t) {
+      var o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + t;
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.12, t0 + .02); g.gain.setValueAtTime(.12, t0 + .16); g.gain.linearRampToValueAtTime(0, t0 + .22);
+      o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + .25);
+    });
+  }
+  window.LODE_SONIDO = { tocar: tocar, precargar: precargar, pitido: pitido, activo: activo };
+})();
+</script>
 <meta name="theme-color" content="#131312">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -974,8 +1012,7 @@
   var HEVC = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? 'bienvenida-hevc.mp4' : '';
   v.src = HEVC || 'bienvenida.mp4';
   var SONIDO = 'entrada.mp3'; // burbujas y acorde
-  var audio = null;
-  try { audio = new Audio(SONIDO); audio.preload = 'auto'; } catch (e) { audio = null; }
+  if (window.LODE_SONIDO && LODE_SONIDO.activo()) LODE_SONIDO.precargar(SONIDO);
   document.documentElement.classList.add('con-bienvenida');
   var visto = false;
   function mostrar() { if (!visto) { visto = true; b.classList.add('visible'); } }
@@ -1085,7 +1122,7 @@
     if (bv.classList.contains('saliendo')) return;
     bv.classList.add('saliendo');
     b.classList.remove('pulsado'); void b.offsetWidth; b.classList.add('rebote');
-    if (audio) { try { audio.currentTime = 0; var q = audio.play(); if (q) q.catch(function () {}); } catch (e) { /* sin sonido */ } }
+    if (window.LODE_SONIDO) LODE_SONIDO.tocar(SONIDO, .8);
     setTimeout(abrirGota, 260);
   });
 })();
@@ -1425,6 +1462,10 @@
             <option value="hipertrofia">Masa muscular (8–12 reps)</option>
             <option value="resistencia">Resistencia (12–20 reps)</option>
           </select>
+        </div>
+        <div class="campo">
+          <label for="sonidosSel">Sonidos de la app</label>
+          <select id="sonidosSel"><option value="si">Activados (se mezclan con tu música)</option><option value="no">Desactivados</option></select>
         </div>
         <div class="campo">
           <label for="descansoDef">Descanso entre series</label>
@@ -2463,13 +2504,12 @@
       cont.append(d);
     });
   }
-  let audioRecord = null;
   function celebrarRecord(flags, r, rangoAntes) {
     const tipo = tipoInsignia(flags);
     if (!tipo) return;
     const info = TIPO_INSIGNIA[tipo];
     const R = rangoDe(puntosUsuario());
-    try { if (!audioRecord) audioRecord = new Audio('record.mp3'); audioRecord.currentTime = 0; const q = audioRecord.play(); if (q) q.catch(() => {}); } catch (e) { /* sin sonido */ }
+    if (window.LODE_SONIDO) LODE_SONIDO.tocar('record.mp3', .7);
     try { if (navigator.vibrate) navigator.vibrate([60, 40, 120]); } catch (e) { /* nada */ }
     const capa = el('div', null, 'festejo');
     capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-label', info.nombre);
@@ -4196,23 +4236,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   let tickId = null, audioCtx = null;
   function arrancarTick() { if (!tickId) tickId = setInterval(tick, 500); tick(); }
   function pararTick() { clearInterval(tickId); tickId = null; }
-  function prepararAudio() {
-    try {
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-    } catch (e) { audioCtx = null; }
-  }
+  function prepararAudio() { /* el sonido se prepara solo cuando va a sonar (ver LODE_SONIDO) */ }
   function avisarFinDescanso() {
     try { if (navigator.vibrate) navigator.vibrate([220, 120, 220]); } catch (e) { /* nada */ }
-    try {
-      if (!audioCtx) return;
-      [0, 0.32].forEach((t) => {
-        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.frequency.value = 880; g.gain.value = 0.18;
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.2);
-      });
-    } catch (e) { /* nada */ }
+    try { if (window.LODE_SONIDO) LODE_SONIDO.pitido(); } catch (e) { /* nada */ }
   }
   function tick() {
     if (!vivo) return;
@@ -4907,6 +4934,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   $('descansoDef').value = String(ajustes.descanso);
   $('objEntreno').addEventListener('change', () => { ajustes.objetivo = $('objEntreno').value; guardarAjustes(); renderRutinas(); });
   $('descansoDef').addEventListener('change', () => { ajustes.descanso = parseInt($('descansoDef').value, 10) || 90; guardarAjustes(); });
+  $('sonidosSel').value = ajustes.sonidos === false ? 'no' : 'si';
+  $('sonidosSel').addEventListener('change', () => { ajustes.sonidos = $('sonidosSel').value !== 'no'; guardarAjustes(); });
 
   /* ====================================================================
      PROGRESO: RESUMEN Y GRÁFICAS
