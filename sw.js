@@ -1,9 +1,9 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v26';
+const APP = 'lode-app-v27';
 const MEDIOS = 'lode-medios-v1';
 const ARCHIVOS_APP = ['./', './index.html', './manifest.webmanifest'];
-const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './bienvenida.jpg', './inicio.jpg', './pie.jpg', './liquida.jpg',
+const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './bienvenida.jpg', './inicio.jpg', './pie.jpg', './liquida-h.jpg',
   './metal.webp', './metal-interior.webp', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp',
   './entrada.mp3', './record.mp3'];
 const ES_MEDIO = /\.(mp4|jpg|jpeg|png|webp|mp3|vcf)(\?|$)/;
