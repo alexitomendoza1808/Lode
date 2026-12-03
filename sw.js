@@ -1,14 +1,15 @@
 // LODE: funciona sin internet, recibe las actualizaciones al abrirse con conexión y muestra el aviso diario.
-const CACHE = 'lode-v8';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './bienvenida.jpg', './inicio.jpg', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp', './entrada.mp3', './record.mp3'];
+const CACHE = 'lode-v9';
+const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './bienvenida.jpg', './inicio.jpg', './pie.jpg', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp', './entrada.mp3', './record.mp3'];
 
 // El video de bienvenida se guarda según el teléfono: HEVC (iPhone/iPad/Mac) o H.264 (los demás).
 const APPLE = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent);
 const VIDEO = APPLE ? './bienvenida-hevc.mp4' : './bienvenida.mp4';
 const VIDEO_INICIO = APPLE ? './inicio-hevc.mp4' : './inicio.mp4';
+const VIDEO_PIE = APPLE ? './pie-hevc.mp4' : './pie.mp4';
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.concat([VIDEO, VIDEO_INICIO]))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.concat([VIDEO, VIDEO_INICIO, VIDEO_PIE]))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

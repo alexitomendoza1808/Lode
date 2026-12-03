@@ -550,6 +550,14 @@
      ===================================================================== */
   body.en-inicio { background: #000; }
   body.en-inicio header.top { display: none; }
+  /* Video de la parte de abajo de Inicio: de borde a borde, llega hasta detrás de la barra de pestañas */
+  body.en-inicio .wrap > footer { display: none; }
+  .inicio-pie { position: relative; width: 100vw; margin-left: calc(50% - 50vw); aspect-ratio: 720 / 1044; margin-top: 8px;
+    margin-bottom: calc(-24px - 100px - env(safe-area-inset-bottom)); background: #000; overflow: hidden; }
+  .inicio-pie video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .inicio-pie::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22%; background: linear-gradient(#000, rgba(0, 0, 0, 0)); pointer-events: none; }
+  @media (min-width: 621px) { .inicio-pie { margin-bottom: calc(-60px - 100px - env(safe-area-inset-bottom)); } }
+  @media (min-width: 700px) { .inicio-pie { width: 540px; margin-left: auto; margin-right: auto; } }
   .inicio-hero {
     position: relative; width: 100vw; margin-left: calc(50% - 50vw); margin-top: calc(-16px - env(safe-area-inset-top));
     aspect-ratio: 3 / 4; background: #000; overflow: hidden;
@@ -1067,6 +1075,9 @@
       </div>
     </section>
     </div>
+    <section class="inicio-pie" aria-hidden="true">
+      <video id="pieVideo" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="pie.jpg" disableremoteplayback></video>
+    </section>
   </div>
 
   <!-- ================= ENTRENAR ================= -->
@@ -5876,6 +5887,19 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   document.addEventListener('visibilitychange', heroActualizar);
 
+  /* Video de abajo: solo se reproduce cuando está a la vista */
+  const pieV = $('pieVideo');
+  pieV.src = pieV.canPlayType && pieV.canPlayType('video/mp4; codecs="hvc1"') ? 'pie-hevc.mp4' : 'pie.mp4';
+  pieV.addEventListener('error', () => { if (pieV.src.indexOf('hevc') > -1) pieV.src = 'pie.mp4'; }, { once: true });
+  // el navegador lo reproduce cuando está a la vista y lo pausa fuera de ella (o en otras pestañas)
+  function pieActualizar() {
+    if ($('vistaInicio').hidden || document.hidden) { if (!pieV.paused) pieV.pause(); return; }
+    const r = pieV.getBoundingClientRect();
+    if (pieV.paused && r.top < window.innerHeight && r.bottom > 0) { const q = pieV.play(); if (q && q.catch) q.catch(() => {}); }
+  }
+  window.addEventListener('scroll', pieActualizar, { passive: true });
+  document.addEventListener('visibilitychange', pieActualizar);
+
   /* ---------- Botones de cristal: se hunden, rebotan y su luz reacciona al tocar la pantalla ---------- */
   document.querySelectorAll('.g-btn').forEach((b) => {
     b.addEventListener('pointerdown', (e) => {
@@ -6013,6 +6037,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }
     document.body.classList.toggle('en-inicio', cual === 'inicio');
     heroActualizar();
+    if (typeof pieActualizar === 'function') pieActualizar();
     document.body.classList.toggle('en-sesion', cual === 'entrenar' && !!vivo && !$('entrenoVivo').hidden && $('vivoResumen').hidden);
     if (cual === 'entrenar' && !vivo) { renderRutinas(); pintarBanner(); }
     if (cual === 'inicio') pintarInicio();
