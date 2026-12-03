@@ -821,7 +821,11 @@
     background: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, .14) 50%, transparent 62%) no-repeat; background-size: 260% 100%;
     animation: vBrillo 8s ease-in-out infinite; }
   .conv > *:not(.conv-metal) { position: relative; z-index: 3; }
-  .conv-tit { margin-bottom: 12px; }
+  /* mismo estilo que los números de los cuadros de metal: letra fina del sistema con degradado plateado */
+  .conv-tit { margin: 0 0 12px; text-align: center; text-transform: none; letter-spacing: -.01em;
+    font: 300 clamp(22px, 6.6vw, 30px)/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+    color: transparent; background: linear-gradient(180deg, #ffffff 0%, #d9d9e0 38%, #8e8e98 52%, #f1f1f6 100%); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-stroke: .5px rgba(255, 255, 255, .55); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .7)); }
   .conv-fila { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
   .conv-campo { display: flex; align-items: center; gap: 5px; padding: 4px 10px; text-transform: none; letter-spacing: 0; border-radius: 18px;
     background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .02)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22), inset 0 2px 4px rgba(255, 255, 255, .12), inset 0 -6px 12px rgba(0, 0, 0, .35); }
@@ -1208,7 +1212,7 @@
 
     <section class="conv" aria-labelledby="tConv">
       <span class="conv-metal" aria-hidden="true"><span class="conv-flujo"></span></span>
-      <h3 id="tConv" class="metal-tit conv-tit">Convertidor de peso</h3>
+      <h3 id="tConv" class="conv-tit">Convertidor de peso</h3>
       <div class="conv-fila">
         <label class="conv-campo"><input type="number" id="convKg" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Kilogramos"><span>kg</span></label>
         <button type="button" class="conv-igual" id="convInv" aria-label="Limpiar">⇄</button>
