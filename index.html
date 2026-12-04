@@ -2816,7 +2816,7 @@
     const asc = registros.slice().sort((a, b) => (a.fecha || 0) - (b.fecha || 0));
     const mejorPeso = {}, previas = {};
     asc.forEach((r) => {
-      const k = normalizar(r.nombre).trim();
+      const k = claveMovimiento(r.nombre);
       const lista = previas[k] || (previas[k] = []);
       const tuvoAntes = lista.length > 0; // los calentamientos no cuentan para récords
       const sets = seriesDe(r);
@@ -4024,10 +4024,25 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
+  // Clave del MOVIMIENTO: une variantes del mismo ejercicio aunque estén escritas distinto en cada rutina
+  // («Press plano con barra (libre)» = «Press plano con barra», «… sentado», «con/en polea», «(cuerda)»…)
+  function claveMovimiento(nombre) {
+    const CANON_CACHE = claveMovimiento.c || (claveMovimiento.c = new Map()); // perezoso: se usa antes de esta línea al arrancar
+    const k0 = normalizar(nombre);
+    let k = CANON_CACHE.get(k0);
+    if (k !== undefined) return k;
+    k = k0.replace(/\([^)]*\)/g, ' ')
+      .replace(/\b(sentado|sentada|de pie|parado|parada|libre|tradicional|clasico|clasica|estricto|estricta)\b/g, ' ')
+      .replace(/\b(en|con|de|del|la|el|los|las|a|al|y)\b/g, ' ')
+      .replace(/s\b/g, '')
+      .replace(/\s+/g, ' ').trim();
+    CANON_CACHE.set(k0, k);
+    return k;
+  }
   function historialDe(nombre, excluirId) {
-    const k = normalizar(nombre).trim();
+    const k = claveMovimiento(nombre);
     return registros
-      .filter((r) => r.id !== excluirId && normalizar(r.nombre).trim() === k)
+      .filter((r) => r.id !== excluirId && claveMovimiento(r.nombre) === k)
       .sort((a, b) => b.fecha - a.fecha);
   }
   const e1rm = (peso, reps) => peso * (1 + reps / 30);
