@@ -2433,12 +2433,60 @@
     'Hip thrust con barra|B|gluteos|isquios|1',
     'Elevación de gemelos de pie|MQ|pantorrillas||0',
     'Crunch con peso|D|abdomen||0',
-    'Russian twist con peso|D|abdomen||0'
+    'Russian twist con peso|D|abdomen||0',
+    'Aducción de cadera en máquina|MQ|aductores||0',
+    'Aducción de cadera en polea|PB|aductores||0',
+    'Sentadilla sumo con mancuerna|M|aductores|gluteos,cuadriceps|1',
+    'Crunch inverso|C|abdomen||0',
+    'Crunch oblicuo|C|abdomen||0',
+    'Elevaciones en Y con mancuernas|M|trap_med|delt_post|0'
   ];
+  /* Músculos en 21 partes. Las claves antiguas de 12 grupos (pecho, hombros, espalda, trapecio, abdomen) se traducen
+     a su parte exacta según el nombre del ejercicio. Lumbares, redondo mayor e infraespinoso cuentan como dorsal ancho;
+     serrato anterior como oblicuos; transverso como abdomen. */
+  function afinarMusculo(nombre, k, principal) {
+    const n = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (k === 'pecho') {
+      if (/inclinad|incline|superior|clavicular|polea baja|poleas bajo|low to high|frontal/.test(n)) return 'pecho_sup';
+      if (/declinad|decline|fondos|dips|inferior|polea alta|high to low/.test(n)) return 'pecho_inf';
+      return 'pecho_med';
+    }
+    if (k === 'hombros') {
+      if (!principal && /encogimiento|shrug/.test(n)) return null; // los encogimientos no trabajan el deltoides
+      if (/lateral|remo al menton|upright|en y\b|y ?raise/.test(n)) return 'delt_lat';
+      if (/face ?pull|pajaro|posterior|inverso|invertid|reverse|rear|vuelo/.test(n)) return 'delt_post';
+      if (!principal && /remo|jalon|dominada|pulldown|cargada|tras nuca/.test(n)) return 'delt_post';
+      return 'delt_ant';
+    }
+    if (k === 'espalda') {
+      if (/face ?pull|pajaro|pec deck|inverso/.test(n)) return 'romboides';
+      if (/remo/.test(n) && !/unilateral|con mancuerna\b|triangulo|cerrad/.test(n)) return 'romboides';
+      return 'dorsal';
+    }
+    if (k === 'trapecio') return /face ?pull|en y\b|y ?raise|pajaro/.test(n) ? 'trap_med' : 'trap_sup';
+    if (k === 'abdomen') {
+      if (/oblicuo|russian|giro|lenador|lateral|pallof|bicicleta|twist|granjero|serrato/.test(n)) return 'oblicuos';
+      if (/elevacion(es)? de piernas|colgad|inverso|reverse|dead bug|rodillas al pecho|leg raise/.test(n)) return 'abs_inf';
+      return 'abs_sup';
+    }
+    return k;
+  }
+  function afinarMusculos(nombre, p, s) {
+    const n = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const fp = afinarMusculo(nombre, p, true);
+    const fs = (s || []).map((k) => afinarMusculo(nombre, k, false));
+    // secundarios que el esquema de 12 grupos no podía expresar
+    if (fp === 'romboides') fs.push('dorsal', 'trap_med');
+    else if (fp === 'dorsal' && /remo/.test(n)) fs.push('romboides');
+    if (fp === 'delt_post' && /face ?pull/.test(n)) fs.push('trap_med');
+    if (/sumo/.test(n) && fp !== 'aductores') fs.push('aductores');
+    return { p: fp, s: [...new Set(fs.filter((k) => k && k !== fp))].slice(0, 5) };
+  }
   const COD_EQ = { B: 'barra', S: 'smith', M: 'mancuernas', D: 'disco', PA: 'polea_alta', PB: 'polea_baja', EP: 'ext_pierna', CP: 'curl_pierna', PD: 'pec_deck', MQ: 'maquina', C: 'corporal' };
   const CATALOGO = CATALOGO_TXT.map((t) => {
     const [n, e, p, s, c] = t.split('|');
-    return { n, e: COD_EQ[e], p, s: s ? s.split(',') : [], c: c === '1' };
+    const m = afinarMusculos(n, p, s ? s.split(',') : []);
+    return { n, e: COD_EQ[e], p: m.p, s: m.s, c: c === '1' };
   });
   const CAT_MAP = new Map(CATALOGO.map((x) => [normalizar(x.n), x]));
   const K_EJ = 'lode.ejercicios.v1';
@@ -2447,14 +2495,15 @@
   function buscarCatalogo(nombre) { const k = normalizar(nombre); return PROPIO_MAP.get(k) || CAT_MAP.get(k) || null; }
   function limpiarEjPropio(x) {
     if (!x || typeof x.n !== 'string' || !x.n.trim()) return null;
-    const p = MUSCULOS[x.p] ? x.p : null;
+    const af = afinarMusculos(x.n, x.p, Array.isArray(x.s) ? x.s : []);
+    const p = MUSCULOS[af.p] ? af.p : null;
     if (!p) return null;
     return {
       id: typeof x.id === 'string' ? x.id.slice(0, 40) : idNuevo(),
       n: x.n.trim().replace(/\s+/g, ' ').slice(0, 60),
       e: EQUIPOS.includes(x.e) ? x.e : 'maquina',
       p,
-      s: Array.isArray(x.s) ? [...new Set(x.s.filter((k) => MUSCULOS[k] && k !== p))].slice(0, 5) : [],
+      s: af.s.filter((k) => MUSCULOS[k]).slice(0, 5),
       c: !!x.c,
       img: typeof x.img === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(x.img) && x.img.length < 600000 ? x.img : '',
       propio: true
@@ -3984,14 +4033,25 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* ====================================================================
      MÚSCULOS, HISTORIAL Y COACH EN VIVO
      ==================================================================== */
-  const MUSCULOS = {
-    pecho: 'Pecho', espalda: 'Espalda', trapecio: 'Trapecio', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', antebrazo: 'Antebrazo',
-    abdomen: 'Abdomen', gluteos: 'Glúteos', cuadriceps: 'Cuádriceps', isquios: 'Isquios', pantorrillas: 'Pantorrillas'
+  const MUSCULOS = { // el orden importa: es el índice de cada zona en mapa-zonas2.png
+    pecho_sup: 'Pecho superior', pecho_med: 'Pecho medio', pecho_inf: 'Pecho inferior',
+    delt_ant: 'Deltoides anterior', delt_lat: 'Deltoides lateral', delt_post: 'Deltoides posterior',
+    trap_sup: 'Trapecio superior', trap_med: 'Trapecio medio e inferior', dorsal: 'Dorsal ancho', romboides: 'Romboides',
+    biceps: 'Bíceps', triceps: 'Tríceps', antebrazo: 'Antebrazo',
+    abs_sup: 'Abdomen superior', abs_inf: 'Abdomen inferior', oblicuos: 'Oblicuos',
+    gluteos: 'Glúteos', cuadriceps: 'Cuádriceps', isquios: 'Isquiotibiales', aductores: 'Aductores', pantorrillas: 'Pantorrillas'
   };
   const ORDEN_MUSCULOS = Object.keys(MUSCULOS);
+  // grupo de 12 al que pertenece cada parte (para frases, figuras de técnica, rangos y avisos de volumen)
+  const LEGADO = { pecho_sup: 'pecho', pecho_med: 'pecho', pecho_inf: 'pecho', delt_ant: 'hombros', delt_lat: 'hombros', delt_post: 'hombros',
+    trap_sup: 'trapecio', trap_med: 'trapecio', dorsal: 'espalda', romboides: 'espalda', abs_sup: 'abdomen', abs_inf: 'abdomen', oblicuos: 'abdomen', aductores: 'cuadriceps' };
+  const grupoLegado = (k) => LEGADO[k] || k;
+  const NOMBRE_GRUPO = { pecho: 'Pecho', hombros: 'Hombros', espalda: 'Espalda', trapecio: 'Trapecio', abdomen: 'Abdomen', biceps: 'Bíceps', triceps: 'Tríceps',
+    antebrazo: 'Antebrazo', gluteos: 'Glúteos', cuadriceps: 'Pierna (cuádriceps y aductores)', isquios: 'Isquiotibiales', pantorrillas: 'Pantorrillas' };
   // [expresión sobre el nombre normalizado (sin tildes), músculo principal, músculo secundario]
   const REGLAS_MUSCULO = [
     [/encogimiento|shrug|trapecio/, 'trapecio', 'hombros'],
+    [/aduct|aduccion|copenhague/, 'aductores', null],
     [/curl (inverso|invertido)|muneca|antebrazo|granjero|farmer|wrist|rodillo/, 'antebrazo', 'biceps'],
     [/face ?pull/, 'hombros', 'espalda'],
     [/triceps|pushdown|press frances|rompecraneos|fondos/, 'triceps', null],
@@ -4007,11 +4067,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     [/dominada|jalon|jaron|pulldown|remo|pullover|dorsal|pull ?up|chin ?up|espalda|hiperextension|lumbar|polea alta/, 'espalda', 'biceps']
   ];
   function musculosDe(r) {
-    if (r.musculo && MUSCULOS[r.musculo]) return { p: r.musculo, s: [] };
+    if (r.musculo) { const k = afinarMusculo(r.nombre, r.musculo, true); if (MUSCULOS[k]) return { p: k, s: [] }; }
     const c = buscarCatalogo(r.nombre);
     if (c) return { p: c.p, s: c.s.slice() };
     const n = normalizar(r.nombre);
-    for (const [re, p, s] of REGLAS_MUSCULO) if (re.test(n)) return { p, s: s ? [s] : [] };
+    for (const [re, p, s] of REGLAS_MUSCULO) if (re.test(n)) return afinarMusculos(r.nombre, p, s ? [s] : []);
     return null;
   }
 
@@ -4077,7 +4137,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const n = normalizar(nombre);
     if (/russian|giro ruso|bicicleta|lenador/.test(n)) return { min: 20, max: 40, txt: '20–40 contando los dos lados', nombre: 'abdomen', paso: 2 };
     const m = musculosDe({ nombre });
-    if (m && m.p === 'abdomen') return { min: 12, max: 30, txt: '12–30', nombre: 'abdomen' };
+    if (m && grupoLegado(m.p) === 'abdomen') return { min: 12, max: 30, txt: '12–30', nombre: 'abdomen' };
     if (m && m.p === 'pantorrillas') return { min: 10, max: 25, txt: '10–25', nombre: 'pantorrillas' };
     return base;
   }
@@ -4318,16 +4378,16 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const porMusculo = {};
     lista.forEach((e) => {
       const m = musculosDe({ nombre: e.nombre });
-      if (m) porMusculo[m.p] = (porMusculo[m.p] || 0) + (parseInt(e.series, 10) || 0);
+      if (m) { const g = grupoLegado(m.p); porMusculo[g] = (porMusculo[g] || 0) + (parseInt(e.series, 10) || 0); }
     });
     Object.keys(porMusculo).forEach((k) => {
-      if (porMusculo[k] > 12) msgs.push(M('aviso', MUSCULOS[k] + ' recibe ' + porMusculo[k] + ' series directas en esta sesión. Por encima de 10–12 por sesión el rendimiento cae; pasa algunas a otro día.'));
+      if (porMusculo[k] > 12) msgs.push(M('aviso', NOMBRE_GRUPO[k] + ' recibe ' + porMusculo[k] + ' series directas en esta sesión. Por encima de 10–12 por sesión el rendimiento cae; pasa algunas a otro día.'));
     });
     const vistos = new Set();
     lista.forEach((e, i) => {
       const c = buscarCatalogo(e.nombre);
       if (!c || c.c) return;
-      const despues = lista.slice(i + 1).find((x) => { const cx = buscarCatalogo(x.nombre); return cx && cx.c && cx.p === c.p; });
+      const despues = lista.slice(i + 1).find((x) => { const cx = buscarCatalogo(x.nombre); return cx && cx.c && grupoLegado(cx.p) === grupoLegado(c.p); });
       if (despues && !vistos.has(despues.nombre)) {
         vistos.add(despues.nombre);
         msgs.push(M('info', 'Pon «' + despues.nombre + '» antes de «' + e.nombre + '»: los ejercicios compuestos rinden más al principio, cuando estás fresco.'));
@@ -4348,7 +4408,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     c.textContent = '';
     if (rutinas.length < 2) return;
     const cubiertos = new Set();
-    rutinas.forEach((rt) => rt.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m) cubiertos.add(m.p); }));
+    rutinas.forEach((rt) => rt.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m) { cubiertos.add(m.p); m.s.forEach((k) => cubiertos.add(k)); } }));
     const faltan = ORDEN_MUSCULOS.filter((k) => !cubiertos.has(k));
     if (faltan.length) c.append(el('div', 'Ninguna de tus rutinas trabaja directamente: ' + faltan.map((k) => MUSCULOS[k]).join(', ') + '. Si te importa, añade algún ejercicio para ' + (faltan.length === 1 ? 'ese músculo.' : 'esos músculos.'), 'msg info'));
   }
@@ -5540,12 +5600,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
   /* --- Mapa corporal con el personaje de porcelana: cada músculo se enciende en verde según cuántos días lo trabajaste.
      mapa-base = personaje blanco · mapa-verde = el mismo con todos los músculos en verde · mapa-zonas = qué músculo es cada píxel
-     (valor/20 → índice en ORDEN_MUSCULOS + 1). Se mezcla píxel a píxel: base + (verde − base) × intensidad del músculo. --- */
+     (valor/12 → índice en ORDEN_MUSCULOS + 1). Se mezcla píxel a píxel: base + (verde − base) × intensidad del músculo. --- */
   let MAPA_IMG = null;
   function cargarMapaImg() {
     if (MAPA_IMG) return MAPA_IMG;
     const ld = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-    MAPA_IMG = Promise.all([ld('mapa-base.webp'), ld('mapa-verde.webp'), ld('mapa-zonas.png')]).then(([a, b, z]) => {
+    MAPA_IMG = Promise.all([ld('mapa-base.webp'), ld('mapa-verde2.webp'), ld('mapa-zonas2.png')]).then(([a, b, z]) => {
       const w = a.naturalWidth, h = a.naturalHeight;
       const px = (im) => {
         const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -5553,7 +5613,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         return x.getImageData(0, 0, w, h).data;
       };
       const zd = px(z), zon = new Uint8Array(w * h);
-      for (let i = 0; i < zon.length; i++) zon[i] = Math.round(zd[i * 4] / 20);
+      for (let i = 0; i < zon.length; i++) zon[i] = Math.round(zd[i * 4] / 12);
       return { w, h, base: px(a), verde: px(b), zon };
     });
     MAPA_IMG.catch(() => { MAPA_IMG = null; });
@@ -5606,7 +5666,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       caja.remove();
       const svgC = svgEl('svg', { viewBox: '0 0 400 264', role: 'img', 'aria-label': 'Mapa corporal con los músculos más trabajados resaltados' });
       cont.prepend(svgC);
-      dibujarCuerpo(svgC, datos, maxDias);
+      const g = {};
+      ORDEN_MUSCULOS.forEach((k) => { const gk = grupoLegado(k); if (!g[gk] || datos[k].n > g[gk].n) g[gk] = { n: datos[k].n, txt: (NOMBRE_GRUPO[gk] === MUSCULOS[k] ? '' : MUSCULOS[k] + ' · ') + datos[k].txt }; });
+      dibujarCuerpo(svgC, g, maxDias);
     });
   }
 
@@ -6306,7 +6368,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const n = normalizar(nombre);
     for (const [re, k] of PATRONES) if (re.test(n)) return k;
     const m = musculosDe({ nombre });
-    return (m && PATRON_MUSCULO[m.p]) || 'generico';
+    return (m && (PATRON_MUSCULO[m.p] || PATRON_MUSCULO[grupoLegado(m.p)])) || 'generico';
   }
   function dibujarComo(svg, nombre) {
     limpiar(svg);
@@ -6449,7 +6511,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('ejNombre').disabled = !!x;
     const m = x ? { p: x.p, s: x.s } : (nombre ? musculosDe({ nombre }) : null);
     $('ejEquipo').value = x ? x.e : (nombre ? detectarEquipo(nombre) : 'maquina');
-    $('ejPrincipal').value = m ? m.p : 'pecho';
+    $('ejPrincipal').value = m ? m.p : 'pecho_med';
     ejSec = m ? m.s.slice() : [];
     $('ejTipo').value = x ? (x.c ? '1' : '0') : '1';
     ejFoto = x ? x.img : '';
@@ -6636,7 +6698,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     else if (semanaTipo(new Date(ts).getDay()) === 'd') grupo = 'descanso';
     else if (rt) {
       const cuenta = {};
-      rt.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m) { const g = GRUPO_MUSCULO[m.p]; cuenta[g] = (cuenta[g] || 0) + (e.series || 1); } });
+      rt.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m) { const g = GRUPO_MUSCULO[grupoLegado(m.p)]; cuenta[g] = (cuenta[g] || 0) + (e.series || 1); } });
       const top = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a])[0];
       if (top) grupo = top;
     }
