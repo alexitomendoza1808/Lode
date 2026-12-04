@@ -410,6 +410,24 @@
   @media (max-width: 900px) { .graficas { grid-template-columns: 1fr; } }
   .macro-fila.ancha { grid-template-columns: 112px 1fr auto; }
   @media (max-width: 480px) { .macro-fila.ancha { grid-template-columns: 84px 1fr auto; } }
+  /* Frecuencia por músculo: barras de neón con degradado propio por músculo (diseño del usuario).
+     El degradado ocupa todo el riel y se "revela" al llenarse; vacía queda un punto de luz a la izquierda. */
+  #chartMusculos .macro-fila.ancha { grid-template-columns: 84px 1fr 84px; }
+  @media (min-width: 481px) { #chartMusculos .macro-fila.ancha { grid-template-columns: 112px 1fr 96px; } }
+  .barra-mus { --h: 18px; --p: 0; position: relative; height: var(--h); border-radius: 999px; background: #170632;
+    border: 1.5px solid #dcbcf5; box-shadow: 0 0 6px rgba(206, 150, 255, .45), inset 0 1px 3px rgba(0, 0, 0, .7); }
+  .barra-mus b { position: absolute; inset: 0; filter: drop-shadow(0 0 5px var(--c0)); }
+  .barra-mus i { position: absolute; inset: 0; border-radius: 999px; background: var(--g);
+    clip-path: inset(2.5px calc((100% - var(--h) + 3px) * (1 - var(--p)) + 2.5px) 2.5px 2.5px round 999px);
+    transition: clip-path 1.5s cubic-bezier(.22, .9, .25, 1); transition-delay: var(--d, 0s); overflow: hidden; }
+  .barra-mus i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 0 40%, rgba(255, 255, 255, .38) 50%, transparent 60% 100%);
+    background-size: 250% 100%; animation: brilloBarra 4.5s ease-in-out infinite; animation-delay: var(--d, 0s); mix-blend-mode: soft-light; }
+  .barra-mus i::before { content: ''; position: absolute; inset: 0 0 50% 0; border-radius: 999px 999px 0 0; background: linear-gradient(180deg, rgba(255, 255, 255, .28), transparent); }
+  .barra-mus.vacia b { animation: latidoPunto 2.6s ease-in-out infinite; }
+  .barra-mus .ref { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: rgba(255, 255, 255, .75); box-shadow: 0 0 4px rgba(255, 255, 255, .6); }
+  @keyframes brilloBarra { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+  @keyframes latidoPunto { 0%, 100% { opacity: .75; } 50% { opacity: 1; filter: drop-shadow(0 0 8px var(--c0)); } }
+  @media (prefers-reduced-motion: reduce) { .barra-mus i { transition: none; } .barra-mus i::after, .barra-mus.vacia b { animation: none; } }
   .barra-prog .ref { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--chalk); opacity: .85; }
   .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
   .chart-nota { margin: 8px 0 0; font-family: var(--mono); font-size: .72rem; color: var(--muted); line-height: 1.6; }
@@ -5998,6 +6016,7 @@ void main(){
     figura(300, false);
   }
 
+  const DEGRADADOS_MUSCULO = [["#75e0af","#55dcc0","#2dcfd3","#05cbe7","#05bbee","#2e8dec","#6357f3","#882cf8","#a623cf"],["#a088ea","#82abf0","#71cde9","#78dccf","#8be1a5","#c0dc91","#f4d58a","#f6acb1","#ed8cd6"],["#9430d7","#854fea","#6e6fe8","#578ee5","#47a5e9","#35bce9","#25ccec","#15dff1","#29e4f0"],["#f6b59b","#f6ac9e","#f6a2ab","#f997b5","#f38fc5","#d28ad4","#b988e4","#a583f2","#9a82f2"],["#ea6329","#ef5b36","#f0534a","#ee4a62","#ef427f","#ed3a9c","#ec31b1","#ec2bc3","#df2fc7"],["#1dda63","#1bdc6a","#26d882","#31d3a1","#34d0b3","#36cec9","#34ccd9","#33c9e9","#35c7ed"],["#6225ee","#5050f8","#3f80f0","#2facee","#12daf1","#0bdef3","#0bdff2","#0bdff3","#1ddaee"],["#f7db56","#f3cd40","#f4b83e","#f69e3e","#f68740","#f47644","#f0644b","#ef534f","#da425a"],["#eb12af","#e417ba","#cd19b8","#b61bb9","#9f1eb9","#7c29b4","#5436ad","#303ea1","#154289"],["#a0e165","#96e568","#8ae27d","#7ade92","#67dda2","#53d9b3","#3bd7c1","#21d2c7","#1dcac6"],["#841344","#a82245","#c43842","#de523c","#f26b33","#f28b34","#f1a939","#f2c03a","#f5cf4f"],["#38095b","#510e77","#6a108b","#87169f","#a61aaf","#c221bd","#dc27ca","#f033d9","#e44cdd"],["#2f4238","#366437","#48813c","#5da441","#69d046","#80d252","#99d55b","#bfd268","#dcd078"],["#142d62","#153373","#273080","#403198","#5830b1","#6831c2","#7a2ed4","#902cf0","#8d2fdd"],["#eb8b38","#f57f33","#f37246","#f16452","#f35d69","#de445c","#cb305a","#b82058","#961551"],["#1bd9f2","#25bbe5","#408bda","#6e59d8","#8623d6","#7120c3","#5026a7","#382b89","#24296b"],["#d9e459","#dcd34c","#e4b33d","#f09032","#fa7429","#dd6226","#c3491f","#ac3417","#942518"],["#25a485","#1a978d","#17849c","#1474a6","#135eae","#294dad","#3d3ba6","#5429a1","#621a93"],["#d532bd","#d840cd","#d451d5","#cd63e5","#c579f9","#ae88f5","#9c99ef","#8bacef","#86bcec"],["#10285f","#154d86","#1875aa","#179ece","#15c4f5","#17aed7","#1995b7","#1b8097","#26727d"]]; // en el orden de la lista de frecuencia (20 músculos)
   function renderProgreso() {
     const ahora = Date.now();
     const desde = periodo ? ahora - periodo * DIA : 0;
@@ -6071,18 +6090,31 @@ void main(){
     cm.textContent = '';
     const ref = Math.max(1, Math.round(2 * semanas));
     const escala = Math.max(ref, ...ordenFreq.map((k) => freq[k].dias.size));
-    ordenFreq.forEach((k) => {
+    const barras = [];
+    ordenFreq.forEach((k, idx) => {
       const d = freq[k], n = d.dias.size;
       const fila = el('div', null, 'macro-fila ancha');
       fila.dataset.tip = nomFreq(k) + ': ' + n + ' día' + (n === 1 ? '' : 's') + ' · ' + fmt.format(d.series) + ' series' + (n ? ' · ' + fmt.format(Math.round((n / semanas) * 10) / 10) + ' veces/semana' : '');
       fila.tabIndex = 0;
-      const b = el('div', null, 'barra-prog');
-      const i = el('i'); i.style.width = (n / escala) * 100 + '%';
+      const cols = DEGRADADOS_MUSCULO[idx % DEGRADADOS_MUSCULO.length];
+      const b = el('div', null, 'barra-mus' + (n ? '' : ' vacia'));
+      b.style.setProperty('--g', 'linear-gradient(90deg,' + cols.join(',') + ')');
+      b.style.setProperty('--c0', cols[0]);
+      b.style.setProperty('--d', (idx * 0.045).toFixed(3) + 's');
+      const luz = el('b'), i = el('i'); luz.append(i);
       const rf = el('span', null, 'ref'); rf.style.left = 'calc(' + (ref / escala) * 100 + '% - 1px)';
-      b.append(i, rf);
+      if (ref / escala < 0.97) b.append(luz, rf); else b.append(luz);   // en el borde la línea se confundía con el final del riel
+      barras.push([b, n / escala]);
       fila.append(el('span', nomFreq(k), 'nom'), b, el('span', n ? n + ' d · ' + fmt0.format(d.series) + ' s' : 'sin trabajar', 'val'));
       cm.append(fila);
     });
+    // se llenan (desde el punto de luz) cuando el apartado aparece en pantalla
+    const llenar = () => barras.forEach(([b, f]) => b.style.setProperty('--p', f.toFixed(4)));
+    if (cm._io) cm._io.disconnect();
+    if ('IntersectionObserver' in window) {
+      cm._io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { cm._io.disconnect(); requestAnimationFrame(() => requestAnimationFrame(llenar)); } }, { threshold: 0.15 });
+      cm._io.observe(cm);
+    } else llenar();
     const sin = ordenFreq.filter((k) => freq[k].dias.size === 0);
     $('notaMusculos').textContent =
       'Barra = días con trabajo directo; d = días, s = series (el músculo secundario cuenta media serie). La línea blanca marca ~2 veces por semana (' + ref + ' días en este periodo).' +
