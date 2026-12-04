@@ -412,13 +412,20 @@
   @media (max-width: 480px) { .macro-fila.ancha { grid-template-columns: 84px 1fr auto; } }
   /* Frecuencia por músculo: barras de neón con degradado propio por músculo (diseño del usuario).
      El degradado ocupa todo el riel y se "revela" al llenarse; vacía queda un punto de luz a la izquierda. */
-  #chartMusculos .macro-fila.ancha { grid-template-columns: 84px 1fr 84px; }
-  @media (min-width: 481px) { #chartMusculos .macro-fila.ancha { grid-template-columns: 112px 1fr 96px; } }
-  .barra-mus { --h: 18px; --p: 0; position: relative; height: var(--h); border-radius: 999px; background: #170632;
-    border: 1.5px solid #dcbcf5; box-shadow: 0 0 6px rgba(206, 150, 255, .45), inset 0 1px 3px rgba(0, 0, 0, .7); }
+  @font-face { font-family: 'Archivo Ancha'; src: url('archivo-ancha.woff2') format('woff2'); font-weight: 900; font-stretch: 125%; font-display: swap; }
+  #chartMusculos .macro-fila.ancha { grid-template-columns: 1fr 74px; gap: 10px; margin: 12px 0; }
+  @media (min-width: 481px) { #chartMusculos .macro-fila.ancha { grid-template-columns: 1fr 96px; } }
+  .barra-mus { --h: 34px; --p: 0; position: relative; height: var(--h); border-radius: 999px; background: #170632; container-type: inline-size;
+    border: 2px solid #c27bf0; box-shadow: 0 0 0 1px rgba(245, 220, 255, .55), 0 0 14px rgba(214, 80, 255, .55), inset 0 1px 4px rgba(0, 0, 0, .75); }
+  /* nombre del músculo al centro: blanco sobre el riel vacío y con contorno negro sobre el relleno */
+  .barra-mus .txt { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; white-space: nowrap;
+    font-family: 'Archivo Ancha', 'Arial Black', Impact, sans-serif; font-weight: 900; font-stretch: 125%; text-transform: uppercase; letter-spacing: .01em;
+    font-size: min(15px, calc((100cqw - 52px) / (var(--n) * .9))); line-height: 1; color: #fff; }
+  .barra-mus i .txt { font-style: normal; color: transparent; -webkit-text-stroke: 1.1px #0b0414; paint-order: stroke; }
   .barra-mus b { position: absolute; inset: 0; filter: drop-shadow(0 0 5px var(--c0)); }
   .barra-mus i { position: absolute; inset: 0; border-radius: 999px; background: var(--g);
-    clip-path: inset(2.5px calc((100% - var(--h) + 3px) * (1 - var(--p)) + 2.5px) 2.5px 2.5px round 999px);
+    --q: min(1, calc(var(--p) * 10));   /* vacía: un punto de luz pequeño; al llenarse crece a todo el alto */
+    clip-path: inset(calc(2.5px + (50% - 9.5px) * (1 - var(--q))) calc((100% - 23px) * (1 - var(--p)) + 2.5px) calc(2.5px + (50% - 9.5px) * (1 - var(--q))) calc(2.5px + 4px * (1 - var(--q))) round 999px);
     transition: clip-path 1.5s cubic-bezier(.22, .9, .25, 1); transition-delay: var(--d, 0s); overflow: hidden; }
   .barra-mus i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 0 40%, rgba(255, 255, 255, .38) 50%, transparent 60% 100%);
     background-size: 250% 100%; animation: brilloBarra 4.5s ease-in-out infinite; animation-delay: var(--d, 0s); mix-blend-mode: soft-light; }
@@ -6101,11 +6108,17 @@ void main(){
       b.style.setProperty('--g', 'linear-gradient(90deg,' + cols.join(',') + ')');
       b.style.setProperty('--c0', cols[0]);
       b.style.setProperty('--d', (idx * 0.045).toFixed(3) + 's');
-      const luz = el('b'), i = el('i'); luz.append(i);
+      const nombre = nomFreq(k);
+      b.style.setProperty('--n', nombre.length);
+      const luz = el('b'), i = el('i');
+      i.append(el('span', nombre, 'txt'));
+      luz.append(i);
+      b.append(el('span', nombre, 'txt'));
       const rf = el('span', null, 'ref'); rf.style.left = 'calc(' + (ref / escala) * 100 + '% - 1px)';
       if (ref / escala < 0.97) b.append(luz, rf); else b.append(luz);   // en el borde la línea se confundía con el final del riel
       barras.push([b, n / escala]);
-      fila.append(el('span', nomFreq(k), 'nom'), b, el('span', n ? n + ' d · ' + fmt0.format(d.series) + ' s' : 'sin trabajar', 'val'));
+      b.setAttribute('aria-label', nombre);
+      fila.append(b, el('span', n ? n + ' d · ' + fmt0.format(d.series) + ' s' : 'sin trabajar', 'val'));
       cm.append(fila);
     });
     // se llenan (desde el punto de luz) cuando el apartado aparece en pantalla
