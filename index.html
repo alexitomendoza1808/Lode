@@ -1297,6 +1297,10 @@
   :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .serie-fila.hecha { background: rgba(46, 224, 138, .07); border-radius: 14px; }
   :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .revision { border: 1px solid rgba(46, 224, 138, .45); border-radius: 20px; background: rgba(46, 224, 138, .04); }
   @media (prefers-reduced-motion: reduce) { :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .panel::before { animation: none; } }
+.hoja-pos{display:flex;align-items:center;gap:10px;margin:2px 0 10px;flex-shrink:0}
+.hoja-pos>span{font:600 .66rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#ff4a3d;flex-shrink:0}
+.hoja-pos select{flex:1;min-width:0;appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232ee08a' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid rgba(46,224,138,.35);border-radius:14px;color:#f2f2f6;font:500 .9rem -apple-system,'SF Pro Text',system-ui,sans-serif;padding:11px 36px 11px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 18px rgba(46,224,138,.08)}
+.hoja-pos select:focus{outline:none;border-color:#2ee08a}
 </style>
 </head>
 <body>
@@ -1714,6 +1718,7 @@
             <button type="button" class="btn-anotar" id="btnVivoSiguiente">Siguiente →</button>
           </div>
           <div class="descartar">
+            <button type="button" class="btn-sec" id="btnVivoCambiarEj">⇄ Reemplazar este ejercicio</button>
             <button type="button" class="btn-sec" id="btnVivoSuper">⛓ Superserie con el siguiente</button>
             <button type="button" class="btn-borrar peq" id="btnVivoQuitarEj">Quitar este ejercicio</button>
             <button type="button" class="btn-borrar peq" id="btnVivoDescartar">Descartar entreno</button>
@@ -2063,6 +2068,7 @@
     </div>
     <input type="text" id="hojaBuscar" placeholder="Buscar: press, remo, sentadilla…" aria-label="Buscar ejercicio" autocomplete="off">
     <div class="chips-ej filtros" id="hojaFiltros" aria-label="Filtrar por músculo"></div>
+    <label class="hoja-pos" id="hojaPos" hidden><span>Colocar</span><select id="hojaPosSel" aria-label="Dónde colocar el ejercicio"></select></label>
     <button type="button" class="btn-sec acid" id="hojaPropio" hidden></button>
     <div class="hoja-lista" id="hojaLista"></div>
   </div>
@@ -4182,8 +4188,19 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   let hojaCallback = null, hojaFiltro = '', hojaFoco = null;
 
-  function abrirHoja(titulo, cb) {
+  function abrirHoja(titulo, cb, pos) {
     hojaCallback = cb;
+    // pos (opcional): { lista: [nombres], actual: índice } → muestra «Colocar» para insertar en cualquier punto
+    const sel = $('hojaPosSel');
+    sel.textContent = '';
+    $('hojaPos').hidden = !pos || !pos.lista.length;
+    if (pos && pos.lista.length) {
+      const n = pos.lista.length;
+      const op = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); };
+      op(0, 'Al inicio (antes de 1. ' + pos.lista[0] + ')');
+      pos.lista.forEach((nm, i) => op(i + 1, (i === n - 1 ? 'Al final (después de ' : 'Después de ') + (i + 1) + '. ' + nm + (i === n - 1 ? ')' : '')));
+      sel.value = String(Math.min(n, (pos.actual || 0) + 1));
+    }
     hojaFiltro = '';
     hojaFoco = document.activeElement;
     $('hojaTitulo').textContent = titulo || 'Añadir ejercicio';
@@ -4200,8 +4217,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function elegirDeHoja(nombre) {
     const cb = hojaCallback;
+    const pos = $('hojaPos').hidden ? null : parseInt($('hojaPosSel').value, 10);
     cerrarHoja();
-    if (cb) cb(nombre);
+    if (cb) cb(nombre, pos);
   }
   function pintarFiltrosHoja() {
     const c = $('hojaFiltros');
@@ -4264,7 +4282,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   });
   $('hojaPropio').addEventListener('click', () => {
     const n = $('hojaBuscar').value.trim().replace(/\s+/g, ' ').slice(0, 60);
-    const cb = hojaCallback;
+    const cb0 = hojaCallback;
+    const pos = $('hojaPos').hidden ? null : parseInt($('hojaPosSel').value, 10);
+    const cb = cb0 && ((nombre) => cb0(nombre, pos));
     cerrarHoja();
     abrirCreadorEj(n, cb);
   });
@@ -4645,15 +4665,40 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     abrirSesion({ sesion: idNuevo(), nombre: 'Entreno libre', rutinaId: null, inicio: Date.now(), ejercicios: [] });
     abrirHoja('Primer ejercicio', agregarEjercicioVivo);
   }
-  function agregarEjercicioVivo(nombre) {
+  function agregarEjercicioVivo(nombre, pos) {
     if (!vivo) return;
+    const E = vivo.ejercicios;
     const k = normalizar(nombre);
+    const ya = E.findIndex((e) => normalizar(e.nombre) === k);
+    if (ya >= 0) { vivo.idx = ya; guardarActiva(); pintarEjercicioVivo(); errorVivo('«' + E[ya].nombre + '» ya está en este entreno: te llevé a él.'); return; }
+    const p = Number.isFinite(pos) ? Math.min(Math.max(0, pos), E.length) : E.length;
+    // si cae dentro de una superserie, se une a ella para no romper el grupo
+    const nuevo = ejDe({ nombre, equipo: 'auto', series: 3, reps: repsObjetivo(), unir: p > 0 && p < E.length && E[p - 1].unir });
+    E.splice(p, 0, nuevo);
+    const filas = {};
+    Object.keys(vivo.filas).forEach((kk) => { const i = +kk; filas[i < p ? i : i + 1] = vivo.filas[i]; });
+    vivo.filas = filas;
+    vivo.idx = p;
+    guardarActiva();
+    pintarEjercicioVivo();
+    errorVivo('');
+  }
+  const abrirAgregarVivo = () => abrirHoja('Añadir ejercicio', agregarEjercicioVivo,
+    vivo && vivo.ejercicios.length ? { lista: vivo.ejercicios.map((e) => e.nombre), actual: vivo.idx } : null);
+  async function reemplazarEjercicioVivo(nombre) {
+    if (!vivo || !vivo.ejercicios.length) return;
+    const idx = vivo.idx;
+    const viejo = vivo.ejercicios[idx];
+    const k = normalizar(nombre);
+    if (k === normalizar(viejo.nombre)) return;
     const ya = vivo.ejercicios.findIndex((e) => normalizar(e.nombre) === k);
-    if (ya >= 0) vivo.idx = ya;
-    else {
-      vivo.ejercicios.push(ejDe({ nombre, equipo: 'auto', series: 3, reps: repsObjetivo() }));
-      vivo.idx = vivo.ejercicios.length - 1;
-    }
+    if (ya >= 0) { errorVivo('«' + vivo.ejercicios[ya].nombre + '» ya está en este entreno (posición ' + (ya + 1) + ').'); return; }
+    const hechas = hechasDe(idx).length;
+    if (hechas && !await confirmar('¿Cambiar «' + viejo.nombre + '» por «' + nombre + '»? ' +
+      (hechas === 1 ? 'La serie que ya guardaste se queda' : 'Las ' + hechas + ' series que ya guardaste se quedan') + ' en tu historial.', 'Reemplazar')) return;
+    vivo.ejercicios[idx] = ejDe({ nombre, equipo: 'auto', series: viejo.series, reps: viejo.reps, unir: viejo.unir });
+    delete vivo.filas[idx]; // se rellenan otra vez con tu último peso de este ejercicio
+    errorVivo('');
     guardarActiva();
     pintarEjercicioVivo();
   }
@@ -4775,7 +4820,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
     const add = el('button', '+ Ejercicio');
     add.type = 'button';
-    add.addEventListener('click', () => abrirHoja('Añadir ejercicio', agregarEjercicioVivo));
+    add.addEventListener('click', abrirAgregarVivo);
     c.append(add);
     const act = c.querySelector('.activo');
     if (act) c.scrollLeft = Math.max(0, act.offsetLeft - 16);
@@ -5079,7 +5124,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     pintarFilas();
     pintarChips();
   });
-  $('btnVivoAddEj').addEventListener('click', () => abrirHoja('Añadir ejercicio', agregarEjercicioVivo));
+  $('btnVivoAddEj').addEventListener('click', abrirAgregarVivo);
+  $('btnVivoCambiarEj').addEventListener('click', () => {
+    if (!vivo || !vivo.ejercicios.length) return;
+    abrirHoja('Reemplazar «' + vivo.ejercicios[vivo.idx].nombre + '»', reemplazarEjercicioVivo);
+  });
   $('btnVivoPrimerEj').addEventListener('click', () => abrirHoja('Primer ejercicio', agregarEjercicioVivo));
   $('btnVivoAnterior').addEventListener('click', () => {
     if (!vivo || vivo.idx === 0) return;
