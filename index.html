@@ -6023,6 +6023,21 @@ void main(){
     const diasEntreno = new Set(regs.map((r) => diaClave(r.fecha)));
     const seriesTot = regs.reduce((s, r) => s + r.series, 0);
     const volTot = regs.reduce((s, r) => s + r.series * r.reps * r.peso, 0);
+    // Frecuencia por músculo: igual que el mapa, pero el trapecio se mide como un solo músculo
+    // y la lista va en orden de grupo muscular (no por cuántos días se trabajó)
+    const UNE_FREQ = { trap_sup: 'trapecio', trap_med: 'trapecio' };
+    const NOMBRE_FREQ = { trapecio: 'Trapecio', dorsal: 'Dorsales' };
+    const ordenFreq = [...new Set(ORDEN_MUSCULOS.map((k) => UNE_FREQ[k] || k))];
+    const freq = {};
+    ordenFreq.forEach((k) => { freq[k] = { dias: new Set(), series: 0 }; });
+    regs.forEach((r) => {
+      const m = musculosDe(r);
+      if (!m) return;
+      const p = UNE_FREQ[m.p] || m.p;
+      if (freq[p]) { freq[p].dias.add(diaClave(r.fecha)); freq[p].series += r.series; }
+      new Set(m.s.map((x) => UNE_FREQ[x] || x)).forEach((x) => { if (x !== p && freq[x]) freq[x].series += r.series * 0.5; });
+    });
+    const nomFreq = (k) => NOMBRE_FREQ[k] || MUSCULOS[k];
     const orden = ORDEN_MUSCULOS.slice().sort((a, b) => mus[b].dias.size - mus[a].dias.size || mus[b].series - mus[a].series);
     const maxDias = Math.max(1, ...ORDEN_MUSCULOS.map((k) => mus[k].dias.size));
 
@@ -6055,23 +6070,23 @@ void main(){
     const cm = $('chartMusculos');
     cm.textContent = '';
     const ref = Math.max(1, Math.round(2 * semanas));
-    const escala = Math.max(ref, maxDias);
-    orden.forEach((k) => {
-      const d = mus[k], n = d.dias.size;
+    const escala = Math.max(ref, ...ordenFreq.map((k) => freq[k].dias.size));
+    ordenFreq.forEach((k) => {
+      const d = freq[k], n = d.dias.size;
       const fila = el('div', null, 'macro-fila ancha');
-      fila.dataset.tip = MUSCULOS[k] + ': ' + n + ' día' + (n === 1 ? '' : 's') + ' · ' + fmt.format(d.series) + ' series' + (n ? ' · ' + fmt.format(Math.round((n / semanas) * 10) / 10) + ' veces/semana' : '');
+      fila.dataset.tip = nomFreq(k) + ': ' + n + ' día' + (n === 1 ? '' : 's') + ' · ' + fmt.format(d.series) + ' series' + (n ? ' · ' + fmt.format(Math.round((n / semanas) * 10) / 10) + ' veces/semana' : '');
       fila.tabIndex = 0;
       const b = el('div', null, 'barra-prog');
       const i = el('i'); i.style.width = (n / escala) * 100 + '%';
       const rf = el('span', null, 'ref'); rf.style.left = 'calc(' + (ref / escala) * 100 + '% - 1px)';
       b.append(i, rf);
-      fila.append(el('span', MUSCULOS[k], 'nom'), b, el('span', n ? n + ' d · ' + fmt0.format(d.series) + ' s' : 'sin trabajar', 'val'));
+      fila.append(el('span', nomFreq(k), 'nom'), b, el('span', n ? n + ' d · ' + fmt0.format(d.series) + ' s' : 'sin trabajar', 'val'));
       cm.append(fila);
     });
-    const sin = ORDEN_MUSCULOS.filter((k) => mus[k].dias.size === 0);
+    const sin = ordenFreq.filter((k) => freq[k].dias.size === 0);
     $('notaMusculos').textContent =
       'Barra = días con trabajo directo; d = días, s = series (el músculo secundario cuenta media serie). La línea blanca marca ~2 veces por semana (' + ref + ' días en este periodo).' +
-      (sin.length ? ' Sin trabajar: ' + sin.map((k) => MUSCULOS[k]).join(', ') + '.' : '') +
+      (sin.length ? ' Sin trabajar: ' + sin.map(nomFreq).join(', ') + '.' : '') +
       (sinMusculo ? ' ' + sinMusculo + ' registro' + (sinMusculo === 1 ? '' : 's') + ' sin músculo detectado: elige el músculo al anotarlos.' : '');
 
     // --- Mapa corporal
