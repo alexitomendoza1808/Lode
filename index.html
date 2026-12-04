@@ -5614,14 +5614,192 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       };
       const zd = px(z), zon = new Uint8Array(w * h);
       for (let i = 0; i < zon.length; i++) zon[i] = Math.round(zd[i * 4] / 12);
-      return { w, h, base: px(a), verde: px(b), zon };
+      return { w, h, base: px(a), verde: px(b), zon, imA: a, imB: b, imZ: z };
     });
     MAPA_IMG.catch(() => { MAPA_IMG = null; });
     return MAPA_IMG;
   }
+  /* --- Personaje vivo (WebGL): respira, balancea los brazos, cambia el peso de pierna, observa el entorno
+     y voltea hacia donde el usuario pone el dedo. Se deforma la imagen con un campo de desplazamiento; la
+     misma deformación se aplica al personaje blanco, al verde y al mapa de zonas, así que los músculos
+     encendidos se mueven con el cuerpo. Geometría en coordenadas de la imagen original a la mitad
+     (figura de frente centrada en x=232, de espalda en x=800). --- */
+  let ANIM_MAPA = null;
+  const MAPA_VS = 'attribute vec2 p;varying vec2 vUv;void main(){vUv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
+  const MAPA_FS = `precision highp float;
+uniform sampler2D tB,tV,tZ,tW;uniform vec2 uSize;uniform float uT,uSel;
+uniform vec4 uF0,uF1,uA0,uA1;varying vec2 vUv;
+const float S=0.467091;
+vec2 toQ(vec2 uv){return uv*uSize/(2.*S)+vec2(42.,17.);}
+vec2 toUv(vec2 q){return ((2.*q-vec2(84.,34.))*S)/uSize;}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+vec2 brazo(vec2 q,vec2 piv,float a,float m){vec2 v=q-piv;return (rot(a)*v-v)*m;}
+vec2 disp(vec2 q,float cx,vec4 F,vec4 A){
+  // F: mirada x, mirada y, inclinación de cabeza, respiración · A: brazo izq, brazo der, peso, asentir
+  vec2 d=vec2(0.);float b=F.w;
+  float alto=clamp((935.-q.y)/900.,0.,1.);
+  d.x+=A.z*alto*alto*4.;                                   // cambio de peso: se balancea desde los pies
+  vec2 dc=(q-vec2(cx,245.))/vec2(100.,78.);float gc=exp(-dot(dc,dc));
+  d+=vec2((q.x-cx)*.04*b*gc,-3.6*b*gc);                    // el pecho se expande y sube
+  d.y-=2.4*b*smoothstep(320.,190.,q.y);                    // hombros, cuello y cabeza suben al inhalar
+  vec2 da=(q-vec2(cx,405.))/vec2(62.,72.);float ga=exp(-dot(da,da));
+  d.x+=(q.x-cx)*.025*(1.-b)*ga;                            // el abdomen se relaja al exhalar
+  float hombroY=smoothstep(205.,250.,q.y);
+  float bordeL=cx-mix(106.,80.,smoothstep(300.,390.,q.y));
+  float bordeR=cx+mix(106.,80.,smoothstep(300.,390.,q.y));
+  d+=brazo(q,vec2(cx-126.,206.),A.x,smoothstep(bordeL+14.,bordeL-8.,q.x)*hombroY);
+  d+=brazo(q,vec2(cx+126.,206.),A.y,smoothstep(bordeR-14.,bordeR+8.,q.x)*hombroY);
+  // cabeza: gira como una esfera (la textura se desliza), se inclina y se desplaza desde el cuello
+  vec2 dh=(q-vec2(cx,72.))/vec2(50.,64.);float r2=dot(dh,dh);
+  float esf=max(0.,1.-r2)*smoothstep(1.3,.8,r2);
+  d+=vec2(F.x*16.,F.y*12.+A.w*7.)*esf;
+  float mc=smoothstep(178.,122.,q.y)*smoothstep(100.,62.,abs(q.x-cx));
+  vec2 vn=q-vec2(cx,152.);
+  d+=((rot(F.z)*vn-vn)+vec2(F.x*5.,F.y*4.+A.w*3.))*mc;
+  return d;
+}
+void main(){
+  vec2 q=toQ(vUv);
+  vec2 d=q.x<516.?disp(q,232.,uF0,uA0):disp(q,800.,uF1,uA1);
+  vec2 uv=toUv(q-d);
+  if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+  vec3 cb=texture2D(tB,uv).rgb,cv=texture2D(tV,uv).rgb;
+  float lab=floor(texture2D(tZ,uv).r*255./12.+.5);
+  float w=texture2D(tW,vec2((lab+.5)/32.,.5)).r;
+  float es=(uSel>.5&&abs(lab-uSel)<.5)?1.:0.;
+  if(uSel>.5)w=es>.5?1.:w*.45;
+  w*=1.+.06*sin(uT*1.6+lab*1.7);                           // los músculos trabajados laten muy suave
+  vec3 c=cb+(cv-cb)*clamp(w,0.,1.);
+  c+=es*vec3(.03,.17,.08)*(.5+.5*sin(uT*5.));
+  gl_FragColor=vec4(c,1.);
+}`;
+  function animarMapaGL(cv, M, pesos) {
+    const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+    if (!gl) return null;
+    const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+    const vs = sh(gl.VERTEX_SHADER, MAPA_VS), fs = sh(gl.FRAGMENT_SHADER, MAPA_FS);
+    if (!vs || !fs) return null;
+    const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+    const tex = (unidad, img, cerca) => {
+      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unidad); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const f = cerca ? gl.NEAREST : gl.LINEAR;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+      if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      return t;
+    };
+    tex(0, M.imA, false); tex(1, M.imB, false); tex(2, M.imZ, true); tex(3, null, true);
+    const U = (n) => gl.getUniformLocation(pr, n);
+    gl.uniform1i(U('tB'), 0); gl.uniform1i(U('tV'), 1); gl.uniform1i(U('tZ'), 2); gl.uniform1i(U('tW'), 3);
+    gl.uniform2f(U('uSize'), M.w, M.h);
+    const uT = U('uT'), uSel = U('uSel'), uF = [U('uF0'), U('uF1')], uA = [U('uA0'), U('uA1')];
+    const subirPesos = () => {
+      const d = new Uint8Array(32 * 4);
+      for (let i = 0; i < pesos.length && i < 32; i++) d[i * 4] = Math.round(Math.min(1, pesos[i]) * 255);
+      gl.activeTexture(gl.TEXTURE3); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 32, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+    };
+    subirPesos();
+    gl.viewport(0, 0, cv.width, cv.height);
+
+    // --- comportamiento: un "cerebro" pequeño que decide hacia dónde mira y qué gesto hace
+    const quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const resorte = () => ({ x: 0, v: 0, obj: 0 });
+    const paso = (r, dt, k, amort) => { r.v += (r.obj - r.x) * k * dt; r.v *= Math.exp(-amort * dt); r.x += r.v * dt; };
+    const figs = [0, 1].map((i) => ({ cx: i ? 800 : 232, lx: resorte(), ly: resorte(), roll: resorte(), nod: resorte(), retraso: i ? 0.18 : 0 }));
+    let dedo = null, soltado = -9, proxIdea = 0.8, sel = 0, t0 = performance.now(), tPrev = t0, raf = 0, visible = true, vivo = true;
+    let mirada = { x: 0, y: 0, roll: 0 }, gestos = [];
+    const azar = (a, b) => a + Math.random() * (b - a);
+    function nuevaIdea(t) {
+      const r = Math.random();
+      if (r < 0.22) mirada = { x: 0, y: azar(-0.1, 0.1), roll: 0 };                            // al frente
+      else if (r < 0.62) { const s = Math.random() < 0.5 ? -1 : 1; mirada = { x: s * azar(0.55, 1), y: azar(-0.35, 0.3), roll: -s * azar(0, 0.06) }; } // a un lado
+      else if (r < 0.74) mirada = { x: azar(-0.4, 0.4), y: azar(-0.9, -0.55), roll: azar(-0.03, 0.03) };   // arriba
+      else if (r < 0.84) mirada = { x: azar(-0.5, 0.5), y: azar(0.55, 0.9), roll: 0 };          // abajo, como mirándose
+      else mirada = { x: mirada.x * 0.4, y: mirada.y * 0.4, roll: (Math.random() < 0.5 ? -1 : 1) * azar(0.07, 0.11) }; // ladea la cabeza con curiosidad
+      if (Math.random() < 0.18) gestos.push({ t, tipo: 'asentir' });
+      proxIdea = t + azar(1.4, 4.2);
+    }
+    function cabezaEnPantalla(f) {
+      const r = cv.getBoundingClientRect(), S = 0.467091;
+      return { x: r.left + ((2 * f.cx - 84) * S / M.w) * r.width, y: r.top + ((2 * 72 - 34) * S / M.h) * r.height, w: r.width };
+    }
+    const dibujar = (now) => {
+      raf = 0;
+      if (!vivo) return;
+      if (!cv.isConnected) { parar(); return; }
+      const t = (now - t0) / 1000, dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now;
+      if (!dedo && t - soltado > 1.1 && t >= proxIdea) nuevaIdea(t);
+      figs.forEach((f, i) => {
+        let ox = mirada.x, oy = mirada.y, orl = mirada.roll;
+        if (dedo) {
+          const h = cabezaEnPantalla(f);
+          ox = Math.max(-1, Math.min(1, (dedo.x - h.x) / (h.w * 0.32)));
+          oy = Math.max(-1, Math.min(1, (dedo.y - h.y) / (h.w * 0.45)));
+          orl = -ox * 0.05;
+        }
+        if (i === 1) ox = -ox; // la figura de espalda gira al lado contrario para mirar al mismo punto
+        f.lx.obj = ox; f.ly.obj = oy; f.roll.obj = orl;
+        const k = dedo ? 90 : 38, am = dedo ? 13 : 9;
+        const dtf = t > f.retraso ? dt : 0;
+        paso(f.lx, dtf, k, am); paso(f.ly, dtf, k, am); paso(f.roll, dtf, 30, 8);
+        // asentir: un pequeño "sí" con la cabeza
+        let nod = 0;
+        gestos = gestos.filter((g) => t - g.t < 1.4);
+        gestos.forEach((g) => { const u = (t - g.t - f.retraso) / 1.2; if (u > 0 && u < 1) nod += Math.sin(u * Math.PI * 2) * Math.sin(u * Math.PI) * 0.8; });
+        // respiración: inhala más rápido de lo que exhala
+        const fase = ((t + i * 0.35) % 4.6) / 4.6;
+        const resp = quieto ? 0 : (fase < 0.42 ? 0.5 - 0.5 * Math.cos(fase / 0.42 * Math.PI) : 0.5 + 0.5 * Math.cos((fase - 0.42) / 0.58 * Math.PI));
+        const vaiven = quieto ? 0 : 1;
+        const peso = vaiven * (Math.sin(t * 0.33) * 0.8 + Math.sin(t * 0.71 + 1) * 0.25);
+        const bL = vaiven * (0.011 * Math.sin(t * 0.85) + 0.009 * resp + 0.004 * Math.sin(t * 2.3)) + f.lx.x * 0.006;
+        const bR = -vaiven * (0.011 * Math.sin(t * 0.85 + 1.4) + 0.009 * resp + 0.004 * Math.sin(t * 2.1 + 2)) + f.lx.x * 0.006;
+        gl.uniform4f(uF[i], f.lx.x, f.ly.x, f.roll.x, resp);
+        gl.uniform4f(uA[i], bL, bR, peso, nod);
+      });
+      gl.uniform1f(uT, quieto ? 0 : t);
+      gl.uniform1f(uSel, sel);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (visible && !document.hidden) raf = requestAnimationFrame(dibujar);
+    };
+    const arrancar = () => { if (!raf && vivo && visible && !document.hidden) { tPrev = performance.now(); raf = requestAnimationFrame(dibujar); } };
+    // el dedo en cualquier parte de la pantalla (o el ratón) atrae su mirada
+    const mover = (ev) => {
+      if (ev.pointerType === 'mouse' || ev.buttons || ev.type === 'pointerdown') {
+        if (!dedo && ev.type === 'pointerdown') gestos.push({ t: (performance.now() - t0) / 1000, tipo: 'asentir' }); // un pequeño gesto al notarte
+        dedo = { x: ev.clientX, y: ev.clientY };
+      }
+    };
+    const soltar = (ev) => { if (ev.pointerType !== 'mouse') { dedo = null; soltado = (performance.now() - t0) / 1000; proxIdea = soltado + 1.1; } };
+    const salir = () => { dedo = null; soltado = (performance.now() - t0) / 1000; };
+    document.addEventListener('pointerdown', mover, { passive: true });
+    document.addEventListener('pointermove', mover, { passive: true });
+    document.addEventListener('pointerup', soltar, { passive: true });
+    document.addEventListener('pointercancel', soltar, { passive: true });
+    document.documentElement.addEventListener('mouseleave', salir);
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver((e) => { visible = e[0].isIntersecting; arrancar(); }) : null;
+    if (io) io.observe(cv);
+    const alVer = () => arrancar();
+    document.addEventListener('visibilitychange', alVer);
+    function parar() {
+      vivo = false; if (raf) cancelAnimationFrame(raf);
+      document.removeEventListener('pointerdown', mover); document.removeEventListener('pointermove', mover);
+      document.removeEventListener('pointerup', soltar); document.removeEventListener('pointercancel', soltar);
+      document.documentElement.removeEventListener('mouseleave', salir);
+      document.removeEventListener('visibilitychange', alVer);
+      if (io) io.disconnect();
+    }
+    arrancar();
+    return { setSel: (k) => { sel = k; arrancar(); }, parar };
+  }
   function mapaCorporal(cont, datos, maxDias) {
+    if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; }
     const caja = el('div', null, 'mapa-img');
-    const cv = document.createElement('canvas');
+    let cv = document.createElement('canvas');
     cv.setAttribute('role', 'img');
     cv.setAttribute('aria-label', 'Mapa corporal: ' + ORDEN_MUSCULOS.map((k) => MUSCULOS[k] + ' ' + datos[k].txt).join('; '));
     caja.append(cv);
@@ -5630,9 +5808,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     ORDEN_MUSCULOS.forEach((k, i) => { const n = datos[k].n; pesos[i + 1] = n ? 0.42 + 0.58 * n / Math.max(1, maxDias) : 0.07; });
     cargarMapaImg().then((M) => {
       cv.width = M.w; cv.height = M.h;
-      const ctx = cv.getContext('2d');
       let sel = 0;
+      const anim = animarMapaGL(cv, M, pesos);
+      if (anim) ANIM_MAPA = anim;
+      else { const n = cv.cloneNode(); cv.replaceWith(n); cv = n; } // un lienzo que ya pidió WebGL no admite 2D
+      const ctx = anim ? null : cv.getContext('2d');
       const pintar = () => {
+        if (anim) { anim.setSel(sel); return; }
         const out = ctx.createImageData(M.w, M.h), o = out.data, a = M.base, b = M.verde, z = M.zon;
         for (let i = 0, p = 0; i < z.length; i++, p += 4) {
           const k = z[i];
