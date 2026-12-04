@@ -1330,6 +1330,8 @@
   .hoja .chips-ej button { border-radius: 999px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); }
   .hoja .chips-ej button.activo { background: rgba(46, 224, 138, .16); color: #eafff4; border-color: rgba(46, 224, 138, .7); }
   #avisoNube { border-radius: 14px; background: rgba(255, 255, 255, .04); }
+  #mapaCuerpo .calor { margin: 0 0 12px; }
+  #mapaCuerpo .calor i { max-width: none; }
   #vistaProgreso .calor i { border: 0; border-radius: 999px; background: linear-gradient(90deg, #2a2a30, #2ee08a); box-shadow: 0 0 10px rgba(46, 224, 138, .35); }
   :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .serie-fila.hecha { background: rgba(46, 224, 138, .07); border-radius: 14px; }
   :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .revision { border: 1px solid rgba(46, 224, 138, .45); border-radius: 20px; background: rgba(46, 224, 138, .04); }
@@ -6156,7 +6158,7 @@ void main(){
     mapaCorporal(cuerpo, datosCuerpo, maxDias);
     const leyenda = el('div', null, 'calor');
     leyenda.append('Menos', el('i'), 'Más días');
-    cuerpo.append(leyenda);
+    cuerpo.prepend(leyenda);   // arriba del mapa, de orilla a orilla
 
     // --- Semanas (últimas 8)
     const inicio = inicioSemana(ahora);
