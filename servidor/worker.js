@@ -1,5 +1,6 @@
 // LODE: servidor de avisos diarios (Cloudflare Worker + D1).
-// Guarda solo la suscripción push, la hora, la zona horaria y las frases de cada día de la semana.
+// Guarda solo la suscripción push, la zona horaria y las frases de cada día de la semana.
+// Manda hasta 3 avisos al día (mañana, tarde y noche) a una hora al azar dentro de cada franja.
 // Secretos (no están en este archivo): VAPID_PRIVADA (JWK). Variables: VAPID_PUBLICA, VAPID_SUB.
 
 const ORIGENES = ['https://alexitomendoza1808.github.io'];
@@ -32,6 +33,14 @@ function siguiente(hora, tz, desde) { // próximo instante (UTC ms) en que en tz
     if (t > desde) return t;
   }
   return desde + 86400000;
+}
+/* Franjas del día (minutos locales): mañana 8:00–10:59, tarde 13:00–15:59, noche 18:30–20:59 */
+const FRANJAS = [[480, 660], [780, 960], [1110, 1260]];
+function franjaDe(ms, tz) { const p = partes(ms, tz), m = p.h * 60 + p.mi; return FRANJAS.findIndex(([a, b]) => m >= a && m < b); }
+function siguienteAzar(tz, desde) { // próximo aviso: minuto al azar de la siguiente franja que empiece después de `desde`
+  let mejor = null;
+  for (const [a, b] of FRANJAS) { const ini = siguiente(a, tz, desde); if (!mejor || ini < mejor[0]) mejor = [ini, b - a]; }
+  return mejor[0] + Math.floor(Math.random() * mejor[1]) * 60000;
 }
 function zonaValida(tz) { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch (e) { return false; } }
 
@@ -75,9 +84,17 @@ async function enviar(env, s, msg) {
 }
 
 /* ---------- Validación ---------- */
-function limpiarMsgs(m) {
+function limpiarUno(x) { return (x && typeof x.t === 'string' && typeof x.b === 'string') ? { t: x.t.slice(0, 60), b: x.b.slice(0, 240) } : null; }
+function limpiarMsgs(m) { // por día: un aviso, o una lista de hasta 3 (mañana, tarde, noche); null = ese día no se avisa
   if (!Array.isArray(m) || m.length !== 7) return null;
-  return m.map((x) => (x && typeof x.t === 'string' && typeof x.b === 'string') ? { t: x.t.slice(0, 60), b: x.b.slice(0, 240) } : null);
+  return m.map((x) => Array.isArray(x) ? x.slice(0, 3).map(limpiarUno) : limpiarUno(x));
+}
+function avisoPara(msgs, ms, tz) { // el aviso de ese día y esa franja (si el día solo tiene uno, solo se manda en la mañana)
+  const dia = msgs[partes(ms, tz).dow];
+  if (!dia) return null;
+  const f = Math.max(0, franjaDe(ms, tz));
+  if (!Array.isArray(dia)) return f === 0 ? dia : null;
+  return dia[f] || null;
 }
 function endpointValido(e) {
   try { const u = new URL(e); return u.protocol === 'https:' && PUSH_HOSTS.test(u.hostname) && e.length < 1000; } catch (err) { return false; }
@@ -97,7 +114,7 @@ async function peticion(req, env) {
   const ruta = new URL(req.url).pathname;
   if (req.method === 'GET' && ruta === '/') return resp(req, { ok: true, servicio: 'lode-avisos' });
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
-  if ((+req.headers.get('Content-Length') || 0) > 8000) return resp(req, { error: 'demasiado grande' }, 413);
+  if ((+req.headers.get('Content-Length') || 0) > 20000) return resp(req, { error: 'demasiado grande' }, 413);
   let d;
   try { d = await req.json(); } catch (e) { return resp(req, { error: 'json' }, 400); }
   const sub = d && d.sub;
@@ -111,13 +128,14 @@ async function peticion(req, env) {
 
   if (ruta === '/suscribir') {
     const k = sub.keys || {};
-    const hora = +d.hora;
+    const hora = d.hora == null ? 0 : +d.hora; // ya no se usa: la hora es al azar
     const msgs = limpiarMsgs(d.msgs);
     if (typeof k.p256dh !== 'string' || typeof k.auth !== 'string' || k.p256dh.length > 120 || k.auth.length > 40) return resp(req, { error: 'claves' }, 400);
     if (!Number.isInteger(hora) || hora < 0 || hora >= 1440) return resp(req, { error: 'hora' }, 400);
     if (typeof d.tz !== 'string' || d.tz.length > 64 || !zonaValida(d.tz)) return resp(req, { error: 'zona horaria' }, 400);
     if (!msgs) return resp(req, { error: 'mensajes' }, 400);
-    const prox = siguiente(hora, d.tz, Date.now());
+    const previo = await env.DB.prepare('SELECT prox, tz FROM subs WHERE endpoint = ?').bind(endpoint).first();
+    const prox = previo && previo.tz === d.tz && previo.prox > Date.now() ? previo.prox : siguienteAzar(d.tz, Date.now()); // no se re-sortea al actualizar frases
     await env.DB.prepare(
       'INSERT INTO subs (endpoint, p256dh, auth, hora, tz, msgs, prox, creado) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ' +
       'ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, hora = excluded.hora, tz = excluded.tz, msgs = excluded.msgs, prox = excluded.prox'
@@ -131,7 +149,8 @@ async function peticion(req, env) {
     if (Date.now() - (s.prueba || 0) < 20000) return resp(req, { error: 'espera unos segundos' }, 429);
     await env.DB.prepare('UPDATE subs SET prueba = ? WHERE endpoint = ?').bind(Date.now(), endpoint).run();
     const msgs = JSON.parse(s.msgs);
-    const m = msgs[partes(Date.now(), s.tz).dow] || msgs.find(Boolean) || { t: 'LODE', b: '¡Las notificaciones funcionan! 💪' };
+    const hoy = msgs[partes(Date.now(), s.tz).dow];
+    const m = (Array.isArray(hoy) ? hoy.find(Boolean) : hoy) || { t: 'LODE', b: '¡Las notificaciones funcionan! 💪' };
     const st = await enviar(env, s, m);
     if (st === 404 || st === 410) await env.DB.prepare('DELETE FROM subs WHERE endpoint = ?').bind(endpoint).run();
     return resp(req, { ok: st >= 200 && st < 300, estado: st }, st >= 200 && st < 300 ? 200 : 502);
@@ -146,11 +165,11 @@ async function ronda(env) {
   await Promise.all(results.map(async (s) => {
     let st = 0;
     try {
-      const m = JSON.parse(s.msgs)[partes(s.prox, s.tz).dow];
-      if (m && ahora - s.prox < 3 * 3600000) st = await enviar(env, s, m);
+      const m = avisoPara(JSON.parse(s.msgs), s.prox, s.tz);
+      if (m && ahora - s.prox < 2 * 3600000) st = await enviar(env, s, m);
     } catch (e) { st = -1; }
     if (st === 404 || st === 410) return env.DB.prepare('DELETE FROM subs WHERE endpoint = ?').bind(s.endpoint).run();
-    return env.DB.prepare('UPDATE subs SET prox = ? WHERE endpoint = ?').bind(siguiente(s.hora, s.tz, Math.max(ahora, s.prox) + 60000), s.endpoint).run();
+    return env.DB.prepare('UPDATE subs SET prox = ? WHERE endpoint = ?').bind(siguienteAzar(s.tz, Math.max(ahora, s.prox) + 60000), s.endpoint).run();
   }));
 }
 
@@ -160,4 +179,4 @@ export default {
 };
 
 // Para pruebas locales
-export { cifrar, siguiente, partes, firmaVapid };
+export { cifrar, siguiente, partes, firmaVapid, siguienteAzar, avisoPara, franjaDe };

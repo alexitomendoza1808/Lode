@@ -921,6 +921,25 @@
   .cp-btn.rebote { animation: bvGelatina .6s cubic-bezier(.3, .7, .4, 1); }
   .cp-btn.rebote::after { animation: vBarrido .8s ease-out; }
   .cp-btn .g-onda { --g1: rgb(var(--c)); }
+  /* ---------- Primera vez: pantalla grande para activar las notificaciones ---------- */
+  .pregunta-avisos { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    background: rgba(0, 0, 0, .62); -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+    opacity: 0; transition: opacity .45s ease; }
+  .pregunta-avisos.abierta { opacity: 1; }
+  .pa-caja { width: min(100%, 420px); min-height: min(76vh, 600px); display: flex; flex-direction: column; justify-content: center; padding: 34px 22px 26px; margin: 0;
+    opacity: 0; transform: translateY(40px) scale(.94); transition: opacity .55s ease .08s, transform .8s cubic-bezier(.18, 1.25, .4, 1) .08s; }
+  .pregunta-avisos.abierta .pa-caja { opacity: 1; transform: none; }
+  .pa-icono { align-self: center; width: 96px; height: 96px; margin-bottom: 22px; border-radius: 50%; display: grid; place-items: center; color: #2ee08a;
+    background: radial-gradient(90% 90% at 50% 110%, rgba(46, 224, 138, .4), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .02) 50%, rgba(0, 0, 0, .3)), rgba(10, 12, 16, .6);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .26), inset 0 2px 5px rgba(255, 255, 255, .25), inset 0 -12px 20px -8px rgba(46, 224, 138, .7), 0 0 34px rgba(46, 224, 138, .35), 0 10px 24px rgba(0, 0, 0, .6); }
+  .pa-icono svg { width: 46px; height: 46px; filter: drop-shadow(0 0 8px rgba(46, 224, 138, .8)); transform-origin: 50% 12%; animation: paCampana 2.6s ease-in-out 1s infinite; }
+  @keyframes paCampana { 0%, 60%, 100% { transform: rotate(0); } 66% { transform: rotate(14deg); } 72% { transform: rotate(-12deg); } 78% { transform: rotate(8deg); } 84% { transform: rotate(-5deg); } 90% { transform: rotate(2deg); } }
+  .pa-tit { font-size: clamp(28px, 8.4vw, 38px); }
+  .pa-txt { max-width: 32ch; margin-bottom: 26px; font-size: .98rem; }
+  .pa-botones { display: grid; gap: 12px; }
+  .pa-botones .cp-btn { min-height: 58px; font-size: 1.05rem; border: 0; cursor: pointer; width: 100%; }
+  .pa-nota { margin: 16px 0 0; text-align: center; font: 400 .8rem -apple-system, system-ui, sans-serif; color: #7d7d88; }
+  @media (prefers-reduced-motion: reduce) { .pa-icono svg { animation: none; } }
   /* ---------- Saludo ---------- */
   .v-saludo { display: flex; align-items: center; gap: 12px; min-height: 92px; }
   /* Cristal líquido del saludo: mismo estilo que la tarjeta de contacto */
@@ -1420,7 +1439,7 @@
   setTimeout(mostrar, 5500);
 
   /* Deslizar hacia arriba: la pantalla sigue al dedo; si se suelta con suficiente recorrido o impulso, se va y LODE aparece debajo */
-  var H = 1, y0 = 0, dy = 0, activo = false, muestras = [], entrado = false;
+  var H = 1, y0 = 0, dy = 0, activo = false, muestras = [], entrado = false, enFlechas = false;
   function pintar(d, conTransicion) {
     var pr = Math.min(1, Math.max(0, -d / H));
     bv.style.transition = conTransicion || 'none';
@@ -1446,7 +1465,7 @@
   }
   bv.addEventListener('pointerdown', function (e) {
     if (entrado || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    activo = true; H = window.innerHeight || 800; y0 = e.clientY; dy = 0; muestras = [[e.timeStamp, 0]];
+    activo = true; H = window.innerHeight || 800; y0 = e.clientY; dy = 0; muestras = [[e.timeStamp, 0]]; enFlechas = b.contains(e.target);
     bv.classList.add('arrastrando');
     try { bv.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
   });
@@ -1459,6 +1478,7 @@
   });
   function soltar() {
     if (!activo) return; activo = false; bv.classList.remove('arrastrando');
+    if (enFlechas && Math.abs(dy) < 8) { entrar(); return; } // un toque en las flechas también entra
     var m0 = muestras[0], m1 = muestras[muestras.length - 1], vel = m1 && m0 && m1[0] > m0[0] ? (m1[1] - m0[1]) / (m1[0] - m0[0]) : 0;
     if (-dy > H * .18 || (vel < -.45 && dy < -24)) entrar();
     else pintar(0, 'transform .5s cubic-bezier(.3, 1.45, .5, 1), border-radius .5s ease, box-shadow .5s ease');
@@ -1823,10 +1843,6 @@
           </select>
         </div>
         <div class="campo">
-          <label for="sonidosSel">Sonidos de la app</label>
-          <select id="sonidosSel"><option value="si">Activados (se mezclan con tu música)</option><option value="no">Desactivados</option></select>
-        </div>
-        <div class="campo">
           <label for="descansoDef">Descanso entre series</label>
           <select id="descansoDef">
             <option value="60">1:00</option><option value="90">1:30</option><option value="120">2:00</option>
@@ -1839,12 +1855,8 @@
           <div class="semana" id="miSemana" role="group" aria-label="Días de entreno y de descanso"></div>
         </div>
         <div class="avisos" aria-labelledby="tAvisos">
-          <h3 id="tAvisos">🔔 Aviso diario</h3>
-          <p class="nota">Recibe cada día en la barra de notificaciones una frase con lo que te toca entrenar.</p>
-          <div class="campo">
-            <label for="avisoHora">Hora del aviso</label>
-            <input type="time" id="avisoHora" value="08:00" step="300">
-          </div>
+          <h3 id="tAvisos">🔔 Avisos diarios</h3>
+          <p class="nota">Te llegan 3 avisos los días de entreno (mañana, tarde y noche) con lo que te toca y una frase para motivarte. La hora cambia cada día para que no se vuelvan rutina. Si eliges «Todos los días», también te llegan 2 en los de descanso.</p>
           <div class="campo">
             <label for="avisoModo">¿Qué días?</label>
             <select id="avisoModo">
@@ -2030,6 +2042,19 @@
 </div>
 
 <!-- Hoja del catálogo de ejercicios -->
+<div id="preguntaAvisos" class="pregunta-avisos" role="dialog" aria-modal="true" aria-labelledby="paTit" hidden>
+  <section class="cp pa-caja">
+    <div class="pa-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 1.8H4.4zM10 20.5a2.2 2.2 0 0 0 4 0"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 3v2"/></svg></div>
+    <p class="cp-kicker"><span class="cp-punto"></span>AVISOS DE LODE</p>
+    <h2 id="paTit" class="cp-tit pa-tit">¿Activamos tus notificaciones?</h2>
+    <p class="cp-txt pa-txt">Te mando hasta 3 recordatorios al día (mañana, tarde y noche, a horas distintas) con lo que te toca entrenar y una frase para que no te saltes el gym.</p>
+    <div class="pa-botones">
+      <button type="button" class="cp-btn cp-verde" id="paSi"><span>Sí, activarlas</span></button>
+      <button type="button" class="cp-btn cp-plata" id="paNo"><span>Ahora no</span></button>
+    </div>
+    <p class="pa-nota">Puedes cambiarlo cuando quieras en Perfil.</p>
+  </section>
+</div>
 <div id="hoja" class="hoja" role="dialog" aria-modal="true" aria-labelledby="hojaTitulo" hidden>
   <div class="hoja-caja">
     <div class="hoja-cab">
@@ -5354,8 +5379,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   $('descansoDef').value = String(ajustes.descanso);
   $('objEntreno').addEventListener('change', () => { ajustes.objetivo = $('objEntreno').value; guardarAjustes(); renderRutinas(); });
   $('descansoDef').addEventListener('change', () => { ajustes.descanso = parseInt($('descansoDef').value, 10) || 90; guardarAjustes(); });
-  $('sonidosSel').value = ajustes.sonidos === false ? 'no' : 'si';
-  $('sonidosSel').addEventListener('change', () => { ajustes.sonidos = $('sonidosSel').value !== 'no'; guardarAjustes(); });
+  if (ajustes.sonidos !== true) { ajustes.sonidos = true; guardarAjustes(); } // sonidos siempre activados para todos (se mezclan con la música)
 
   /* ====================================================================
      PROGRESO: RESUMEN Y GRÁFICAS
@@ -6464,7 +6488,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   var SEMILLA_FRASE = Math.floor(Math.random() * 1e9), FRASE_ELEGIDA = {};
   function fraseDelDia(rt) { return frasePara(rt, Date.now(), true); }
-  function frasePara(rt, ts, permitirHecho) {
+  function frasePara(rt, ts, permitirHecho, salto) {
     const hoy = diaClave(ts);
     let grupo = 'general';
     if (permitirHecho && registros.some((r) => diaClave(r.fecha) === hoy)) grupo = 'hecho';
@@ -6478,6 +6502,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     let h = 0;
     for (const ch of hoy + grupo) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     if (permitirHecho) h = (h + SEMILLA_FRASE) >>> 0; // en Inicio cambia cada vez que se abre la app
+    if (salto) h = (h + salto * 7) >>> 0; // otra frase para cada aviso del día
     const lista = FRASES[grupo];
     let idx = h % lista.length;
     if (permitirHecho && lista.length > 1) { // que no repita la frase de la última vez
@@ -6910,7 +6935,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const VAPID_PUB = 'BPqd2HD8pCoJLAzjeybwbG80Jc6WN76-Q1fS8nvoIu9hfzLwYQS_MFf1YQWDsdY5Ya_3jIvwG7tSPa6jBuGj0i0';
   function confAvisos() {
     const a = ajustes.avisos && typeof ajustes.avisos === 'object' ? ajustes.avisos : {};
-    return { on: a.on === true, hora: /^\d\d:\d\d$/.test(a.hora) ? a.hora : '08:00', modo: a.modo === 'todos' ? 'todos' : 'rutina' };
+    return { on: a.on === true, modo: a.modo === 'todos' ? 'todos' : 'rutina' };
   }
   function esIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   function instalada() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
@@ -6927,8 +6952,16 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const f = new Date(base.getTime() + k * 86400000);
       const dia = f.getDay();
       const rt = rutinas.find((r) => (r.dias || []).includes(dia)) || null;
-      if (semanaTipo(dia) === 'e') msgs[dia] = { t: rt ? 'Hoy toca ' + rt.nombre + ' 💪' : 'Hoy toca entrenar 💪', b: frasePara(rt, f.getTime(), false) };
-      else if (modo === 'todos') msgs[dia] = { t: 'Día de descanso 😴', b: frasePara(null, f.getTime(), false) };
+      const ts = f.getTime();
+      if (semanaTipo(dia) === 'e') msgs[dia] = [ // mañana, tarde y noche
+        { t: (rt ? 'Hoy toca ' + rt.nombre : 'Hoy toca entrenar').slice(0, 56) + ' 💪', b: frasePara(rt, ts, false, 0) },
+        { t: '¿Ya entrenaste hoy? 🏋️', b: frasePara(rt, ts, false, 1) },
+        { t: 'Aún estás a tiempo 🔥', b: frasePara(rt, ts, false, 2) }
+      ];
+      else if (modo === 'todos') msgs[dia] = [
+        { t: 'Día de descanso 😴', b: frasePara(null, ts, false, 0) }, null,
+        { t: 'Recarga para mañana 🔋', b: frasePara(null, ts, false, 1) }
+      ];
     }
     return msgs;
   }
@@ -6954,8 +6987,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (!c.on || problemaAvisos() || Notification.permission === 'denied') return false;
     const sub = await suscripcion(crear);
     if (!sub) return false;
-    const [h, m] = c.hora.split(':').map(Number);
-    await llamarAvisos('/suscribir', { sub: sub.toJSON(), hora: h * 60 + m, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', msgs: mensajesSemana(c.modo) });
+    await llamarAvisos('/suscribir', { sub: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', msgs: mensajesSemana(c.modo) });
     return true;
   }
   var timerAvisos = 0; // var: guardarRutinas puede llamarla antes de esta línea
@@ -6965,17 +6997,26 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function pintarAvisos() {
     const c = confAvisos();
-    $('avisoHora').value = c.hora;
     $('avisoModo').value = c.modo;
     $('btnAvisos').textContent = c.on ? 'Desactivar notificaciones' : 'Activar notificaciones';
     $('btnAvisoPrueba').hidden = !c.on;
     const p = problemaAvisos();
     if (p) estado('estadoAvisos', p, 'mal');
     else if (c.on && Notification.permission === 'denied') estado('estadoAvisos', 'Las notificaciones están bloqueadas. Actívalas en Ajustes del teléfono → Notificaciones → LODE.', 'mal');
-    else if (c.on) estado('estadoAvisos', 'Activadas: te aviso a las ' + c.hora + (c.modo === 'todos' ? ' todos los días.' : ' los días de entreno.'), 'bien');
+    else if (c.on) estado('estadoAvisos', 'Activadas: te llegarán avisos en la mañana, tarde y noche' + (c.modo === 'todos' ? ' (2 en los días de descanso).' : ' de tus días de entreno.'), 'bien');
     else estado('estadoAvisos', '', '');
   }
   function guardarConfAvisos(c) { ajustes.avisos = c; guardarAjustes(); pintarAvisos(); }
+  async function activarAvisos() { // true si quedaron activadas
+    const c = confAvisos();
+    if (c.on) return true;
+    if (problemaAvisos()) return false;
+    const permiso = await Notification.requestPermission();
+    if (permiso !== 'granted') { pintarAvisos(); return false; }
+    c.on = true; ajustes.avisos = c; guardarAjustes();
+    try { if (!(await sincronizarAvisos(true))) throw new Error('permiso'); pintarAvisos(); return true; }
+    catch (e) { c.on = false; guardarConfAvisos(c); return false; }
+  }
   $('btnAvisos').addEventListener('click', async () => {
     const c = confAvisos();
     const b = $('btnAvisos');
@@ -7024,15 +7065,36 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   });
   const cambioAvisos = () => {
     const c = confAvisos();
-    c.hora = $('avisoHora').value || '08:00';
     c.modo = $('avisoModo').value;
     guardarConfAvisos(c);
     programarAvisos();
   };
-  $('avisoHora').addEventListener('change', cambioAvisos);
   $('avisoModo').addEventListener('change', cambioAvisos);
   pintarAvisos();
   programarAvisos();
+
+  /* Primera vez que se entra: pantalla grande para activar las notificaciones (solo se pregunta una vez) */
+  const K_PREGUNTA = 'lode.avisos-preguntado';
+  function preguntarAvisos() {
+    try { if (localStorage.getItem(K_PREGUNTA)) return; } catch (e) { return; }
+    if (confAvisos().on || problemaAvisos() || Notification.permission !== 'default' || vivo) return;
+    const pa = $('preguntaAvisos');
+    pa.hidden = false; void pa.offsetWidth; pa.classList.add('abierta');
+    const cerrar = () => {
+      try { localStorage.setItem(K_PREGUNTA, String(Date.now())); } catch (e) { /* nada */ }
+      pa.classList.remove('abierta'); setTimeout(() => { pa.hidden = true; }, 500);
+    };
+    $('paNo').onclick = cerrar;
+    $('paSi').onclick = async () => {
+      $('paSi').disabled = true; $('paNo').disabled = true;
+      $('paSi').querySelector('span').textContent = 'Activando…';
+      const ok = await activarAvisos().catch(() => false);
+      $('paSi').querySelector('span').textContent = ok ? '¡Listo! Activadas ✓' : 'No se pudo activar';
+      setTimeout(cerrar, ok ? 900 : 1600);
+    };
+  }
+  if (document.getElementById('bienvenida')) window.addEventListener('lode-entrando', () => setTimeout(preguntarAvisos, 1500), { once: true });
+  else setTimeout(preguntarAvisos, 1500);
 
   /* ---------- Mi semana y tus frases ---------- */
   var ORDEN_SEMANA = [1, 2, 3, 4, 5, 6, 0];
