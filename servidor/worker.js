@@ -100,11 +100,140 @@ function endpointValido(e) {
   try { const u = new URL(e); return u.protocol === 'https:' && PUSH_HOSTS.test(u.hostname) && e.length < 1000; } catch (err) { return false; }
 }
 
+
+/* ---------- PERFILES PÚBLICOS ----------
+   Cada perfil tiene un @usuario único y un código secreto (solo se guarda su SHA-256). Con el código se publica,
+   se borra o se recupera el perfil en otro teléfono. Lo público son datos resumidos que el propio usuario elige. */
+const USUARIO_RE = /^(?!.*\.\.)(?![._])[a-z0-9._]{3,20}(?<![._])$/;
+const RESERVADOS = new Set(['admin', 'administrador', 'lode', 'lode.app', 'soporte', 'support', 'oficial', 'moderador', 'staff', 'root', 'sistema', 'api', 'null', 'undefined', 'anonimo']);
+const GROSERIAS = /(put[ao]|pendej|verga|chinga|mierda|cabr[oó]n|culer|joto|maric|nazi|hitler|porn|sexo|pene|vagina|nigg|fuck|shit|bitch|idiota|estupid|zorra|perra)/i;
+const MUSCULO_RE = /^[a-z_]{2,15}$/;
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const sha = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+const limpiaCodigo = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function nuevoCodigo() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(20));
+  const c = [...b].map((x) => A[x % A.length]).join('');
+  return c.match(/.{4}/g).join('-');
+}
+const texto = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+const entero = (v, min, max) => (Number.isFinite(+v) ? Math.max(min, Math.min(max, Math.round(+v))) : min);
+function limpiarDatos(d) {
+  d = d && typeof d === 'object' ? d : {};
+  const r = d.rango && typeof d.rango === 'object' ? d.rango : {};
+  const out = {
+    rango: { n: texto(r.n, 30), i: entero(r.i, 0, 99), c: /^#[0-9a-f]{6}$/i.test(r.c) ? r.c : '#9a9a8f' },
+    puntos: entero(d.puntos, 0, 1e7),
+    insignias: { peso: entero(d.insignias && d.insignias.peso, 0, 1e5), reps: entero(d.insignias && d.insignias.reps, 0, 1e5), ambos: entero(d.insignias && d.insignias.ambos, 0, 1e5) },
+    sesiones: entero(d.sesiones, 0, 1e5), dias30: entero(d.dias30, 0, 31), racha: entero(d.racha, 0, 5000),
+    desde: entero(d.desde, 0, 4102444800000), objetivo: texto(d.objetivo, 20), bio: texto(d.bio, 140)
+  };
+  if (GROSERIAS.test(out.bio)) out.bio = '';
+  if (d.musculos && typeof d.musculos === 'object') {
+    out.musculos = {};
+    Object.keys(d.musculos).slice(0, 30).forEach((k) => { if (MUSCULO_RE.test(k)) out.musculos[k] = entero(d.musculos[k], 0, 400); });
+  }
+  if (Array.isArray(d.records)) {
+    out.records = d.records.slice(0, 8).map((x) => ({ e: texto(x && x.e, 60), p: Math.max(0, Math.min(2000, Math.round((+(x && x.p) || 0) * 10) / 10)), r: entero(x && x.r, 0, 999) })).filter((x) => x.e);
+  }
+  return out;
+}
+function fotoValida(f, max) { return f === '' || (typeof f === 'string' && f.length <= max && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(f)); }
+async function ipHash(req) { return (await sha('lode|' + (req.headers.get('CF-Connecting-IP') || '?'))).slice(0, 24); }
+// límite simple por clave y ventana de tiempo
+async function limite(env, clave, max, ventanaMs) {
+  const v = Math.floor(Date.now() / ventanaMs);
+  const k = clave + '|' + v;
+  const r = await env.DB.prepare('INSERT INTO limites (clave, n, ventana) VALUES (?, 1, ?) ON CONFLICT(clave) DO UPDATE SET n = n + 1 RETURNING n').bind(k, v).first();
+  if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM limites WHERE ventana < ?').bind(v - 2).run();
+  return r.n <= max;
+}
+async function dueño(req, env) {
+  const a = req.headers.get('Authorization') || '';
+  const c = limpiaCodigo(a.replace(/^Bearer\s+/i, ''));
+  if (c.length !== 20) return null;
+  return env.DB.prepare('SELECT * FROM perfiles WHERE token = ?').bind(await sha(c)).first();
+}
+const publicoDe = (p, completo) => {
+  const d = JSON.parse(p.datos || '{}');
+  const o = { usuario: p.usuario, nombre: p.nombre, rango: d.rango, puntos: d.puntos || 0 };
+  if (completo) return Object.assign(o, { foto: p.foto, datos: d, actualizado: p.actualizado });
+  o.mini = p.mini || '';
+  return o;
+};
+async function rutaPerfil(req, env, ruta) {
+  const url = new URL(req.url);
+  if (req.method === 'GET' && ruta === '/perfil/buscar') {
+    if (!await limite(env, 'b|' + await ipHash(req), 90, 60000)) return resp(req, { error: 'demasiadas búsquedas, espera un momento' }, 429);
+    const q = texto(url.searchParams.get('q') || '', 30).toLowerCase().replace(/^@/, '').replace(/[%_\\]/g, '');
+    const sql = q
+      ? 'SELECT usuario, nombre, mini, datos FROM perfiles WHERE publico = 1 AND oculto = 0 AND (usuario LIKE ? OR lower(nombre) LIKE ?) ORDER BY (usuario = ?) DESC, puntos DESC LIMIT 25'
+      : 'SELECT usuario, nombre, mini, datos FROM perfiles WHERE publico = 1 AND oculto = 0 ORDER BY puntos DESC LIMIT 25';
+    const st = q ? env.DB.prepare(sql).bind(q + '%', '%' + q + '%', q) : env.DB.prepare(sql);
+    const { results } = await st.all();
+    return resp(req, { ok: true, perfiles: results.map((p) => publicoDe(p, false)) });
+  }
+  if (req.method === 'GET' && ruta.startsWith('/perfil/u/')) {
+    const u = decodeURIComponent(ruta.slice(10)).toLowerCase();
+    if (!USUARIO_RE.test(u)) return resp(req, { error: 'no existe' }, 404);
+    const p = await env.DB.prepare('SELECT * FROM perfiles WHERE usuario = ? AND publico = 1 AND oculto = 0').bind(u).first();
+    return p ? resp(req, { ok: true, perfil: publicoDe(p, true) }) : resp(req, { error: 'no existe o es privado' }, 404);
+  }
+  if (req.method === 'GET' && ruta === '/perfil/yo') {
+    if (!await limite(env, 'y|' + await ipHash(req), 20, 600000)) return resp(req, { error: 'demasiados intentos, espera unos minutos' }, 429);
+    const p = await dueño(req, env);
+    return p ? resp(req, { ok: true, usuario: p.usuario, publico: !!p.publico, oculto: !!p.oculto }) : resp(req, { error: 'código no válido' }, 401);
+  }
+  if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
+  if ((+req.headers.get('Content-Length') || 0) > 160000) return resp(req, { error: 'demasiado grande' }, 413);
+  let d;
+  try { d = await req.json(); } catch (e) { return resp(req, { error: 'json' }, 400); }
+  d = d || {};
+  if (ruta === '/perfil/crear') {
+    const u = String(d.usuario || '').toLowerCase().trim().replace(/^@/, '');
+    if (!USUARIO_RE.test(u)) return resp(req, { error: 'El usuario debe tener de 3 a 20 letras, números, punto o guion bajo.' }, 400);
+    if (RESERVADOS.has(u) || GROSERIAS.test(u)) return resp(req, { error: 'Ese nombre de usuario no está permitido.' }, 400);
+    if (!await limite(env, 'c|' + await ipHash(req), 5, 3600000)) return resp(req, { error: 'Demasiados perfiles creados desde aquí. Intenta más tarde.' }, 429);
+    const codigo = nuevoCodigo(), ahora = Date.now();
+    const r = await env.DB.prepare('INSERT INTO perfiles (usuario, token, creado, actualizado) VALUES (?, ?, ?, ?) ON CONFLICT(usuario) DO NOTHING').bind(u, await sha(limpiaCodigo(codigo)), ahora, ahora).run();
+    if (!r.meta.changes) return resp(req, { error: 'Ese usuario ya está ocupado. Prueba con otro.' }, 409);
+    return resp(req, { ok: true, usuario: u, codigo });
+  }
+  if (ruta === '/perfil/reportar') {
+    const u = String(d.usuario || '').toLowerCase();
+    if (!USUARIO_RE.test(u)) return resp(req, { error: 'usuario' }, 400);
+    const quien = await ipHash(req);
+    if (!await limite(env, 'r|' + quien, 10, 3600000)) return resp(req, { error: 'demasiados reportes' }, 429);
+    await env.DB.prepare('INSERT INTO reportes (usuario, quien, motivo, ts) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(u, quien, texto(d.motivo, 60), Date.now()).run();
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM reportes WHERE usuario = ?').bind(u).first();
+    if (n.n >= 3) await env.DB.prepare('UPDATE perfiles SET oculto = 1 WHERE usuario = ?').bind(u).run(); // se oculta hasta revisarlo
+    return resp(req, { ok: true });
+  }
+  const p = await dueño(req, env);
+  if (!p) return resp(req, { error: 'código no válido' }, 401);
+  if (ruta === '/perfil/guardar') {
+    if (!await limite(env, 'g|' + p.usuario, 40, 3600000)) return resp(req, { error: 'espera un poco antes de volver a publicar' }, 429);
+    const nombre = texto(d.nombre, 40);
+    if (GROSERIAS.test(nombre)) return resp(req, { error: 'Ese nombre no está permitido.' }, 400);
+    if (!fotoValida(d.foto || '', 90000) || !fotoValida(d.mini || '', 12000)) return resp(req, { error: 'foto no válida' }, 400);
+    const datos = limpiarDatos(d.datos);
+    await env.DB.prepare('UPDATE perfiles SET nombre = ?, foto = ?, mini = ?, datos = ?, puntos = ?, publico = ?, actualizado = ? WHERE usuario = ?')
+      .bind(nombre, d.foto || '', d.mini || '', JSON.stringify(datos), datos.puntos, d.publico === false ? 0 : 1, Date.now(), p.usuario).run();
+    return resp(req, { ok: true, usuario: p.usuario, oculto: !!p.oculto });
+  }
+  if (ruta === '/perfil/borrar') {
+    await env.DB.prepare('DELETE FROM perfiles WHERE usuario = ?').bind(p.usuario).run();
+    await env.DB.prepare('DELETE FROM reportes WHERE usuario = ?').bind(p.usuario).run();
+    return resp(req, { ok: true });
+  }
+  return resp(req, { error: 'ruta' }, 404);
+}
+
 /* ---------- HTTP ---------- */
 function cors(req) {
   const o = req.headers.get('Origin');
   const h = { 'Content-Type': 'application/json; charset=utf-8', Vary: 'Origin' };
-  if (ORIGENES.includes(o)) { h['Access-Control-Allow-Origin'] = o; h['Access-Control-Allow-Methods'] = 'POST, OPTIONS'; h['Access-Control-Allow-Headers'] = 'Content-Type'; h['Access-Control-Max-Age'] = '86400'; }
+  if (ORIGENES.includes(o)) { h['Access-Control-Allow-Origin'] = o; h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'; h['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'; h['Access-Control-Max-Age'] = '86400'; }
   return h;
 }
 const resp = (req, obj, st = 200) => new Response(JSON.stringify(obj), { status: st, headers: cors(req) });
@@ -113,6 +242,7 @@ async function peticion(req, env) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   const ruta = new URL(req.url).pathname;
   if (req.method === 'GET' && ruta === '/') return resp(req, { ok: true, servicio: 'lode-avisos' });
+  if (ruta.startsWith('/perfil/')) return rutaPerfil(req, env, ruta);
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
   if ((+req.headers.get('Content-Length') || 0) > 20000) return resp(req, { error: 'demasiado grande' }, 413);
   let d;

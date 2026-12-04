@@ -1307,6 +1307,76 @@
 .mapa-img::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.10) 48%,rgba(46,224,138,.10) 52%,transparent 65%) no-repeat;background-size:250% 100%;animation:mapaBrillo 6s ease-in-out infinite}
 @keyframes mapaBrillo{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
 @media (prefers-reduced-motion:reduce){.mapa-img::after{animation:none;opacity:0}}
+.rangos-lista{margin-top:10px}
+.rangos-lista summary{cursor:pointer;font:600 .74rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;opacity:.8;list-style:none}
+.rangos-lista summary::-webkit-details-marker{display:none}
+.rangos-lista summary::after{content:' ▾'}
+.rangos-lista[open] summary::after{content:' ▴'}
+.rangos-lista ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.rangos-lista li{display:grid;grid-template-columns:12px 1fr auto;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.03);font-size:.86rem}
+.rangos-lista li i{width:10px;height:10px;border-radius:50%;background:var(--rc);box-shadow:0 0 10px var(--rc)}
+.rangos-lista li span{font:600 .72rem ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.7}
+.rangos-lista li.bloq{opacity:.5}.rangos-lista li.bloq i{box-shadow:none;filter:saturate(.3)}
+.rangos-lista li.actual{background:color-mix(in srgb,var(--rc) 16%,transparent);outline:1px solid color-mix(in srgb,var(--rc) 55%,transparent)}
+.rangos-lista li.actual b{color:var(--rc)}
+.rango-card.rango-alto .rango-top strong{background:linear-gradient(100deg,var(--rango) 20%,#fff 45%,var(--rango) 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rangoBrillo 3.2s linear infinite}
+@keyframes rangoBrillo{to{background-position:-220% 0}}
+/* ---- Perfil público y comunidad ---- */
+.pp-arroba{display:flex;align-items:center;gap:0;border:1px solid rgba(46,224,138,.4);border-radius:16px;background:rgba(255,255,255,.04);padding:0 14px;margin:10px 0 12px}
+.pp-arroba span{font:600 1.1rem -apple-system,system-ui,sans-serif;color:#2ee08a}
+.pp-arroba input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;padding:13px 6px!important;font:500 1rem -apple-system,system-ui,sans-serif;color:#fff;outline:none}
+.pp-rec{margin-top:14px}.pp-rec summary{cursor:pointer;font-size:.88rem;opacity:.85}
+.pp-rec form{display:flex;gap:8px;margin-top:10px}.pp-rec form input{flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em}
+.pp-codigo{display:block;margin:8px 0;padding:12px;border-radius:12px;background:rgba(0,0,0,.4);border:1px dashed rgba(46,224,138,.45);font:600 1rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;text-align:center;color:#2ee08a;user-select:all;-webkit-user-select:all}
+.pp-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 6px}
+.pp-cab strong{font:600 1.15rem -apple-system,system-ui,sans-serif}
+.pp-chip{font:600 .68rem ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.2);opacity:.8}
+.pp-chip.on{color:#2ee08a;border-color:rgba(46,224,138,.5)}.pp-chip.mal{color:#ff4a3d;border-color:rgba(255,74,61,.5)}
+.pp-sws{display:grid;gap:4px;margin:10px 0 12px}
+.pp-caja .pp-sw{display:flex;align-items:center;gap:12px;padding:8px 2px;cursor:pointer;font:400 .95rem -apple-system,system-ui,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;opacity:1!important;margin:0!important}
+.pp-sw input{position:absolute;opacity:0;pointer-events:none}
+.pp-sw span{position:relative;flex:0 0 46px;height:28px;border-radius:999px;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 2px rgba(0,0,0,.5);transition:background .25s}
+.pp-sw span::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:linear-gradient(#fff,#cfcfd6);box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.pp-sw input:checked+span{background:#2ee08a;box-shadow:0 0 14px rgba(46,224,138,.45)}
+.pp-sw input:checked+span::after{transform:translateX(18px)}
+.pp-sw input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+.pp-sw em{font-style:normal}
+.pp-caja textarea{width:100%;resize:vertical;margin-bottom:6px}
+.pp-caja .btn-borrar{margin-top:14px}
+.comunidad .hoja-caja{max-height:92vh;height:92vh}
+.comunidad .hoja-cab{gap:10px}.comunidad .hoja-cab h3{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#comBuscarCaja input{width:100%;margin-bottom:10px}
+.com-lista,.com-perfil{overflow-y:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch;padding-bottom:30px}
+.com-sub{font:600 .7rem ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#ff4a3d;margin:4px 2px 8px}
+.com-item{display:grid;grid-template-columns:22px 44px 1fr auto;align-items:center;gap:12px;width:100%;padding:10px 12px;margin-bottom:6px;border-radius:16px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);color:inherit;text-align:left;cursor:pointer}
+.com-item:active{transform:scale(.985)}
+.com-item .com-pos{font:700 .9rem ui-monospace,Menlo,monospace;color:var(--rc);text-align:center}
+.com-item div{min-width:0}.com-item strong{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.com-item small{display:block;opacity:.6;font-size:.8rem}
+.com-rango{font:700 .66rem ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--rc);padding:5px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--rc) 55%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--rc) 25%,transparent);white-space:nowrap}
+.com-av,.vp-av{border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#2a2a30,#111);border:1.5px solid color-mix(in srgb,var(--rc,#888) 70%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--rc,#888) 30%,transparent)}
+.com-av{width:44px;height:44px}.com-av img,.vp-av img{width:100%;height:100%;object-fit:cover}
+.com-av span{font:600 1.1rem -apple-system,system-ui,sans-serif;opacity:.85}
+.vp-cab{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"av nom" "rg rg" "bio bio";gap:14px 16px;align-items:center;padding:20px!important;margin-bottom:14px}
+.vp-av{grid-area:av;width:84px;height:84px;border-width:2px}.vp-av span{font:300 2.2rem -apple-system,system-ui,sans-serif}
+.vp-nom{grid-area:nom;min-width:0}.vp-nom h3{margin:0;font:300 1.5rem -apple-system,'SF Pro Display',system-ui,sans-serif;overflow-wrap:anywhere}
+.vp-nom small{opacity:.6;font-size:.9rem}
+.vp-rango{grid-area:rg;display:flex;align-items:baseline;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--rc) 60%,transparent);background:color-mix(in srgb,var(--rc) 10%,transparent)}
+.vp-rango span{font:600 .68rem ui-monospace,Menlo,monospace;letter-spacing:.16em;opacity:.7}
+.vp-rango strong{flex:1;font:800 1.15rem -apple-system,system-ui,sans-serif;letter-spacing:.06em;color:var(--rc);text-shadow:0 0 16px color-mix(in srgb,var(--rc) 60%,transparent)}
+.vp-rango em{font:600 .78rem ui-monospace,Menlo,monospace;font-style:normal;opacity:.8}
+.vp-bio{grid-area:bio;margin:0;font-style:italic;opacity:.85;line-height:1.45}
+.vp-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.vp-tiles div{padding:12px 6px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);text-align:center}
+.vp-tiles strong{display:block;font:300 1.25rem -apple-system,system-ui,sans-serif}
+.vp-tiles small{font-size:.68rem;opacity:.6}
+.com-perfil .mis-insignias{margin-bottom:14px}
+.com-perfil .caja{margin-bottom:14px}
+.vp-records{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.vp-records li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03)}
+.vp-records li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vp-records li b{color:#2ee08a;font:600 .9rem ui-monospace,Menlo,monospace;white-space:nowrap}
+.vp-rep{display:block;margin:10px auto 0}
 </style>
 </head>
 <body>
@@ -1825,6 +1895,7 @@
           <div class="rango-top"><span class="rango-etq">Rango</span><strong id="rangoNombre">NOVATO</strong></div>
           <div class="rango-barra" aria-hidden="true"><span id="rangoBarra"></span></div>
           <p class="rango-pct" id="rangoPct"></p>
+          <details class="rangos-lista"><summary id="rangoNivel">Ver todos los rangos</summary><ol id="listaRangos"></ol></details>
         </div>
         <div class="mis-insignias" id="misInsignias" aria-label="Tus insignias"></div>
         <div class="perfil-foto">
@@ -1882,6 +1953,12 @@
       </section>
       <div>
         <section class="marcadores seis" id="perfilTiles" aria-label="Resumen del perfil"></section>
+        <section class="caja pp-caja" aria-labelledby="tPP">
+          <h3 id="tPP">🌐 Perfil público</h3>
+          <div id="ppCuerpo"></div>
+          <p class="estado" id="ppEstado" role="status"></p>
+          <button type="button" class="btn-anotar" id="btnComunidad" style="margin-top:12px">🔎 Buscar atletas</button>
+        </section>
         <section class="caja" aria-labelledby="tMisEj">
           <h3 id="tMisEj">Mis ejercicios</h3>
           <p class="nota">Crea los ejercicios que no encuentres en el catálogo, con sus músculos y una foto de cómo se hacen.</p>
@@ -2077,6 +2154,19 @@
     <label class="hoja-pos" id="hojaPos" hidden><span>Colocar</span><select id="hojaPosSel" aria-label="Dónde colocar el ejercicio"></select></label>
     <button type="button" class="btn-sec acid" id="hojaPropio" hidden></button>
     <div class="hoja-lista" id="hojaLista"></div>
+  </div>
+</div>
+
+<div id="comunidad" class="hoja comunidad" role="dialog" aria-modal="true" aria-labelledby="comTitulo" hidden>
+  <div class="hoja-caja">
+    <div class="hoja-cab">
+      <button type="button" class="mini" id="comVolver" aria-label="Volver a la búsqueda" hidden>←</button>
+      <h3 id="comTitulo">Atletas</h3>
+      <button type="button" class="mini" id="comCerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="comBuscarCaja"><input type="search" id="comBuscar" placeholder="Buscar por @usuario o nombre" aria-label="Buscar atletas" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    <div class="com-lista" id="comLista"></div>
+    <div class="com-perfil" id="comPerfil" hidden></div>
   </div>
 </div>
 
@@ -2906,10 +2996,14 @@
     ambos: { nombre: 'Récord doble', corto: 'Doble', color: '#c77dff' }
   };
   const PUNTOS_INSIGNIA = { peso: 10, reps: 8, ambos: 25 };
+  // Los puntos se ganan igual que siempre (récords y sesiones); los rangos altos piden años de constancia.
   const RANGOS_USUARIO = [
     { n: 'Novato', min: 0, c: '#9a9a8f' }, { n: 'Aprendiz', min: 40, c: '#c98a4b' }, { n: 'Constante', min: 120, c: '#39c172' },
     { n: 'Guerrero', min: 250, c: '#3d8bff' }, { n: 'Titán', min: 450, c: '#a46bff' }, { n: 'Bestia', min: 750, c: '#ff4d3d' },
-    { n: 'Legendario', min: 1200, c: '#ffcf3d' }
+    { n: 'Legendario', min: 1200, c: '#ffcf3d' }, { n: 'Élite', min: 1800, c: '#2ee08a' }, { n: 'Gladiador', min: 2600, c: '#ff8a3d' },
+    { n: 'Espartano', min: 3600, c: '#e0342f' }, { n: 'Coloso', min: 5000, c: '#c8c8d6' }, { n: 'Mítico', min: 7000, c: '#7d5cff' },
+    { n: 'Inmortal', min: 9500, c: '#3de0e0' }, { n: 'Semidiós', min: 13000, c: '#ffe27a' }, { n: 'Olímpico', min: 18000, c: '#5ab8ff' },
+    { n: 'Hércules', min: 25000, c: '#ff5fa2' }, { n: 'Dios del Hierro', min: 35000, c: '#e8e8ff' }, { n: 'Absoluto', min: 50000, c: '#ffffff' }
   ];
   function tipoInsignia(flags) { return flags.includes('peso') && flags.includes('reps') ? 'ambos' : flags.includes('peso') ? 'peso' : flags.includes('reps') ? 'reps' : null; }
   function contarInsignias() {
@@ -2958,7 +3052,17 @@
     if (!caja) return;
     $('rangoNombre').textContent = R.r.n.toUpperCase();
     $('rangoBarra').style.width = R.pct + '%';
-    $('rangoPct').textContent = R.sig ? R.pct + '% · te faltan ' + (R.sig.min - R.p) + ' puntos para ' + R.sig.n.toUpperCase() : '100% · rango máximo alcanzado 👑';
+    $('rangoPct').textContent = R.sig ? R.pct + '% · te faltan ' + fmt0.format(R.sig.min - R.p) + ' puntos para ' + R.sig.n.toUpperCase() : '100% · rango máximo alcanzado 👑';
+    caja.classList.toggle('rango-alto', R.i >= 13);
+    $('rangoNivel').textContent = 'Rango ' + (R.i + 1) + ' de ' + RANGOS_USUARIO.length + ' · ' + fmt0.format(R.p) + ' puntos · ver todos';
+    const ol = $('listaRangos');
+    ol.textContent = '';
+    RANGOS_USUARIO.forEach((r, k) => {
+      const li = el('li', null, k < R.i ? 'hecho' : k === R.i ? 'actual' : 'bloq');
+      li.style.setProperty('--rc', r.c);
+      li.append(el('i'), el('b', r.n), el('span', k <= R.i ? (k === R.i ? 'tu rango' : '✓') : fmt0.format(r.min) + ' pts 🔒'));
+      ol.append(li);
+    });
     const panel = document.querySelector('#vistaPerfil .panel');
     panel.style.setProperty('--rango', R.r.c);
     panel.style.setProperty('--rango-glow', rgba(R.r.c, .55));
@@ -5248,6 +5352,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     borrarActiva();
     pararTick();
     mostrarResumenVivo(hechos, fin);
+    if (hechos.length && pp) sincronizarPerfil(true); // el perfil público refleja el entreno recién hecho
   }
 
   function mostrarResumenVivo(hechos, fin) {
@@ -5361,6 +5466,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function pintarPerfil() {
     recalcPR();
     pintarRango();
+    if (typeof pintarPerfilPublico === 'function') pintarPerfilPublico();
     if (typeof pintarSemana === 'function') pintarSemana();
     $('tratoSel').value = tratoUsuario();
     pintarMisEj();
@@ -7170,6 +7276,300 @@ void main(){
     });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => v.addEventListener(t, () => v.classList.remove('toque')));
   });
+
+  /* ====================================================================
+     PERFILES PÚBLICOS: @usuario único, código de recuperación y un resumen que cada quien decide compartir.
+     El servidor (lode-avisos en Cloudflare) solo guarda el resumen; los registros completos se quedan en el teléfono.
+     ==================================================================== */
+  const PERFIL_API = 'https://lode-avisos.alexitomendoza1808.workers.dev';
+  const K_PP = 'lode.perfil-publico.v1';
+  let pp = leer(K_PP, null);
+  if (!pp || typeof pp !== 'object' || !pp.usuario || !pp.codigo) pp = null;
+  const guardarPP = () => (pp ? escribir(K_PP, pp) : localStorage.removeItem(K_PP));
+  async function apiPerfil(ruta, opc) {
+    opc = opc || {};
+    const h = {};
+    if (opc.body) h['Content-Type'] = 'application/json';
+    if (opc.codigo) h.Authorization = 'Bearer ' + opc.codigo;
+    let r;
+    try { r = await fetch(PERFIL_API + ruta, { method: opc.body ? 'POST' : 'GET', headers: h, body: opc.body ? JSON.stringify(opc.body) : undefined }); }
+    catch (e) { throw new Error('Sin conexión. Revisa tu internet e inténtalo de nuevo.'); }
+    let d = {};
+    try { d = await r.json(); } catch (e) { /* vacío */ }
+    if (!r.ok) throw new Error(d.error || 'Algo falló (' + r.status + ').');
+    return d;
+  }
+  function reducirFoto(src, lado, calidad) {
+    return new Promise((ok) => {
+      if (!src) return ok('');
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement('canvas'); c.width = c.height = lado;
+        const x = c.getContext('2d'), m = Math.min(im.naturalWidth, im.naturalHeight);
+        x.drawImage(im, (im.naturalWidth - m) / 2, (im.naturalHeight - m) / 2, m, m, 0, 0, lado, lado);
+        ok(c.toDataURL('image/jpeg', calidad));
+      };
+      im.onerror = () => ok('');
+      im.src = src;
+    });
+  }
+  function datosPublicos() {
+    recalcPR();
+    const R = rangoDe(puntosUsuario());
+    const hace30 = Date.now() - 30 * 864e5;
+    const desde = registros.reduce((m, r) => (r.fecha && r.fecha < m ? r.fecha : m), Infinity);
+    const d = {
+      rango: { n: R.r.n, i: R.i, c: R.r.c }, puntos: R.p, insignias: contarInsignias(),
+      sesiones: new Set(registros.map((r) => r.sesion || ('dia-' + diaClave(r.fecha)))).size,
+      dias30: new Set(registros.filter((r) => r.fecha >= hace30).map((r) => diaClave(r.fecha))).size,
+      desde: Number.isFinite(desde) ? desde : 0, objetivo: ajustes.objetivo, bio: pp.bio || ''
+    };
+    if (pp.mapa !== false) {
+      const dias = {};
+      registros.filter((r) => r.fecha >= hace30).forEach((r) => {
+        const m = musculosDe(r);
+        if (m) (dias[m.p] = dias[m.p] || new Set()).add(diaClave(r.fecha));
+      });
+      d.musculos = {};
+      ORDEN_MUSCULOS.forEach((k) => { d.musculos[k] = dias[k] ? dias[k].size : 0; });
+    }
+    if (pp.records !== false) {
+      const mejor = new Map();
+      registros.forEach((r) => {
+        if (!(r.peso > 0) || r.tipo === 'w') return;
+        const k = claveMovimiento(r.nombre), v = e1rm(r.peso, r.reps);
+        const a = mejor.get(k);
+        if (!a || v > a.v) mejor.set(k, { v, e: r.nombre, p: r.peso, r: r.reps });
+      });
+      d.records = [...mejor.values()].sort((a, b) => b.v - a.v).slice(0, 6).map((x) => ({ e: x.e, p: x.p, r: x.r }));
+    }
+    return d;
+  }
+  let sincronizando = null;
+  async function sincronizarPerfil(silencioso) {
+    if (!pp) return;
+    if (sincronizando) return sincronizando;
+    sincronizando = (async () => {
+      try {
+        const foto = await reducirFoto(usuario.foto, 256, 0.82), mini = await reducirFoto(usuario.foto, 72, 0.72);
+        const r = await apiPerfil('/perfil/guardar', { codigo: pp.codigo, body: { nombre: usuario.nombre || '', foto, mini, publico: pp.publico !== false, datos: datosPublicos() } });
+        pp.sync = Date.now(); pp.oculto = !!r.oculto; guardarPP();
+        if (!silencioso) estadoPP('Perfil actualizado ✓', 'ok');
+      } catch (e) {
+        if (/código no válido/.test(e.message)) { estadoPP('Este perfil ya no existe en el servidor. Puedes crear uno nuevo.', 'mal'); pp = null; guardarPP(); pintarPerfilPublico(); }
+        else if (!silencioso) estadoPP(e.message, 'mal');
+      } finally { sincronizando = null; if ($('vistaPerfil') && !$('vistaPerfil').hidden) pintarPerfilPublico(); }
+    })();
+    return sincronizando;
+  }
+  const estadoPP = (t, cls) => { if ($('ppEstado')) estado('ppEstado', t, cls); };
+  function hace(ts) {
+    const m = Math.round((Date.now() - ts) / 60000);
+    return m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' días';
+  }
+  function interruptor(texto, on, cb) {
+    const l = el('label', null, 'pp-sw');
+    const i = el('input'); i.type = 'checkbox'; i.checked = on;
+    i.addEventListener('change', () => cb(i.checked));
+    l.append(i, el('span'), el('em', texto));
+    return l;
+  }
+  function pintarPerfilPublico() {
+    const c = $('ppCuerpo');
+    if (!c) return;
+    c.textContent = '';
+    if (!pp) {
+      c.append(el('p', 'Crea tu @usuario para que otros atletas te encuentren. Solo se comparte un resumen: tu nombre, foto, rango, insignias y, si quieres, tu mapa corporal del último mes y tus mejores marcas. Tus registros completos se quedan en tu teléfono.', 'nota'));
+      const f = el('form', null, 'pp-crear'); f.autocomplete = 'off';
+      const w = el('div', null, 'pp-arroba');
+      const inp = el('input'); inp.id = 'ppUsuario'; inp.maxLength = 20; inp.placeholder = 'tu_usuario'; inp.setAttribute('aria-label', 'Nombre de usuario'); inp.autocapitalize = 'none'; inp.spellcheck = false;
+      inp.addEventListener('input', () => { inp.value = inp.value.toLowerCase().replace(/[^a-z0-9._]/g, ''); });
+      w.append(el('span', '@'), inp);
+      const b = el('button', 'Crear mi perfil público', 'btn-anotar'); b.type = 'submit';
+      f.append(w, b);
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const u = inp.value.trim();
+        if (!/^[a-z0-9._]{3,20}$/.test(u)) { estadoPP('Usa de 3 a 20 letras minúsculas, números, punto o guion bajo.', 'mal'); return; }
+        b.disabled = true; estadoPP('Creando…');
+        try {
+          const r = await apiPerfil('/perfil/crear', { body: { usuario: u } });
+          pp = { usuario: r.usuario, codigo: r.codigo, publico: true, mapa: true, records: true, bio: '', verCodigo: true };
+          guardarPP();
+          await sincronizarPerfil(true);
+          estadoPP('¡Listo! Ya eres @' + r.usuario + '. Guarda tu código de recuperación.', 'ok');
+          pintarPerfilPublico();
+        } catch (err) { estadoPP(err.message, 'mal'); b.disabled = false; }
+      });
+      c.append(f);
+      const rec = el('details', null, 'pp-rec');
+      rec.append(el('summary', '¿Ya tienes perfil? Úsalo en este teléfono'));
+      const fr = el('form'); fr.autocomplete = 'off';
+      const ic = el('input'); ic.placeholder = 'XXXX-XXXX-XXXX-XXXX-XXXX'; ic.setAttribute('aria-label', 'Código de recuperación'); ic.autocapitalize = 'characters'; ic.spellcheck = false;
+      const br = el('button', 'Recuperar', 'btn-sec'); br.type = 'submit';
+      fr.append(ic, br);
+      fr.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const cod = ic.value.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
+        estadoPP('Comprobando…');
+        try {
+          const r = await apiPerfil('/perfil/yo', { codigo: cod });
+          pp = { usuario: r.usuario, codigo: cod, publico: r.publico, mapa: true, records: true, bio: '' };
+          guardarPP(); await sincronizarPerfil(true);
+          estadoPP('Perfil @' + r.usuario + ' recuperado ✓', 'ok'); pintarPerfilPublico();
+        } catch (err) { estadoPP(err.message, 'mal'); }
+      });
+      rec.append(fr);
+      c.append(rec);
+      return;
+    }
+    const cab = el('div', null, 'pp-cab');
+    cab.append(el('strong', '@' + pp.usuario), el('span', pp.oculto ? 'Oculto por reportes' : pp.publico !== false ? 'Público' : 'Privado', 'pp-chip' + (pp.oculto ? ' mal' : pp.publico !== false ? ' on' : '')));
+    c.append(cab);
+    if (pp.oculto) c.append(el('p', 'Varias personas reportaron tu perfil y quedó oculto en las búsquedas mientras se revisa.', 'nota'));
+    c.append(el('p', pp.sync ? 'Se actualiza solo al terminar cada entreno · última vez ' + hace(pp.sync) + '.' : 'Aún sin publicar.', 'nota'));
+    const sw = el('div', null, 'pp-sws');
+    sw.append(
+      interruptor('Perfil visible para otros', pp.publico !== false, (v) => { pp.publico = v; guardarPP(); sincronizarPerfil(); pintarPerfilPublico(); }),
+      interruptor('Mostrar mi mapa corporal', pp.mapa !== false, (v) => { pp.mapa = v; guardarPP(); sincronizarPerfil(); }),
+      interruptor('Mostrar mis mejores marcas', pp.records !== false, (v) => { pp.records = v; guardarPP(); sincronizarPerfil(); })
+    );
+    c.append(sw);
+    const bio = el('textarea'); bio.maxLength = 140; bio.rows = 2; bio.placeholder = 'Una frase sobre ti (opcional)'; bio.value = pp.bio || ''; bio.setAttribute('aria-label', 'Descripción');
+    bio.addEventListener('change', () => { pp.bio = bio.value.replace(/\s+/g, ' ').trim().slice(0, 140); guardarPP(); sincronizarPerfil(); });
+    c.append(bio);
+    const acc = el('div', null, 'acciones');
+    const bVer = el('button', 'Ver mi perfil', 'btn-sec acid'); bVer.type = 'button';
+    bVer.addEventListener('click', async () => { await sincronizarPerfil(true); abrirComunidad(pp.usuario); });
+    const bAct = el('button', 'Actualizar ahora', 'btn-sec'); bAct.type = 'button';
+    bAct.addEventListener('click', () => { estadoPP('Actualizando…'); sincronizarPerfil(); });
+    acc.append(bVer, bAct);
+    c.append(acc);
+    const cod = el('details', null, 'pp-rec');
+    if (pp.verCodigo) { cod.open = true; delete pp.verCodigo; guardarPP(); }
+    cod.append(el('summary', '🔑 Código de recuperación'));
+    cod.append(el('p', 'Con este código recuperas tu perfil si cambias de teléfono o borras la app. No se lo des a nadie: quien lo tenga puede cambiar o borrar tu perfil.', 'nota'));
+    const cc = el('code', pp.codigo, 'pp-codigo');
+    const bc = el('button', 'Copiar', 'btn-sec'); bc.type = 'button';
+    bc.addEventListener('click', async () => { try { await navigator.clipboard.writeText(pp.codigo); bc.textContent = 'Copiado ✓'; } catch (e) { bc.textContent = 'Cópialo a mano'; } });
+    cod.append(cc, bc);
+    c.append(cod);
+    const bBor = el('button', 'Eliminar mi perfil público', 'btn-borrar peq'); bBor.type = 'button';
+    bBor.addEventListener('click', async () => {
+      if (!await confirmar('¿Eliminar @' + pp.usuario + '? Desaparece de las búsquedas y el usuario queda libre. Tus entrenos en este teléfono no se tocan.', 'Eliminar')) return;
+      try { await apiPerfil('/perfil/borrar', { codigo: pp.codigo, body: {} }); pp = null; guardarPP(); estadoPP('Perfil eliminado.', 'ok'); pintarPerfilPublico(); }
+      catch (e) { estadoPP(e.message, 'mal'); }
+    });
+    c.append(bBor);
+  }
+
+  /* --- Buscar atletas y ver perfiles --- */
+  let busquedaT = 0, busquedaN = 0;
+  function abrirComunidad(usuarioVer) {
+    $('comunidad').hidden = false;
+    document.body.classList.add('con-hoja');
+    if (usuarioVer) verPerfil(usuarioVer);
+    else { mostrarBusqueda(); buscarAtletas(''); setTimeout(() => $('comBuscar').focus(), 80); }
+  }
+  function cerrarComunidad() {
+    $('comunidad').hidden = true;
+    document.body.classList.remove('con-hoja');
+    if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; }
+    $('comPerfil').textContent = '';
+  }
+  function mostrarBusqueda() { $('comLista').hidden = false; $('comBuscarCaja').hidden = false; $('comPerfil').hidden = true; $('comVolver').hidden = true; $('comTitulo').textContent = 'Atletas'; }
+  function avatarDe(foto, nombre, cls) {
+    const a = el('div', null, cls);
+    if (foto) { const im = el('img'); im.src = foto; im.alt = ''; im.loading = 'lazy'; a.append(im); }
+    else a.append(el('span', ((nombre || '?').trim().charAt(0) || '?').toUpperCase()));
+    return a;
+  }
+  async function buscarAtletas(q) {
+    const n = ++busquedaN, lista = $('comLista');
+    if (!lista.childElementCount) lista.append(el('p', 'Buscando…', 'nota'));
+    try {
+      const r = await apiPerfil('/perfil/buscar?q=' + encodeURIComponent(q));
+      if (n !== busquedaN) return;
+      lista.textContent = '';
+      if (!q) lista.append(el('p', 'Los más destacados', 'com-sub'));
+      if (!r.perfiles.length) lista.append(el('p', q ? 'Nadie coincide con «' + q + '».' : 'Todavía no hay perfiles públicos. ¡Sé el primero!', 'nota'));
+      r.perfiles.forEach((p, k) => {
+        const b = el('button', null, 'com-item'); b.type = 'button';
+        const rc = (p.rango && p.rango.c) || '#9a9a8f';
+        b.style.setProperty('--rc', rc);
+        const info = el('div');
+        info.append(el('strong', p.nombre || '@' + p.usuario), el('small', '@' + p.usuario));
+        const rg = el('span', (p.rango && p.rango.n) || 'Novato', 'com-rango');
+        b.append(q ? el('i') : el('b', String(k + 1), 'com-pos'), avatarDe(p.mini, p.nombre || p.usuario, 'com-av'), info, rg);
+        b.addEventListener('click', () => verPerfil(p.usuario));
+        lista.append(b);
+      });
+    } catch (e) { if (n === busquedaN) { lista.textContent = ''; lista.append(el('p', e.message, 'nota')); } }
+  }
+  async function verPerfil(u) {
+    $('comLista').hidden = true; $('comBuscarCaja').hidden = true; $('comVolver').hidden = false;
+    const c = $('comPerfil'); c.hidden = false; c.textContent = '';
+    $('comTitulo').textContent = '@' + u;
+    c.append(el('p', 'Cargando…', 'nota'));
+    let p;
+    try { p = (await apiPerfil('/perfil/u/' + encodeURIComponent(u))).perfil; }
+    catch (e) { c.textContent = ''; c.append(el('p', e.message, 'nota')); return; }
+    c.textContent = '';
+    const d = p.datos || {}, rc = (d.rango && d.rango.c) || '#9a9a8f';
+    c.style.setProperty('--rc', rc);
+    const cab = el('section', null, 'cp vp-cab');
+    const n = el('div', null, 'vp-nom');
+    n.append(el('h3', p.nombre || '@' + p.usuario), el('small', '@' + p.usuario));
+    const rg = el('div', null, 'vp-rango');
+    rg.append(el('span', 'RANGO'), el('strong', ((d.rango && d.rango.n) || 'Novato').toUpperCase()), el('em', fmt0.format(d.puntos || 0) + ' pts'));
+    cab.append(avatarDe(p.foto, p.nombre || p.usuario, 'vp-av'), n, rg);
+    if (d.bio) cab.append(el('p', '“' + d.bio + '”', 'vp-bio'));
+    c.append(cab);
+    const ins = d.insignias || {};
+    const tiles = el('section', null, 'vp-tiles');
+    [['Sesiones', fmt0.format(d.sesiones || 0)], ['Días este mes', String(d.dias30 || 0)], ['Récords', fmt0.format((ins.peso || 0) + (ins.reps || 0) + (ins.ambos || 0))],
+      ['Desde', d.desde ? new Date(d.desde).toLocaleDateString('es', { month: 'short', year: 'numeric' }) : '—']].forEach(([t, v]) => {
+      const x = el('div'); x.append(el('strong', v), el('small', t)); tiles.append(x);
+    });
+    c.append(tiles);
+    const ib = el('div', null, 'mis-insignias');
+    ['peso', 'reps', 'ambos'].forEach((t) => { const x = el('div', null, 'ins' + (ins[t] ? '' : ' cero')); x.innerHTML = svgInsignia(t); x.append(el('b', '×' + (ins[t] || 0)), el('small', TIPO_INSIGNIA[t].corto)); ib.append(x); });
+    c.append(ib);
+    if (d.musculos) {
+      const caja = el('section', null, 'caja');
+      caja.append(el('h3', 'Mapa corporal · último mes'));
+      const m = el('div', null, 'chart');
+      caja.append(m); c.append(caja);
+      const datos = {}; let max = 1;
+      ORDEN_MUSCULOS.forEach((k) => { const v = d.musculos[k] || 0; max = Math.max(max, v); datos[k] = { n: v, txt: v + ' día' + (v === 1 ? '' : 's') + ' en el último mes' }; });
+      mapaCorporal(m, datos, max);
+    }
+    if (d.records && d.records.length) {
+      const caja = el('section', null, 'caja');
+      caja.append(el('h3', 'Mejores marcas'));
+      const ol = el('ol', null, 'vp-records');
+      d.records.forEach((r) => { const li = el('li'); li.append(el('span', r.e), el('b', fmt.format(r.p) + ' kg × ' + r.r)); ol.append(li); });
+      caja.append(ol); c.append(caja);
+    }
+    if (!pp || pp.usuario !== p.usuario) {
+      const rep = el('button', 'Reportar perfil', 'btn-borrar peq vp-rep'); rep.type = 'button';
+      rep.addEventListener('click', async () => {
+        if (!await confirmar('¿Reportar a @' + p.usuario + ' por contenido ofensivo o falso? Si varias personas lo reportan, se oculta.', 'Reportar')) return;
+        try { await apiPerfil('/perfil/reportar', { body: { usuario: p.usuario, motivo: 'ofensivo' } }); rep.textContent = 'Reportado. Gracias.'; rep.disabled = true; }
+        catch (e) { rep.textContent = e.message; }
+      });
+      c.append(rep);
+    }
+    $('comunidad').querySelector('.hoja-caja').scrollTop = 0;
+  }
+  $('comCerrar').addEventListener('click', cerrarComunidad);
+  $('comVolver').addEventListener('click', () => { if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; } $('comPerfil').textContent = ''; mostrarBusqueda(); if (!$('comLista').childElementCount) buscarAtletas($('comBuscar').value.trim()); });
+  $('comunidad').addEventListener('click', (e) => { if (e.target === $('comunidad')) cerrarComunidad(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('comunidad').hidden) cerrarComunidad(); });
+  $('comBuscar').addEventListener('input', () => { clearTimeout(busquedaT); busquedaT = setTimeout(() => buscarAtletas($('comBuscar').value.trim().toLowerCase()), 280); });
+  $('btnComunidad').addEventListener('click', () => abrirComunidad());
+  // se mantiene al día solo: al abrir la app (si pasaron 3 h) y al terminar cada entreno
+  setTimeout(() => { if (pp && Date.now() - (pp.sync || 0) > 3 * 3600000) sincronizarPerfil(true); }, 4000);
 
   /* ---------- Pestañas ---------- */
   const TABS = ['inicio', 'entrenar', 'progreso', 'nutri', 'perfil'];
