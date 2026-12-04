@@ -847,7 +847,7 @@
   .conv-nota { margin: 10px 2px 0; font-size: .82rem; color: #9d9da8; text-align: center; }
   /* ---------- Contacto premium: cristal oscuro, aro iridiscente, metal líquido y botones de luz ---------- */
   .cp { position: relative; isolation: isolate; margin: 4px 0 0; padding: 22px 18px 18px; border-radius: 30px; overflow: hidden;
-    background: radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, .06), rgba(0, 0, 0, 0) 60%), rgba(8, 8, 10, .72);
+    background: radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, .045), rgba(0, 0, 0, 0) 60%), rgba(0, 0, 0, .7);
     -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), inset 0 0 30px rgba(255, 255, 255, .04), 0 18px 40px rgba(0, 0, 0, .6);
     transform: skewY(calc(var(--v, 0) * .5deg)); }
@@ -873,10 +873,13 @@
   .cp-tit { margin: 0; text-align: center; font: 300 clamp(26px, 8vw, 36px)/1.05 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; letter-spacing: -.02em; text-transform: none;
     color: transparent; background: linear-gradient(180deg, #ffffff 0%, #dcdce4 38%, #8e8e98 54%, #f4f4f8 100%); -webkit-background-clip: text; background-clip: text;
     -webkit-text-stroke: .5px rgba(255, 255, 255, .5); filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .8)); }
-  .cp-txt { margin: 10px auto 16px; max-width: 30ch; text-align: center; font: 400 .92rem/1.45 -apple-system, system-ui, sans-serif; color: #a9a9b4; }
-  .cp-coach { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 22px; margin-bottom: 14px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015));
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -8px 16px rgba(0, 0, 0, .35); }
+  .cp-txt { margin: 10px auto 26px; max-width: 30ch; text-align: center; font: 400 .92rem/1.45 -apple-system, system-ui, sans-serif; color: #a9a9b4; }
+  /* Recuadro del coach: tu fondo animado (cristal con esferas de luz); el cristal del video coincide con el borde del recuadro */
+  .cp > .cp-coach:not(.cp-metal):not(.cp-rejilla) { z-index: auto; } /* sin capa propia: el video se funde con el negro de la tarjeta */
+  .cp-coach { display: flex; align-items: center; gap: 14px; padding: 12px 20px; aspect-ratio: 981 / 340; margin-bottom: 24px; }
+  .cp-coach > :not(.cp-coach-v) { position: relative; z-index: 1; }
+  .cp-coach-v { position: absolute; z-index: 0; left: -8.77%; top: -26.47%; width: 117.43%; height: 160%; max-width: none; object-fit: fill; pointer-events: none;
+    mix-blend-mode: screen; background: transparent; }
   .cp-avatar { position: relative; flex: none; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center;
     background: radial-gradient(circle at 35% 28%, #ffffff, #b9b9c4 28%, #5b5b66 62%, #1b1b20 100%);
     box-shadow: inset 0 2px 3px rgba(255, 255, 255, .7), inset 0 -4px 8px rgba(0, 0, 0, .55), 0 4px 12px rgba(0, 0, 0, .6); }
@@ -1320,12 +1323,11 @@
     </section>
 
     <section class="contacto cp" aria-labelledby="tituloPlanes">
-      <span class="cp-metal" aria-hidden="true"><span class="cp-flujo"></span></span>
-      <span class="cp-rejilla" aria-hidden="true"></span>
       <p class="cp-kicker"><span class="cp-punto"></span>DISPONIBLE · RESPONDO HOY</p>
       <h3 id="tituloPlanes" class="cp-tit">Planes personalizados</h3>
       <p class="cp-txt">Tu rutina y tu alimentación, diseñadas para tu objetivo, tu nivel y los días que tienes. Sin plantillas.</p>
       <div class="cp-coach">
+        <video id="coachVideo" class="video-auto cp-coach-v" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="coach.jpg" aria-hidden="true" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
         <div class="cp-avatar" aria-hidden="true"><span>AM</span></div>
         <div class="cp-datos">
           <p class="cp-nombre">Alejandro Mendoza</p>
@@ -6353,15 +6355,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   document.addEventListener('visibilitychange', heroActualizar);
 
   /* Video de abajo: solo se reproduce cuando está a la vista */
-  const pieV = $('pieVideo'), liqV = $('liqVideo');
-  [[pieV, 'pie'], [liqV, 'liquida-h']].forEach(([v, base]) => {
+  const pieV = $('pieVideo'), liqV = $('liqVideo'), coachV = $('coachVideo');
+  [[pieV, 'pie'], [liqV, 'liquida-h'], [coachV, 'coach']].forEach(([v, base]) => {
     v.src = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? base + '-hevc.mp4' : base + '.mp4';
     v.addEventListener('error', () => { if (v.src.indexOf('hevc') > -1) v.src = base + '.mp4'; }, { once: true });
   });
   // el navegador lo reproduce cuando está a la vista y lo pausa fuera de ella (o en otras pestañas)
   function pieActualizar() {
-    [pieV, liqV].forEach((v) => {
-      if (document.hidden || (v === liqV && $('vistaInicio').hidden)) { if (!v.paused) v.pause(); return; }
+    [pieV, liqV, coachV].forEach((v) => {
+      if (document.hidden || (v !== pieV && $('vistaInicio').hidden)) { if (!v.paused) v.pause(); return; }
       const r = v.getBoundingClientRect();
       if (v.paused && r.top < window.innerHeight && r.bottom > 0) { const q = v.play(); if (q && q.catch) q.catch(() => {}); }
     });
