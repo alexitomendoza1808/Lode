@@ -413,8 +413,8 @@
   /* Frecuencia por músculo: barras de neón con degradado propio por músculo (diseño del usuario).
      El degradado ocupa todo el riel y se "revela" al llenarse; vacía queda un punto de luz a la izquierda. */
   @font-face { font-family: 'Archivo Ancha'; src: url('archivo-ancha.woff2') format('woff2'); font-weight: 900; font-stretch: 125%; font-display: swap; }
-  #chartMusculos .macro-fila.ancha { grid-template-columns: 1fr 62px; gap: 10px; margin: 12px 0; }
-  @media (min-width: 481px) { #chartMusculos .macro-fila.ancha { grid-template-columns: 1fr 74px; } }
+  #chartMusculos .macro-fila.ancha { grid-template-columns: 1fr 52px; gap: 7px; margin: 12px 0; }
+  @media (min-width: 481px) { #chartMusculos .macro-fila.ancha { grid-template-columns: 1fr 60px; } }
   .barra-mus { --h: 34px; --p: 0; position: relative; height: var(--h); border-radius: 999px; background: #170632; container-type: inline-size;
     border: 2px solid #c27bf0; box-shadow: 0 0 0 1px rgba(245, 220, 255, .55), 0 0 14px rgba(214, 80, 255, .55), inset 0 1px 4px rgba(0, 0, 0, .75); }
   /* nombre del músculo al centro: blanco sobre el riel vacío y con contorno negro sobre el relleno */
@@ -422,13 +422,16 @@
     font-family: 'Archivo Ancha', 'Arial Black', Impact, sans-serif; font-weight: 900; font-stretch: 125%; text-transform: uppercase; letter-spacing: .01em;
     font-size: min(15px, calc((100cqw - 52px) / (var(--n) * .9))); line-height: 1; color: #fff; }
   /* días a la derecha: letra de cristal líquido plateado e iridiscente que fluye (como el saludo) */
-  #chartMusculos .val.dias-vidrio { justify-self: end; font: 700 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; letter-spacing: .01em;
+  #chartMusculos .val.cifras { justify-self: end; display: grid; gap: 3px; text-align: right; }
+  #chartMusculos .val.dias-vidrio { justify-self: end; font: 700 12px/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; letter-spacing: .01em;
     color: transparent; -webkit-text-fill-color: transparent; -webkit-text-stroke: .5px rgba(255, 255, 255, .55);
     background: linear-gradient(100deg, #ffffff 0%, #c9d6e8 14%, #7d8798 26%, #ffffff 36%, #9fdcff 48%, #f4f4f8 58%, #8a8a96 70%, #ffd9d2 82%, #ffffff 92%, #c9d6e8 100%) 0 0 / 240% 100%;
     -webkit-background-clip: text; background-clip: text;
     filter: drop-shadow(0 0 1px rgba(255, 255, 255, .45)) drop-shadow(0 0 6px rgba(150, 205, 255, .3)) drop-shadow(0 2px 2px rgba(0, 0, 0, .85));
     animation: nombreLiquido 7s ease-in-out infinite alternate; }
   #chartMusculos .val.dias-vidrio.cero { opacity: .62; }
+  #chartMusculos .val.dias-vidrio.series { font-size: 10.5px; font-weight: 600; }
+  #chartMusculos .cifras .dias-vidrio { -webkit-text-stroke: .3px rgba(255, 255, 255, .6); filter: drop-shadow(0 0 .5px rgba(255, 255, 255, .5)) drop-shadow(0 1px 1.5px rgba(0, 0, 0, .95)); }   /* nítido a tamaño chico */
   @media (prefers-reduced-motion: reduce) { #chartMusculos .val.dias-vidrio { animation: none; } }
   .barra-mus i .txt { font-style: normal; color: transparent; -webkit-text-stroke: .7px #0b0414; paint-order: stroke; }
   .barra-mus b { position: absolute; inset: 0; filter: drop-shadow(0 0 5px var(--c0)); }
@@ -6127,7 +6130,12 @@ void main(){
       if (ref / escala < 0.97) b.append(luz, rf); else b.append(luz);   // en el borde la línea se confundía con el final del riel
       barras.push([b, n / escala]);
       b.setAttribute('aria-label', nombre);
-      fila.append(b, el('span', n + (n === 1 ? ' día' : ' días'), 'val dias-vidrio' + (n ? '' : ' cero')));
+      fila.append(b, (() => {
+        const ser = Math.round(d.series), c = el('span', null, 'val cifras');
+        c.append(el('span', n + (n === 1 ? ' día' : ' días'), 'val dias-vidrio' + (n ? '' : ' cero')),
+          el('span', ser + (ser === 1 ? ' serie' : ' series'), 'val dias-vidrio series' + (ser ? '' : ' cero')));
+        return c;
+      })());
       cm.append(fila);
     });
     // se llenan (desde el punto de luz) cuando el apartado aparece en pantalla
@@ -6139,7 +6147,7 @@ void main(){
     } else llenar();
     const sin = ordenFreq.filter((k) => freq[k].dias.size === 0);
     $('notaMusculos').textContent =
-      'Barra = días con trabajo directo en el músculo. La línea blanca marca ~2 veces por semana (' + ref + ' días en este periodo).' +
+      'Barra = días con trabajo directo en el músculo; las series del músculo secundario cuentan como media serie. La línea blanca marca ~2 veces por semana (' + ref + ' días en este periodo).' +
       (sin.length ? ' Sin trabajar: ' + sin.map(nomFreq).join(', ') + '.' : '') +
       (sinMusculo ? ' ' + sinMusculo + ' registro' + (sinMusculo === 1 ? '' : 's') + ' sin músculo detectado: elige el músculo al anotarlos.' : '');
 
