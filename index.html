@@ -1889,7 +1889,6 @@
       <section class="caja" aria-labelledby="tMusculos">
         <h3 id="tMusculos">Frecuencia por músculo</h3>
         <div id="chartMusculos"></div>
-        <p class="chart-nota" id="notaMusculos"></p>
       </section>
 
       <section class="caja" aria-labelledby="tSemanas">
@@ -6145,11 +6144,6 @@ void main(){
       cm._io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { cm._io.disconnect(); requestAnimationFrame(() => requestAnimationFrame(llenar)); } }, { threshold: 0.15 });
       cm._io.observe(cm);
     } else llenar();
-    const sin = ordenFreq.filter((k) => freq[k].dias.size === 0);
-    $('notaMusculos').textContent =
-      'Barra = días con trabajo directo en el músculo; las series del músculo secundario cuentan como media serie. La línea blanca marca ~2 veces por semana (' + ref + ' días en este periodo).' +
-      (sin.length ? ' Sin trabajar: ' + sin.map(nomFreq).join(', ') + '.' : '') +
-      (sinMusculo ? ' ' + sinMusculo + ' registro' + (sinMusculo === 1 ? '' : 's') + ' sin músculo detectado: elige el músculo al anotarlos.' : '');
 
     // --- Mapa corporal
     const cuerpo = $('mapaCuerpo');
