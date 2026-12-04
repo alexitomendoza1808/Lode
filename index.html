@@ -1265,7 +1265,7 @@
   <!-- ================= INICIO ================= -->
   <div id="vistaInicio" role="tabpanel" aria-labelledby="tabInicio">
     <section class="inicio-hero" aria-label="LODE: registra tus entrenamientos, planifica tu alimentación">
-      <video id="heroVideo" muted playsinline webkit-playsinline preload="auto" poster="inicio.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
+      <video id="heroVideo" muted playsinline webkit-playsinline preload="auto" poster="inicio2.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
       <button type="button" class="g-img azul hero-1" id="btnInicioRutinas" aria-label="Ver mis rutinas">
         <span class="g-luz" aria-hidden="true"></span>
         <span class="g-cuerpo" aria-hidden="true"><span class="g-brillo"></span><span class="g-txt">VER MIS RUTINAS</span></span>
@@ -6328,9 +6328,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* ---------- Video de Inicio: la intro del logo una vez, luego la onda en bucle desde el segundo 5,567 ---------- */
   const heroV = $('heroVideo');
   const HERO_BUCLE = 5.567;
-  const heroHevc = heroV.canPlayType && heroV.canPlayType('video/mp4; codecs="hvc1"') ? 'inicio-hevc.mp4' : '';
-  heroV.src = heroHevc || 'inicio.mp4';
-  heroV.addEventListener('error', () => { if (heroHevc && heroV.src.indexOf('hevc') > -1) { heroV.src = 'inicio.mp4'; heroActualizar(); } });
+  const heroHevc = heroV.canPlayType && heroV.canPlayType('video/mp4; codecs="hvc1"') ? 'inicio2-hevc.mp4' : '';
+  heroV.src = heroHevc || 'inicio2.mp4';
+  heroV.addEventListener('error', () => { if (heroHevc && heroV.src.indexOf('hevc') > -1) { heroV.src = 'inicio2.mp4'; heroActualizar(); } });
   function heroABucle() { const q = heroV.play(); if (q && q.catch) q.catch(() => {}); heroV.currentTime = HERO_BUCLE; }
   heroV.addEventListener('timeupdate', () => { if (heroV.duration && heroV.currentTime > heroV.duration - .25) heroABucle(); });
   heroV.addEventListener('ended', heroABucle);
