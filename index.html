@@ -1013,7 +1013,7 @@
   html.con-bienvenida, html.con-bienvenida body { overflow: hidden; }
   .bienvenida { position: fixed; inset: 0; z-index: 9999; background: #000; overflow: hidden; touch-action: manipulation; }
   .bienvenida video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-  .bienvenida.sin-video { background: #000 url(bienvenida.jpg) center / cover no-repeat; }
+  .bienvenida.sin-video { background: #000 url(bienvenida2.jpg) center / cover no-repeat; }
   .bienvenida.sin-video video { display: none; }
   .bv-boton {
     position: absolute; left: 50%; top: 61%;
@@ -1115,13 +1115,13 @@
   </button>
 </div>
 <script>
-/* Bienvenida: el video se ve una vez completo y después repite el cristal desde el segundo 7, que empalma sin corte. */
+/* Bienvenida: el video se ve una vez completo y después repite la malla; el final se funde con el segundo 8.5, así el salto no se nota. */
 (function () {
   var bv = document.getElementById('bienvenida'), v = document.getElementById('bvVideo'), b = document.getElementById('bvEntrar');
-  var BUCLE = 7.5, APARECE = 3.8; // bucle: la malla de puntos; el botón aparece cuando el puño estalla
-  // iPhone: HEVC a 60 cuadros (más fluido); los demás: H.264. Si falla el HEVC, se usa el H.264.
-  var HEVC = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? 'bienvenida-hevc.mp4' : '';
-  v.src = HEVC || 'bienvenida.mp4';
+  var BUCLE = 8.5, SALTO = 6.467, APARECE = 3.0; // el final del video = segundo BUCLE; el botón aparece cuando el puño estalla
+  // iPhone: HEVC (más ligero); los demás: H.264. Si falla el HEVC, se usa el H.264.
+  var HEVC = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? 'bienvenida2-hevc.mp4' : '';
+  v.src = HEVC || 'bienvenida2.mp4';
   var SONIDO = 'entrada.mp3'; // burbujas y acorde
   if (window.LODE_SONIDO && LODE_SONIDO.activo()) LODE_SONIDO.precargar(SONIDO);
   document.documentElement.classList.add('con-bienvenida');
@@ -1130,10 +1130,11 @@
   function sinVideo() { bv.classList.add('sin-video'); mostrar(); }
   v.addEventListener('timeupdate', function () { if (v.currentTime >= APARECE) mostrar(); });
   // Bucle sin volver al puño: justo antes del final salta al segundo BUCLE (y, si llega a terminar, igual).
-  function aBucle() { var q = v.play(); if (q && q.catch) q.catch(function () {}); v.currentTime = BUCLE; }
+  // Salta hacia atrás SALTO segundos exactos: cae en el mismo cuadro que se está viendo.
+  function aBucle(fin) { var q = v.play(); if (q && q.catch) q.catch(function () {}); v.currentTime = fin === true ? BUCLE : Math.max(BUCLE - .3, v.currentTime - SALTO); }
   v.addEventListener('timeupdate', function () { if (v.duration && v.currentTime > v.duration - .3) aBucle(); });
-  v.addEventListener('ended', aBucle);
-  v.addEventListener('error', function () { if (HEVC && v.src.indexOf('hevc') > -1) { HEVC = ''; v.src = 'bienvenida.mp4'; var q = v.play(); if (q && q.catch) q.catch(sinVideo); } else sinVideo(); });
+  v.addEventListener('ended', function () { aBucle(true); });
+  v.addEventListener('error', function () { if (HEVC && v.src.indexOf('hevc') > -1) { HEVC = ''; v.src = 'bienvenida2.mp4'; var q = v.play(); if (q && q.catch) q.catch(sinVideo); } else sinVideo(); });
   var p = v.play(); if (p && p.catch) p.catch(sinVideo);
   setTimeout(mostrar, 5500);
   function ondas(x, y) { // ondas de agua desde el punto que se toca
@@ -1177,7 +1178,7 @@
     var lz = document.createElement('canvas'); lz.className = 'bv-lienzo'; lz.width = Math.round(W * dpr); lz.height = Math.round(H * dpr);
     var ctx = lz.getContext('2d');
     var fuente = v, fw = v.videoWidth, fh = v.videoHeight;
-    if (bv.classList.contains('sin-video') || !fw) { fuente = new Image(); fuente.src = 'bienvenida.jpg'; fw = 0; }
+    if (bv.classList.contains('sin-video') || !fw) { fuente = new Image(); fuente.src = 'bienvenida2.jpg'; fw = 0; }
     bv.appendChild(lz); bv.classList.add('abriendo');
     var bloques = document.querySelectorAll('#vistaInicio > *');
     for (var i = 0; i < bloques.length; i++) bloques[i].style.animationDelay = (.32 + i * .08) + 's';
