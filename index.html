@@ -5721,7 +5721,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const zd = px(z), zon = new Uint8Array(w * h);
       for (let i = 0; i < zon.length; i++) zon[i] = Math.round(zd[i * 4] / 12);
       return { w, h, base: px(a), verde: px(b), zon, imA: a, imB: b, imZ: z };
-    });
+    }).then((M) => ld('cabezas.webp').then((c) => { M.imC = c; return M; }, () => M));
     MAPA_IMG.catch(() => { MAPA_IMG = null; });
     return MAPA_IMG;
   }
@@ -5733,14 +5733,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   let ANIM_MAPA = null;
   const MAPA_VS = 'attribute vec2 p;varying vec2 vUv;void main(){vUv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
   const MAPA_FS = `precision highp float;
-uniform sampler2D tB,tV,tZ,tW;uniform vec2 uSize;uniform float uT,uSel;
-uniform vec4 uF0,uF1,uA0,uA1;varying vec2 vUv;
+uniform sampler2D tB,tV,tZ,tW,tC;uniform vec2 uSize;uniform float uT,uSel,uCab;
+uniform vec4 uF0,uF1,uA0,uA1,uP0,uP1;varying vec2 vUv;
 const float S=0.467091;
 vec2 toQ(vec2 uv){return uv*uSize/(2.*S)+vec2(42.,17.);}
 vec2 toUv(vec2 q){return ((2.*q-vec2(84.,34.))*S)/uSize;}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 vec2 brazo(vec2 q,vec2 piv,float a,float m){vec2 v=q-piv;return (rot(a)*v-v)*m;}
-vec2 disp(vec2 q,float cx,vec4 F,vec4 A){
+vec2 disp(vec2 q,float cx,vec4 F,vec4 A,float W){
   // F: mirada x, mirada y, inclinación de cabeza, respiración · A: brazo izq, brazo der, peso, asentir
   vec2 d=vec2(0.);float b=F.w;
   float alto=clamp((935.-q.y)/900.,0.,1.);
@@ -5758,7 +5758,7 @@ vec2 disp(vec2 q,float cx,vec4 F,vec4 A){
   // cabeza: gira como una esfera (la textura se desliza), se inclina y se desplaza desde el cuello
   vec2 dh=(q-vec2(cx,72.))/vec2(50.,64.);float r2=dot(dh,dh);
   float esf=max(0.,1.-r2)*smoothstep(1.3,.8,r2);
-  d+=vec2(F.x*16.,F.y*12.+A.w*7.)*esf;
+  d+=vec2(F.x*16.*(1.-W),F.y*12.*(1.-W)+A.w*7.)*esf;      // con vistas reales el deslizamiento se apaga
   float mc=smoothstep(178.,122.,q.y)*smoothstep(100.,62.,abs(q.x-cx));
   vec2 vn=q-vec2(cx,152.);
   d+=((rot(F.z)*vn-vn)+vec2(F.x*5.,F.y*4.+A.w*3.))*mc;
@@ -5766,7 +5766,9 @@ vec2 disp(vec2 q,float cx,vec4 F,vec4 A){
 }
 void main(){
   vec2 q=toQ(vUv);
-  vec2 d=q.x<516.?disp(q,232.,uF0,uA0):disp(q,800.,uF1,uA1);
+  bool fr=q.x<516.;
+  vec4 P=fr?uP0:uP1;float W=uCab*min(1.,P.x+P.y+P.z+P.w);
+  vec2 d=fr?disp(q,232.,uF0,uA0,W):disp(q,800.,uF1,uA1,W);
   vec2 uv=toUv(q-d);
   if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
   vec3 cb=texture2D(tB,uv).rgb,cv=texture2D(tV,uv).rgb;
@@ -5777,6 +5779,20 @@ void main(){
   w*=1.+.06*sin(uT*1.6+lab*1.7);                           // los músculos trabajados laten muy suave
   vec3 c=cb+(cv-cb)*clamp(w,0.,1.);
   c+=es*vec3(.03,.17,.08)*(.5+.5*sin(uT*5.));
+  if(W>.001){
+    // vistas reales de la cabeza (girada a la derecha, izquierda, arriba, abajo): se quita la cabeza del mapa y se pone la vista
+    vec2 pw=uv*uSize;vec2 su=vec2((pw.x-(fr?96.:627.))/160.,pw.y/160.);
+    vec2 qq=q-d;float cxh=fr?232.:800.;
+    float cut=fr?smoothstep(172.5,142.5,qq.y):smoothstep(142.5,112.5,qq.y);
+    float hm=smoothstep(.10,.30,dot(cb,vec3(.333)))*cut*smoothstep(95.,80.,abs(qq.x-cxh));
+    vec3 acc=vec3(0.);
+    if(su.x>0.&&su.x<1.&&su.y>0.&&su.y<1.){
+      float fy=(fr?0.:1.)+su.y;
+      vec4 s0=texture2D(tC,vec2((0.+su.x)/4.,fy/2.)),s1=texture2D(tC,vec2((1.+su.x)/4.,fy/2.)),s2=texture2D(tC,vec2((2.+su.x)/4.,fy/2.)),s3=texture2D(tC,vec2((3.+su.x)/4.,fy/2.));
+      acc=P.x*s0.rgb*s0.a+P.y*s1.rgb*s1.a+P.z*s2.rgb*s2.a+P.w*s3.rgb*s3.a;
+    }
+    c=c*(1.-W*hm)+uCab*acc;
+  }
   gl_FragColor=vec4(c,1.);
 }`;
   function animarMapaGL(cv, M, pesos) {
@@ -5799,11 +5815,13 @@ void main(){
       if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
       return t;
     };
-    tex(0, M.imA, false); tex(1, M.imB, false); tex(2, M.imZ, true); tex(3, null, true);
+    tex(0, M.imA, false); tex(1, M.imB, false); tex(2, M.imZ, true); tex(3, null, true); tex(4, M.imC || null, false);
     const U = (n) => gl.getUniformLocation(pr, n);
-    gl.uniform1i(U('tB'), 0); gl.uniform1i(U('tV'), 1); gl.uniform1i(U('tZ'), 2); gl.uniform1i(U('tW'), 3);
+    gl.uniform1i(U('tB'), 0); gl.uniform1i(U('tV'), 1); gl.uniform1i(U('tZ'), 2); gl.uniform1i(U('tW'), 3); gl.uniform1i(U('tC'), 4);
+    gl.uniform1f(U('uCab'), M.imC ? 1 : 0);
     gl.uniform2f(U('uSize'), M.w, M.h);
-    const uT = U('uT'), uSel = U('uSel'), uF = [U('uF0'), U('uF1')], uA = [U('uA0'), U('uA1')];
+    const uT = U('uT'), uSel = U('uSel'), uF = [U('uF0'), U('uF1')], uA = [U('uA0'), U('uA1')], uP = [U('uP0'), U('uP1')];
+    const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const subirPesos = () => {
       const d = new Uint8Array(32 * 4);
       for (let i = 0; i < pesos.length && i < 32; i++) d[i * 4] = Math.round(Math.min(1, pesos[i]) * 255);
@@ -5816,7 +5834,7 @@ void main(){
     const quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const resorte = () => ({ x: 0, v: 0, obj: 0 });
     const paso = (r, dt, k, amort) => { r.v += (r.obj - r.x) * k * dt; r.v *= Math.exp(-amort * dt); r.x += r.v * dt; };
-    const figs = [0, 1].map((i) => ({ cx: i ? 800 : 232, lx: resorte(), ly: resorte(), roll: resorte(), nod: resorte(), retraso: i ? 0.18 : 0 }));
+    const figs = [0, 1].map((i) => ({ cx: i ? 800 : 232, lx: resorte(), ly: resorte(), roll: resorte(), nod: resorte(), retraso: i ? 0.18 : 0, pose: 0, pw: [0, 0, 0, 0] }));
     let dedo = null, soltado = -9, proxIdea = 0.8, sel = 0, t0 = performance.now(), tPrev = t0, raf = 0, visible = true, vivo = true;
     let mirada = { x: 0, y: 0, roll: 0 }, gestos = [];
     const azar = (a, b) => a + Math.random() * (b - a);
@@ -5865,6 +5883,18 @@ void main(){
         const bL = vaiven * (0.011 * Math.sin(t * 0.85) + 0.009 * resp + 0.004 * Math.sin(t * 2.3)) + f.lx.x * 0.006;
         const bR = -vaiven * (0.011 * Math.sin(t * 0.85 + 1.4) + 0.009 * resp + 0.004 * Math.sin(t * 2.1 + 2)) + f.lx.x * 0.006;
         gl.uniform4f(uF[i], f.lx.x, f.ly.x, f.roll.x, resp);
+        // qué vista real de la cabeza mostrar (en dirección de pantalla): domina el eje con más giro
+        const sx = i === 1 ? -f.lx.x : f.lx.x, sy = f.ly.x;
+        // pose discreta con histéresis (sin mezclas a medias que dejen una cabeza fantasma) y fundido rápido entre poses
+        const ax = Math.abs(sx), ay = Math.abs(sy);
+        let pose = f.pose;
+        const sigue = pose === 1 || pose === 2 ? ax > 0.3 && ax > ay * 0.8 && (pose === 1) === (sx > 0)
+          : pose === 3 || pose === 4 ? ay > 0.32 && ay > ax * 0.8 && (pose === 3) === (sy < 0) : false;
+        if (!sigue) pose = Math.max(ax, ay) < 0.42 ? 0 : ax >= ay ? (sx > 0 ? 1 : 2) : (sy < 0 ? 3 : 4);
+        f.pose = pose;
+        const paso2 = dt / 0.13;
+        for (let j = 0; j < 4; j++) f.pw[j] = pose === j + 1 ? Math.min(1, f.pw[j] + paso2) : Math.max(0, f.pw[j] - paso2);
+        gl.uniform4f(uP[i], ss(0, 1, f.pw[0]), ss(0, 1, f.pw[1]), ss(0, 1, f.pw[2]), ss(0, 1, f.pw[3]));
         gl.uniform4f(uA[i], bL, bR, peso, nod);
       });
       gl.uniform1f(uT, quieto ? 0 : t);
