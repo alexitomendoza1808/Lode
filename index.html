@@ -1134,7 +1134,7 @@
 /* Bienvenida: el video se ve una vez completo y después repite la malla (el final se funde con el segundo 8.5). Se entra deslizando hacia arriba. */
 (function () {
   var bv = document.getElementById('bienvenida'), v = document.getElementById('bvVideo'), b = document.getElementById('bvEntrar');
-  var BUCLE = 8.5, SALTO = 6.467, APARECE = 3.0; // el final del video = segundo BUCLE; el letrero aparece cuando el puño estalla
+  var BUCLE = 8.5, SALTO = 6.467, APARECE = 2.5; // el final del video = segundo BUCLE; el letrero aparece cuando el puño estalla
   // iPhone: HEVC (más ligero); los demás: H.264. Si falla el HEVC, se usa el H.264.
   var HEVC = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? 'bienvenida2-hevc.mp4' : '';
   v.src = HEVC || 'bienvenida2.mp4';
@@ -1150,7 +1150,7 @@
   }
 
   /* ---------- «Bienvenido» de cristal líquido ----------
-     El video bienvenido.mp4 trae arriba las letras (ya sin la pantalla verde) y abajo su transparencia.
+     El video bienvenido2.mp4 trae arriba las letras (ya sin la pantalla verde) y abajo su transparencia.
      Cada cuadro se dibuja con WebGL: la forma y el relieve de las letras desvían (refractan) el video de fondo,
      con brillo de borde, reflejos del relieve y un destello que recorre el cristal. Mientras se escribe es
      cristal lechoso y al terminar se «cristaliza» por completo. */
@@ -1207,8 +1207,8 @@
     var U = {}; ['L', 'B', 'bs', 'bo', 'px', 't', 'cr'].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
     gl.uniform1i(U.L, 0); gl.uniform1i(U.B, 1); gl.uniform2f(U.px, 1 / 960, 1 / 430);
     var imgFondo = null, listo = false, ultimoL = -1, t0 = 0, falla = null;
-    lv.src = lv.canPlayType && lv.canPlayType('video/mp4; codecs="hvc1"') ? 'bienvenido-hevc.mp4' : 'bienvenido.mp4';
-    lv.addEventListener('error', function () { if (lv.src.indexOf('hevc') > -1) lv.src = 'bienvenido.mp4'; else if (falla) falla(); });
+    lv.src = lv.canPlayType && lv.canPlayType('video/mp4; codecs="hvc1"') ? 'bienvenido2-hevc.mp4' : 'bienvenido2.mp4';
+    lv.addEventListener('error', function () { if (lv.src.indexOf('hevc') > -1) lv.src = 'bienvenido2.mp4'; else if (falla) falla(); });
     bv.classList.add('con-cristal');
     function medir() {
       var dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
@@ -1234,7 +1234,7 @@
       var k = Math.max(rv.width / fw, rv.height / fh), dw = fw * k, dh = fh * k, ox = rv.left + (rv.width - dw) / 2, oy = rv.top + (rv.height - dh) / 2;
       gl.uniform2f(U.bs, rc.width / dw, rc.height / dh); gl.uniform2f(U.bo, (rc.left - ox) / dw, (rc.top - oy) / dh);
       gl.uniform1f(U.t, (ahora - t0) / 1000);
-      var tl = lv.currentTime || 0; gl.uniform1f(U.cr, Math.min(1, Math.max(0, (tl - 2.7) / 1.4)));
+      var tl = lv.currentTime || 0; gl.uniform1f(U.cr, Math.min(1, Math.max(0, (tl - 1.0) / 1.4)));
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
@@ -1244,7 +1244,7 @@
         var q = lv.play();
         var ok = function () { listo = true; t0 = performance.now(); cv.classList.add('visible'); requestAnimationFrame(cuadro); };
         if (q && q.then) q.then(ok, function () { // sin reproducción automática (ahorro de batería): se muestra el último cuadro, ya escrito
-          lv.currentTime = 7.5; lv.addEventListener('seeked', ok, { once: true });
+          lv.currentTime = 5.8; lv.addEventListener('seeked', ok, { once: true });
           setTimeout(function () { if (!listo && falla) falla(); }, 2500);
         });
         else ok();
