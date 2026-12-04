@@ -5764,6 +5764,10 @@ vec2 disp(vec2 q,float cx,vec4 F,vec4 A,float W){
   d+=((rot(F.z)*vn-vn)+vec2(F.x*5.,F.y*4.+A.w*3.))*mc;
   return d;
 }
+vec4 vista(float j,vec2 s,float fila){
+  if(s.x<0.||s.y<0.||s.x>1.||s.y>1.)return vec4(0.);
+  return texture2D(tC,vec2((j+s.x)/4.,(fila+s.y)/2.));
+}
 void main(){
   vec2 q=toQ(vUv);
   bool fr=q.x<516.;
@@ -5784,11 +5788,12 @@ void main(){
     vec2 pw=uv*uSize;vec2 su=vec2((pw.x-(fr?96.:627.))/160.,pw.y/160.);
     vec2 qq=q-d;float cxh=fr?232.:800.;
     float cut=fr?smoothstep(172.5,142.5,qq.y):smoothstep(142.5,112.5,qq.y);
-    float hm=smoothstep(.10,.30,dot(cb,vec3(.333)))*cut*smoothstep(95.,80.,abs(qq.x-cxh));
+    float hm=smoothstep(.012,.06,dot(cb,vec3(.333)))*cut*smoothstep(95.,80.,abs(qq.x-cxh));
     vec3 acc=vec3(0.);
-    if(su.x>0.&&su.x<1.&&su.y>0.&&su.y<1.){
-      float fy=(fr?0.:1.)+su.y;
-      vec4 s0=texture2D(tC,vec2((0.+su.x)/4.,fy/2.)),s1=texture2D(tC,vec2((1.+su.x)/4.,fy/2.)),s2=texture2D(tC,vec2((2.+su.x)/4.,fy/2.)),s3=texture2D(tC,vec2((3.+su.x)/4.,fy/2.));
+    if(su.x>-.1&&su.x<1.1&&su.y>-.1&&su.y<1.1){
+      float fy=fr?0.:1.;
+      // cada vista entra deslizándose desde el centro mientras aparece: el fundido se lee como un giro
+      vec4 s0=vista(0.,su+vec2(.07,0.)*(1.-P.x),fy),s1=vista(1.,su-vec2(.07,0.)*(1.-P.y),fy),s2=vista(2.,su-vec2(0.,.05)*(1.-P.z),fy),s3=vista(3.,su+vec2(0.,.05)*(1.-P.w),fy);
       acc=P.x*s0.rgb*s0.a+P.y*s1.rgb*s1.a+P.z*s2.rgb*s2.a+P.w*s3.rgb*s3.a;
     }
     c=c*(1.-W*hm)+uCab*acc;
@@ -5868,7 +5873,7 @@ void main(){
         }
         if (i === 1) ox = -ox; // la figura de espalda gira al lado contrario para mirar al mismo punto
         f.lx.obj = ox; f.ly.obj = oy; f.roll.obj = orl;
-        const k = dedo ? 90 : 38, am = dedo ? 13 : 9;
+        const k = dedo ? 20 : 14, am = dedo ? 8.6 : 7.4;   // giro lento y fluido, sin rebote
         const dtf = t > f.retraso ? dt : 0;
         paso(f.lx, dtf, k, am); paso(f.ly, dtf, k, am); paso(f.roll, dtf, 30, 8);
         // asentir: un pequeño "sí" con la cabeza
@@ -5892,7 +5897,7 @@ void main(){
           : pose === 3 || pose === 4 ? ay > 0.32 && ay > ax * 0.8 && (pose === 3) === (sy < 0) : false;
         if (!sigue) pose = Math.max(ax, ay) < 0.42 ? 0 : ax >= ay ? (sx > 0 ? 1 : 2) : (sy < 0 ? 3 : 4);
         f.pose = pose;
-        const paso2 = dt / 0.13;
+        const paso2 = dt / 0.5;   // las vistas reales se funden despacio
         for (let j = 0; j < 4; j++) f.pw[j] = pose === j + 1 ? Math.min(1, f.pw[j] + paso2) : Math.max(0, f.pw[j] - paso2);
         gl.uniform4f(uP[i], ss(0, 1, f.pw[0]), ss(0, 1, f.pw[1]), ss(0, 1, f.pw[2]), ss(0, 1, f.pw[3]));
         gl.uniform4f(uA[i], bL, bR, peso, nod);
@@ -5912,10 +5917,24 @@ void main(){
     };
     const soltar = (ev) => { if (ev.pointerType !== 'mouse') { dedo = null; soltado = (performance.now() - t0) / 1000; proxIdea = soltado + 1.1; } };
     const salir = () => { dedo = null; soltado = (performance.now() - t0) / 1000; };
-    document.addEventListener('pointerdown', mover, { passive: true });
-    document.addEventListener('pointermove', mover, { passive: true });
-    document.addEventListener('pointerup', soltar, { passive: true });
-    document.addEventListener('pointercancel', soltar, { passive: true });
+    // tacto: se sigue el dedo mientras esté en la pantalla, aunque la página se desplace (pointercancel no lo suelta)
+    const tocar = (ev) => {
+      const tt = ev.touches && ev.touches[0]; if (!tt) return;
+      if (!dedo && ev.type === 'touchstart') gestos.push({ t: (performance.now() - t0) / 1000, tipo: 'asentir' });
+      dedo = { x: tt.clientX, y: tt.clientY };
+    };
+    const levantar = (ev) => { if (ev.touches && ev.touches.length) { tocar(ev); return; } dedo = null; soltado = (performance.now() - t0) / 1000; proxIdea = soltado + 1.6; };
+    const conTacto = 'ontouchstart' in window;
+    const pMover = (ev) => { if (!(conTacto && ev.pointerType === 'touch')) mover(ev); };
+    const pSoltar = (ev) => { if (ev.pointerType !== 'touch' || !conTacto) { if (ev.pointerType !== 'mouse') soltar(ev); } };
+    document.addEventListener('pointerdown', pMover, { passive: true });
+    document.addEventListener('pointermove', pMover, { passive: true });
+    document.addEventListener('pointerup', pSoltar, { passive: true });
+    document.addEventListener('pointercancel', pSoltar, { passive: true });
+    document.addEventListener('touchstart', tocar, { passive: true });
+    document.addEventListener('touchmove', tocar, { passive: true });
+    document.addEventListener('touchend', levantar, { passive: true });
+    document.addEventListener('touchcancel', levantar, { passive: true });
     document.documentElement.addEventListener('mouseleave', salir);
     const io = 'IntersectionObserver' in window ? new IntersectionObserver((e) => { visible = e[0].isIntersecting; arrancar(); }) : null;
     if (io) io.observe(cv);
@@ -5923,8 +5942,10 @@ void main(){
     document.addEventListener('visibilitychange', alVer);
     function parar() {
       vivo = false; if (raf) cancelAnimationFrame(raf);
-      document.removeEventListener('pointerdown', mover); document.removeEventListener('pointermove', mover);
-      document.removeEventListener('pointerup', soltar); document.removeEventListener('pointercancel', soltar);
+      document.removeEventListener('pointerdown', pMover); document.removeEventListener('pointermove', pMover);
+      document.removeEventListener('pointerup', pSoltar); document.removeEventListener('pointercancel', pSoltar);
+      document.removeEventListener('touchstart', tocar); document.removeEventListener('touchmove', tocar);
+      document.removeEventListener('touchend', levantar); document.removeEventListener('touchcancel', levantar);
       document.documentElement.removeEventListener('mouseleave', salir);
       document.removeEventListener('visibilitychange', alVer);
       if (io) io.disconnect();
