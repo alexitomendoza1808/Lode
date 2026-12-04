@@ -1301,6 +1301,12 @@
 .hoja-pos>span{font:600 .66rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#ff4a3d;flex-shrink:0}
 .hoja-pos select{flex:1;min-width:0;appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232ee08a' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid rgba(46,224,138,.35);border-radius:14px;color:#f2f2f6;font:500 .9rem -apple-system,'SF Pro Text',system-ui,sans-serif;padding:11px 36px 11px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 18px rgba(46,224,138,.08)}
 .hoja-pos select:focus{outline:none;border-color:#2ee08a}
+.mapa-img{position:relative;width:100%;max-width:430px;margin:4px auto 6px;aspect-ratio:880/919}
+.mapa-img canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s ease;mix-blend-mode:screen}
+.mapa-img.lista canvas{opacity:1}
+.mapa-img::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.10) 48%,rgba(46,224,138,.10) 52%,transparent 65%) no-repeat;background-size:250% 100%;animation:mapaBrillo 6s ease-in-out infinite}
+@keyframes mapaBrillo{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
+@media (prefers-reduced-motion:reduce){.mapa-img::after{animation:none;opacity:0}}
 </style>
 </head>
 <body>
@@ -5532,7 +5538,79 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     tablaDatos(cont, ['Fecha', 'Peso máx. (kg)', 'Reps'], puntos.map((p) => [fechaCorta(p.t), fmt.format(p.peso), String(p.reps)]));
   }
 
-  /* --- Mapa corporal: figuras de frente y de espalda coloreadas por frecuencia --- */
+  /* --- Mapa corporal con el personaje de porcelana: cada músculo se enciende en verde según cuántos días lo trabajaste.
+     mapa-base = personaje blanco · mapa-verde = el mismo con todos los músculos en verde · mapa-zonas = qué músculo es cada píxel
+     (valor/20 → índice en ORDEN_MUSCULOS + 1). Se mezcla píxel a píxel: base + (verde − base) × intensidad del músculo. --- */
+  let MAPA_IMG = null;
+  function cargarMapaImg() {
+    if (MAPA_IMG) return MAPA_IMG;
+    const ld = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+    MAPA_IMG = Promise.all([ld('mapa-base.webp'), ld('mapa-verde.webp'), ld('mapa-zonas.png')]).then(([a, b, z]) => {
+      const w = a.naturalWidth, h = a.naturalHeight;
+      const px = (im) => {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+        return x.getImageData(0, 0, w, h).data;
+      };
+      const zd = px(z), zon = new Uint8Array(w * h);
+      for (let i = 0; i < zon.length; i++) zon[i] = Math.round(zd[i * 4] / 20);
+      return { w, h, base: px(a), verde: px(b), zon };
+    });
+    MAPA_IMG.catch(() => { MAPA_IMG = null; });
+    return MAPA_IMG;
+  }
+  function mapaCorporal(cont, datos, maxDias) {
+    const caja = el('div', null, 'mapa-img');
+    const cv = document.createElement('canvas');
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', 'Mapa corporal: ' + ORDEN_MUSCULOS.map((k) => MUSCULOS[k] + ' ' + datos[k].txt).join('; '));
+    caja.append(cv);
+    cont.append(caja);
+    const pesos = new Float32Array(ORDEN_MUSCULOS.length + 1);
+    ORDEN_MUSCULOS.forEach((k, i) => { const n = datos[k].n; pesos[i + 1] = n ? 0.42 + 0.58 * n / Math.max(1, maxDias) : 0.07; });
+    cargarMapaImg().then((M) => {
+      cv.width = M.w; cv.height = M.h;
+      const ctx = cv.getContext('2d');
+      let sel = 0;
+      const pintar = () => {
+        const out = ctx.createImageData(M.w, M.h), o = out.data, a = M.base, b = M.verde, z = M.zon;
+        for (let i = 0, p = 0; i < z.length; i++, p += 4) {
+          const k = z[i];
+          let w = k ? pesos[k] : 0;
+          if (sel) w = k === sel ? 1 : w * 0.45; // el músculo tocado brilla a tope, el resto se atenúa
+          o[p] = a[p] + (b[p] - a[p]) * w; o[p + 1] = a[p + 1] + (b[p + 1] - a[p + 1]) * w; o[p + 2] = a[p + 2] + (b[p + 2] - a[p + 2]) * w; o[p + 3] = 255;
+        }
+        ctx.putImageData(out, 0, 0);
+      };
+      pintar();
+      caja.classList.add('lista');
+      const zonaEn = (ev) => {
+        const r = cv.getBoundingClientRect();
+        const x = Math.floor((ev.clientX - r.left) / r.width * M.w), y = Math.floor((ev.clientY - r.top) / r.height * M.h);
+        return x >= 0 && y >= 0 && x < M.w && y < M.h ? M.zon[y * M.w + x] : 0;
+      };
+      const texto = (k) => MUSCULOS[ORDEN_MUSCULOS[k - 1]] + ': ' + datos[ORDEN_MUSCULOS[k - 1]].txt;
+      cv.addEventListener('mousemove', (ev) => {
+        const k = zonaEn(ev);
+        if (k) { cv.dataset.tip = texto(k); ponerTip(cv, ev.clientX, ev.clientY); } else { delete cv.dataset.tip; tip.hidden = true; }
+        cv.style.cursor = k ? 'pointer' : '';
+      });
+      cv.addEventListener('mouseleave', () => { tip.hidden = true; });
+      cv.addEventListener('click', (ev) => {
+        const k = zonaEn(ev);
+        sel = k === sel ? 0 : k;
+        pintar();
+        if (sel) { cv.dataset.tip = texto(sel); ponerTip(cv, ev.clientX, ev.clientY); } else { delete cv.dataset.tip; tip.hidden = true; }
+      });
+    }).catch(() => { // sin imágenes (offline sin caché): figura vectorial de respaldo
+      caja.remove();
+      const svgC = svgEl('svg', { viewBox: '0 0 400 264', role: 'img', 'aria-label': 'Mapa corporal con los músculos más trabajados resaltados' });
+      cont.prepend(svgC);
+      dibujarCuerpo(svgC, datos, maxDias);
+    });
+  }
+
+  /* --- Mapa corporal vectorial (respaldo): figuras de frente y de espalda coloreadas por frecuencia --- */
   function dibujarCuerpo(svg, datos, maxDias) {
     limpiar(svg);
     const NEUTRO = '#2a2a27', BORDE = '#050505';
@@ -5683,13 +5761,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     // --- Mapa corporal
     const cuerpo = $('mapaCuerpo');
     cuerpo.textContent = '';
-    const svgC = svgEl('svg', { viewBox: '0 0 400 264', role: 'img', 'aria-label': 'Mapa corporal con los músculos más trabajados resaltados' }, cuerpo);
     const datosCuerpo = {};
     ORDEN_MUSCULOS.forEach((k) => {
       const n = mus[k].dias.size;
       datosCuerpo[k] = { n, txt: n + ' día' + (n === 1 ? '' : 's') + ' · ' + fmt.format(mus[k].series) + ' series' };
     });
-    dibujarCuerpo(svgC, datosCuerpo, maxDias);
+    mapaCorporal(cuerpo, datosCuerpo, maxDias);
     const leyenda = el('div', null, 'calor');
     leyenda.append('Menos', el('i'), 'Más días');
     cuerpo.append(leyenda);
