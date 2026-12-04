@@ -1009,26 +1009,25 @@
   .serie-linea .mini { width: 30px; height: 28px; font-size: .75rem; }
   .serie-linea .der { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 
-  /* ---------- Pantalla de bienvenida (video a pantalla completa + botón de cristal) ---------- */
+  /* ---------- Pantalla de bienvenida (video a pantalla completa + letrero de cristal; se entra deslizando hacia arriba) ---------- */
   html.con-bienvenida, html.con-bienvenida body { overflow: hidden; }
-  .bienvenida { position: fixed; inset: 0; z-index: 9999; background: #000; overflow: hidden; touch-action: manipulation; }
+  .bienvenida { position: fixed; inset: 0; z-index: 9999; background: #000; overflow: hidden; }
   .bienvenida video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
   .bienvenida.sin-video { background: #000 url(bienvenida2.jpg) center / cover no-repeat; }
   .bienvenida.sin-video video { display: none; }
-  .bv-boton {
-    position: absolute; left: 50%; top: 61%;
-    padding: 0; border: 0; background: none; cursor: pointer; color: inherit;
-    -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  /* Letrero «Bienvenido»: el mismo cristal de gota que tenía el botón, arriba y un poco más grande */
+  .bv-letrero {
+    position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 11%); margin: 0; pointer-events: none;
+    -webkit-user-select: none; user-select: none;
     opacity: 0; transform: translate(-50%, calc(-50% + 30px)) scale(.9);
     transition: opacity .8s ease, transform 1s cubic-bezier(.18, 1.35, .4, 1);
   }
-  .bv-boton.visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  .bv-boton:focus-visible { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: 5px; border-radius: 999px; }
+  .bv-letrero.visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   .bv-flota { display: block; animation: bvFlotar 4.5s ease-in-out infinite; }
   /* Cristal tipo gota de agua: casi transparente, deja ver el video (apenas desenfocado y más vivo), con lente y reflejo */
   .bv-cristal {
     position: relative; display: flex; align-items: center; justify-content: center;
-    min-width: 196px; height: 64px; padding: 0 50px; border-radius: 999px; isolation: isolate; overflow: hidden;
+    min-width: 236px; height: 76px; padding: 0 58px; border-radius: 999px; isolation: isolate; overflow: hidden;
     background:
       radial-gradient(120% 95% at 50% 125%, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 58%),
       linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, .03));
@@ -1041,8 +1040,6 @@
       inset 0 0 12px rgba(175, 255, 230, .2),
       0 0 14px rgba(160, 255, 225, .3), 0 0 32px rgba(160, 255, 225, .13),
       0 10px 22px rgba(0, 0, 0, .2), 0 2px 4px rgba(0, 0, 0, .12);
-    transition: transform .16s cubic-bezier(.3, .7, .4, 1), background .16s ease;
-    transform-origin: 50% 60%;
   }
   .bv-cristal::before { /* borde de la gota: fino y discreto */
     content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
@@ -1057,36 +1054,40 @@
       radial-gradient(22% 40% at 12% 30%, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 70%);
   }
   .bv-texto {
-    font: 500 21px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Inter, system-ui, sans-serif;
-    letter-spacing: -.01em; color: rgba(255, 255, 255, .94);
+    font: 500 26px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Inter, system-ui, sans-serif;
+    letter-spacing: -.01em; color: rgba(255, 255, 255, .95);
     text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
     -webkit-font-smoothing: antialiased;
   }
-  .bv-luz {
-    position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; pointer-events: none; z-index: -1;
-    background: radial-gradient(circle, rgba(220, 255, 245, .42), rgba(190, 255, 235, .12) 42%, rgba(190, 255, 235, 0) 68%);
-    opacity: 0; transform: scale(.4); transition: opacity .25s ease, transform .45s cubic-bezier(.2, .8, .2, 1);
+  /* Flechas de cristal líquido abajo: invitan a deslizar hacia arriba */
+  .bv-flechas {
+    position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); width: 84px; height: 92px; margin-left: -42px;
+    padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    opacity: 0; transform: translateY(24px); transition: opacity .8s ease .35s, transform 1s cubic-bezier(.18, 1.35, .4, 1) .35s;
   }
-  .bv-boton.pulsado .bv-luz { opacity: 1; transform: scale(1); }
-  .bv-gota-onda {
-    position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; pointer-events: none; opacity: 0;
-    border: 1.5px solid rgba(225, 255, 245, .6);
-    box-shadow: 0 0 12px rgba(170, 255, 230, .4), inset 0 0 10px rgba(170, 255, 230, .28);
-    animation: bvOnda 1.05s cubic-bezier(.15, .7, .3, 1) forwards;
+  .bv-flechas.visible { opacity: 1; transform: none; }
+  .bv-flechas:focus-visible { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: 4px; border-radius: 22px; }
+  .bv-flechas svg { position: absolute; left: 50%; width: 46px; height: 24px; margin-left: -23px; overflow: visible;
+    filter: drop-shadow(0 0 4px rgba(170, 255, 230, .8)) drop-shadow(0 0 12px rgba(160, 255, 225, .4)) drop-shadow(0 2px 3px rgba(0, 0, 0, .6));
+    opacity: .3; animation: bvFlecha 1.8s cubic-bezier(.4, 0, .3, 1) infinite; }
+  .bv-flechas svg:nth-child(1) { top: 6px; animation-delay: .4s; }
+  .bv-flechas svg:nth-child(2) { top: 34px; animation-delay: .2s; }
+  .bv-flechas svg:nth-child(3) { top: 62px; animation-delay: 0s; }
+  @keyframes bvFlecha {
+    0% { opacity: .3; transform: translateY(6px) scale(.92); }
+    35% { opacity: 1; transform: translateY(0) scale(1); }
+    70%, 100% { opacity: .3; transform: translateY(-6px) scale(.96); }
   }
-  @keyframes bvOnda {
-    0% { transform: scale(.25); opacity: .95; filter: blur(.4px); }
-    100% { transform: scale(7.5); opacity: 0; filter: blur(4px); }
-  }
-  .bv-boton.pulsado .bv-cristal { transform: scale(.93, .87); background: radial-gradient(120% 95% at 50% 125%, rgba(255, 255, 255, .24), rgba(255, 255, 255, 0) 60%), linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)); }
-  .bv-boton.rebote .bv-cristal { animation: bvGelatina .6s cubic-bezier(.3, .7, .4, 1); }
+  /* ---------- Salida: se desliza la pantalla hacia arriba y LODE aparece debajo ---------- */
+  .bienvenida { touch-action: none; will-change: transform; border-radius: 0 0 var(--bv-r, 0px) var(--bv-r, 0px);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, calc(var(--bv-p, 0) * .9)); }
+  .bienvenida.arrastrando .bv-flechas svg { animation-play-state: paused; }
   .bienvenida.saliendo { pointer-events: none; }
-  /* ---------- Transición: la gota se abre desde el botón y LODE emerge ---------- */
-  .bv-boton.estalla { transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .35s ease; transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
-  .bv-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .bienvenida.abriendo { background: transparent; }
-  .bienvenida.abriendo video { visibility: hidden; }
-  .bienvenida video { transform-origin: var(--ox, 50%) var(--oy, 80%); }
+  /* Mientras se desliza, Inicio sube desde abajo (como al cambiar de pantalla en el iPhone) */
+  html.con-bienvenida .wrap > header.top, html.con-bienvenida #vistaInicio {
+    transform: translateY(calc((1 - var(--bv-p, 0)) * 70px)) scale(calc(.95 + var(--bv-p, 0) * .05));
+    opacity: calc(.3 + var(--bv-p, 0) * .7); transform-origin: 50% 0; }
+  html.bv-soltando .wrap > header.top, html.bv-soltando #vistaInicio { transition: transform .62s cubic-bezier(.22, .8, .24, 1), opacity .62s ease; }
   html.app-entrando .inicio-cuerpo > * { animation: apBloque .9s cubic-bezier(.16, .9, .2, 1) both; }
   html.app-entrando .wrap > header.top { animation: apTitulo 1.1s cubic-bezier(.16, .9, .2, 1) both; animation-delay: .18s; }
   html.app-entrando .wrap > header.top h1 { animation: apLetras 1.3s cubic-bezier(.16, .9, .2, 1) both; animation-delay: .18s; }
@@ -1099,6 +1100,10 @@
   @media (prefers-reduced-motion: reduce) {
     html.app-entrando .wrap > header.top, html.app-entrando .wrap > header.top h1, html.app-entrando #vistaInicio > *, html.app-entrando .tabs { animation-duration: .01s; animation-delay: 0s; }
   }
+  @keyframes bvOnda {
+    0% { transform: scale(.25); opacity: .95; filter: blur(.4px); }
+    100% { transform: scale(7.5); opacity: 0; filter: blur(4px); }
+  }
   @keyframes bvFlotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
   @keyframes bvGelatina {
     0% { transform: scale(.93, .87); } 30% { transform: scale(1.08, .94); } 55% { transform: scale(.97, 1.05); }
@@ -1110,26 +1115,24 @@
 <body>
 <div class="bienvenida" id="bienvenida">
   <video id="bvVideo" muted playsinline webkit-playsinline autoplay preload="auto" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
-  <button type="button" class="bv-boton" id="bvEntrar" aria-label="Entrar">
-    <span class="bv-flota"><span class="bv-cristal"><span class="bv-luz" id="bvLuz"></span><span class="bv-texto">Entrar</span></span></span>
-  </button>
+  <p class="bv-letrero" id="bvLetrero"><span class="bv-flota"><span class="bv-cristal"><span class="bv-texto">Bienvenido</span></span></span></p>
+  <button type="button" class="bv-flechas" id="bvEntrar" aria-label="Desliza hacia arriba para entrar"><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(190,255,235,.45)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 17.6 23 5.6l16.5 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(190,255,235,.45)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 17.6 23 5.6l16.5 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(190,255,235,.45)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 17.6 23 5.6l16.5 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
 <script>
-/* Bienvenida: el video se ve una vez completo y después repite la malla; el final se funde con el segundo 8.5, así el salto no se nota. */
+/* Bienvenida: el video se ve una vez completo y después repite la malla (el final se funde con el segundo 8.5). Se entra deslizando hacia arriba. */
 (function () {
   var bv = document.getElementById('bienvenida'), v = document.getElementById('bvVideo'), b = document.getElementById('bvEntrar');
-  var BUCLE = 8.5, SALTO = 6.467, APARECE = 3.0; // el final del video = segundo BUCLE; el botón aparece cuando el puño estalla
+  var BUCLE = 8.5, SALTO = 6.467, APARECE = 3.0; // el final del video = segundo BUCLE; el letrero aparece cuando el puño estalla
   // iPhone: HEVC (más ligero); los demás: H.264. Si falla el HEVC, se usa el H.264.
   var HEVC = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? 'bienvenida2-hevc.mp4' : '';
   v.src = HEVC || 'bienvenida2.mp4';
   var SONIDO = 'entrada.mp3'; // burbujas y acorde
   if (window.LODE_SONIDO && LODE_SONIDO.activo()) LODE_SONIDO.precargar(SONIDO);
   document.documentElement.classList.add('con-bienvenida');
-  var visto = false;
-  function mostrar() { if (!visto) { visto = true; b.classList.add('visible'); } }
+  var letrero = document.getElementById('bvLetrero'), visto = false;
+  function mostrar() { if (!visto) { visto = true; letrero.classList.add('visible'); b.classList.add('visible'); } }
   function sinVideo() { bv.classList.add('sin-video'); mostrar(); }
   v.addEventListener('timeupdate', function () { if (v.currentTime >= APARECE) mostrar(); });
-  // Bucle sin volver al puño: justo antes del final salta al segundo BUCLE (y, si llega a terminar, igual).
   // Salta hacia atrás SALTO segundos exactos: cae en el mismo cuadro que se está viendo.
   function aBucle(fin) { var q = v.play(); if (q && q.catch) q.catch(function () {}); v.currentTime = fin === true ? BUCLE : Math.max(BUCLE - .3, v.currentTime - SALTO); }
   v.addEventListener('timeupdate', function () { if (v.duration && v.currentTime > v.duration - .3) aBucle(); });
@@ -1137,106 +1140,55 @@
   v.addEventListener('error', function () { if (HEVC && v.src.indexOf('hevc') > -1) { HEVC = ''; v.src = 'bienvenida2.mp4'; var q = v.play(); if (q && q.catch) q.catch(sinVideo); } else sinVideo(); });
   var p = v.play(); if (p && p.catch) p.catch(sinVideo);
   setTimeout(mostrar, 5500);
-  function ondas(x, y) { // ondas de agua desde el punto que se toca
-    for (var k = 0; k < 3; k++) {
-      var o = document.createElement('span'); o.className = 'bv-gota-onda';
-      o.style.left = x + 'px'; o.style.top = y + 'px'; o.style.animationDelay = (k * .13) + 's';
-      b.appendChild(o);
-      setTimeout(function (n) { return function () { n.remove(); }; }(o), 1500);
-    }
+
+  /* Deslizar hacia arriba: la pantalla sigue al dedo; si se suelta con suficiente recorrido o impulso, se va y LODE aparece debajo */
+  var H = 1, y0 = 0, dy = 0, activo = false, muestras = [], entrado = false;
+  function pintar(d, conTransicion) {
+    var pr = Math.min(1, Math.max(0, -d / H));
+    bv.style.transition = conTransicion || 'none';
+    bv.style.transform = 'translate3d(0,' + d + 'px,0) scale(' + (1 - pr * .05) + ')';
+    bv.style.setProperty('--bv-r', (pr * 44).toFixed(1) + 'px');
+    bv.style.setProperty('--bv-p', pr.toFixed(3));
+    document.documentElement.style.setProperty('--bv-p', pr.toFixed(3));
+    document.documentElement.classList.toggle('bv-soltando', !!conTransicion);
   }
-  b.addEventListener('pointerdown', function (e) {
-    b.classList.remove('rebote'); b.classList.add('pulsado');
-    var rb = b.getBoundingClientRect(), x = e.clientX - rb.left, y = e.clientY - rb.top;
-    if (!(x >= 0 && y >= 0 && x <= rb.width && y <= rb.height)) { x = rb.width / 2; y = rb.height / 2; }
-    var luz = document.getElementById('bvLuz'); luz.style.left = x + 'px'; luz.style.top = y + 'px';
-    ondas(x, y);
-  });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { b.classList.remove('pulsado'); }); });
-  function suave(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-  /* Borde ondulado: radio que varía con el ángulo y el tiempo (como la orilla de una gota que se mueve) */
-  function trazarGota(ctx, cx, cy, r, ph, amp) {
-    var N = 120, pts = [];
-    for (var i = 0; i < N; i++) {
-      var a = i / N * Math.PI * 2;
-      var k = 1 + amp * (.045 * Math.sin(5 * a + 3.1 * ph) + .028 * Math.sin(9 * a - 4.3 * ph) + .016 * Math.sin(14 * a + 2.2 * ph));
-      pts.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k]);
-    }
-    ctx.beginPath();
-    var m0 = [(pts[N - 1][0] + pts[0][0]) / 2, (pts[N - 1][1] + pts[0][1]) / 2];
-    ctx.moveTo(m0[0], m0[1]);
-    for (var j = 0; j < N; j++) {
-      var p = pts[j], q = pts[(j + 1) % N];
-      ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
-    }
-    ctx.closePath();
-  }
-  function abrirGota() {
-    var rc = b.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
-    var W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
-    var R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) * 1.12 + 120;
-    var lz = document.createElement('canvas'); lz.className = 'bv-lienzo'; lz.width = Math.round(W * dpr); lz.height = Math.round(H * dpr);
-    var ctx = lz.getContext('2d');
-    var fuente = v, fw = v.videoWidth, fh = v.videoHeight;
-    if (bv.classList.contains('sin-video') || !fw) { fuente = new Image(); fuente.src = 'bienvenida2.jpg'; fw = 0; }
-    bv.appendChild(lz); bv.classList.add('abriendo');
-    var bloques = document.querySelectorAll('#vistaInicio > *');
-    for (var i = 0; i < bloques.length; i++) bloques[i].style.animationDelay = (.32 + i * .08) + 's';
-    document.documentElement.classList.add('app-entrando');
-    try { window.dispatchEvent(new Event('lode-entrando')); } catch (e) { /* nada */ }
-    b.classList.add('estalla');
-    var D = 1350, t0 = performance.now(), LEJOS = 30000;
-    function paso(ahora) {
-      var t = Math.min(1, (ahora - t0) / D), e = suave(t), r = 14 + (R - 14) * e, ph = (ahora - t0) / 1000 * 2.4;
-      var amp = Math.sin(Math.min(1, t * 1.4) * Math.PI) * .9 + .1; // la ondulación crece y luego se calma
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, lz.width, lz.height);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalCompositeOperation = 'source-over'; ctx.shadowColor = 'transparent';
-      // 1) el fondo (video o imagen) con zoom hacia el botón
-      var w = fw || fuente.naturalWidth, h = fh || fuente.naturalHeight;
-      if (w && h) {
-        var z = Math.max(W / w, H / h) * (1 + .14 * e), dw = w * z, dh = h * z;
-        var ox = (W - dw) / 2 + (cx - W / 2) * .14 * e * -.5, oy = (H - dh) / 2 + (cy - H / 2) * .14 * e * -.5;
-        ctx.filter = 'none';
-        ctx.drawImage(fuente, ox, oy, dw, dh);
-        ctx.fillStyle = 'rgba(255,255,255,' + (.08 * e) + ')'; ctx.fillRect(0, 0, W, H);
-      } else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
-      // 2) el agujero: forma de gota ondulada con el borde difuminado (sombra desplazada = borde suave)
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.shadowColor = '#000'; ctx.shadowBlur = (26 + 40 * e) * dpr; ctx.shadowOffsetX = LEJOS * dpr; ctx.shadowOffsetY = 0;
-      ctx.fillStyle = '#000';
-      trazarGota(ctx, cx - LEJOS, cy, r, ph, amp); ctx.fill();
-      // 3) ondas de agua alrededor del borde
-      ctx.globalCompositeOperation = 'source-over'; ctx.shadowColor = 'transparent'; ctx.shadowOffsetX = 0;
-      var fade = t < .8 ? 1 : (1 - t) / .2;
-      for (var k = 0; k < 4; k++) {
-        var rk = r + (k - .6) * (16 + 10 * e) + Math.sin(ph * 2 + k) * 3;
-        if (rk <= 4) continue;
-        trazarGota(ctx, cx, cy, rk, ph + k * .7, amp * (1 + k * .25));
-        ctx.lineWidth = k === 0 ? 2.2 : 1.3;
-        ctx.strokeStyle = 'rgba(255,255,255,' + ((k === 0 ? .34 : .2 / k) * fade * amp) + ')';
-        ctx.stroke();
-      }
-      trazarGota(ctx, cx, cy, r + 6, ph, amp); ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(255,255,255,' + (.06 * fade) + ')'; ctx.stroke();
-      if (t < 1) requestAnimationFrame(paso);
-      else {
-        v.pause(); v.removeAttribute('src'); v.load(); bv.remove();
-        document.documentElement.classList.remove('con-bienvenida');
-        setTimeout(function () {
-          document.documentElement.classList.remove('app-entrando');
-          for (var j = 0; j < bloques.length; j++) bloques[j].style.animationDelay = '';
-        }, 1400);
-      }
-    }
-    requestAnimationFrame(paso);
-  }
-  b.addEventListener('click', function () {
-    if (bv.classList.contains('saliendo')) return;
-    bv.classList.add('saliendo');
-    b.classList.remove('pulsado'); void b.offsetWidth; b.classList.add('rebote');
+  function entrar() {
+    if (entrado) return; entrado = true;
+    bv.classList.add('saliendo'); bv.classList.remove('arrastrando');
     if (window.LODE_SONIDO) LODE_SONIDO.tocar(SONIDO, .8);
-    setTimeout(abrirGota, 260);
+    try { window.dispatchEvent(new Event('lode-entrando')); } catch (e) { /* nada */ }
+    H = window.innerHeight || 800;
+    pintar(-H * 1.08, 'transform .62s cubic-bezier(.22, .8, .24, 1), border-radius .62s ease, box-shadow .62s ease');
+    setTimeout(function () {
+      v.pause(); v.removeAttribute('src'); v.load(); bv.remove();
+      var de = document.documentElement;
+      de.classList.remove('con-bienvenida', 'bv-soltando'); de.style.removeProperty('--bv-p');
+    }, 650);
+  }
+  bv.addEventListener('pointerdown', function (e) {
+    if (entrado || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    activo = true; H = window.innerHeight || 800; y0 = e.clientY; dy = 0; muestras = [[e.timeStamp, 0]];
+    bv.classList.add('arrastrando');
+    try { bv.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
   });
+  bv.addEventListener('pointermove', function (e) {
+    if (!activo) return;
+    var d = e.clientY - y0;
+    dy = d < 0 ? d : d * .18; // hacia abajo apenas cede, como una goma
+    muestras.push([e.timeStamp, dy]); if (muestras.length > 6) muestras.shift();
+    pintar(dy);
+  });
+  function soltar() {
+    if (!activo) return; activo = false; bv.classList.remove('arrastrando');
+    var m0 = muestras[0], m1 = muestras[muestras.length - 1], vel = m1 && m0 && m1[0] > m0[0] ? (m1[1] - m0[1]) / (m1[0] - m0[0]) : 0;
+    if (-dy > H * .18 || (vel < -.45 && dy < -24)) entrar();
+    else pintar(0, 'transform .5s cubic-bezier(.3, 1.45, .5, 1), border-radius .5s ease, box-shadow .5s ease');
+  }
+  bv.addEventListener('pointerup', soltar);
+  bv.addEventListener('pointercancel', soltar);
+  // Tocar las flechas o usar el teclado también entra (accesible)
+  b.addEventListener('click', function () { if (Math.abs(dy) < 8) entrar(); });
+  document.addEventListener('keydown', function (e) { if (!entrado && document.body.contains(bv) && (e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); entrar(); } });
 })();
 </script>
 <div class="wrap">
@@ -6840,7 +6792,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); });
         buscar();
       }).catch(() => { /* sin modo sin conexión */ });
-      // Versión nueva instalada: si aún se ve la bienvenida (no se ha pulsado «Entrar»), se recarga al momento sin que se note.
+      // Versión nueva instalada: si aún se ve la bienvenida (no se ha deslizado para entrar), se recarga al momento sin que se note.
       // Si ya se entró, no se interrumpe: se aplica la próxima vez que se abra la app (al salir de ella se recarga en segundo plano).
       let recargada = !navigator.serviceWorker.controller; // la primera instalación no recarga
       let pendiente = false;
