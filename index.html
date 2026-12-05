@@ -1323,66 +1323,10 @@
   .serie-linea .mini { width: 30px; height: 28px; font-size: .75rem; }
   .serie-linea .der { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 
-  /* ---------- Pantalla de bienvenida (video a pantalla completa + letrero de cristal; se entra deslizando hacia arriba) ---------- */
+  /* ---------- Pantalla de bienvenida (ADN de partículas en WebGL; se entra deslizando hacia arriba) ---------- */
   html.con-bienvenida, html.con-bienvenida body { overflow: hidden; }
   .bienvenida { position: fixed; inset: 0; z-index: 9999; background: #000; overflow: hidden; }
-  .bienvenida video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-  .bienvenida.sin-video { background: #000 url(bienvenida2.jpg) center / cover no-repeat; }
-  .bienvenida.sin-video video { display: none; }
-  /* Letrero «Bienvenido»: el mismo cristal de gota que tenía el botón, arriba y un poco más grande */
-  .bv-letrero {
-    position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 11%); margin: 0; pointer-events: none;
-    -webkit-user-select: none; user-select: none;
-    opacity: 0; transform: translate(-50%, calc(-50% + 30px)) scale(.9);
-    transition: opacity .8s ease, transform 1s cubic-bezier(.18, 1.35, .4, 1);
-  }
-  .bv-letrero.visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  .bv-flota { display: block; animation: bvFlotar 4.5s ease-in-out infinite; }
-  /* Cristal tipo gota de agua: casi transparente, deja ver el video (apenas desenfocado y más vivo), con lente y reflejo */
-  .bv-cristal {
-    position: relative; display: flex; align-items: center; justify-content: center;
-    min-width: 236px; height: 76px; padding: 0 58px; border-radius: 999px; isolation: isolate; overflow: hidden;
-    background:
-      radial-gradient(120% 95% at 50% 125%, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 58%),
-      linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, .03));
-    -webkit-backdrop-filter: blur(2.5px) saturate(185%) brightness(1.14) contrast(1.06);
-    backdrop-filter: blur(2.5px) saturate(185%) brightness(1.14) contrast(1.06);
-    box-shadow:
-      inset 0 0 14px rgba(0, 0, 0, .2),
-      inset 0 -7px 12px -6px rgba(255, 255, 255, .22),
-      inset 0 3px 6px -3px rgba(255, 255, 255, .28),
-      inset 0 0 12px rgba(175, 255, 230, .2),
-      0 0 14px rgba(160, 255, 225, .3), 0 0 32px rgba(160, 255, 225, .13),
-      0 10px 22px rgba(0, 0, 0, .2), 0 2px 4px rgba(0, 0, 0, .12);
-  }
-  .bv-cristal::before { /* borde de la gota: fino y discreto */
-    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
-    background: linear-gradient(170deg, rgba(225, 255, 245, .85), rgba(185, 255, 232, .42) 38%, rgba(185, 255, 232, .38) 64%, rgba(225, 255, 245, .75));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  }
-  .bv-cristal::after { /* reflejo suave de la parte de arriba, como en una gota */
-    content: ''; position: absolute; inset: 2px; border-radius: inherit; pointer-events: none; z-index: -1;
-    background:
-      radial-gradient(70% 55% at 50% 0%, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 72%),
-      radial-gradient(22% 40% at 12% 30%, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 70%);
-  }
-  .bv-texto {
-    font: 500 26px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Inter, system-ui, sans-serif;
-    letter-spacing: -.01em; color: rgba(255, 255, 255, .95);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
-    -webkit-font-smoothing: antialiased;
-  }
-  /* «Bienvenido» escrito a mano, convertido en cristal líquido en tiempo real (WebGL): refracta el video de fondo */
-  .bv-letras {
-    position: absolute; left: 50%; top: 37%; width: min(94vw, 470px); aspect-ratio: 960 / 430; pointer-events: none;
-    opacity: 0; transform: translate(-50%, calc(-50% + 30px)) scale(.9);
-    transition: opacity .8s ease, transform 1s cubic-bezier(.18, 1.35, .4, 1);
-    filter: drop-shadow(0 0 10px rgba(170, 255, 230, .22)) drop-shadow(0 8px 18px rgba(0, 0, 0, .45));
-  }
-  .bv-letras.visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  .bv-letras-v { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
-  .bienvenida.con-cristal .bv-letrero { display: none; }
+  .bv-adn { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
   /* Flechas de cristal líquido abajo: invitan a deslizar hacia arriba */
   .bv-flechas {
     position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); width: 84px; height: 92px; margin-left: -42px;
@@ -1428,12 +1372,10 @@
     0% { transform: scale(.25); opacity: .95; filter: blur(.4px); }
     100% { transform: scale(7.5); opacity: 0; filter: blur(4px); }
   }
-  @keyframes bvFlotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
   @keyframes bvGelatina {
     0% { transform: scale(.93, .87); } 30% { transform: scale(1.08, .94); } 55% { transform: scale(.97, 1.05); }
     78% { transform: scale(1.02, .99); } 100% { transform: scale(1, 1); }
   }
-  @media (prefers-reduced-motion: reduce) { .bv-flota { animation: none; } }
   /* =====================================================================
      REDISEÑO de Entrenar · Progreso · Nutrición · Perfil con el estilo de Inicio:
      cristal oscuro, aros iridiscentes, letra plateada SF y botones de luz.
@@ -1892,142 +1834,24 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 </head>
 <body>
 <div class="bienvenida" id="bienvenida">
-  <video id="bvVideo" muted playsinline webkit-playsinline autoplay preload="auto" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
-  <canvas class="bv-letras" id="bvLetras" role="img" aria-label="Bienvenido"></canvas>
-  <video id="bvLetrasV" class="bv-letras-v" muted playsinline webkit-playsinline preload="auto" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
-  <p class="bv-letrero" id="bvLetrero"><span class="bv-flota"><span class="bv-cristal"><span class="bv-texto">Bienvenido</span></span></span></p>
+  <canvas class="bv-adn" id="bvAdn" aria-hidden="true"></canvas>
   <button type="button" class="bv-flechas" id="bvEntrar" aria-label="Desliza hacia arriba para entrar"><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(190,255,235,.45)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 17.6 23 5.6l16.5 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(190,255,235,.45)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 17.6 23 5.6l16.5 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(190,255,235,.45)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 17.6 23 5.6l16.5 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
+<script src="adn-config.js"></script>
+<script src="adn-bienvenida.js"></script>
 <script>
-/* Bienvenida: el video se ve una vez completo y después repite la malla (el final se funde con el segundo 8.5). Se entra deslizando hacia arriba. */
+/* Bienvenida: doble hélice de ADN hecha de partículas (adn-bienvenida.js, parámetros en adn-config.js). Se entra deslizando hacia arriba. */
 (function () {
-  var bv = document.getElementById('bienvenida'), v = document.getElementById('bvVideo'), b = document.getElementById('bvEntrar');
-  var BUCLE = 8.5, SALTO = 6.467, APARECE = 2.5; // el final del video = segundo BUCLE; el letrero aparece cuando el puño estalla
-  // iPhone: HEVC (más ligero); los demás: H.264. Si falla el HEVC, se usa el H.264.
-  var HEVC = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? 'bienvenida2-hevc.mp4' : '';
-  v.src = HEVC || 'bienvenida2.mp4';
+  var bv = document.getElementById('bienvenida'), b = document.getElementById('bvEntrar');
+  var APARECE = 2.5; // segundos hasta que aparecen las flechas
   var SONIDO = 'entrada.mp3'; // burbujas y acorde
   if (window.LODE_SONIDO && LODE_SONIDO.activo()) LODE_SONIDO.precargar(SONIDO);
   document.documentElement.classList.add('con-bienvenida');
-  var letrero = document.getElementById('bvLetrero'), visto = false;
-  var cristal = crearCristal(); // null si no hay WebGL: entonces se usa el letrero de cristal de respaldo
-  function mostrar() {
-    if (visto) return; visto = true; b.classList.add('visible');
-    if (cristal) cristal.iniciar(function () { cristal = null; bv.classList.remove('con-cristal'); letrero.classList.add('visible'); });
-    else letrero.classList.add('visible');
-  }
-
-  /* ---------- «Bienvenido» de cristal líquido ----------
-     El video bienvenido2.mp4 trae arriba las letras (ya sin la pantalla verde) y abajo su transparencia.
-     Cada cuadro se dibuja con WebGL: la forma y el relieve de las letras desvían (refractan) el video de fondo,
-     con brillo de borde, reflejos del relieve y un destello que recorre el cristal. Mientras se escribe es
-     cristal lechoso y al terminar se «cristaliza» por completo. */
-  function crearCristal() {
-    var cv = document.getElementById('bvLetras'), lv = document.getElementById('bvLetrasV');
-    var gl = null;
-    try { gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }) || cv.getContext('experimental-webgl'); } catch (e) { gl = null; }
-    if (!gl) return null;
-    var VS = 'attribute vec2 p;varying vec2 u;void main(){u=p;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);}';
-    var FS = [
-      'precision mediump float;varying vec2 u;uniform sampler2D L,B;uniform vec2 bs,bo,px;uniform float t,cr;',
-      'float A(vec2 q){return texture2D(L,vec2(q.x,.5+q.y*.5)).r;}',
-      'vec3 C(vec2 q){return texture2D(L,vec2(q.x,q.y*.5)).rgb;}',
-      'float Y(vec2 q){float a=A(q);return dot(C(q),vec3(.299,.587,.114))/max(a,.06);}',
-      'vec3 F(vec2 q){q=clamp(q*bs+bo,.001,.999);return texture2D(B,q).rgb;}',
-      'void main(){',
-      ' float a=A(u); if(a<.004){gl_FragColor=vec4(0.);return;}',
-      ' vec2 e=px*3.;',
-      ' vec2 nA=vec2(A(u+vec2(e.x,0.))-A(u-vec2(e.x,0.)),A(u+vec2(0.,e.y))-A(u-vec2(0.,e.y)));',
-      ' vec2 nY=vec2(Y(u+vec2(e.x,0.))-Y(u-vec2(e.x,0.)),Y(u+vec2(0.,e.y))-Y(u-vec2(0.,e.y)));',
-      ' vec2 n=nA*.9+nY*.55; float y=Y(u);',
-      ' vec2 r=u-n*.07;',  // refracción: el cristal desvía el fondo
-      ' vec2 d=px*9.;',
-      ' vec3 g=(F(r)*2.+F(r+d)+F(r-d)+F(r+vec2(d.x,-d.y))+F(r+vec2(-d.x,d.y)))/6.;',  // cristal apenas esmerilado
-      ' g=g*1.3+vec3(.2,.25,.24);',
-      ' float borde=clamp(length(nA)*1.4,0.,1.);',
-      ' g+=borde*vec3(.62,.86,.8)*.55;',                       // borde de luz
-      ' g*=.66+.55*y;',                                         // volumen del relieve
-      ' g+=smoothstep(.68,.96,y)*1.1;',                          // reflejos del tubo
-      ' float s=fract(t*.16);float x=u.x+u.y*.35-(s*2.2-.5);',
-      ' g+=exp(-x*x*90.)*vec3(.85,1.,.95)*.5*smoothstep(.0,.15,s);', // destello que recorre las letras
-      ' vec3 leche=vec3(.86,.9,.9)*(.55+.5*y);',                 // cristal lechoso mientras se escribe
-      ' vec3 c=mix(leche,g,.35+.5*cr);',
-      ' float al=a*mix(.92,.97+.03*borde,cr);',
-      ' gl_FragColor=vec4(c*al,al);',
-      '}'].join('\n');
-    function sh(tp, src) { var o = gl.createShader(tp); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; }
-    var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
-    if (!vs || !fs) return null;
-    var pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-    gl.useProgram(pr);
-    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-    var lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
-    function tex(unidad) {
-      var tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unidad); gl.bindTexture(gl.TEXTURE_2D, tx);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
-      return tx;
-    }
-    var tL = tex(0), tB = tex(1);
-    var U = {}; ['L', 'B', 'bs', 'bo', 'px', 't', 'cr'].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
-    gl.uniform1i(U.L, 0); gl.uniform1i(U.B, 1); gl.uniform2f(U.px, 1 / 960, 1 / 430);
-    var imgFondo = null, listo = false, ultimoL = -1, t0 = 0, falla = null;
-    lv.src = lv.canPlayType && lv.canPlayType('video/mp4; codecs="hvc1"') ? 'bienvenido2-hevc.mp4' : 'bienvenido2.mp4';
-    lv.addEventListener('error', function () { if (lv.src.indexOf('hevc') > -1) lv.src = 'bienvenido2.mp4'; else if (falla) falla(); });
-    bv.classList.add('con-cristal');
-    function medir() {
-      var dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
-      if (w && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
-    }
-    function cuadro(ahora) {
-      if (!document.body.contains(cv)) return;
-      requestAnimationFrame(cuadro);
-      if (!listo) return;
-      medir(); gl.viewport(0, 0, cv.width, cv.height);
-      // fondo: el video (o su imagen si no hay video)
-      var fuente = bv.classList.contains('sin-video') ? (imgFondo || (imgFondo = Object.assign(new Image(), { src: 'bienvenida2.jpg' }))) : v;
-      var fw = fuente.videoWidth || fuente.naturalWidth, fh = fuente.videoHeight || fuente.naturalHeight;
-      if (!fw || (fuente === v && v.readyState < 2)) return;
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tB);
-      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fuente); } catch (e) { return; }
-      if (lv.readyState >= 2 && lv.currentTime !== ultimoL) {
-        ultimoL = lv.currentTime; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tL);
-        try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lv); } catch (e) { /* siguiente cuadro */ }
-      }
-      // dónde cae cada punto de las letras sobre el video de fondo (que se ve con object-fit: cover)
-      var rc = cv.getBoundingClientRect(), rv = (fuente === v ? v : bv).getBoundingClientRect();
-      var k = Math.max(rv.width / fw, rv.height / fh), dw = fw * k, dh = fh * k, ox = rv.left + (rv.width - dw) / 2, oy = rv.top + (rv.height - dh) / 2;
-      gl.uniform2f(U.bs, rc.width / dw, rc.height / dh); gl.uniform2f(U.bo, (rc.left - ox) / dw, (rc.top - oy) / dh);
-      gl.uniform1f(U.t, (ahora - t0) / 1000);
-      var tl = lv.currentTime || 0; gl.uniform1f(U.cr, Math.min(1, Math.max(0, (tl - 1.0) / 1.4)));
-      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
-    return {
-      iniciar: function (alFallar) {
-        falla = alFallar;
-        var q = lv.play();
-        var ok = function () { listo = true; t0 = performance.now(); cv.classList.add('visible'); requestAnimationFrame(cuadro); };
-        if (q && q.then) q.then(ok, function () { // sin reproducción automática (ahorro de batería): se muestra el último cuadro, ya escrito
-          lv.currentTime = 5.8; lv.addEventListener('seeked', ok, { once: true });
-          setTimeout(function () { if (!listo && falla) falla(); }, 2500);
-        });
-        else ok();
-      }
-    };
-  }
-  function sinVideo() { bv.classList.add('sin-video'); mostrar(); }
-  v.addEventListener('timeupdate', function () { if (v.currentTime >= APARECE) mostrar(); });
-  // Salta hacia atrás SALTO segundos exactos: cae en el mismo cuadro que se está viendo.
-  function aBucle(fin) { var q = v.play(); if (q && q.catch) q.catch(function () {}); v.currentTime = fin === true ? BUCLE : Math.max(BUCLE - .3, v.currentTime - SALTO); }
-  v.addEventListener('timeupdate', function () { if (v.duration && v.currentTime > v.duration - .3) aBucle(); });
-  v.addEventListener('ended', function () { aBucle(true); });
-  v.addEventListener('error', function () { if (HEVC && v.src.indexOf('hevc') > -1) { HEVC = ''; v.src = 'bienvenida2.mp4'; var q = v.play(); if (q && q.catch) q.catch(sinVideo); } else sinVideo(); });
-  var p = v.play(); if (p && p.catch) p.catch(sinVideo);
-  setTimeout(mostrar, 5500);
+  var adn = null;
+  try { adn = window.LODE_ADN ? LODE_ADN.crear(document.getElementById('bvAdn'), bv) : null; } catch (e) { adn = null; }
+  var visto = false;
+  function mostrar() { if (visto) return; visto = true; b.classList.add('visible'); }
+  setTimeout(mostrar, APARECE * 1000);
 
   /* Deslizar hacia arriba: la pantalla sigue al dedo; si se suelta con suficiente recorrido o impulso, se va y LODE aparece debajo */
   var H = 1, y0 = 0, dy = 0, activo = false, muestras = [], entrado = false, enFlechas = false;
@@ -2048,8 +1872,8 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     H = window.innerHeight || 800;
     pintar(-H * 1.08, 'transform .62s cubic-bezier(.22, .8, .24, 1), border-radius .62s ease, box-shadow .62s ease');
     setTimeout(function () {
-      var lv = document.getElementById('bvLetrasV'); if (lv) { lv.pause(); lv.removeAttribute('src'); lv.load(); }
-      v.pause(); v.removeAttribute('src'); v.load(); bv.remove();
+      if (adn) { adn.destruir(); adn = null; } // libera WebGL y partículas
+      bv.remove();
       var de = document.documentElement;
       de.classList.remove('con-bienvenida', 'bv-soltando'); de.style.removeProperty('--bv-p');
     }, 650);
@@ -9290,7 +9114,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v143', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v144', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
