@@ -534,10 +534,10 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 26px 50px -18px rgba(0, 0, 0, .85); font-family: 'Montserrat Lode', -apple-system, system-ui, sans-serif; }
   #vistaProgreso .caja.vol-caja::before { display: none; }
   /* Tus mejores marcas: plegable; solo el título a la izquierda y una flecha a la derecha que despliega la lista */
-  :is(#vistaProgreso, #vistaPerfil) details.pr-caja > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; margin: 0;
+  :is(#vistaProgreso, #vistaPerfil, #editarPerfil) details.pr-caja > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; margin: 0;
     text-transform: uppercase; letter-spacing: .05em; font-size: clamp(.95rem, 4.6vw, 1.35rem); -webkit-tap-highlight-color: transparent; }
-  :is(#vistaProgreso, #vistaPerfil) details.pr-caja > summary::-webkit-details-marker { display: none; }
-  :is(#vistaProgreso, #vistaPerfil) details.pr-caja > summary::marker { content: ''; }
+  :is(#vistaProgreso, #vistaPerfil, #editarPerfil) details.pr-caja > summary::-webkit-details-marker { display: none; }
+  :is(#vistaProgreso, #vistaPerfil, #editarPerfil) details.pr-caja > summary::marker { content: ''; }
   .pr-flecha { flex: none; position: relative; width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, .07);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .1); transition: background .25s; }
   .pr-flecha::before { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -7px 0 0 -5px;
@@ -546,7 +546,7 @@
   details.pr-caja[open] .pr-flecha { background: rgba(255, 255, 255, .12); }
   details.pr-caja[open] > div:last-child { margin-top: 14px; animation: prAbre .45s cubic-bezier(.25, .8, .3, 1) both; }
   /* cristalizado: vidrio translúcido con canto luminoso, facetas finas y un reflejo suave */
-  :is(#vistaProgreso, #vistaPerfil) .caja.pr-caja { isolation: isolate; border: 0; border-radius: 24px;
+  :is(#vistaProgreso, #vistaPerfil, #editarPerfil) .caja.pr-caja { isolation: isolate; border: 0; border-radius: 24px;
     background:
       linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .025) 32%, rgba(255, 255, 255, .015) 70%, rgba(255, 255, 255, .05)),
       repeating-linear-gradient(118deg, rgba(255, 255, 255, .028) 0 1.5px, transparent 1.5px 16px, rgba(255, 255, 255, .016) 16px 17px, transparent 17px 29px),
@@ -554,9 +554,9 @@
     -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1.5px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(170, 205, 255, .14),
       inset 0 0 22px rgba(170, 200, 255, .06), 0 14px 32px rgba(0, 0, 0, .5); }
-  :is(#vistaProgreso, #vistaPerfil) .caja.pr-caja::before { content: ''; position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit;
+  :is(#vistaProgreso, #vistaPerfil, #editarPerfil) .caja.pr-caja::before { content: ''; position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit;
     pointer-events: none; z-index: 0; box-shadow: none; background: radial-gradient(70% 90px at 22% 0%, rgba(255, 255, 255, .1), transparent 75%); }
-  :is(#vistaProgreso, #vistaPerfil) .caja.pr-caja > * { position: relative; z-index: 1; }
+  :is(#vistaProgreso, #vistaPerfil, #editarPerfil) .caja.pr-caja > * { position: relative; z-index: 1; }
   @keyframes prAbre { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
   #vistaProgreso .caja > h3:is(#tSemanas, #tEjercicio) { text-align: center; text-transform: uppercase; letter-spacing: .05em; font-size: clamp(.95rem, 4.6vw, 1.35rem); }
   #vistaProgreso .caja.vol-caja > h3 { font-family: 'Montserrat Lode', -apple-system, system-ui, sans-serif; font-weight: 400; font-size: 1.18rem; letter-spacing: -.01em;
@@ -1431,7 +1431,7 @@
       radial-gradient(760px 520px at -10% 28%, rgba(255, 58, 28, .07), transparent 60%),
       radial-gradient(700px 600px at 110% 78%, rgba(46, 224, 138, .06), transparent 60%);
   }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja, .festejo, #avisoNube) {
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, #avisoNube) {
     --panel: rgba(12, 12, 16, .72); --panel-2: rgba(255, 255, 255, .06); --bg: rgba(255, 255, 255, .035);
     --line: rgba(255, 255, 255, .11); --chalk: #f4f4f8; --muted: #9b9ba8; --acid: #2ee08a; --danger: #ff4a3d;
     --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
@@ -1440,107 +1440,107 @@
     --sombra-vidrio: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 26px rgba(255, 255, 255, .03), 0 16px 36px rgba(0, 0, 0, .55);
   }
   /* --- Tarjetas de cristal --- */
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) :is(.panel, .caja, .marcador, .reg, .rutina, .banner, .rango-card, details.tabla, .vacio, .sesion) {
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) :is(.panel, .caja, .marcador, .reg, .rutina, .banner, .rango-card, details.tabla, .vacio, .sesion) {
     background: var(--vidrio); border: 1px solid rgba(255, 255, 255, .1); border-radius: 24px;
     -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
     box-shadow: var(--sombra-vidrio);
   }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .panel { padding: 20px 18px; isolation: isolate; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .panel::before { /* aro metálico iridiscente que gira, como en Inicio */
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .panel { padding: 20px 18px; isolation: isolate; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .panel::before { /* aro metálico iridiscente que gira, como en Inicio */
     content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 3;
     background: conic-gradient(from var(--ang, 0deg), #f2f2f6, #7d7d88, #2fa8ff, #ffffff, #ff3a1c, #7d7d88, #f2f2f6, #2ee08a, #f2f2f6);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: convAro 14s linear infinite; opacity: .85; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) :is(.caja, .rutina) { border-left: 1px solid rgba(255, 255, 255, .1); border-radius: 22px; position: relative; overflow: hidden; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) :is(.caja, .rutina, .marcador)::before { /* hilo de luz arriba */
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) :is(.caja, .rutina) { border-left: 1px solid rgba(255, 255, 255, .1); border-radius: 22px; position: relative; overflow: hidden; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) :is(.caja, .rutina, .marcador)::before { /* hilo de luz arriba */
     content: ''; position: absolute; left: 18px; right: 18px; top: 0; width: auto; height: 1.5px; pointer-events: none;
     background: linear-gradient(90deg, transparent, rgba(var(--hilo, 46, 224, 138), .85), transparent); box-shadow: 0 0 10px rgba(var(--hilo, 46, 224, 138), .6); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .rutina { --hilo: 47, 168, 255; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .marcador { border-radius: 20px; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .reg { --eq: 220, 220, 232; border-left: 1px solid rgba(255, 255, 255, .1); border-radius: 22px;
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .rutina { --hilo: 47, 168, 255; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .marcador { border-radius: 20px; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .reg { --eq: 220, 220, 232; border-left: 1px solid rgba(255, 255, 255, .1); border-radius: 22px;
     box-shadow: inset 3px 0 0 rgba(var(--eq), .85), -2px 0 14px -6px rgba(var(--eq), .6), var(--sombra-vidrio); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .reg.eq-mancuernas { --eq: 46, 224, 138; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .reg.eq-polea { --eq: 47, 168, 255; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .reg::after { background: radial-gradient(circle at 35% 30%, #fff, #8e8e98 45%, #2a2a30 75%); box-shadow: 0 0 6px rgba(255, 255, 255, .35); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .vacio { border: 1px dashed rgba(255, 255, 255, .16); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .banner { border-color: rgba(46, 224, 138, .45); box-shadow: 0 0 22px -6px rgba(46, 224, 138, .45), var(--sombra-vidrio); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .rango-card { border: 1px solid color-mix(in srgb, var(--rango, #6b6b63) 70%, transparent); border-radius: 20px;
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .reg.eq-mancuernas { --eq: 46, 224, 138; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .reg.eq-polea { --eq: 47, 168, 255; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .reg::after { background: radial-gradient(circle at 35% 30%, #fff, #8e8e98 45%, #2a2a30 75%); box-shadow: 0 0 6px rgba(255, 255, 255, .35); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .vacio { border: 1px dashed rgba(255, 255, 255, .16); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .banner { border-color: rgba(46, 224, 138, .45); box-shadow: 0 0 22px -6px rgba(46, 224, 138, .45), var(--sombra-vidrio); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .rango-card { border: 1px solid color-mix(in srgb, var(--rango, #6b6b63) 70%, transparent); border-radius: 20px;
     box-shadow: 0 0 22px -8px var(--rango, transparent), var(--sombra-vidrio); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .rango-barra { border-radius: 999px; overflow: hidden; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .mis-insignias .ins { border-radius: 18px; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .09);
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .rango-barra { border-radius: 999px; overflow: hidden; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .mis-insignias .ins { border-radius: 18px; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .09);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
   /* --- Títulos en cristal plateado (como «Planes personalizados») --- */
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja, .festejo) :is(.panel h2, .lista-cab h2, .caja > h3, .caja > summary, .rutina h3, .reg h3, .hoja-cab h3, .vivo-cab h2, .vacio p, .festejo h2, .avisos h3) {
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) :is(.panel h2, .lista-cab h2, .caja > h3, .caja > summary, .rutina h3, .reg h3, .hoja-cab h3, .vivo-cab h2, .vacio p, .festejo h2, .avisos h3) {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; font-weight: 300; text-transform: none; letter-spacing: -.02em;
     color: transparent; background: linear-gradient(180deg, #ffffff 0%, #dcdce4 38%, #8e8e98 56%, #f4f4f8 100%); -webkit-background-clip: text; background-clip: text;
     -webkit-text-stroke: .4px rgba(255, 255, 255, .45); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) :is(.panel h2, .lista-cab h2) { font-size: 1.75rem; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) :is(.caja > h3, .caja > summary, .rutina h3, .reg h3) { font-size: 1.45rem; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .caja > summary::marker { color: #8e8e98; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .lista-cab { border-bottom: 1px solid rgba(255, 255, 255, .1); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .vivo-titulo { font: 600 .7rem var(--mono); letter-spacing: .24em; color: #ff3a1c; text-shadow: 0 0 8px rgba(255, 58, 28, .55); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) :is(.panel h2, .lista-cab h2) { font-size: 1.75rem; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) :is(.caja > h3, .caja > summary, .rutina h3, .reg h3) { font-size: 1.45rem; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .caja > summary::marker { color: #8e8e98; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .lista-cab { border-bottom: 1px solid rgba(255, 255, 255, .1); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .vivo-titulo { font: 600 .7rem var(--mono); letter-spacing: .24em; color: #ff3a1c; text-shadow: 0 0 8px rgba(255, 58, 28, .55); }
   /* Números grandes: finos y plateados */
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) :is(.marcador strong, .meta-big, .dato strong, .crono strong, .rango-top strong) {
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) :is(.marcador strong, .meta-big, .dato strong, .crono strong, .rango-top strong) {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; font-weight: 300; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) :is(.marcador > span, label, .etiqueta) { color: #9b9ba8; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) :is(.marcador > span, label, .etiqueta) { color: #9b9ba8; }
   /* --- Campos de cristal --- */
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja) :is(input[type=text], input[type=time], input[type=number], input[type=password], select, textarea) {
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) :is(input[type=text], input[type=time], input[type=number], input[type=password], select, textarea) {
     background-color: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .13); border-radius: 14px; color: #f4f4f8;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5), inset 0 -1px 0 rgba(255, 255, 255, .05); transition: border-color .2s, box-shadow .2s; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja) :is(input, select, textarea):focus {
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) :is(input, select, textarea):focus {
     border-color: rgba(46, 224, 138, .75); box-shadow: 0 0 0 3px rgba(46, 224, 138, .16), 0 0 16px rgba(46, 224, 138, .25); outline: none; }
   /* --- Botones de luz (mismos que el contacto de Inicio) --- */
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja, .festejo) :is(.btn-anotar, .btn-sec, .btn-borrar) {
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) :is(.btn-anotar, .btn-sec, .btn-borrar) {
     --c: 200, 200, 214; position: relative; overflow: hidden; border: 0; border-radius: 18px; color: #f4f4f8; text-transform: none; text-decoration: none;
     font: 600 .98rem/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: .01em;
     background: radial-gradient(90% 120% at 50% 120%, rgba(var(--c), .3), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .02) 45%, rgba(0, 0, 0, .3)), rgba(10, 12, 16, .6);
     box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .24), inset 0 2px 4px rgba(255, 255, 255, .2), inset 0 -10px 16px -8px rgba(var(--c), .7),
       0 8px 20px -6px rgba(var(--c), .45), 0 2px 8px rgba(0, 0, 0, .6);
     transition: transform .16s cubic-bezier(.3, .7, .4, 1), box-shadow .2s ease; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja, .festejo) :is(.btn-anotar, .btn-sec, .btn-borrar):hover { background-color: rgba(10, 12, 16, .6); color: #fff; transform: none; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja, .festejo) :is(.btn-anotar, .btn-sec, .btn-borrar):active { transform: scale(.96, .92); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja, .festejo) .btn-anotar { --c: 46, 224, 138; min-height: 56px; font-size: 1.12rem; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja, .festejo) .btn-anotar:disabled { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .2), inset 0 -10px 16px -8px rgba(var(--c), .5); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja, .festejo) .btn-sec.acid { --c: 46, 224, 138; color: #eafff4; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja, .festejo) .btn-borrar { --c: 255, 74, 61; color: #ffd9d4; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja, .festejo) :is(.btn-anotar, .btn-sec, .btn-borrar)::after { /* reflejo que cruza al tocar */
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) :is(.btn-anotar, .btn-sec, .btn-borrar):hover { background-color: rgba(10, 12, 16, .6); color: #fff; transform: none; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) :is(.btn-anotar, .btn-sec, .btn-borrar):active { transform: scale(.96, .92); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) .btn-anotar { --c: 46, 224, 138; min-height: 56px; font-size: 1.12rem; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) .btn-anotar:disabled { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .2), inset 0 -10px 16px -8px rgba(var(--c), .5); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) .btn-sec.acid { --c: 46, 224, 138; color: #eafff4; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) .btn-borrar { --c: 255, 74, 61; color: #ffd9d4; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) :is(.btn-anotar, .btn-sec, .btn-borrar)::after { /* reflejo que cruza al tocar */
     content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0;
     background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .22) 50%, transparent 62%) no-repeat; background-size: 280% 100%; background-position: 160% 0; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja, .festejo) :is(.btn-anotar, .btn-sec, .btn-borrar):active::after { opacity: 1; animation: vBarrido .8s ease-out; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) :is(.btn-anotar, .btn-sec, .btn-borrar):active::after { opacity: 1; animation: vBarrido .8s ease-out; }
   :is(#vistaEntrenar) .hero-entreno .btn-anotar { min-height: 64px; font-size: 1.25rem; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja) :is(.mini, .stepper button, .rev-quitar, .rev-paso) {
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) :is(.mini, .stepper button, .rev-quitar, .rev-paso) {
     border: 0; border-radius: 12px; color: #f4f4f8;
     background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03) 50%, rgba(0, 0, 0, .25)), rgba(14, 16, 20, .7);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), inset 0 1px 2px rgba(255, 255, 255, .2), 0 4px 10px rgba(0, 0, 0, .45); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja) :is(.mini, .stepper button):active { transform: scale(.92); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri, .hoja) .mini.del:hover { box-shadow: inset 0 0 0 1px rgba(255, 74, 61, .7), 0 0 12px rgba(255, 74, 61, .4); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) :is(.mini, .stepper button):active { transform: scale(.92); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) .mini.del:hover { box-shadow: inset 0 0 0 1px rgba(255, 74, 61, .7), 0 0 12px rgba(255, 74, 61, .4); }
   /* --- Selectores segmentados (periodo, nivel...) --- */
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) :is(.chips, .unidad-sel) { border: 1px solid rgba(255, 255, 255, .12); border-radius: 16px; overflow: hidden;
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) :is(.chips, .unidad-sel) { border: 1px solid rgba(255, 255, 255, .12); border-radius: 16px; overflow: hidden;
     background: rgba(255, 255, 255, .03); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .chips span { border-right-color: rgba(255, 255, 255, .07); transition: background .2s, color .2s, box-shadow .2s; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .chips input:checked + span,
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .unidad-sel button[aria-pressed="true"] {
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .chips span { border-right-color: rgba(255, 255, 255, .07); transition: background .2s, color .2s, box-shadow .2s; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .chips input:checked + span,
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .unidad-sel button[aria-pressed="true"] {
     background: radial-gradient(90% 140% at 50% 120%, rgba(46, 224, 138, .4), transparent 70%), rgba(46, 224, 138, .1); color: #eafff4;
     box-shadow: inset 0 0 0 1px rgba(46, 224, 138, .55), inset 0 -6px 12px -6px rgba(46, 224, 138, .8); text-shadow: 0 0 8px rgba(46, 224, 138, .6); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .semana button { border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; background: rgba(255, 255, 255, .04); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .semana button.e { border-color: rgba(46, 224, 138, .65); background: rgba(46, 224, 138, .12); box-shadow: 0 0 14px -4px rgba(46, 224, 138, .7); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .semana button.hoy { outline: 1.5px solid rgba(47, 168, 255, .8); outline-offset: 2px; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .chips-ej button { border-radius: 999px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .chips-ej button.activo { background: rgba(46, 224, 138, .16); color: #eafff4; border-color: rgba(46, 224, 138, .7); box-shadow: 0 0 14px -4px rgba(46, 224, 138, .8); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .chips-ej button.activo b { color: #2ee08a; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .tag { border-radius: 999px; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .semana button { border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; background: rgba(255, 255, 255, .04); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .semana button.e { border-color: rgba(46, 224, 138, .65); background: rgba(46, 224, 138, .12); box-shadow: 0 0 14px -4px rgba(46, 224, 138, .7); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .semana button.hoy { outline: 1.5px solid rgba(47, 168, 255, .8); outline-offset: 2px; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .chips-ej button { border-radius: 999px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .chips-ej button.activo { background: rgba(46, 224, 138, .16); color: #eafff4; border-color: rgba(46, 224, 138, .7); box-shadow: 0 0 14px -4px rgba(46, 224, 138, .8); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .chips-ej button.activo b { color: #2ee08a; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .tag { border-radius: 999px; }
   /* --- Barras de progreso de luz --- */
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .barra-prog { border: 0; border-radius: 999px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .barra-prog i { border-radius: 999px; background: linear-gradient(90deg, #1bb873, #2ee08a 60%, #b6ffd9); box-shadow: 0 0 12px rgba(46, 224, 138, .55); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .barra-prog.prot i { background: linear-gradient(90deg, #1f7fe0, #2fa8ff 60%, #bfe3ff); box-shadow: 0 0 12px rgba(47, 168, 255, .55); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .barra-prog.carb i { background: linear-gradient(90deg, #d58f26, #ffb13d 60%, #ffe1b0); box-shadow: 0 0 12px rgba(255, 177, 61, .5); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .barra-prog.gras i { background: linear-gradient(90deg, #d95a82, #ff7aa2 60%, #ffd0de); box-shadow: 0 0 12px rgba(255, 122, 162, .5); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .barra-prog.sobre i { background: linear-gradient(90deg, #c4281c, #ff4a3d); box-shadow: 0 0 12px rgba(255, 74, 61, .6); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .barra-prog { border: 0; border-radius: 999px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .barra-prog i { border-radius: 999px; background: linear-gradient(90deg, #1bb873, #2ee08a 60%, #b6ffd9); box-shadow: 0 0 12px rgba(46, 224, 138, .55); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .barra-prog.prot i { background: linear-gradient(90deg, #1f7fe0, #2fa8ff 60%, #bfe3ff); box-shadow: 0 0 12px rgba(47, 168, 255, .55); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .barra-prog.carb i { background: linear-gradient(90deg, #d58f26, #ffb13d 60%, #ffe1b0); box-shadow: 0 0 12px rgba(255, 177, 61, .5); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .barra-prog.gras i { background: linear-gradient(90deg, #d95a82, #ff7aa2 60%, #ffd0de); box-shadow: 0 0 12px rgba(255, 122, 162, .5); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .barra-prog.sobre i { background: linear-gradient(90deg, #c4281c, #ff4a3d); box-shadow: 0 0 12px rgba(255, 74, 61, .6); }
   /* --- Mensajes del coach y avisos --- */
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .msg { border-radius: 14px; background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) :is(.rev-item, .vista-previa, .comida) { border-radius: 16px; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) :is(.rev-item, .vista-previa) { background: rgba(255, 255, 255, .03); border-color: rgba(255, 255, 255, .1); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) details.tabla { overflow: hidden; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .msg { border-radius: 14px; background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) :is(.rev-item, .vista-previa, .comida) { border-radius: 16px; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) :is(.rev-item, .vista-previa) { background: rgba(255, 255, 255, .03); border-color: rgba(255, 255, 255, .1); }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) details.tabla { overflow: hidden; }
   /* --- Entreno en vivo --- */
   :is(#vistaEntrenar) .barra-sesion { border: 1px solid rgba(46, 224, 138, .45); border-radius: 20px;
     background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .06), transparent 60%), rgba(8, 10, 12, .82);
@@ -1567,9 +1567,9 @@
   #mapaCuerpo .calor { margin: 0 0 12px; }
   #mapaCuerpo .calor i { max-width: none; }
   #vistaProgreso .calor i { border: 0; border-radius: 999px; background: linear-gradient(90deg, #2a2a30, #2ee08a); box-shadow: 0 0 10px rgba(46, 224, 138, .35); }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .serie-fila.hecha { background: rgba(46, 224, 138, .07); border-radius: 14px; }
-  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .revision { border: 1px solid rgba(46, 224, 138, .45); border-radius: 20px; background: rgba(46, 224, 138, .04); }
-  @media (prefers-reduced-motion: reduce) { :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) .panel::before { animation: none; } }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .serie-fila.hecha { background: rgba(46, 224, 138, .07); border-radius: 14px; }
+  :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .revision { border: 1px solid rgba(46, 224, 138, .45); border-radius: 20px; background: rgba(46, 224, 138, .04); }
+  @media (prefers-reduced-motion: reduce) { :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .panel::before { animation: none; } }
 .hoja-pos{display:flex;align-items:center;gap:10px;margin:2px 0 10px;flex-shrink:0}
 .hoja-pos>span{font:600 .66rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#ff4a3d;flex-shrink:0}
 .hoja-pos select{flex:1;min-width:0;appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232ee08a' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid rgba(46,224,138,.35);border-radius:14px;color:#f2f2f6;font:500 .9rem -apple-system,'SF Pro Text',system-ui,sans-serif;padding:11px 36px 11px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 18px rgba(46,224,138,.08)}
@@ -1684,11 +1684,27 @@
 .pp-portada-btns{display:flex;gap:8px;flex-wrap:wrap}
 .pp-portada-btns button{padding:8px 14px;font-size:.85rem}
 .pf-tarjeta{position:relative;overflow:hidden;margin:0 0 14px;padding:26px 18px 20px;border-radius:32px;text-align:center;background:radial-gradient(120% 80% at 50% 0%,#4a4a4d 0%,#2a2a2c 42%,#121213 100%);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 20px 50px rgba(0,0,0,.55)}
+.pf-tarjeta{isolation:isolate;background:#0b0b0c}
+.pf-fondo{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit}
+.pf-fondo img,.pf-fondo video{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.06)}
+.pf-fondo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.42) 45%,rgba(0,0,0,.8) 78%,rgba(0,0,0,.92) 100%)}
+.pf-cifra strong,.pf-cifra small,.pf-usuario,.pf-nombre{text-shadow:0 1px 10px rgba(0,0,0,.55)}
+.pf-btns button{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ep-pantalla{position:fixed;inset:0;z-index:70;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:radial-gradient(900px 500px at 50% -10%,rgba(46,224,138,.06),transparent 60%),#050506;padding:0 0 calc(30px + env(safe-area-inset-bottom));animation:epEntra .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes epEntra{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+.ep-cab{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;max-width:720px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;background:rgba(5,5,6,.82);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid rgba(255,255,255,.06)}
+.ep-cuerpo{padding-top:16px!important}
+.ep-cab h2{margin:0;font:400 1.5rem 'Montserrat Lode',-apple-system,system-ui,sans-serif;letter-spacing:-.01em}
+.ep-atras{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);-webkit-tap-highlight-color:transparent}
+.ep-atras svg{width:22px;height:22px}
+.ep-cuerpo{max-width:720px;margin:0 auto;padding:0 16px;display:grid;gap:16px}
+body.en-editar{overflow:hidden}
+body.en-editar .tabs{display:none!important}
 .pf-fila{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
 .pf-cifra{display:flex;flex-direction:column;align-items:center;gap:4px}
 .pf-cifra strong{font:500 1.35rem 'Montserrat Lode',-apple-system,system-ui,sans-serif;color:#e9e9ec;letter-spacing:.01em}
 .pf-cifra small{font-size:.8rem;color:#9b9ca3}
-.avatar.pf-av{width:118px;height:118px;margin:0;border:4px solid #1c1c1e;box-shadow:0 0 0 2px #ececef,0 12px 34px rgba(0,0,0,.55);color:#ececef}
+.avatar.pf-av{width:118px;height:118px;margin:0;background:linear-gradient(145deg,#2c2c30,#111113);border:4px solid #1c1c1e;box-shadow:0 0 0 2px #ececef,0 12px 34px rgba(0,0,0,.55);color:#ececef}
 .pf-usuario{margin:16px 0 4px;font:600 1.3rem 'Montserrat Lode',-apple-system,system-ui,sans-serif;color:#fff;overflow-wrap:anywhere}
 .pf-nombre{margin:0;font-size:.92rem;color:#9b9ca3}
 .pf-usuario.pf-vacio,.pf-nombre.pf-vacio{opacity:.55}
@@ -1924,7 +1940,58 @@
     <h1 class="logo-lode"><img src="logo-lode.webp" alt="LODE" width="960" height="237" decoding="async"></h1>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="Secciones" style="--i:0">
+  <div class="ep-pantalla" id="editarPerfil" role="dialog" aria-modal="true" aria-labelledby="epTitulo" hidden>
+  <header class="ep-cab">
+    <button type="button" class="ep-atras" id="epAtras" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h2 id="epTitulo">Editar perfil</h2>
+  </header>
+  <div class="ep-cuerpo">
+    <section class="panel">
+        <div class="perfil-foto">
+          <label class="btn-sec" for="fotoPerfil">Cambiar foto</label>
+          <input type="file" id="fotoPerfil" accept="image/*" hidden>
+        </div>
+        <form id="formUsuario" autocomplete="off" style="margin-top:18px">
+          <div class="campo">
+            <label for="uNombre">Nombre y apellido</label>
+            <input type="text" id="uNombre" maxlength="40" placeholder="Ej. Alejandro Mendoza" autocomplete="name">
+          </div>
+          <div class="campo">
+            <label for="uUsuario">Nombre de usuario (perfil público)</label>
+            <div class="pp-arroba" style="margin:0"><span>@</span><input type="text" id="uUsuario" maxlength="20" placeholder="tu_usuario" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+            <p class="nota" style="margin:8px 0 0">Con tu usuario otros atletas te encuentran. Solo se comparte un resumen; tus registros completos se quedan en tu teléfono.</p>
+          </div>
+          <button type="submit" class="btn-anotar" id="btnGuardarUsuario">Guardar</button>
+        </form>
+        <p class="estado" id="estadoPerfil" role="status"></p>
+        <div class="campo" style="margin-top:18px">
+          <label for="tratoSel">Género</label>
+          <select id="tratoSel"></select>
+        </div>
+        <div class="campo">
+          <label for="objEntreno">Objetivo de entrenamiento</label>
+          <select id="objEntreno">
+            <option value="fuerza">Fuerza (3–6 reps)</option>
+            <option value="hipertrofia">Masa muscular (8–12 reps)</option>
+            <option value="resistencia">Resistencia (12–20 reps)</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="descansoDef">Descanso entre series</label>
+          <select id="descansoDef">
+            <option value="60">1:00</option><option value="90">1:30</option><option value="120">2:00</option>
+            <option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option>
+          </select>
+        </div>
+    </section>
+        <section class="caja pp-caja" aria-labelledby="tPP">
+          <h3 id="tPP">🌐 Perfil público</h3>
+          <div id="ppCuerpo"></div>
+          <p class="estado" id="ppEstado" role="status"></p>
+        </section>
+  </div>
+</div>
+<nav class="tabs" role="tablist" aria-label="Secciones" style="--i:0">
     <span class="tabs-luz" aria-hidden="true"></span>
     <button type="button" role="tab" id="tabInicio" aria-selected="true" aria-controls="vistaInicio" aria-label="Inicio">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 3.6a2.2 2.2 0 0 1 2.8 0l7.1 6.1c.5.4.8 1 .8 1.7v8.1c0 1.2-1 2.2-2.2 2.2h-3.7v-5.4a1.2 1.2 0 0 0-1.2-1.2h-4.4a1.2 1.2 0 0 0-1.2 1.2v5.4H4.9c-1.2 0-2.2-1-2.2-2.2v-8.1c0-.7.3-1.3.8-1.7z"/></svg><span class="sr">Inicio</span></button>
@@ -2247,6 +2314,7 @@
       <section class="panel" aria-labelledby="tituloPerfilUsr">
         <h2 id="tituloPerfilUsr">Tu perfil</h2>
         <section class="pf-tarjeta" aria-label="Tu perfil">
+          <div class="pf-fondo" id="pfFondo" aria-hidden="true"></div>
           <div class="pf-fila">
             <div class="pf-cifra"><strong id="pfSeg">0</strong><small id="pfSegTxt">Seguidores</small></div>
             <div class="avatar pf-av" id="avatar" aria-hidden="true"></div>
@@ -2266,43 +2334,7 @@
           <details class="rangos-lista"><summary id="rangoNivel">Ver todos los rangos</summary><ol id="listaRangos"></ol></details>
         </div>
         <div class="mis-insignias" id="misInsignias" aria-label="Tus insignias"></div>
-        <div class="perfil-foto">
-          <label class="btn-sec" for="fotoPerfil">Cambiar foto</label>
-          <input type="file" id="fotoPerfil" accept="image/*" hidden>
-        </div>
-        <form id="formUsuario" autocomplete="off" style="margin-top:18px">
-          <div class="campo">
-            <label for="uNombre">Nombre y apellido</label>
-            <input type="text" id="uNombre" maxlength="40" placeholder="Ej. Alejandro Mendoza" autocomplete="name">
-          </div>
-          <div class="campo">
-            <label for="uUsuario">Nombre de usuario (perfil público)</label>
-            <div class="pp-arroba" style="margin:0"><span>@</span><input type="text" id="uUsuario" maxlength="20" placeholder="tu_usuario" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
-            <p class="nota" style="margin:8px 0 0">Con tu usuario otros atletas te encuentran. Solo se comparte un resumen; tus registros completos se quedan en tu teléfono.</p>
-          </div>
-          <button type="submit" class="btn-anotar" id="btnGuardarUsuario">Guardar</button>
-        </form>
-        <p class="estado" id="estadoPerfil" role="status"></p>
 
-        <div class="campo" style="margin-top:18px">
-          <label for="tratoSel">Género</label>
-          <select id="tratoSel"></select>
-        </div>
-        <div class="campo">
-          <label for="objEntreno">Objetivo de entrenamiento</label>
-          <select id="objEntreno">
-            <option value="fuerza">Fuerza (3–6 reps)</option>
-            <option value="hipertrofia">Masa muscular (8–12 reps)</option>
-            <option value="resistencia">Resistencia (12–20 reps)</option>
-          </select>
-        </div>
-        <div class="campo">
-          <label for="descansoDef">Descanso entre series</label>
-          <select id="descansoDef">
-            <option value="60">1:00</option><option value="90">1:30</option><option value="120">2:00</option>
-            <option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option>
-          </select>
-        </div>
         <div class="avisos" aria-labelledby="tSemana">
           <h3 id="tSemana">📅 Mi semana</h3>
           <p class="nota">Toca cada día para marcarlo como día de entreno o de descanso. Las frases de Inicio y de las notificaciones cambian según el día.</p>
@@ -2325,10 +2357,8 @@
       </section>
       <div>
         <section class="marcadores seis" id="perfilTiles" aria-label="Resumen del perfil"></section>
-        <section class="caja pp-caja" aria-labelledby="tPP">
-          <h3 id="tPP">🌐 Perfil público</h3>
-          <div id="ppCuerpo"></div>
-          <p class="estado" id="ppEstado" role="status"></p>
+        <section class="caja pp-caja" aria-label="Actividad y atletas">
+          <div class="pp-act" id="ppActividad" hidden></div>
           <button type="button" class="btn-anotar" id="btnComunidad" style="margin-top:12px">🔎 Buscar atletas</button>
         </section>
         <section class="caja" aria-labelledby="tMisEj">
@@ -8489,6 +8519,12 @@ void main(){
     const n = entrenamientosTotales();
     $('pfEnt').textContent = fmtK(n);
     $('pfEntTxt').textContent = n === 1 ? 'Entreno' : 'Entrenos';
+    const fondo = $('pfFondo'), clave = (pp && pp.portada) || 'anim';
+    if (fondo.dataset.k !== (clave.length > 40 ? clave.length + clave.slice(-40) : clave)) {
+      fondo.dataset.k = clave.length > 40 ? clave.length + clave.slice(-40) : clave;
+      fondo.textContent = '';
+      fondo.append(medioPortada(pp && pp.portada));
+    }
     $('pfUsuario').textContent = pp ? '@' + pp.usuario : 'Sin usuario';
     $('pfUsuario').classList.toggle('pf-vacio', !pp);
     const nom = (usuario.nombre || '').trim();
@@ -8499,18 +8535,37 @@ void main(){
   $('pfVer').addEventListener('click', async () => {
     if (!pp) {
       estado('estadoPerfil', 'Primero elige tu nombre de usuario y toca Guardar para crear tu perfil público.', 'mal');
-      $('uUsuario').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('uUsuario').focus(), 350);
+      abrirEditar($('uNombre').value.trim() ? 'uUsuario' : 'uNombre');
       return;
     }
     sincronizarPerfil(true); abrirComunidad(pp.usuario);
   });
-  $('pfEditar').addEventListener('click', () => {
-    $('formUsuario').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setTimeout(() => $('uNombre').focus({ preventScroll: true }), 400);
-  });
+  let epHistoria = false;
+  function abrirEditar(enfocar) {
+    const ep = $('editarPerfil');
+    if (ep.hidden) {
+      ep.hidden = false; ep.scrollTop = 0;
+      document.body.classList.add('en-editar');
+      try { history.pushState({ lodeEditar: 1 }, ''); epHistoria = true; } catch (e) { epHistoria = false; }
+      pintarPerfilPublico();
+    }
+    if (enfocar) setTimeout(() => { const x = $(enfocar); if (x) { x.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (/^(INPUT|SELECT|TEXTAREA)$/.test(x.tagName)) setTimeout(() => x.focus({ preventScroll: true }), 350); } }, 120);
+  }
+  function cerrarEditar() {
+    const ep = $('editarPerfil');
+    if (ep.hidden) return;
+    ep.hidden = true;
+    document.body.classList.remove('en-editar');
+    pintarPerfil();
+  }
+  $('epAtras').addEventListener('click', () => { if (epHistoria) { epHistoria = false; history.back(); } else cerrarEditar(); });
+  window.addEventListener('popstate', () => { epHistoria = false; cerrarEditar(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('editarPerfil').hidden && $('dialogo').hidden && $('comunidad').hidden) $('epAtras').click(); });
+  $('pfEditar').addEventListener('click', () => abrirEditar());
   function textoAct(a) { return a.tipo === 's' ? 'empezó a seguirte' : 'le dio like a tu marca en ' + a.item; }
   function pintarActividad() {
     const caja = $('ppActividad');
+    if (caja) caja.hidden = !pp;
     if (!caja || !pp) return;
     caja.textContent = '';
     const lista = (social && social.usuario === pp.usuario && social.actividad) || [];
@@ -8551,7 +8606,7 @@ void main(){
   async function pedirPerfil(accion) {
     if (!await confirmar('Para ' + accion + ' necesitas tu perfil público. Se crea en un momento con tu nombre y un @usuario.', 'Crear mi perfil')) return;
     cerrarComunidad(); mostrarTab('perfil');
-    setTimeout(() => { const i = $('uNombre').value.trim() ? $('uUsuario') : $('uNombre'); i.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => i.focus(), 350); }, 200);
+    abrirEditar($('uNombre').value.trim() ? 'uUsuario' : 'uNombre');
   }
   async function activarAvisosSociales() {
     const p = problemaAvisos();
@@ -8667,8 +8722,6 @@ void main(){
     bAct.addEventListener('click', () => { estadoPP('Actualizando…'); sincronizarPerfil(); });
     acc.append(bVer, bAct);
     c.append(acc);
-    const act = el('div', null, 'pp-act'); act.id = 'ppActividad';
-    c.append(act);
     pintarActividad();
     cargarSocial();
     const cod = el('details', null, 'pp-rec');
@@ -8811,7 +8864,7 @@ void main(){
       pie.append(bs);
     } else {
       const be = el('button', 'Editar', 'vt-seguir siguiendo'); be.type = 'button';
-      be.addEventListener('click', () => { cerrarComunidad(); mostrarTab('perfil'); setTimeout(() => { const x = $('ppPortada'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250); });
+      be.addEventListener('click', () => { cerrarComunidad(); mostrarTab('perfil'); abrirEditar('ppPortada'); });
       pie.append(be);
     }
     tarj.append(pie);
@@ -8870,6 +8923,7 @@ void main(){
   const ID_TAB = { inicio: 'tabInicio', entrenar: 'tabEntrenar', progreso: 'tabProgreso', perfil: 'tabPerfil', nutri: 'tabNutri' };
   const ID_VISTA = { inicio: 'vistaInicio', entrenar: 'vistaEntrenar', progreso: 'vistaProgreso', perfil: 'vistaPerfil', nutri: 'vistaNutri' };
   function mostrarTab(cual) {
+    if (!$('editarPerfil').hidden) { if (epHistoria) { epHistoria = false; history.back(); } else cerrarEditar(); }
     TABS.forEach((t) => {
       const sel = t === cual;
       $(ID_VISTA[t]).hidden = !sel;
