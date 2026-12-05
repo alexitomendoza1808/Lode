@@ -425,17 +425,33 @@
     background: linear-gradient(180deg, rgba(3, 5, 12, .62), rgba(3, 5, 12, .28) 28%, rgba(3, 5, 12, .3) 72%, rgba(3, 5, 12, .66)),
       radial-gradient(120% 60% at 50% 50%, transparent 40%, rgba(0, 0, 0, .35)); }
   .frec-caja > :not(.frec-video, .frec-velo) { position: relative; z-index: 1; }
-  /* Título: letra ancha extra gruesa en cromo azul (como el fondo) y una segunda línea solo en contorno */
-  #vistaProgreso .frec-caja > h3.frec-tit { display: grid; justify-items: center; gap: 4px; margin: 2px 0 18px; text-align: center; text-transform: uppercase;
+  /* Títulos de Mapa corporal y Frecuencia: palabra principal en negro con halo de luz y la segunda solo en contorno blanco */
+  #vistaProgreso .caja > h3.frec-tit { display: grid; justify-items: center; gap: 6px; margin: 2px 0 18px; text-align: center; text-transform: uppercase;
     font-family: 'Archivo Ancha', 'Arial Black', Impact, sans-serif; font-weight: 900; font-stretch: 125%; letter-spacing: .02em; line-height: 1; }
-  .frec-tit .ft-1 { font-size: clamp(25px, 8vw, 38px); color: transparent; -webkit-text-fill-color: transparent;
-    background: linear-gradient(100deg, #ffffff 0%, #bcd9ff 16%, #4f8fe8 30%, #ffffff 44%, #9ccaff 58%, #2f6fd0 72%, #e9f3ff 86%, #ffffff 100%) 0 0 / 230% 100%;
-    -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: .6px rgba(255, 255, 255, .55);
-    filter: drop-shadow(0 0 1px rgba(255, 255, 255, .6)) drop-shadow(0 0 12px rgba(70, 140, 255, .45)) drop-shadow(0 3px 3px rgba(0, 0, 0, .9));
-    animation: nombreLiquido 8s ease-in-out infinite alternate; }
-  .frec-tit .ft-2 { font-size: clamp(11px, 3.4vw, 15px); letter-spacing: .42em; padding-left: .42em; color: transparent; -webkit-text-fill-color: transparent;
-    -webkit-text-stroke: .8px rgba(225, 238, 255, .92); filter: drop-shadow(0 0 6px rgba(120, 180, 255, .55)); }
-  @media (prefers-reduced-motion: reduce) { .frec-tit .ft-1 { animation: none; } }
+  .frec-tit .ft-1 { font-size: clamp(25px, 8vw, 38px); color: #000; -webkit-text-fill-color: #000;
+    filter: drop-shadow(0 0 .6px rgba(255, 255, 255, .95)) drop-shadow(0 0 1.4px rgba(255, 255, 255, .7)) drop-shadow(0 0 12px rgba(120, 170, 255, .55)); }
+  .frec-tit .ft-2 { font-size: clamp(13px, 4vw, 17px); letter-spacing: .36em; padding-left: .36em; color: transparent; -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: .9px #fff; filter: drop-shadow(0 0 5px rgba(255, 255, 255, .35)); }
+  /* Mapa corporal: todo el recuadro en cristal líquido (como los botones de cristal) */
+  #vistaProgreso .caja.mapa-caja { isolation: isolate; border: 0; border-radius: 26px;
+    background:
+      radial-gradient(90% 45% at 50% 108%, rgba(46, 224, 138, .22), transparent 70%),
+      radial-gradient(70% 35% at 20% -8%, rgba(150, 200, 255, .16), transparent 70%),
+      linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .02) 30%, rgba(0, 0, 0, .35) 100%), rgba(12, 14, 22, .55);
+    -webkit-backdrop-filter: blur(10px) saturate(170%); backdrop-filter: blur(10px) saturate(170%);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .38), inset 0 0 0 6px rgba(255, 255, 255, .03), inset 0 0 0 7.5px rgba(255, 255, 255, .13),
+      inset 0 4px 10px rgba(255, 255, 255, .22), inset 0 -18px 30px -14px rgba(46, 224, 138, .55), inset -10px 0 24px -16px rgba(120, 170, 255, .6),
+      0 4px 18px rgba(0, 0, 0, .7); }
+  #vistaProgreso .caja.mapa-caja::before { /* reflejo curvo del cristal arriba */
+    content: ''; position: absolute; left: 7%; right: 9%; top: 7px; height: 18%; border-radius: 999px / 60%; pointer-events: none; z-index: auto;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0)); box-shadow: none; opacity: 1; animation: none; }
+  #vistaProgreso .caja.mapa-caja::after { /* brillo que recorre el cristal */
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; mix-blend-mode: screen;
+    background: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, .05) 45%, rgba(255, 255, 255, .15) 50%, rgba(255, 255, 255, .05) 55%, transparent 62%) no-repeat;
+    background-size: 260% 100%; background-position: 160% 0; animation: vBrillo 7s ease-in-out infinite 1.2s; }
+  #vistaProgreso .caja.mapa-caja > * { position: relative; }   /* sin z-index: así el mapa se funde con el cristal */
+  .mapa-caja .mapa-img canvas { mix-blend-mode: lighten; }   /* el fondo negro del mapa se funde con el cristal */
+  @media (prefers-reduced-motion: reduce) { #vistaProgreso .caja.mapa-caja::after { animation: none; } }
   /* Metal-cristal: riel de vidrio esmerilado con facetas cristalinas, canto metálico y un reflejo que lo recorre */
   .barra-mus { background: linear-gradient(180deg, rgba(40, 22, 78, .62), rgba(14, 4, 34, .74) 55%, rgba(26, 12, 56, .7));
     -webkit-backdrop-filter: blur(7px) saturate(1.5); backdrop-filter: blur(7px) saturate(1.5); overflow: visible; }
@@ -1376,7 +1392,7 @@
 .hoja-pos>span{font:600 .66rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#ff4a3d;flex-shrink:0}
 .hoja-pos select{flex:1;min-width:0;appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232ee08a' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid rgba(46,224,138,.35);border-radius:14px;color:#f2f2f6;font:500 .9rem -apple-system,'SF Pro Text',system-ui,sans-serif;padding:11px 36px 11px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 18px rgba(46,224,138,.08)}
 .hoja-pos select:focus{outline:none;border-color:#2ee08a}
-.mapa-img{position:relative;width:100%;max-width:430px;margin:4px auto 6px;aspect-ratio:880/919}
+.mapa-img{position:relative;width:100%;max-width:430px;margin:4px auto 6px;aspect-ratio:880/933}
 .mapa-img canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s ease;mix-blend-mode:screen}
 .mapa-img.lista canvas{opacity:1}
 .mapa-img::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.10) 48%,rgba(46,224,138,.10) 52%,transparent 65%) no-repeat;background-size:250% 100%;animation:mapaBrillo 6s ease-in-out infinite}
@@ -1910,7 +1926,7 @@
         <button type="button" class="btn-sec" id="btnExportar">Descargar copia</button>
         <button type="button" class="btn-sec" id="btnImportar">Restaurar copia</button>
         <input type="file" id="archivoCopia" accept="application/json,.json" hidden>
-        <button type="button" class="btn-sec acid" id="btnHevy">Importar de Hevy</button>
+        <button type="button" class="btn-sec acid" id="btnHevy" aria-label="Importar entrenamientos de Hevy">Importar</button>
         <input type="file" id="archivoHevy" accept=".csv,text/csv,text/plain" hidden>
       </div>
     </div>
@@ -1919,8 +1935,8 @@
     <section class="marcadores seis" id="progTiles" aria-label="Resumen del periodo"></section>
 
     <div class="graficas">
-      <section class="caja" aria-labelledby="tCuerpo">
-        <h3 id="tCuerpo">Mapa corporal</h3>
+      <section class="caja mapa-caja" aria-labelledby="tCuerpo">
+        <h3 id="tCuerpo" class="frec-tit" aria-label="Mapa corporal"><span class="ft-1" aria-hidden="true">Mapa</span><span class="ft-2" aria-hidden="true">corporal</span></h3>
         <div class="chart" id="mapaCuerpo"></div>
       </section>
 
@@ -4213,7 +4229,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* ====================================================================
      MÚSCULOS, HISTORIAL Y COACH EN VIVO
      ==================================================================== */
-  const MUSCULOS = { // el orden importa: es el índice de cada zona en mapa-zonas2.png
+  const MUSCULOS = { // el orden importa: es el índice de cada zona en mapa-zonas3.png
     pecho_sup: 'Pecho superior', pecho_med: 'Pecho medio', pecho_inf: 'Pecho inferior',
     delt_ant: 'Deltoides anterior', delt_lat: 'Deltoides lateral', delt_post: 'Deltoides posterior',
     trap_sup: 'Trapecio superior', trap_med: 'Trapecio medio e inferior', dorsal: 'Dorsal ancho', romboides: 'Romboides',
@@ -5787,7 +5803,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function cargarMapaImg() {
     if (MAPA_IMG) return MAPA_IMG;
     const ld = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-    MAPA_IMG = Promise.all([ld('mapa-base.webp'), ld('mapa-verde2.webp'), ld('mapa-zonas2.png')]).then(([a, b, z]) => {
+    MAPA_IMG = Promise.all([ld('mapa-base2.webp'), ld('mapa-verde3.webp'), ld('mapa-zonas3.png')]).then(([a, b, z]) => {
       const w = a.naturalWidth, h = a.naturalHeight;
       const px = (im) => {
         const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -5812,8 +5828,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 uniform sampler2D tB,tV,tZ,tW;uniform vec2 uSize;uniform float uT,uSel;
 uniform vec4 uF0,uF1,uA0,uA1;varying vec2 vUv;
 const float S=0.467091;
-vec2 toQ(vec2 uv){return uv*uSize/(2.*S)+vec2(42.,17.);}
-vec2 toUv(vec2 q){return ((2.*q-vec2(84.,34.))*S)/uSize;}
+// las imágenes llevan 14 px de margen arriba (la cabeza completa y espacio para que no se corte al respirar o ladearse)
+vec2 toQ(vec2 uv){return uv*uSize/(2.*S)+vec2(42.,2.0135);}
+vec2 toUv(vec2 q){return ((2.*q-vec2(84.,4.027))*S)/uSize;}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 vec2 brazo(vec2 q,vec2 piv,float a,float m){vec2 v=q-piv;return (rot(a)*v-v)*m;}
 vec2 disp(vec2 q,float cx,vec4 F,vec4 A){
