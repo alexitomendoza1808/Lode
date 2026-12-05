@@ -1717,9 +1717,6 @@ body.en-editar .tabs{display:none!important}
 #hojaRut #btnCancelarRutina{display:none}
 #vistaPerfil .panel.pf-libre{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:4px 2px 0!important;border-radius:0}
 #vistaPerfil .panel.pf-libre::before{display:none!important}
-html{background:#000}
-html body,html body.en-inicio,html body:not(.en-inicio){background:transparent!important}
-.fondo-app{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;object-fit:cover;z-index:-1;pointer-events:none;background:#000 url(fondo-app.jpg) center/cover no-repeat}
 #vistaPerfil .pf-libre h2.pf-titulo{text-align:center}
 /* --- Rango: barra de luz que recorre el nombre del rango --- */
 #vistaPerfil .rango-card{--rc2:color-mix(in srgb,var(--rango,#9a9a8f) 72%,#fff);background:#030304!important;border:1px solid rgba(255,255,255,.07)!important;box-shadow:0 18px 40px rgba(0,0,0,.6)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:16px 0 14px!important;overflow:hidden;position:relative;isolation:isolate}
@@ -1826,7 +1823,6 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 </style>
 </head>
 <body>
-<video id="fondoApp" class="fondo-app" src="fondo-app.mp4" poster="fondo-app.jpg" muted autoplay loop playsinline webkit-playsinline preload="auto" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true" tabindex="-1"></video>
 <div class="bienvenida" id="bienvenida">
   <video id="bvVideo" muted playsinline webkit-playsinline autoplay preload="auto" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
   <canvas class="bv-letras" id="bvLetras" role="img" aria-label="Bienvenido"></canvas>
@@ -8918,12 +8914,6 @@ void main(){
       pintarActividad.t = setTimeout(() => { pp.vistoAct = Math.max(...lista.map((a) => a.ts)); guardarPP(); marcarTab(); }, 2500);
     }
   }
-  /* Fondo animado de toda la app: reintenta reproducir si el navegador lo pausó */
-  const fondoV = $('fondoApp');
-  const fondoPlay = () => { if (fondoV && fondoV.paused && !document.hidden) { const q = fondoV.play(); if (q && q.catch) q.catch(() => {}); } };
-  document.addEventListener('visibilitychange', fondoPlay);
-  ['touchstart', 'pointerdown'].forEach((ev) => document.addEventListener(ev, fondoPlay, { passive: true }));
-  fondoPlay();
   function aviso(t) { // mensaje breve flotante
     let a = $('lodeToast');
     if (!a) { a = el('div', null, 'lode-toast'); a.id = 'lodeToast'; a.setAttribute('role', 'status'); document.body.append(a); }
