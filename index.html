@@ -1717,7 +1717,7 @@ body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
 .lat-aro::after{content:'';position:absolute;inset:-1px;border-radius:50%;background:conic-gradient(from var(--g,0deg),transparent 0 70%,rgba(255,255,255,.75) 80%,transparent 90%);-webkit-mask:radial-gradient(circle,transparent 58%,#000 60%);mask:radial-gradient(circle,transparent 58%,#000 60%);animation:latGira 3.2s linear infinite}
 @property --g{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes latGira{to{--g:360deg}}
-.lat-punto{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:#ff2d2d;border:2px solid #050506;box-shadow:0 0 8px rgba(255,45,45,.9);z-index:2;animation:latLate 1.6s ease-in-out infinite}
+.lat-punto{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:#ff2d2d;border:2px solid #22272b;box-shadow:0 0 8px rgba(255,45,45,.9);z-index:2;animation:latLate 1.6s ease-in-out infinite}
 .lat-asa .lat-punto{top:20px;right:8px}
 @keyframes latLate{50%{transform:scale(1.18)}}
 .lat-cerrar{position:absolute;left:43px;top:303px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;opacity:0;transform:scale(.3);transition:opacity .25s,transform .45s cubic-bezier(.3,1.6,.5,1);pointer-events:none!important}
@@ -2616,14 +2616,17 @@ body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
           <fePointLight x="10" y="60" z="110"><animate attributeName="y" values="-60;440;-60" dur="6.5s" repeatCount="indefinite"/><animate attributeName="x" values="0;40;0" dur="4.3s" repeatCount="indefinite"/></fePointLight>
         </feSpecularLighting>
         <feComposite in="spec" in2="goo" operator="in" result="brillo"/>
-        <feSpecularLighting in="gb" surfaceScale="4" specularConstant=".55" specularExponent="16" lighting-color="#7f8cff" result="spec2">
+        <feSpecularLighting in="gb" surfaceScale="4" specularConstant=".8" specularExponent="12" lighting-color="#2ee08a" result="spec2">
           <fePointLight x="120" y="300" z="70"><animate attributeName="y" values="420;-40;420" dur="9s" repeatCount="indefinite"/></fePointLight>
         </feSpecularLighting>
         <feComposite in="spec2" in2="goo" operator="in" result="tinte"/>
-        <feFlood flood-color="#050506" result="negro"/>
+        <feDiffuseLighting in="gb" surfaceScale="3" diffuseConstant=".55" lighting-color="#9aa7b0" result="dif"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
+        <feComposite in="dif" in2="goo" operator="in" result="difIn"/>
+        <feFlood flood-color="#30363b" result="negro"/>
         <feComposite in="negro" in2="goo" operator="in" result="relleno"/>
-        <feComposite in="relleno" in2="brillo" operator="arithmetic" k2="1" k3=".62" result="m1"/>
-        <feComposite in="m1" in2="tinte" operator="arithmetic" k2="1" k3=".35"/>
+        <feComposite in="relleno" in2="difIn" operator="arithmetic" k2=".7" k3=".35" result="m0"/>
+        <feComposite in="m0" in2="brillo" operator="arithmetic" k2="1" k3=".62" result="m1"/>
+        <feComposite in="m1" in2="tinte" operator="arithmetic" k2="1" k3=".5"/>
       </filter>
     </defs>
     <g filter="url(#latMetal)"><path id="latCuerpo" fill="#000"/><circle id="latGota" fill="#000" cx="98" cy="180" r="0"/></g>
