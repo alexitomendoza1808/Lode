@@ -425,6 +425,17 @@
     background: linear-gradient(180deg, rgba(3, 5, 12, .62), rgba(3, 5, 12, .28) 28%, rgba(3, 5, 12, .3) 72%, rgba(3, 5, 12, .66)),
       radial-gradient(120% 60% at 50% 50%, transparent 40%, rgba(0, 0, 0, .35)); }
   .frec-caja > :not(.frec-video, .frec-velo) { position: relative; z-index: 1; }
+  /* Título: letra ancha extra gruesa en cromo azul (como el fondo) y una segunda línea solo en contorno */
+  #vistaProgreso .frec-caja > h3.frec-tit { display: grid; justify-items: center; gap: 4px; margin: 2px 0 18px; text-align: center; text-transform: uppercase;
+    font-family: 'Archivo Ancha', 'Arial Black', Impact, sans-serif; font-weight: 900; font-stretch: 125%; letter-spacing: .02em; line-height: 1; }
+  .frec-tit .ft-1 { font-size: clamp(25px, 8vw, 38px); color: transparent; -webkit-text-fill-color: transparent;
+    background: linear-gradient(100deg, #ffffff 0%, #bcd9ff 16%, #4f8fe8 30%, #ffffff 44%, #9ccaff 58%, #2f6fd0 72%, #e9f3ff 86%, #ffffff 100%) 0 0 / 230% 100%;
+    -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: .6px rgba(255, 255, 255, .55);
+    filter: drop-shadow(0 0 1px rgba(255, 255, 255, .6)) drop-shadow(0 0 12px rgba(70, 140, 255, .45)) drop-shadow(0 3px 3px rgba(0, 0, 0, .9));
+    animation: nombreLiquido 8s ease-in-out infinite alternate; }
+  .frec-tit .ft-2 { font-size: clamp(11px, 3.4vw, 15px); letter-spacing: .42em; padding-left: .42em; color: transparent; -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: .8px rgba(225, 238, 255, .92); filter: drop-shadow(0 0 6px rgba(120, 180, 255, .55)); }
+  @media (prefers-reduced-motion: reduce) { .frec-tit .ft-1 { animation: none; } }
   /* Metal-cristal: riel de vidrio esmerilado con facetas cristalinas, canto metálico y un reflejo que lo recorre */
   .barra-mus { background: linear-gradient(180deg, rgba(40, 22, 78, .62), rgba(14, 4, 34, .74) 55%, rgba(26, 12, 56, .7));
     -webkit-backdrop-filter: blur(7px) saturate(1.5); backdrop-filter: blur(7px) saturate(1.5); overflow: visible; }
@@ -1916,7 +1927,7 @@
       <section class="caja frec-caja" aria-labelledby="tMusculos">
         <video id="frecVideo" class="frec-video" muted autoplay playsinline webkit-playsinline loop preload="metadata" poster="frec.jpg" aria-hidden="true" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
         <div class="frec-velo" aria-hidden="true"></div>
-        <h3 id="tMusculos">Frecuencia por músculo</h3>
+        <h3 id="tMusculos" class="frec-tit" aria-label="Frecuencia por músculo"><span class="ft-1" aria-hidden="true">Frecuencia</span><span class="ft-2" aria-hidden="true">por músculo</span></h3>
         <div id="chartMusculos"></div>
       </section>
 
