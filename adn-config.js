@@ -18,8 +18,8 @@ window.LODE_ADN_CONFIG = {
   // Cantidad de partículas según la potencia del dispositivo (se reduce sola si bajan los fps)
   particulas: { alto: 96000, medio: 62000, bajo: 36000, minimo: 22000 },
   polvo: 150,                    // motas de polvo flotando
-  fpsObjetivo: 55,
-  resolucion: 0.7,               // la superficie se dibuja a esta fracción de la pantalla y se escala suave (más fluido)               // si el promedio cae por debajo, se usan menos partículas
+  fpsObjetivo: 55,               // si el promedio cae por debajo, se usan menos partículas
+  resolucion: 0.7,               // la superficie se dibuja a esta fracción de la pantalla y se escala suave (más fluido)
 
   // Toque
   toque: {
