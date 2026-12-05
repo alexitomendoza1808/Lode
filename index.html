@@ -1652,6 +1652,17 @@
 .vt-fondo img,.vt-fondo video{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.04)}
 .vt-fondo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.08) 28%,rgba(0,0,0,.6) 62%,#000 100%),linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 55%)}
 .vt-esq{position:absolute;top:16px;right:16px;z-index:2;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-tap-highlight-color:transparent}
+.comunidad.viendo-perfil{background:#03040b;-webkit-backdrop-filter:none;backdrop-filter:none;align-items:stretch}
+.comunidad.viendo-perfil .hoja-caja{max-height:none;height:100%;width:100%;max-width:none;margin:0;padding:0;border:0!important;border-radius:0!important;background:#03040b!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:vpEntra .3s cubic-bezier(.2,.8,.2,1)}
+.comunidad.viendo-perfil .hoja-caja::before,.comunidad.viendo-perfil .hoja-caja::after{display:none!important}
+.comunidad.viendo-perfil .hoja-cab{display:none}
+.comunidad.viendo-perfil .com-perfil{padding:0 16px calc(34px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.comunidad.viendo-perfil .vt{margin:0 -16px 16px;border-radius:0 0 30px 30px;border-width:0 0 1px;padding-top:env(safe-area-inset-top)}
+.comunidad.viendo-perfil .vt-fondo{height:85%}
+@keyframes vpEntra{from{transform:translateX(26px);opacity:0}to{transform:none;opacity:1}}
+.vt-volver{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;z-index:2;width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.24);-webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 18px rgba(0,0,0,.4);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.vt-volver:active{transform:scale(.9)}
+.vt-volver svg{width:20px;height:20px;margin-left:-2px}
 .vt-esq svg{width:21px;height:21px}.vt-esq:disabled{opacity:.45}
 .vt-cuerpo{padding:118px 22px 6px}
 .vt-av{width:92px;height:92px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#2a2a30,#111);border:3px solid #000;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 10px 30px rgba(0,0,0,.6)}
@@ -9074,16 +9085,17 @@ void main(){
   function abrirComunidad(usuarioVer) {
     $('comunidad').hidden = false;
     document.body.classList.add('con-hoja');
+    perfilDirecto = !!usuarioVer;
     if (usuarioVer) verPerfil(usuarioVer);
     else { mostrarBusqueda(); buscarAtletas(''); setTimeout(() => $('comBuscar').focus(), 80); }
   }
   function cerrarComunidad() {
-    $('comunidad').hidden = true;
+    $('comunidad').hidden = true; $('comunidad').classList.remove('viendo-perfil');
     document.body.classList.remove('con-hoja');
     if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; }
     $('comPerfil').textContent = '';
   }
-  function mostrarBusqueda() { $('comLista').hidden = false; $('comBuscarCaja').hidden = false; $('comPerfil').hidden = true; $('comVolver').hidden = true; $('comTitulo').textContent = 'Atletas'; }
+  function mostrarBusqueda() { $('comunidad').classList.remove('viendo-perfil'); $('comLista').hidden = false; $('comBuscarCaja').hidden = false; $('comPerfil').hidden = true; $('comVolver').hidden = true; $('comTitulo').textContent = 'Atletas'; }
   /* --- Fondo de la tarjeta de perfil: foto o video del usuario (se guarda en este teléfono) --- */
   let fondoLocal = null, fondoUrl = '', fondoLeido = false;
   function fondoDB() {
@@ -9230,7 +9242,15 @@ void main(){
       });
     } catch (e) { if (n === busquedaN) { lista.textContent = ''; lista.append(el('p', e.message, 'nota')); } }
   }
+  let perfilDirecto = false;
+  function salirDePerfil() { // perfil abierto directo → cierra; desde la búsqueda → vuelve a la lista
+    if (perfilDirecto) { cerrarComunidad(); return; }
+    if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; }
+    $('comPerfil').textContent = ''; mostrarBusqueda();
+    if (!$('comLista').childElementCount) buscarAtletas($('comBuscar').value.trim());
+  }
   async function verPerfil(u) {
+    $('comunidad').classList.add('viendo-perfil'); $('comPerfil').scrollTop = 0;
     $('comLista').hidden = true; $('comBuscarCaja').hidden = true; $('comVolver').hidden = false;
     const c = $('comPerfil'); c.hidden = false; c.textContent = '';
     $('comTitulo').textContent = '@' + u;
@@ -9247,16 +9267,10 @@ void main(){
     const fondo = el('div', null, 'vt-fondo');
     fondo.append(medioPortada(p.portada));
     tarj.append(fondo);
-    if (!propio) {
-      const rep = el('button', null, 'vt-esq'); rep.type = 'button'; rep.setAttribute('aria-label', 'Reportar perfil');
-      rep.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      rep.addEventListener('click', async () => {
-        if (!await confirmar('¿Reportar a @' + p.usuario + ' por contenido ofensivo o falso? Si varias personas lo reportan, se oculta.', 'Reportar')) return;
-        try { await apiPerfil('/perfil/reportar', { body: { usuario: p.usuario, motivo: 'ofensivo' } }); aviso('Reportado. Gracias.'); rep.disabled = true; }
-        catch (e) { aviso(e.message); }
-      });
-      tarj.append(rep);
-    }
+    const volver = el('button', null, 'vt-volver'); volver.type = 'button'; volver.setAttribute('aria-label', 'Volver');
+    volver.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    volver.addEventListener('click', salirDePerfil);
+    tarj.append(volver);
     const cuerpo = el('div', null, 'vt-cuerpo');
     cuerpo.append(avatarDe(p.foto, p.nombre || p.usuario, 'vt-av'));
     cuerpo.append(el('h3', p.nombre || '@' + p.usuario, 'vt-nom'));
