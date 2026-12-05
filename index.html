@@ -9962,7 +9962,7 @@ void main(){
      Animación cuadro a cuadro (sprite con transparencia): igual en iPhone y Android.
      Arriba se difumina con una máscara para que no se vea de dónde cae.
      ==================================================================== */
-  const GORRO = { n: 77, cols: 9, w: 252, h: 338, fps: 24, cx: 121.9, base: 316, tope: 111, ancho: 235 };
+  const GORRO = { n: 77, cols: 9, w: 252, h: 338, fps: 24, izq: 5, tope: 111, ancho: 233 };   // medidas del gorro ya puesto (último cuadro)
   function esNavidad(d) { d = d || new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); }
   let gorroImg = null, gorroRaf = 0;
   function gorroSanta() {
@@ -9975,9 +9975,10 @@ void main(){
     const colocar = () => {
       const D = av.offsetWidth; if (!D) return null;
       const ra = av.getBoundingClientRect(), rt = tarj.getBoundingClientRect();
-      const c = 0.72 * D / GORRO.ancho, cw = GORRO.w * c, ch = GORRO.h * c;
-      const left = ra.left - rt.left - tarj.clientLeft + D / 2 - GORRO.cx * c - 0.03 * D;
-      const top = ra.top - rt.top - tarj.clientTop + 0.45 * D - GORRO.base * c;
+      // puesto de lado, como en la referencia: el borde blanco arranca a la mitad de la foto y el gorro sale por la derecha
+      const c = 0.79 * D / GORRO.ancho, cw = GORRO.w * c, ch = GORRO.h * c;
+      const left = ra.left - rt.left - tarj.clientLeft + 0.50 * D - GORRO.izq * c;
+      const top = ra.top - rt.top - tarj.clientTop - 0.27 * D - GORRO.tope * c;
       cv.style.cssText = 'left:' + left.toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + cw.toFixed(1) + 'px;height:' + ch.toFixed(1) + 'px';
       // difuminado de arriba: invisible en el borde de la tarjeta, nítido justo donde queda el gorro al final
       let b = GORRO.tope * c - 1, a = Math.max(0, -top + 4);
