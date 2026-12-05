@@ -418,6 +418,36 @@
   .chips.periodo { grid-template-columns: repeat(4, 1fr); width: min(100%, 380px); }
   .chips.periodo label { font-size: .7rem; }
   .marcadores.seis { margin-bottom: 22px; }
+
+  /* ---------- Resumen del periodo: 6 recuadros de vidrio azul en video (2 × 3) con cristal líquido encima ---------- */
+  .seis-fondo { position: relative; max-width: 520px; margin: 0 auto 22px; aspect-ratio: 712 / 984; border-radius: 6%; overflow: hidden; isolation: isolate; background: #000 url(seis.jpg) center / 100% 100% no-repeat; }
+  .seis-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: 0; pointer-events: none; }
+  #vistaProgreso #progTiles { position: absolute; inset: 0; z-index: 1; margin: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 0; }
+  #vistaProgreso #progTiles .marcador { margin: 2.247%; padding: 11% 10% 10%; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+    border-radius: 7% / 7.7%; border: 1px solid rgba(210, 228, 255, .22);
+    background: linear-gradient(155deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .035) 34%, rgba(255, 255, 255, 0) 55%, rgba(4, 10, 26, .28) 100%);
+    -webkit-backdrop-filter: blur(1.5px) saturate(150%) brightness(1.04); backdrop-filter: blur(1.5px) saturate(150%) brightness(1.04);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .12), inset 1px 0 0 rgba(255, 255, 255, .14), inset 0 0 22px rgba(160, 200, 255, .1), 0 6px 18px rgba(0, 0, 0, .35); }
+  #vistaProgreso #progTiles .marcador::before { /* reflejo curvo de cristal arriba */
+    content: ''; position: absolute; left: 6%; right: 6%; top: 2.5%; height: 34%; width: auto; border-radius: 40% 40% 50% 50% / 30% 30% 70% 70%; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0)); box-shadow: none; opacity: .7; }
+  #vistaProgreso #progTiles .marcador::after { /* brillo líquido que cruza despacio */
+    content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+    background: linear-gradient(115deg, transparent 38%, rgba(220, 235, 255, .22) 50%, transparent 62%) no-repeat; background-size: 260% 100%; background-position: 160% 0;
+    animation: vBrillo 9s ease-in-out infinite; }
+  #vistaProgreso #progTiles .marcador:nth-child(2n)::after { animation-delay: 1.4s; }
+  #vistaProgreso #progTiles .marcador:nth-child(3)::after, #vistaProgreso #progTiles .marcador:nth-child(4)::after { animation-delay: 2.8s; }
+  #vistaProgreso #progTiles .marcador:nth-child(5)::after, #vistaProgreso #progTiles .marcador:nth-child(6)::after { animation-delay: 4.2s; }
+  #vistaProgreso #progTiles .marcador > span { position: relative; font: 500 clamp(.56rem, 2.5vw, .7rem)/1.25 'Montserrat Lode', -apple-system, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase;
+    color: rgba(232, 241, 255, .86); text-shadow: 0 1px 6px rgba(0, 10, 30, .65); }
+  #vistaProgreso #progTiles .marcador strong { position: relative; margin: 0; font-family: 'Montserrat Lode', -apple-system, system-ui, sans-serif; font-weight: 300;
+    font-size: clamp(1.75rem, 9vw, 2.7rem); line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap;
+    color: transparent; background: linear-gradient(180deg, #ffffff 0%, #f1f6ff 42%, #b9c8de 62%, #ffffff 100%); -webkit-background-clip: text; background-clip: text;
+    filter: drop-shadow(0 2px 8px rgba(0, 12, 40, .6)) drop-shadow(0 0 .5px rgba(255, 255, 255, .6)); }
+  #vistaProgreso #progTiles .marcador small { font: 500 clamp(.6rem, 2.7vw, .76rem) 'Montserrat Lode', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #dce8ff; -webkit-text-fill-color: #dce8ff; margin-left: .15em; }
+  #vistaProgreso #progTiles .marcador.largo strong { font-size: clamp(1.4rem, 7.2vw, 2.15rem); }
+  #vistaProgreso #progTiles .marcador.texto strong { font-size: clamp(1.05rem, 5.4vw, 1.5rem); font-weight: 400; letter-spacing: -.01em; white-space: normal; overflow-wrap: anywhere; line-height: 1.1; }
+  @media (prefers-reduced-motion: reduce) { #vistaProgreso #progTiles .marcador::after { animation: none; opacity: 0; } }
   @media (max-width: 620px) { .marcadores.seis { grid-template-columns: repeat(2, 1fr); } }
   .graficas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   .graficas > * { min-width: 0; margin-bottom: 0; }
@@ -2080,7 +2110,10 @@
     </div>
     <p class="estado" id="estadoCopia" role="status"></p>
 
-    <section class="marcadores seis" id="progTiles" aria-label="Resumen del periodo"></section>
+    <div class="seis-fondo">
+      <video id="seisVideo" class="seis-video" muted autoplay playsinline webkit-playsinline loop preload="metadata" poster="seis.jpg" aria-hidden="true" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
+      <section class="marcadores seis" id="progTiles" aria-label="Resumen del periodo"></section>
+    </div>
 
     <div class="graficas">
       <section class="caja mapa-caja" aria-labelledby="tCuerpo">
@@ -6538,7 +6571,7 @@ void main(){
     const tiles = $('progTiles');
     tiles.textContent = '';
     const tile = (etiqueta, valor, unidad) => {
-      const t = el('div', null, 'marcador');
+      const t = el('div', null, 'marcador' + (/\d/.test(valor) ? (valor.length + (unidad ? unidad.length / 2 : 0) > 6 ? ' largo' : '') : ' texto'));
       const s = el('strong'); s.append(valor);
       if (unidad) { s.append(' '); s.append(el('small', unidad)); }
       t.append(el('span', etiqueta), s);
@@ -7065,6 +7098,10 @@ void main(){
     jalon_unilateral: { props: [['r', 112, 0, 20, 4]],
       S: frente([[100, 32], [92, 50], [94, 68]], [[100, 32], [114, 18], [122, 4]], { w: [[122, 4]] }),
       E: frente([[100, 32], [92, 50], [94, 68]], [[100, 32], [122, 46], [122, 30]], { w: [[122, 30]] }) },
+    // pullover en polea alta: de pie e inclinado, brazos casi rectos que bajan en arco desde la polea hasta los muslos
+    pullover_polea: { props: [['r', 166, 0, 8, 112], ['r', 156, 4, 14, 8]],
+      S: { h: [120, 28], L: [[[114, 38], [100, 72]], [[100, 72], [98, 92], [96, 110]], [[100, 72], [106, 92], [110, 110]], [[114, 40], [130, 26], [146, 12]]], w: [[146, 12]] },
+      E: { h: [120, 28], L: [[[114, 38], [100, 72]], [[100, 72], [98, 92], [96, 110]], [[100, 72], [106, 92], [110, 110]], [[114, 40], [118, 58], [118, 76]]], w: [[118, 76]] } },
     jalon: { props: [['l', 60, 2, 140, 2]],
       S: frente([[100, 32], [86, 18], [76, 4]], [[100, 32], [114, 18], [124, 4]]),
       E: frente([[100, 32], [82, 42], [80, 26]], [[100, 32], [118, 42], [120, 26]]) },
@@ -7124,7 +7161,8 @@ void main(){
     [/flexion/, 'flexion'],
     [/fondos/, 'fondos'],
     [/(jalon|pulldown|dominada).*(unilateral|una mano|un brazo|a una)|(unilateral|una mano|un brazo).*(jalon|pulldown)/, 'jalon_unilateral'],
-    [/jalon|dominada|pulldown|pullover en polea|brazos rectos/, 'jalon'],
+    [/pullover.*polea|polea.*pullover|brazos rectos|straight arm/, 'pullover_polea'],
+    [/jalon|dominada|pulldown/, 'jalon'],
     [/encogimiento/, 'encogimiento'],
     [/curl (femoral|de pierna|nordico)/, 'curl_pierna'],
     [/granjero|colgarse/, 'encogimiento'],
@@ -7625,14 +7663,14 @@ void main(){
   }, { passive: true }));
   document.addEventListener('visibilitychange', pieActualizar);
 
-  /* Fondo de Frecuencia por músculo: se carga y reproduce solo cuando el apartado está a la vista */
-  (() => {
-    const v = $('frecVideo'); if (!v) return;
+  /* Fondos en video (Frecuencia por músculo y los 6 recuadros del resumen): se cargan y reproducen solo cuando están a la vista */
+  [['frecVideo', 'frec'], ['seisVideo', 'seis']].forEach(([id, base]) => {
+    const v = $(id); if (!v) return;
     let cargado = false, aLaVista = false;
     const cargar = () => {
       if (cargado) return; cargado = true;
-      v.src = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? 'frec-hevc.mp4' : 'frec.mp4';
-      v.addEventListener('error', () => { if (v.src.indexOf('hevc') > -1) v.src = 'frec.mp4'; }, { once: true });
+      v.src = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? base + '-hevc.mp4' : base + '.mp4';
+      v.addEventListener('error', () => { if (v.src.indexOf('hevc') > -1) v.src = base + '.mp4'; }, { once: true });
     };
     const actualizar = () => {
       if (aLaVista && !document.hidden) { cargar(); if (v.paused) { const q = v.play(); if (q && q.catch) q.catch(() => {}); } }
@@ -7642,7 +7680,7 @@ void main(){
     else { aLaVista = true; actualizar(); }
     document.addEventListener('visibilitychange', actualizar);
     ['touchstart', 'pointerdown'].forEach((t) => document.addEventListener(t, () => { if (aLaVista && v.paused) actualizar(); }, { passive: true }));
-  })();
+  });
 
   /* ---------- Botones de cristal: se hunden, rebotan y su luz reacciona al tocar la pantalla ---------- */
   document.querySelectorAll('.g-btn').forEach((b) => {
