@@ -7377,37 +7377,185 @@ void main(){
     const m = musculosDe({ nombre });
     return (m && (PATRON_MUSCULO[m.p] || PATRON_MUSCULO[grupoLegado(m.p)])) || 'generico';
   }
+  /* Figura con volumen: extremidades redondeadas y sombreadas (piernas más gruesas que los brazos, la del fondo más oscura),
+     pesas metálicas, sombra en el piso y movimiento que gira sobre las articulaciones (cada hueso conserva su largo). */
+  const COMO_ANIM = new WeakMap();
+  let comoId = 0;
   function dibujarComo(svg, nombre) {
     limpiar(svg);
     const P = POSES[patronDe(nombre)];
-    svgEl('line', { x1: 6, y1: 112, x2: 194, y2: 112, stroke: '#3a3b3e', 'stroke-width': 2 }, svg);
+    const id = 'c' + (++comoId);
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    // --- Definiciones: degradados de cuerpo, metal, sombra y un brillo suave
+    const defs = svgEl('defs', {}, svg);
+    const grad = (gid, stops, attrs) => {
+      const g = svgEl(attrs && attrs.r ? 'radialGradient' : 'linearGradient', Object.assign({ id: id + gid }, attrs || { x1: 0, y1: 0, x2: 0, y2: 1 }), defs);
+      stops.forEach(([o, c, op]) => svgEl('stop', { offset: o, 'stop-color': c, 'stop-opacity': op == null ? 1 : op }, g));
+    };
+    grad('cu', [[0, '#e6fff1'], [0.42, '#45f2a0'], [1, '#14a866']], { x1: 0, y1: 0, x2: 0, y2: 120, gradientUnits: 'userSpaceOnUse' });
+    grad('le', [[0, '#7fe0b0'], [0.45, '#1f9e64'], [1, '#0b5a39']], { x1: 0, y1: 0, x2: 0, y2: 120, gradientUnits: 'userSpaceOnUse' });
+    grad('ca', [[0, '#ffffff'], [0.35, '#bfffe0'], [1, '#22c47a']], { cx: 0.35, cy: 0.3, r: 0.75 });
+    grad('me', [[0, '#ffffff'], [0.4, '#c9ced6'], [1, '#5d636c']], { cx: 0.35, cy: 0.3, r: 0.8 });
+    grad('mt', [[0, '#62666e'], [1, '#2a2c31']]);
+    grad('so', [[0, '#000', 0.55], [1, '#000', 0]], { cx: 0.5, cy: 0.5, r: 0.5 });
+    grad('fo', [[0, '#16201b'], [1, '#0b0c0c']], { cx: 0.5, cy: 0.35, r: 0.75 });
+    const fl = svgEl('filter', { id: id + 'gl', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
+    svgEl('feGaussianBlur', { in: 'SourceAlpha', stdDeviation: 2.2, result: 'b' }, fl);
+    svgEl('feFlood', { 'flood-color': '#2ee08a', 'flood-opacity': 0.4 }, fl);
+    svgEl('feComposite', { in2: 'b', operator: 'in', result: 'g' }, fl);
+    const mg = svgEl('feMerge', {}, fl); svgEl('feMergeNode', { in: 'g' }, mg); svgEl('feMergeNode', { in: 'SourceGraphic' }, mg);
+    // --- Escenario
+    svgEl('rect', { x: 0, y: 0, width: 200, height: 120, fill: 'url(#' + id + 'fo)' }, svg);
+    svgEl('rect', { x: 0, y: 112, width: 200, height: 8, fill: '#0a0b0b' }, svg);
+    svgEl('line', { x1: 0, y1: 112, x2: 200, y2: 112, stroke: '#2c302e', 'stroke-width': 1 }, svg);
+    const sombra = svgEl('ellipse', { cx: 100, cy: 112.5, rx: 30, ry: 3.2, fill: 'url(#' + id + 'so)' }, svg);
     (P.props || []).forEach((p) => {
-      if (p[0] === 'r') svgEl('rect', { x: p[1], y: p[2], width: p[3], height: p[4], rx: 2, fill: '#3a3b3e' }, svg);
-      else if (p[0] === 'b') svgEl('line', { x1: p[1], y1: p[2], x2: p[3], y2: p[4], stroke: '#3a3b3e', 'stroke-width': 8, 'stroke-linecap': 'round' }, svg);
-      else svgEl('line', { x1: p[1], y1: p[2], x2: p[3], y2: p[4], stroke: '#6d7075', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+      if (p[0] === 'r') svgEl('rect', { x: p[1], y: p[2], width: p[3], height: p[4], rx: Math.min(3, p[3] / 2, p[4] / 2), fill: 'url(#' + id + 'mt)', stroke: '#15171a', 'stroke-width': 0.8 }, svg);
+      else if (p[0] === 'b') svgEl('line', { x1: p[1], y1: p[2], x2: p[3], y2: p[4], stroke: '#3d4148', 'stroke-width': 8, 'stroke-linecap': 'round' }, svg);
+      else svgEl('line', { x1: p[1], y1: p[2], x2: p[3], y2: p[4], stroke: '#a7adb6', 'stroke-width': 3, 'stroke-linecap': 'round' }, svg);
     });
-    // la demostración del ejercicio siempre se mueve (es la guía de cómo hacerlo), aunque el teléfono tenga «Reducir movimiento»
-    const quieto = false;
-    const pts = (L) => L.map((q) => q.join(',')).join(' ');
-    const animar = (nodo, attr, a, b) => {
-      if (quieto) return;
-      svgEl('animate', { attributeName: attr, values: a + ';' + b + ';' + a, dur: '2.8s', repeatCount: 'indefinite',
-                         calcMode: 'spline', keyTimes: '0;0.5;1', keySplines: '.45 0 .55 1;.45 0 .55 1' }, nodo);
+    // --- Esqueleto: tronco, brazos y piernas (para dar a cada parte su grosor)
+    const S = P.S, E = P.E, nL = S.L.length;
+    let torso = -1, mejor = 18;
+    S.L.forEach((L, i) => { if (L.length === 2 && dist(L[0], L[1]) > 24) { const d = Math.min(dist(L[0], S.h), dist(L[1], S.h)); if (d < mejor) { mejor = d; torso = i; } } });
+    let hombro = null, cadera = null;
+    if (torso >= 0) {
+      const T = S.L[torso];
+      const k = dist(T[0], S.h) < dist(T[1], S.h) ? 0 : 1;
+      hombro = [torso, k]; cadera = [torso, 1 - k];
+    }
+    const tipo = S.L.map((L, i) => {
+      if (i === torso) return 't';
+      if (hombro && dist(L[0], S.L[hombro[0]][hombro[1]]) < 8) return 'b';
+      if (cadera && dist(L[0], S.L[cadera[0]][cadera[1]]) < 8) return 'p';
+      return 'o';
+    });
+    const ANCHO = { t: [15], b: [8, 6.6, 5.4], p: [11.5, 8.8, 7], o: [9.5, 8, 6.5] };
+    // la extremidad del fondo (cuando van del mismo lado) se pinta más oscura y detrás
+    const lejos = S.L.map(() => false);
+    ['b', 'p'].forEach((ty) => {
+      const ids = tipo.map((x, i) => (x === ty ? i : -1)).filter((i) => i >= 0);
+      if (ids.length < 2) return;
+      const dx = ids.map((i) => S.L[i][S.L[i].length - 1][0] - S.L[i][0][0]);
+      const simetrico = dx.some((d) => d < -4) && dx.some((d) => d > 4) && Math.abs(S.L[ids[0]][0][0] - 100) < 3;
+      if (!simetrico) ids.slice(0, -1).forEach((i) => { lejos[i] = true; });
+    });
+    const fig = svgEl('g', { filter: 'url(#' + id + 'gl)' }, svg);
+    const capaLejos = svgEl('g', {}, fig), capaCerca = svgEl('g', {}, fig);
+    const segs = S.L.map((L, i) => L.slice(1).map((_, j) => {
+      const w = (ANCHO[tipo[i]][j] || ANCHO[tipo[i]][ANCHO[tipo[i]].length - 1]);
+      return svgEl('line', { 'stroke-width': w, 'stroke-linecap': 'round', stroke: 'url(#' + id + (lejos[i] ? 'le' : 'cu') + ')' }, lejos[i] ? capaLejos : capaCerca);
+    }));
+    // orden: tronco y extremidades cercanas encima de las del fondo; brazos cercanos encima del tronco
+    const torsoForma = torso >= 0 ? svgEl('path', { fill: 'url(#' + id + 'cu)', stroke: 'url(#' + id + 'cu)', 'stroke-width': 4, 'stroke-linejoin': 'round' }, capaCerca) : null;
+    if (torsoForma) { segs[torso].forEach((e) => e.setAttribute('stroke-width', 9)); capaCerca.insertBefore(torsoForma, segs[torso][0].nextSibling); }
+    // pies (en vista de perfil) y manos
+    const simetricas = S.L.map(() => false);
+    ['b', 'p'].forEach((ty) => { const ids = tipo.map((x, i) => (x === ty ? i : -1)).filter((i) => i >= 0); if (ids.length >= 2 && !ids.some((i) => lejos[i])) ids.forEach((i) => { simetricas[i] = true; }); });
+    const pies = S.L.map((L, i) => (tipo[i] === 'p' && !simetricas[i] && L.length >= 3 ? svgEl('line', { 'stroke-width': 5.6, 'stroke-linecap': 'round', stroke: 'url(#' + id + (lejos[i] ? 'le' : 'cu') + ')' }, lejos[i] ? capaLejos : capaCerca) : null));
+    const cuello = hombro ? svgEl('line', { 'stroke-width': 6, 'stroke-linecap': 'round', stroke: 'url(#' + id + 'cu)' }, capaCerca) : null;
+    const cabeza = svgEl('circle', { r: 8.6, fill: 'url(#' + id + 'ca)', stroke: '#0f7a4b', 'stroke-width': 0.8 }, capaCerca);
+    segs.forEach((arr, i) => { if (tipo[i] === 'b' && !lejos[i]) arr.forEach((e) => capaCerca.appendChild(e)); });
+    const conPesa = new Set();
+    (S.w || []).forEach((w) => { S.L.forEach((L, i) => { if (dist(L[L.length - 1], w) < 9) conPesa.add(i); }); });
+    const manos = S.L.map((L, i) => (tipo[i] === 'b' && !conPesa.has(i) ? svgEl('circle', { r: 3.4, fill: 'url(#' + id + (lejos[i] ? 'le' : 'cu') + ')' }, lejos[i] ? capaLejos : capaCerca) : null));
+    const pesas = (S.w || []).map(() => {
+      const g = svgEl('g', {}, fig);
+      svgEl('circle', { r: 6.2, fill: 'url(#' + id + 'me)', stroke: '#16181b', 'stroke-width': 1 }, g);
+      svgEl('circle', { r: 2.2, fill: '#2b2e33' }, g);
+      return g;
+    });
+    // --- Movimiento: cada hueso gira desde su articulación y conserva su largo
+    const ang = (v) => Math.atan2(v[1], v[0]);
+    const giro = (a0, a1, t) => { let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a0 + d * t; };
+    const cadena = (base, A, B, t) => {
+      const out = [base];
+      for (let k = 1; k < A.length; k++) {
+        const va = [A[k][0] - A[k - 1][0], A[k][1] - A[k - 1][1]], vb = [B[k][0] - B[k - 1][0], B[k][1] - B[k - 1][1]];
+        const a = giro(ang(va), ang(vb), t), l = lerp(Math.hypot(va[0], va[1]), Math.hypot(vb[0], vb[1]), t);
+        const pr = out[k - 1]; out.push([pr[0] + Math.cos(a) * l, pr[1] + Math.sin(a) * l]);
+      }
+      return out;
     };
-    const figura = (pose, color, ancho, otra) => {
-      pose.L.forEach((L, i) => {
-        const pl = svgEl('polyline', { points: pts(L), fill: 'none', stroke: color, 'stroke-width': ancho, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
-        if (otra) animar(pl, 'points', pts(L), pts(otra.L[i]));
-      });
-      const c = svgEl('circle', { cx: pose.h[0], cy: pose.h[1], r: 8, fill: '#131312', stroke: color, 'stroke-width': ancho - 1 }, svg);
-      if (otra) { animar(c, 'cx', pose.h[0], otra.h[0]); animar(c, 'cy', pose.h[1], otra.h[1]); }
-      (pose.w || []).forEach((w, i) => {
-        const pc = svgEl('circle', { cx: w[0], cy: w[1], r: 6, fill: color === ACIDO ? '#f1efe6' : 'none', stroke: color, 'stroke-width': 2 }, svg);
-        if (otra && otra.w && otra.w[i]) { animar(pc, 'cx', w[0], otra.w[i][0]); animar(pc, 'cy', w[1], otra.w[i][1]); }
-      });
+    const anclaDe = (pt, pose) => { // ¿el punto sale del hombro o de la cadera?
+      if (hombro && dist(pt, pose.L[hombro[0]][hombro[1]]) < 8) return hombro;
+      if (cadera && dist(pt, pose.L[cadera[0]][cadera[1]]) < 8) return cadera;
+      return null;
     };
-    figura(P.S, ACIDO, 5, P.E);
-    try { if (svg.unpauseAnimations) svg.unpauseAnimations(); if (svg.setCurrentTime) svg.setCurrentTime(0); } catch (e) { /* sin SMIL */ }
+    const pesaDe = (S.w || []).map((w) => { // la pesa va pegada a la mano más cercana
+      let m = null, md = 9;
+      S.L.forEach((L, i) => { const d = dist(L[L.length - 1], w); if (d < md) { md = d; m = i; } });
+      return m;
+    });
+    const pose = (t) => {
+      const L = new Array(nL);
+      if (torso >= 0) L[torso] = cadena([lerp(S.L[torso][0][0], E.L[torso][0][0], t), lerp(S.L[torso][0][1], E.L[torso][0][1], t)], S.L[torso], E.L[torso], t);
+      for (let i = 0; i < nL; i++) {
+        if (i === torso) continue;
+        const A = S.L[i], B = E.L[i] || A;
+        const an = anclaDe(A[0], S);
+        let base;
+        if (an && L[an[0]]) { const pa = L[an[0]][an[1]], oa = S.L[an[0]][an[1]], ob = E.L[an[0]][an[1]];
+          base = [pa[0] + lerp(A[0][0] - oa[0], B[0][0] - ob[0], t), pa[1] + lerp(A[0][1] - oa[1], B[0][1] - ob[1], t)]; }
+        else base = [lerp(A[0][0], B[0][0], t), lerp(A[0][1], B[0][1], t)];
+        L[i] = cadena(base, A, B, t);
+      }
+      let h = [lerp(S.h[0], E.h[0], t), lerp(S.h[1], E.h[1], t)];
+      if (hombro) { // la cabeza acompaña al hombro (gira con el tronco)
+        const ps = S.L[hombro[0]][hombro[1]], pe = E.L[hombro[0]][hombro[1]];
+        h = cadena(L[hombro[0]][hombro[1]], [ps, S.h], [pe, E.h], t)[1];
+      }
+      const w = (S.w || []).map((ws, k) => {
+        const we = (E.w && E.w[k]) || ws, m = pesaDe[k];
+        if (m == null) return [lerp(ws[0], we[0], t), lerp(ws[1], we[1], t)];
+        const fa = S.L[m][S.L[m].length - 1], fb = (E.L[m] || S.L[m])[S.L[m].length - 1], p = L[m][L[m].length - 1];
+        return [p[0] + lerp(ws[0] - fa[0], we[0] - fb[0], t), p[1] + lerp(ws[1] - fa[1], we[1] - fb[1], t)];
+      });
+      return { L, h, w };
+    };
+    const pintar = (t) => {
+      const q = pose(t);
+      let minx = 200, maxx = 0;
+      q.L.forEach((pts, i) => pts.slice(1).forEach((p2, j) => {
+        const p1 = pts[j], e = segs[i][j];
+        e.setAttribute('x1', p1[0].toFixed(2)); e.setAttribute('y1', p1[1].toFixed(2)); e.setAttribute('x2', p2[0].toFixed(2)); e.setAttribute('y2', p2[1].toFixed(2));
+        minx = Math.min(minx, p1[0], p2[0]); maxx = Math.max(maxx, p1[0], p2[0]);
+      }));
+      if (torsoForma) { // tronco: hombros más anchos que la cintura
+        const T = q.L[torso], a = T[hombro[1]], c = T[cadera[1]];
+        const ux = c[0] - a[0], uy = c[1] - a[1], l = Math.hypot(ux, uy) || 1, nx = -uy / l, ny = ux / l;
+        const P4 = [[a[0] + nx * 7.4, a[1] + ny * 7.4], [c[0] + nx * 5.6, c[1] + ny * 5.6], [c[0] - nx * 5.6, c[1] - ny * 5.6], [a[0] - nx * 7.4, a[1] - ny * 7.4]];
+        torsoForma.setAttribute('d', 'M' + P4.map((p) => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + 'Z');
+      }
+      pies.forEach((f, i) => { if (!f) return; const L = q.L[i], k = L[L.length - 1], r = L[L.length - 2];
+        const dx = k[0] - r[0], dy = k[1] - r[1], l = Math.hypot(dx, dy) || 1; let fx = -dy / l, fy = dx / l; if (fx < 0) { fx = -fx; fy = -fy; }
+        f.setAttribute('x1', k[0].toFixed(2)); f.setAttribute('y1', k[1].toFixed(2)); f.setAttribute('x2', (k[0] + fx * 6.5).toFixed(2)); f.setAttribute('y2', (k[1] + fy * 6.5).toFixed(2)); });
+      manos.forEach((m, i) => { if (!m) return; const L = q.L[i], k = L[L.length - 1]; m.setAttribute('cx', k[0].toFixed(2)); m.setAttribute('cy', k[1].toFixed(2)); });
+      cabeza.setAttribute('cx', q.h[0].toFixed(2)); cabeza.setAttribute('cy', q.h[1].toFixed(2));
+      if (cuello) { const sh = q.L[hombro[0]][hombro[1]]; cuello.setAttribute('x1', sh[0].toFixed(2)); cuello.setAttribute('y1', sh[1].toFixed(2));
+        cuello.setAttribute('x2', lerp(sh[0], q.h[0], 0.7).toFixed(2)); cuello.setAttribute('y2', lerp(sh[1], q.h[1], 0.7).toFixed(2)); }
+      q.w.forEach((p, k) => pesas[k].setAttribute('transform', 'translate(' + p[0].toFixed(2) + ' ' + p[1].toFixed(2) + ')'));
+      sombra.setAttribute('cx', ((minx + maxx) / 2).toFixed(1)); sombra.setAttribute('rx', Math.max(16, (maxx - minx) / 2 + 8).toFixed(1));
+    };
+    // ritmo: pausa corta abajo, sube con aceleración suave, pausa arriba y baja controlado
+    const CICLO = 3200;
+    const suave = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const fase = (ms) => { const u = (ms % CICLO) / CICLO; if (u < 0.1) return 0; if (u < 0.46) return suave((u - 0.1) / 0.36); if (u < 0.56) return 1; return 1 - suave((u - 0.56) / 0.44); };
+    pintar(0);
+    const estado = { visible: true, t0: performance.now() };
+    COMO_ANIM.set(svg, estado);
+    if (!svg._comoIO && 'IntersectionObserver' in window) {
+      svg._comoIO = new IntersectionObserver((en) => { const st = COMO_ANIM.get(svg); if (st) st.visible = en[0].isIntersecting; });
+      svg._comoIO.observe(svg);
+    }
+    const cuadro = (ahora) => {
+      if (COMO_ANIM.get(svg) !== estado) return;
+      if (!svg.isConnected) { if (++estado.fuera > 90) return; } else estado.fuera = 0; // aún no se añade a la página, o ya se quitó
+      if (estado.visible && !document.hidden) pintar(fase(ahora - estado.t0));
+      requestAnimationFrame(cuadro);
+    };
+    requestAnimationFrame(cuadro);
   }
   function mostrarComo(nombre) {
     const c = buscarCatalogo(nombre);
