@@ -9957,6 +9957,59 @@ void main(){
   const TABS = ['inicio', 'entrenar', 'progreso', 'nutri', 'perfil'];
   const ID_TAB = { inicio: 'tabInicio', entrenar: 'tabEntrenar', progreso: 'tabProgreso', perfil: 'tabPerfil', nutri: 'tabNutri' };
   const ID_VISTA = { inicio: 'vistaInicio', entrenar: 'vistaEntrenar', progreso: 'vistaProgreso', perfil: 'vistaPerfil', nutri: 'vistaNutri' };
+  /* ====================================================================
+     NAVIDAD: gorro de Santa que cae sobre tu foto de perfil (1 dic – 6 ene)
+     Animación cuadro a cuadro (sprite con transparencia): igual en iPhone y Android.
+     Arriba se difumina con una máscara para que no se vea de dónde cae.
+     ==================================================================== */
+  const GORRO = { n: 77, cols: 9, w: 252, h: 338, fps: 24, cx: 121.9, base: 316, tope: 111, ancho: 235 };
+  function esNavidad(d) { d = d || new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); }
+  let gorroImg = null, gorroRaf = 0;
+  function gorroSanta() {
+    const av = $('avatar'), tarj = av && av.closest('.pf-tarjeta');
+    document.body.classList.toggle('navidad', esNavidad());
+    let cv = tarj && tarj.querySelector('.gorro-santa');
+    if (!tarj || !esNavidad()) { if (cv) cv.remove(); return; }
+    if (!cv) { cv = document.createElement('canvas'); cv.className = 'gorro-santa'; cv.setAttribute('aria-hidden', 'true'); tarj.append(cv); }
+    if (!gorroImg) { gorroImg = new Image(); gorroImg.decoding = 'async'; gorroImg.src = 'gorro-santa.webp'; }
+    const colocar = () => {
+      const D = av.offsetWidth; if (!D) return null;
+      const ra = av.getBoundingClientRect(), rt = tarj.getBoundingClientRect();
+      const c = 0.72 * D / GORRO.ancho, cw = GORRO.w * c, ch = GORRO.h * c;
+      const left = ra.left - rt.left - tarj.clientLeft + D / 2 - GORRO.cx * c - 0.03 * D;
+      const top = ra.top - rt.top - tarj.clientTop + 0.45 * D - GORRO.base * c;
+      cv.style.cssText = 'left:' + left.toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + cw.toFixed(1) + 'px;height:' + ch.toFixed(1) + 'px';
+      // difuminado de arriba: invisible en el borde de la tarjeta, nítido justo donde queda el gorro al final
+      let b = GORRO.tope * c - 1, a = Math.max(0, -top + 4);
+      if (b - a < 14) a = Math.max(0, b - 14);
+      const mk = 'linear-gradient(to bottom, transparent ' + a.toFixed(1) + 'px, rgba(0,0,0,.35) ' + (a + (b - a) * .45).toFixed(1) + 'px, #000 ' + b.toFixed(1) + 'px)';
+      cv.style.webkitMaskImage = mk; cv.style.maskImage = mk;
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      return cv.getContext('2d');
+    };
+    const pintar = (ctx, k) => {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(gorroImg, (k % GORRO.cols) * GORRO.w, Math.floor(k / GORRO.cols) * GORRO.h, GORRO.w, GORRO.h, 0, 0, cv.width, cv.height);
+    };
+    cancelAnimationFrame(gorroRaf);
+    const empezar = () => {
+      const ctx = colocar(); if (!ctx) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pintar(ctx, GORRO.n - 1); return; }
+      const t0 = performance.now();
+      const paso = (t) => {
+        const k = Math.min(GORRO.n - 1, Math.floor((t - t0) / 1000 * GORRO.fps));
+        pintar(ctx, k);
+        if (k < GORRO.n - 1 && cv.isConnected) gorroRaf = requestAnimationFrame(paso);
+      };
+      gorroRaf = requestAnimationFrame(paso);
+    };
+    const ctx0 = colocar(); if (ctx0) ctx0.clearRect(0, 0, cv.width, cv.height);   // vacío hasta que empieza a caer
+    if (gorroImg.complete && gorroImg.naturalWidth) requestAnimationFrame(empezar);
+    else gorroImg.addEventListener('load', () => requestAnimationFrame(empezar), { once: true });
+  }
+  window.addEventListener('resize', () => { const cv = document.querySelector('.gorro-santa'); if (cv && !$('vistaPerfil').hidden) gorroSanta(); });
   function mostrarTab(cual) {
     usoEv('tab_' + cual);
     if (!$('editarPerfil').hidden) { if (epHistoria) { epHistoria = false; history.back(); } else cerrarEditar(); }
@@ -9981,7 +10034,7 @@ void main(){
     if (cual === 'entrenar' && !vivo) { renderRutinas(); pintarBanner(); }
     if (cual === 'inicio') pintarInicio();
     if (cual === 'progreso') renderProgreso();
-    if (cual === 'perfil') pintarPerfil();
+    if (cual === 'perfil') { pintarPerfil(); requestAnimationFrame(gorroSanta); }
     window.scrollTo({ top: 0 });
   }
   TABS.forEach((t) => $(ID_TAB[t]).addEventListener('click', () => mostrarTab(t)));
