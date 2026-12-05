@@ -2500,10 +2500,8 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
         </div>
         <div class="mis-insignias" id="misInsignias" aria-label="Tus insignias"></div>
 
-        <div class="avisos" aria-labelledby="tSemana">
-          <h3 id="tSemana">📅 Mi semana</h3>
-          <p class="nota">Toca cada día para marcarlo como día de entreno o de descanso. Las frases de Inicio y de las notificaciones cambian según el día.</p>
-          <div class="semana" id="miSemana" role="group" aria-label="Días de entreno y de descanso"></div>
+        <div class="pf-semana">
+          <div class="semana" id="miSemana" role="group" aria-label="Mi semana: toca cada día para marcarlo como día de entreno o de descanso"></div>
         </div>
       </section>
       <div>
@@ -9267,7 +9265,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v138', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v139', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }

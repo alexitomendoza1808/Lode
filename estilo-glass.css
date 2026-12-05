@@ -481,3 +481,6 @@ body.recortando { overflow: hidden; }
 body.navidad .pf-tarjeta { padding-top: 58px; }
 .pf-tarjeta .gorro-santa { position: absolute; z-index: 4; pointer-events: none; }
 .ep-avisos { margin-top: 22px; } .ep-avisos[hidden] { display: none; } .ep-avisos .btn-sec { width: 100%; }
+/* v139 · Mi semana: solo los 7 días, sin recuadro, sobre el cilindro */
+html body:not(#_):not(#__) #vistaPerfil .pf-semana { margin: 22px 0 0; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html body:not(#_):not(#__) #vistaPerfil .pf-semana .semana { margin-top: 0; }
