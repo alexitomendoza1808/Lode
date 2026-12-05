@@ -1683,6 +1683,18 @@
 .pp-portada-txt small{display:block;opacity:.6;font-size:.8rem;margin:2px 0 8px;line-height:1.35}
 .pp-portada-btns{display:flex;gap:8px;flex-wrap:wrap}
 .pp-portada-btns button{padding:8px 14px;font-size:.85rem}
+.pf-tarjeta{position:relative;overflow:hidden;margin:0 0 14px;padding:26px 18px 20px;border-radius:32px;text-align:center;background:radial-gradient(120% 80% at 50% 0%,#4a4a4d 0%,#2a2a2c 42%,#121213 100%);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 20px 50px rgba(0,0,0,.55)}
+.pf-fila{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.pf-cifra{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pf-cifra strong{font:500 1.35rem 'Montserrat Lode',-apple-system,system-ui,sans-serif;color:#e9e9ec;letter-spacing:.01em}
+.pf-cifra small{font-size:.8rem;color:#9b9ca3}
+.avatar.pf-av{width:118px;height:118px;margin:0;border:4px solid #1c1c1e;box-shadow:0 0 0 2px #ececef,0 12px 34px rgba(0,0,0,.55);color:#ececef}
+.pf-usuario{margin:16px 0 4px;font:600 1.3rem 'Montserrat Lode',-apple-system,system-ui,sans-serif;color:#fff;overflow-wrap:anywhere}
+.pf-nombre{margin:0;font-size:.92rem;color:#9b9ca3}
+.pf-usuario.pf-vacio,.pf-nombre.pf-vacio{opacity:.55}
+.pf-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.pf-btns button{padding:15px 10px;border-radius:999px;border:1.5px solid rgba(255,255,255,.85);background:transparent;color:#f4f4f5;font:500 .95rem 'Montserrat Lode',-apple-system,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,transform .15s}
+.pf-btns button:active{transform:scale(.97);background:rgba(255,255,255,.08)}
 .social-cifras{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px;margin:14px auto 4px}
 .social-cifras button,.social-cifras div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
 .social-cifras button{cursor:pointer}
@@ -2234,6 +2246,19 @@
     <div class="layout">
       <section class="panel" aria-labelledby="tituloPerfilUsr">
         <h2 id="tituloPerfilUsr">Tu perfil</h2>
+        <section class="pf-tarjeta" aria-label="Tu perfil">
+          <div class="pf-fila">
+            <div class="pf-cifra"><strong id="pfSeg">0</strong><small id="pfSegTxt">Seguidores</small></div>
+            <div class="avatar pf-av" id="avatar" aria-hidden="true"></div>
+            <div class="pf-cifra"><strong id="pfEnt">0</strong><small id="pfEntTxt">Entrenos</small></div>
+          </div>
+          <h3 class="pf-usuario" id="pfUsuario">@usuario</h3>
+          <p class="pf-nombre" id="pfNombre"></p>
+          <div class="pf-btns">
+            <button type="button" id="pfVer">Perfil público</button>
+            <button type="button" id="pfEditar">Editar perfil</button>
+          </div>
+        </section>
         <div class="rango-card" id="rangoCard">
           <div class="rango-top"><span class="rango-etq">Rango</span><strong id="rangoNombre">NOVATO</strong></div>
           <div class="rango-barra" aria-hidden="true"><span id="rangoBarra"></span></div>
@@ -2242,11 +2267,9 @@
         </div>
         <div class="mis-insignias" id="misInsignias" aria-label="Tus insignias"></div>
         <div class="perfil-foto">
-          <div class="avatar" id="avatar" aria-hidden="true"></div>
           <label class="btn-sec" for="fotoPerfil">Cambiar foto</label>
           <input type="file" id="fotoPerfil" accept="image/*" hidden>
         </div>
-        <div class="social-cifras" id="socialCifras" aria-label="Seguidores y entrenamientos"></div>
         <form id="formUsuario" autocomplete="off" style="margin-top:18px">
           <div class="campo">
             <label for="uNombre">Nombre y apellido</label>
@@ -8459,22 +8482,32 @@ void main(){
     return socialPidiendo;
   }
   function pintarCifras() {
-    const c = $('socialCifras');
-    if (!c) return;
-    c.textContent = '';
+    if (!$('pfSeg')) return;
     const seg = pp && social && social.usuario === pp.usuario ? social.seguidores : null;
-    const bSeg = el(pp ? 'button' : 'div');
-    if (pp) {
-      bSeg.type = 'button';
-      bSeg.setAttribute('aria-label', 'Ver mi perfil público');
-      bSeg.addEventListener('click', async () => { await sincronizarPerfil(true); abrirComunidad(pp.usuario); });
-    }
-    bSeg.append(el('strong', seg == null ? (pp ? '…' : '0') : fmt0.format(seg)), el('small', seg === 1 ? 'Seguidor' : 'Seguidores'));
+    $('pfSeg').textContent = seg == null ? (pp ? '…' : '0') : fmtK(seg);
+    $('pfSegTxt').textContent = seg === 1 ? 'Seguidor' : 'Seguidores';
     const n = entrenamientosTotales();
-    const bEnt = el('div');
-    bEnt.append(el('strong', fmt0.format(n)), el('small', n === 1 ? 'Entrenamiento' : 'Entrenamientos'));
-    c.append(bSeg, bEnt);
+    $('pfEnt').textContent = fmtK(n);
+    $('pfEntTxt').textContent = n === 1 ? 'Entreno' : 'Entrenos';
+    $('pfUsuario').textContent = pp ? '@' + pp.usuario : 'Sin usuario';
+    $('pfUsuario').classList.toggle('pf-vacio', !pp);
+    const nom = (usuario.nombre || '').trim();
+    $('pfNombre').textContent = nom || 'Agrega tu nombre';
+    $('pfNombre').classList.toggle('pf-vacio', !nom);
   }
+  const fmtK = (n) => n >= 1e6 ? fmt.format(Math.round(n / 1e5) / 10) + ' M' : n >= 1000 ? fmt.format(Math.round(n / 100) / 10) + ' K' : fmt0.format(n);
+  $('pfVer').addEventListener('click', async () => {
+    if (!pp) {
+      estado('estadoPerfil', 'Primero elige tu nombre de usuario y toca Guardar para crear tu perfil público.', 'mal');
+      $('uUsuario').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('uUsuario').focus(), 350);
+      return;
+    }
+    sincronizarPerfil(true); abrirComunidad(pp.usuario);
+  });
+  $('pfEditar').addEventListener('click', () => {
+    $('formUsuario').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => $('uNombre').focus({ preventScroll: true }), 400);
+  });
   function textoAct(a) { return a.tipo === 's' ? 'empezó a seguirte' : 'le dio like a tu marca en ' + a.item; }
   function pintarActividad() {
     const caja = $('ppActividad');
