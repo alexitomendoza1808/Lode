@@ -751,14 +751,14 @@
     position: absolute; top: 0; bottom: 0; left: var(--pad); width: calc((100% - 2 * var(--pad)) / 5); z-index: 0; pointer-events: none;
     transform: translateX(calc(var(--i) * 100%)); transition: transform .55s cubic-bezier(.3, 1.35, .45, 1);
   }
-  .tabs-luz::before { /* barra roja */
+  .tabs-luz::before { /* barra azul */
     content: ''; position: absolute; top: 0; left: 4%; right: 4%; height: 7px; border-radius: 0 0 6px 6px;
-    background: #ff2c14; box-shadow: 0 0 10px rgba(255, 44, 20, .9), 0 0 22px rgba(255, 44, 20, .5);
+    background: #2fa8ff; box-shadow: 0 0 10px rgba(47, 168, 255, .9), 0 0 22px rgba(47, 168, 255, .5);
   }
-  .tabs-luz::after { /* haz de luz roja difuminada */
+  .tabs-luz::after { /* haz de luz azul difuminada */
     content: ''; position: absolute; top: 6px; bottom: -4px; left: -2%; right: -2%;
     clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
-    background: linear-gradient(180deg, rgba(255, 50, 25, .62), rgba(200, 30, 15, .32) 55%, rgba(120, 15, 8, .06) 100%);
+    background: linear-gradient(180deg, rgba(47, 168, 255, .62), rgba(30, 110, 210, .32) 55%, rgba(10, 50, 120, .06) 100%);
     filter: blur(3px); animation: tabLuz 3.2s ease-in-out infinite;
   }
   .tabs.moviendo .tabs-luz::after { animation: tabFlash .55s ease; }
@@ -769,8 +769,8 @@
     color: #5d5a44; -webkit-tap-highlight-color: transparent; transition: color .35s ease;
   }
   .tabs button svg { width: 36px; height: 36px; fill: currentColor; transition: transform .35s cubic-bezier(.3, 1.4, .5, 1), filter .35s; }
-  .tabs button[aria-selected="true"] { color: #ff3018; }
-  .tabs button[aria-selected="true"] svg { transform: scale(1.06); filter: drop-shadow(0 0 6px rgba(255, 48, 24, .55)); }
+  .tabs button[aria-selected="true"] { color: #4db6ff; }
+  .tabs button[aria-selected="true"] svg { transform: scale(1.06); filter: drop-shadow(0 0 6px rgba(47, 168, 255, .6)); }
   .tabs button:active svg { transform: scale(.82); }
   .tabs button:focus-visible { outline: 2px solid rgba(255, 255, 255, .6); outline-offset: -8px; border-radius: 18px; }
   body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
