@@ -1,0 +1,296 @@
+/* ==========================================================================
+   LODE · Estilo Liquid Glass + botones gota de agua
+   Componentes reutilizables (clases) y tokens compartidos. Se aplica solo a
+   las partes que no tienen un diseño propio. NO toca: Inicio, fondo animado,
+   barra de pestañas, panel lateral, tarjeta de perfil (con Perfil público /
+   Editar perfil), tarjeta de rango, gemas, perfil público a pantalla completa
+   y las tarjetas de Progreso diseñadas a mano.
+   Para ajustar el aspecto, cambia los tokens de :root.
+   ========================================================================== */
+:root {
+  /* vidrio */
+  --g-fondo: rgba(30, 32, 48, .22);              /* tinte del vidrio (15–25 % de opacidad) */
+  --g-brillo: rgba(255, 255, 255, .09);          /* luz suave de arriba hacia abajo */
+  --g-blur: 24px;                                /* desenfoque del fondo */
+  --g-sat: 160%;                                 /* saturación de lo que se ve detrás */
+  --g-borde: rgba(255, 255, 255, .2);            /* borde fino */
+  --g-canto: rgba(255, 255, 255, .38);           /* brillo del canto superior */
+  --g-sombra: 0 18px 40px -10px rgba(0, 0, 0, .55), 0 4px 12px rgba(0, 0, 0, .3);
+  --g-radio: 26px;
+  --g-respaldo: rgba(22, 24, 36, .78);           /* sin desenfoque disponible */
+  /* pastel iridiscente */
+  --g-lavanda: 185, 166, 255; --g-violeta: 139, 108, 255; --g-menta: 111, 231, 208; --g-durazno: 255, 181, 154;
+  /* campos */
+  --g-campo: rgba(255, 255, 255, .13); --g-campo-borde: rgba(255, 255, 255, .26); --g-foco: 160, 130, 255;
+  /* gota de agua */
+  --d-cuerpo-1: rgba(96, 108, 140, .55); --d-cuerpo-2: rgba(18, 22, 34, .88);
+  --d-refraccion: 150, 195, 255; --d-borde: rgba(205, 218, 255, .38);
+  --d-activo: 40, 150, 255; --d-activo-txt: #7fe3ff;
+  --d-fuente: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Nunito", system-ui, sans-serif;
+}
+
+/* ---------- GlassCard: tarjetas, paneles y contenedores ---------- */
+body :is(#vistaEntrenar, #hojaRut, #vistaNutri, #editarPerfil) :is(.panel, .caja, .rutina, .reg, .vacio, .banner, .sesion),
+body #vistaProgreso :is(.caja.ia, .caja.pr-caja, .vacio),
+body #vistaPerfil :is(.caja, .avisos, .vacio),
+body .glass-card {
+  background: linear-gradient(180deg, var(--g-brillo), rgba(255, 255, 255, .02) 60%), var(--g-fondo) !important;
+  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat)) !important; backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat)) !important;
+  border: 1px solid var(--g-borde) !important; border-radius: var(--g-radio) !important;
+  box-shadow: inset 0 1px 0 var(--g-canto), inset 0 0 0 1px rgba(255, 255, 255, .03), inset 0 -18px 30px -24px rgba(var(--g-lavanda), .35), var(--g-sombra) !important;
+}
+/* sin el aro giratorio ni el hilo de luz anteriores: el vidrio lleva solo su canto */
+body :is(#vistaEntrenar, #hojaRut, #vistaNutri, #editarPerfil) :is(.panel, .caja, .rutina)::before,
+body #vistaProgreso :is(.caja.ia, .caja.pr-caja)::before,
+body #vistaPerfil .caja::before { display: none !important; }
+body #vistaPerfil .avisos { padding: 18px 16px; margin-bottom: 14px; }
+/* tarjetas destacadas: degradado pastel iridiscente (resumen del entreno y sugerencias) */
+body :is(#vivoResumen, #vistaNutri .caja.ia, #vistaProgreso .caja.ia),
+body .glass-card.destacada {
+  background:
+    radial-gradient(80% 90% at 0% 0%, rgba(var(--g-lavanda), .26), transparent 60%),
+    radial-gradient(70% 80% at 100% 20%, rgba(var(--g-menta), .2), transparent 60%),
+    radial-gradient(80% 90% at 85% 110%, rgba(var(--g-durazno), .2), transparent 60%),
+    radial-gradient(60% 70% at 20% 100%, rgba(var(--g-violeta), .24), transparent 65%),
+    var(--g-fondo) !important;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body :is(#vistaEntrenar, #hojaRut, #vistaNutri, #editarPerfil) :is(.panel, .caja, .rutina, .reg, .vacio, .banner, .sesion),
+  body #vistaProgreso :is(.caja.ia, .caja.pr-caja, .vacio), body #vistaPerfil :is(.caja, .avisos, .vacio), body .glass-card { background-color: var(--g-respaldo) !important; }
+}
+/* listas largas: los elementos de dentro no llevan desenfoque propio (rendimiento) */
+body :is(.rutina, .reg, .caja, .hoja-caja) :is(.rutina, .reg, .caja, .rev-item, .vista-previa, .comida, .msg, li) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body :is(#vistaEntrenar, #hojaRut, #vistaNutri, #editarPerfil, #vistaPerfil, .hoja) :is(.rev-item, .vista-previa, .comida, .msg) {
+  background: rgba(255, 255, 255, .06) !important; border: 1px solid rgba(255, 255, 255, .12) !important; border-radius: 18px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+}
+
+/* ---------- Hojas, diálogos, mensajes flotantes y pantalla Editar perfil ---------- */
+body .hoja:not(.viendo-perfil) { background: rgba(4, 5, 12, .42); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+body .hoja:not(.viendo-perfil) .hoja-caja {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03) 40%), rgba(26, 28, 42, .5) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(170%) !important; backdrop-filter: blur(30px) saturate(170%) !important;
+  border: 1px solid rgba(255, 255, 255, .22) !important; border-bottom: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 -24px 60px rgba(0, 0, 0, .55) !important;
+}
+body #dialogo .dialogo-caja { border-radius: 30px !important; border-bottom: 1px solid rgba(255, 255, 255, .22) !important; }
+body .hoja .hoja-item { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08) !important; border-radius: 16px !important; margin-bottom: 6px; }
+body .hoja .hoja-item:hover, body .hoja .hoja-item:focus-visible { background: rgba(var(--g-lavanda), .12) !important; }
+body .hoja .com-item { background: rgba(255, 255, 255, .06) !important; border: 1px solid rgba(255, 255, 255, .12) !important; border-radius: 20px !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16) !important; }
+body #editarPerfil.ep-pantalla { background: radial-gradient(70% 40% at 15% 0%, rgba(var(--g-violeta), .16), transparent 70%), radial-gradient(60% 40% at 100% 30%, rgba(var(--g-menta), .1), transparent 70%), #05060c; }
+body #editarPerfil .ep-cab { background: rgba(14, 15, 26, .55) !important; -webkit-backdrop-filter: blur(24px) saturate(160%) !important; backdrop-filter: blur(24px) saturate(160%) !important; border-bottom: 1px solid rgba(255, 255, 255, .12) !important; }
+body .lode-toast {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05)), rgba(30, 32, 50, .45) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(170%) !important; backdrop-filter: blur(24px) saturate(170%) !important;
+  border: 1px solid rgba(255, 255, 255, .26) !important; border-radius: 999px !important; color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 14px 34px rgba(0, 0, 0, .5), 0 0 0 1px rgba(var(--g-lavanda), .12) !important;
+}
+body #avisoNube { background: rgba(255, 255, 255, .08) !important; border: 1px solid rgba(255, 255, 255, .16); border-radius: 18px !important; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+
+/* ---------- Plegables (copias, mejores marcas, registro): cabecera de vidrio ---------- */
+body :is(#vistaEntrenar, #vistaProgreso, #vistaPerfil, #vistaNutri) details.copias > summary,
+body .glass-plegable > summary {
+  border-radius: 999px; padding: 10px 16px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 6px 16px rgba(0, 0, 0, .3); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+
+/* ---------- GlassInput: campos de texto, búsqueda y selectores ---------- */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) :is(input[type=text], input[type=search], input[type=time], input[type=password], input[type=email], input:not([type]), select, textarea):not(#comPerfil *),
+body .glass-input {
+  background-color: var(--g-campo) !important; color: #fff !important;
+  border: 1px solid var(--g-campo-borde) !important; border-radius: 999px !important;
+  padding-left: 16px; padding-right: 16px; min-height: 46px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .2), 0 6px 16px -8px rgba(0, 0, 0, .5) !important;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) textarea { border-radius: 22px !important; padding-top: 12px; }
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) input[type=number] {
+  background-color: rgba(255, 255, 255, .11) !important; border: 1px solid var(--g-campo-borde) !important; border-radius: 16px !important; color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24) !important;
+}
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) :is(input, select, textarea)::placeholder { color: rgba(255, 255, 255, .5); }
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) :is(input, select, textarea):not([type=checkbox]):not([type=radio]):focus {
+  border-color: rgba(var(--g-foco), .85) !important; background-color: rgba(255, 255, 255, .17) !important;
+  box-shadow: 0 0 0 3px rgba(var(--g-foco), .22), 0 0 18px rgba(var(--g-foco), .3), inset 0 1px 0 rgba(255, 255, 255, .3) !important; outline: none;
+}
+/* selectores con flecha a la derecha */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) select:not(#comPerfil *) {
+  -webkit-appearance: none; appearance: none; padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23ffffff' stroke-opacity='.85' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 16px center !important; background-size: 13px 9px !important;
+}
+/* búsqueda con lupa a la derecha */
+body :is(#comBuscar, input[type=search]),
+body .glass-input.busqueda {
+  padding-right: 44px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5' fill='none' stroke='%23ffffff' stroke-opacity='.85' stroke-width='2'/%3E%3Cpath d='M15.5 15.5L20 20' stroke='%23ffffff' stroke-opacity='.85' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 16px center !important; background-size: 18px 18px !important;
+}
+body :is(#comBuscar, input[type=search])::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+/* ---------- GlassTabs: selectores segmentados, periodos y filtros ---------- */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) :is(.chips, .unidad-sel),
+body .glass-tabs {
+  background: rgba(255, 255, 255, .07) !important; border: 1px solid rgba(255, 255, 255, .16) !important; border-radius: 999px !important;
+  padding: 4px; gap: 4px; -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 8px 20px -10px rgba(0, 0, 0, .6) !important; overflow: hidden;
+}
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) .chips span,
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) .unidad-sel button {
+  border: 0 !important; border-radius: 999px !important; background: transparent; color: rgba(255, 255, 255, .72); position: relative;
+  transition: background .25s, color .25s, box-shadow .25s;
+}
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) .chips input:checked + span,
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) .unidad-sel button[aria-pressed="true"],
+body .glass-tabs .activo {
+  background: rgba(255, 255, 255, .22) !important; color: #fff !important; text-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgb(var(--g-violeta)), 0 4px 12px rgba(0, 0, 0, .3) !important;
+}
+/* chips de filtros (catálogo, días, músculos) */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) .chips-ej button {
+  border-radius: 999px !important; border: 1px solid rgba(255, 255, 255, .16) !important; background: rgba(255, 255, 255, .07) !important; color: rgba(255, 255, 255, .85) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2) !important; min-height: 38px;
+}
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) .chips-ej button.activo {
+  background: rgba(255, 255, 255, .22) !important; color: #fff !important; border-color: rgba(var(--g-lavanda), .7) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgb(var(--g-violeta)), 0 0 14px -4px rgba(var(--g-violeta), .8) !important;
+}
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja) .chips-ej button.activo b { color: #d6ccff !important; }
+
+/* ---------- Toggles y casillas: vidrio con acento violeta y borde iridiscente ---------- */
+body .pp-sw span, body .glass-toggle {
+  background: rgba(255, 255, 255, .1) !important; border: 1px solid transparent !important;
+  background-image: linear-gradient(rgba(30, 32, 48, .55), rgba(30, 32, 48, .55)), conic-gradient(from 200deg, rgb(var(--g-lavanda)), rgb(var(--g-menta)), rgb(var(--g-durazno)), rgb(var(--g-violeta)), rgb(var(--g-lavanda))) !important;
+  background-origin: border-box !important; background-clip: padding-box, border-box !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4), 0 4px 12px -4px rgba(0, 0, 0, .5) !important;
+}
+body .pp-sw input:checked + span {
+  background-image: linear-gradient(90deg, rgba(var(--g-violeta), .75), rgba(var(--g-lavanda), .6)), conic-gradient(from 200deg, rgb(var(--g-lavanda)), rgb(var(--g-menta)), rgb(var(--g-durazno)), rgb(var(--g-violeta)), rgb(var(--g-lavanda))) !important;
+  box-shadow: 0 0 16px -2px rgba(var(--g-violeta), .7), inset 0 1px 0 rgba(255, 255, 255, .35) !important;
+}
+body .pp-sw span::before, body .pp-sw span::after { box-shadow: 0 2px 6px rgba(0, 0, 0, .45), inset 0 1px 0 #fff; }
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) input[type=checkbox]:not(.pp-sw input):not([switch]):not(#comPerfil *) {
+  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; min-height: 0; flex: none; margin: 0 8px 0 0; vertical-align: middle; border-radius: 7px; cursor: pointer;
+  border: 1.5px solid transparent; background: linear-gradient(rgba(30, 32, 48, .7), rgba(30, 32, 48, .7)) padding-box, conic-gradient(from 200deg, rgb(var(--g-lavanda)), rgb(var(--g-menta)), rgb(var(--g-durazno)), rgb(var(--g-violeta)), rgb(var(--g-lavanda))) border-box;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5);
+}
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) input[type=checkbox]:not(.pp-sw input):not([switch]):not(#comPerfil *):checked {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat padding-box,
+    linear-gradient(135deg, rgb(var(--g-violeta)), rgb(var(--g-lavanda))) padding-box, conic-gradient(from 200deg, rgb(var(--g-lavanda)), rgb(var(--g-menta)), rgb(var(--g-durazno)), rgb(var(--g-violeta)), rgb(var(--g-lavanda))) border-box;
+  box-shadow: 0 0 12px -2px rgba(var(--g-violeta), .8);
+}
+
+/* ---------- DropButton: botones tipo gota de agua ---------- */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos)
+  :is(.btn-anotar, .btn-sec, .btn-borrar, .mini, .stepper button, .rev-quitar, .rev-paso, .semana button, label.btn-sec):not(#comPerfil *):not(.pf-btns *):not(.pf-fondo-ctl *),
+body .gota {
+  --d-c: var(--d-refraccion);
+  position: relative; overflow: hidden; isolation: isolate; border: 0 !important; border-radius: 999px !important;
+  min-height: 44px; color: #fff !important; text-transform: none !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .55) !important;
+  font-family: var(--d-fuente) !important; font-weight: 600 !important; letter-spacing: .01em !important;
+  background:
+    radial-gradient(70% 55% at 50% 108%, rgba(var(--d-c), .42), transparent 70%),
+    radial-gradient(120% 120% at 50% 0%, var(--d-cuerpo-1), var(--d-cuerpo-2) 72%) !important;
+  box-shadow:
+    inset 0 0 0 1px var(--d-borde), inset 0 -6px 14px -6px rgba(var(--d-c), .55), inset 0 8px 14px -10px rgba(255, 255, 255, .35),
+    0 0 10px -2px rgba(var(--d-c), .18), 0 10px 18px -6px rgba(0, 0, 0, .65), 0 3px 6px rgba(0, 0, 0, .35) !important;
+  transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s ease, color .3s ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+/* reflejo especular arriba */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos)
+  :is(.btn-anotar, .btn-sec, .btn-borrar, .mini, .stepper button, .rev-quitar, .rev-paso, .semana button, label.btn-sec):not(#comPerfil *):not(.pf-btns *):not(.pf-fondo-ctl *)::before,
+body .gota::before {
+  content: '' !important; display: block !important; position: absolute !important; z-index: -1; pointer-events: none;
+  left: 14%; right: 14%; top: 5%; height: 42%; width: auto; border-radius: 999px; inset-inline: 14%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .1) 70%, rgba(255, 255, 255, 0)) !important;
+  box-shadow: none !important; opacity: .9; transform-origin: 50% 0; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), opacity .3s;
+}
+/* brillo de refracción abajo por dentro */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos)
+  :is(.btn-anotar, .btn-sec, .btn-borrar, .mini, .stepper button, .rev-quitar, .rev-paso, .semana button, label.btn-sec):not(#comPerfil *):not(.pf-btns *):not(.pf-fondo-ctl *)::after,
+body .gota::after {
+  content: '' !important; position: absolute !important; z-index: -1; pointer-events: none; inset: auto 22% 6% 22% !important;
+  height: 26%; border-radius: 999px; opacity: .9 !important; animation: none !important; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(var(--d-c), .65), rgba(var(--d-c), 0)) !important; filter: blur(3px);
+}
+/* al presionar: se hunde y el reflejo se deforma; al soltar vuelve con resorte */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos)
+  :is(.btn-anotar, .btn-sec, .btn-borrar, .mini, .stepper button, .rev-quitar, .rev-paso, .semana button, label.btn-sec):not(#comPerfil *):not(.pf-btns *):not(.pf-fondo-ctl *):active,
+body .gota:active {
+  transform: scale(.95) !important; transition: transform .1s ease-out, box-shadow .1s !important;
+}
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos)
+  :is(.btn-anotar, .btn-sec, .btn-borrar, .mini, .stepper button, .rev-quitar, .rev-paso, .semana button, label.btn-sec):not(#comPerfil *):not(.pf-btns *):not(.pf-fondo-ctl *):active::before,
+body .gota:active::before { transform: translateY(8%) scale(1.12, .8); opacity: .75; transition: transform .1s ease-out, opacity .1s; }
+/* estado activo/seleccionado: glow azul eléctrico y texto cian (como «about») */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo)
+  :is(.semana button.e, .mini.activo, .btn-sec.activo, .btn-sec[aria-pressed="true"]),
+body .gota.activo, body .gota[aria-pressed="true"] {
+  --d-c: var(--d-activo); color: var(--d-activo-txt) !important; text-shadow: 0 0 8px rgba(var(--d-activo), .9) !important;
+  background:
+    radial-gradient(70% 60% at 50% 105%, rgba(110, 200, 255, .75), transparent 70%),
+    radial-gradient(120% 120% at 50% 0%, rgba(70, 90, 210, .85), rgba(14, 22, 70, .95) 72%) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(150, 200, 255, .7), inset 0 0 14px rgba(var(--d-activo), .75), inset 0 -8px 14px -6px rgba(140, 210, 255, .8),
+    0 0 18px rgba(var(--d-activo), .75), 0 0 36px rgba(var(--d-activo), .35), 0 10px 18px -6px rgba(0, 0, 0, .6) !important;
+}
+/* matices por tipo: verde = acción principal, rojo = borrar (el efecto de gota se mantiene) */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos) :is(.btn-anotar, .btn-sec.acid):not(#comPerfil *),
+body .gota.principal { --d-c: 110, 235, 200; }
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos) .btn-borrar:not(#comPerfil *),
+body .gota.peligro { --d-c: 255, 110, 100; color: #ffd0cb !important; }
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos) :is(.btn-anotar, .btn-sec, .btn-borrar, label.btn-sec):not(#comPerfil *) { padding-left: 20px; padding-right: 20px; }
+/* texto corto o ícono: gota redonda */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) :is(.mini, .stepper button, .rev-quitar):not(#comPerfil *),
+body .gota.redonda { border-radius: 50% !important; aspect-ratio: 1; min-width: 44px; min-height: 44px; padding: 0 !important; display: inline-grid; place-items: center; }
+body .gota:disabled, body :is(.btn-anotar, .btn-sec, .btn-borrar):disabled { opacity: .55; filter: saturate(.6); }
+:is(.btn-anotar, .btn-sec, .btn-borrar, .mini, .gota):focus-visible { outline: 2px solid rgba(var(--d-activo), .9) !important; outline-offset: 3px; }
+
+/* ---------- Movimiento reducido: sin resortes ni reflejos animados ---------- */
+@media (prefers-reduced-motion: reduce) {
+  body .gota, body .gota::before,
+  body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos) :is(.btn-anotar, .btn-sec, .btn-borrar, .mini, .stepper button, .rev-quitar, .rev-paso, .semana button),
+  body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos) :is(.btn-anotar, .btn-sec, .btn-borrar, .mini, .stepper button, .rev-quitar, .rev-paso, .semana button)::before { transition: none !important; }
+}
+
+/* ---------- Ajustes finos ---------- */
+/* reflejo especular más suave, como luz sobre una gota */
+body :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos) :is(.btn-anotar, .btn-sec, .btn-borrar, .mini, .stepper button, .rev-quitar, .rev-paso, .semana button, label.btn-sec):not(#comPerfil *):not(.pf-btns *):not(.pf-fondo-ctl *)::before,
+body .gota::before {
+  top: 3% !important; height: 50% !important; left: 10% !important; right: 10% !important;
+  background: radial-gradient(50% 100% at 50% 0%, rgba(255, 255, 255, .62), rgba(255, 255, 255, .16) 55%, rgba(255, 255, 255, 0) 78%) !important;
+}
+/* estados con más prioridad que el estilo base de la gota */
+html body:not(#_):not(#__) :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo) :is(.semana button.e, .mini.activo, .btn-sec.activo, .btn-sec[aria-pressed="true"]),
+html body:not(#_):not(#__) .gota:is(.activo, [aria-pressed="true"]) {
+  --d-c: var(--d-activo); color: var(--d-activo-txt) !important; text-shadow: 0 0 8px rgba(var(--d-activo), .9) !important;
+  background: radial-gradient(70% 60% at 50% 105%, rgba(110, 200, 255, .75), transparent 70%), radial-gradient(120% 120% at 50% 0%, rgba(70, 90, 210, .85), rgba(14, 22, 70, .95) 72%) !important;
+  box-shadow: inset 0 0 0 1px rgba(150, 200, 255, .7), inset 0 0 14px rgba(var(--d-activo), .75), inset 0 -8px 14px -6px rgba(140, 210, 255, .8),
+    0 0 16px rgba(var(--d-activo), .7), 0 0 30px rgba(var(--d-activo), .3), 0 10px 18px -6px rgba(0, 0, 0, .6) !important;
+}
+html body:not(#_):not(#__) :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos) :is(.btn-anotar, .btn-sec.acid):not(#comPerfil *),
+html body:not(#_):not(#__) .gota.principal { --d-c: 110, 235, 200; }
+html body:not(#_):not(#__) :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri, .hoja, .festejo, .pregunta-avisos) .btn-borrar:not(#comPerfil *),
+html body:not(#_):not(#__) .gota.peligro { --d-c: 255, 110, 100; color: #ffd0cb !important; }
+html body:not(#_):not(#__) .semana button.hoy { outline: 1.5px solid rgba(var(--g-lavanda), .8) !important; outline-offset: 3px; }
+/* días de «Mi semana»: gota vertical, que quepa la palabra */
+html body:not(#_):not(#__) .semana button { border-radius: 999px !important; padding: 10px 1px 8px !important; min-height: 76px; }
+html body:not(#_):not(#__) .semana button small { font-size: .46rem !important; letter-spacing: 0 !important; }
+/* cronómetro del entreno en vivo: gotas redondas que caben en la barra */
+html body:not(#_):not(#__) .crono-btns :is(.mini, button) { width: 40px !important; height: 40px !important; min-width: 0 !important; min-height: 0 !important; font-size: .7rem !important; }
+html body:not(#_):not(#__) .crono-btns { gap: 5px; }
+/* barra del entreno en vivo: vidrio */
+html body:not(#_):not(#__) #vistaEntrenar .barra-sesion {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03)), rgba(26, 28, 44, .4) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(170%) !important; backdrop-filter: blur(24px) saturate(170%) !important;
+  border: 1px solid rgba(255, 255, 255, .22) !important; border-radius: 28px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 14px 30px rgba(0, 0, 0, .5) !important;
+}
+html body:not(#_):not(#__) #btnVivoTerminar { padding: 0 14px !important; min-height: 40px; height: 40px; }
+/* campo @usuario: la píldora es el contenedor, el campo de dentro va sin fondo */
+html body:not(#_):not(#__) .pp-arroba { border: 1px solid var(--g-campo-borde) !important; border-radius: 999px !important; background: var(--g-campo) !important; padding: 0 16px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 6px 16px -8px rgba(0, 0, 0, .5) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html body:not(#_):not(#__) .pp-arroba:focus-within { border-color: rgba(var(--g-foco), .85) !important; box-shadow: 0 0 0 3px rgba(var(--g-foco), .22), 0 0 18px rgba(var(--g-foco), .3) !important; }
+html body:not(#_):not(#__) .pp-arroba span { color: #d6ccff !important; }
+html body:not(#_):not(#__) .pp-arroba input { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; min-height: 44px; padding-left: 4px !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
