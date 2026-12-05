@@ -1717,6 +1717,10 @@ body.en-editar .tabs{display:none!important}
 #hojaRut #btnCancelarRutina{display:none}
 #vistaPerfil .panel.pf-libre{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:4px 2px 0!important;border-radius:0}
 #vistaPerfil .panel.pf-libre::before{display:none!important}
+html{background:#000}
+html body,html body.en-inicio,html body:not(.en-inicio){background:transparent!important}
+.fondo-app{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;object-fit:cover;z-index:-1;pointer-events:none;background:#000 url(fondo-app.jpg) center/cover no-repeat}
+#vistaPerfil .pf-libre h2.pf-titulo{text-align:center}
 .lat{position:fixed;right:0;top:max(90px,calc(46vh - 190px));width:110px;height:380px;z-index:45;pointer-events:none;display:none}
 body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
 .lat-svg{position:absolute;inset:0;overflow:visible;filter:drop-shadow(-6px 10px 18px rgba(0,0,0,.55))}
@@ -1797,6 +1801,7 @@ body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
 </style>
 </head>
 <body>
+<video id="fondoApp" class="fondo-app" src="fondo-app.mp4" poster="fondo-app.jpg" muted autoplay loop playsinline webkit-playsinline preload="auto" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true" tabindex="-1"></video>
 <div class="bienvenida" id="bienvenida">
   <video id="bvVideo" muted playsinline webkit-playsinline autoplay preload="auto" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
   <canvas class="bv-letras" id="bvLetras" role="img" aria-label="Bienvenido"></canvas>
@@ -2365,7 +2370,7 @@ body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
   <div id="vistaPerfil" role="tabpanel" aria-labelledby="tabPerfil" hidden>
     <div class="layout">
       <section class="panel pf-libre" aria-labelledby="tituloPerfilUsr">
-        <h2 id="tituloPerfilUsr">Tu perfil</h2>
+        <h2 id="tituloPerfilUsr" class="pf-titulo">Tu perfil</h2>
         <section class="pf-tarjeta" aria-label="Tu perfil">
           <div class="pf-fondo" id="pfFondo" aria-hidden="true"></div>
           <div class="pf-fila">
@@ -8824,6 +8829,12 @@ void main(){
       pintarActividad.t = setTimeout(() => { pp.vistoAct = Math.max(...lista.map((a) => a.ts)); guardarPP(); marcarTab(); }, 2500);
     }
   }
+  /* Fondo animado de toda la app: reintenta reproducir si el navegador lo pausó */
+  const fondoV = $('fondoApp');
+  const fondoPlay = () => { if (fondoV && fondoV.paused && !document.hidden) { const q = fondoV.play(); if (q && q.catch) q.catch(() => {}); } };
+  document.addEventListener('visibilitychange', fondoPlay);
+  ['touchstart', 'pointerdown'].forEach((ev) => document.addEventListener(ev, fondoPlay, { passive: true }));
+  fondoPlay();
   function aviso(t) { // mensaje breve flotante
     let a = $('lodeToast');
     if (!a) { a = el('div', null, 'lode-toast'); a.id = 'lodeToast'; a.setAttribute('role', 'status'); document.body.append(a); }
