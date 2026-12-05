@@ -1,7 +1,7 @@
 // LODE: servidor de avisos diarios (Cloudflare Worker + D1).
 // Guarda solo la suscripción push, la zona horaria y las frases de cada día de la semana.
 // Manda hasta 3 avisos al día (mañana, tarde y noche) a una hora al azar dentro de cada franja.
-// Secretos (no están en este archivo): VAPID_PRIVADA (JWK). Variables: VAPID_PUBLICA, VAPID_SUB.
+// Secretos (no están en este archivo): VAPID_PRIVADA (JWK), CLAVE_CREADOR (clave del panel del creador). Variables: VAPID_PUBLICA, VAPID_SUB.
 
 const ORIGENES = ['https://alexitomendoza1808.github.io'];
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
@@ -105,7 +105,8 @@ function endpointValido(e) {
    Cada perfil tiene un @usuario único y un código secreto (solo se guarda su SHA-256). Con el código se publica,
    se borra o se recupera el perfil en otro teléfono. Lo público son datos resumidos que el propio usuario elige. */
 const USUARIO_RE = /^(?!.*\.\.)(?![._])[a-z0-9._]{3,20}(?<![._])$/;
-const RESERVADOS = new Set(['admin', 'administrador', 'lode', 'lode.app', 'soporte', 'support', 'oficial', 'moderador', 'staff', 'root', 'sistema', 'api', 'null', 'undefined', 'anonimo']);
+const RESERVADOS = new Set(['admin', 'administrador', 'lode', 'lode.app', 'soporte', 'support', 'oficial', 'moderador', 'staff', 'root', 'sistema', 'api', 'null', 'undefined', 'anonimo',
+  'alejandro_mendoza']); // el @usuario del creador: nadie más puede crearlo ni renombrarse así (el perfil existente no se toca)
 const GROSERIAS = /(put[ao]|pendej|verga|chinga|mierda|cabr[oó]n|culer|joto|maric|nazi|hitler|porn|sexo|pene|vagina|nigg|fuck|shit|bitch|idiota|estupid|zorra|perra)/i;
 const MUSCULO_RE = /^[a-z_]{2,15}$/;
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -373,7 +374,7 @@ async function rutaPerfil(req, env, ruta) {
 /* ---------- Estadísticas de uso (anónimas) y panel del creador ----------
    Cada teléfono manda, por día: cuántas veces abrió la app, cuántos segundos la tuvo en pantalla,
    en qué horas la abrió y cuántas veces usó cada función. Solo un identificador al azar del teléfono:
-   sin nombre, sin @usuario, sin IP guardada. Solo el perfil del creador puede leer el resumen. */
+   sin nombre, sin @usuario, sin IP guardada. Solo el perfil del creador, con la clave secreta CLAVE_CREADOR, puede leer el resumen. */
 const CREADOR = 'alejandro_mendoza';
 const USO_ID = /^[a-z0-9]{16,32}$/;
 const USO_EV = /^[a-z0-9_]{2,28}$/;
@@ -402,9 +403,25 @@ async function usoGuardar(req, env) {
   await env.DB.batch(ops);
   return resp(req, { ok: true });
 }
+// Compara la clave del panel con el secreto CLAVE_CREADOR (wrangler secret put CLAVE_CREADOR).
+// Se comparan los SHA-256 de ambos en tiempo constante. Sin el secreto configurado, el panel queda cerrado.
+async function claveCreadorValida(req, env) {
+  const secreto = typeof env.CLAVE_CREADOR === 'string' ? env.CLAVE_CREADOR.trim() : '';
+  const dada = (req.headers.get('X-Clave-Creador') || '').trim();
+  if (secreto.length < 16 || !dada || dada.length > 200) return false;
+  const [a, b] = await Promise.all([sha('creador|' + secreto), sha('creador|' + dada)]);
+  let dif = 0;
+  for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return dif === 0;
+}
 async function usoResumen(req, env) {
   const p = await dueño(req, env);
-  if (!p || p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+  const okClave = p && p.usuario === CREADOR && await claveCreadorValida(req, env);
+  if (!okClave) { // solo cuentan los intentos fallidos: 10 por hora desde la misma conexión
+    if (!(await limite(env, 'adm|' + await ipHash(req), 10, 3600000))) return resp(req, { error: 'Demasiados intentos. Espera una hora.' }, 429);
+    if (!p || p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+    return resp(req, { error: 'Clave del panel incorrecta.', clave: true }, 403);
+  }
   const q = new URL(req.url).searchParams.get('dias');
   const n = q ? entero(q, 1, 120) : 30;
   const desdeDia = new Date(Date.now() - (n - 1) * 86400000).toISOString().slice(0, 10);
@@ -417,7 +434,7 @@ async function usoResumen(req, env) {
 function cors(req) {
   const o = req.headers.get('Origin');
   const h = { 'Content-Type': 'application/json; charset=utf-8', Vary: 'Origin' };
-  if (ORIGENES.includes(o)) { h['Access-Control-Allow-Origin'] = o; h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'; h['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'; h['Access-Control-Max-Age'] = '86400'; }
+  if (ORIGENES.includes(o)) { h['Access-Control-Allow-Origin'] = o; h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'; h['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Clave-Creador'; h['Access-Control-Max-Age'] = '86400'; }
   return h;
 }
 const resp = (req, obj, st = 200) => new Response(JSON.stringify(obj), { status: st, headers: cors(req) });
