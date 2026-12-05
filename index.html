@@ -1395,9 +1395,6 @@
 .mapa-img{position:relative;width:100%;max-width:430px;margin:4px auto 6px;aspect-ratio:880/933}
 .mapa-img canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s ease;mix-blend-mode:screen}
 .mapa-img.lista canvas{opacity:1}
-.mapa-img::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.10) 48%,rgba(46,224,138,.10) 52%,transparent 65%) no-repeat;background-size:250% 100%;animation:mapaBrillo 6s ease-in-out infinite}
-@keyframes mapaBrillo{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
-@media (prefers-reduced-motion:reduce){.mapa-img::after{animation:none;opacity:0}}
 .rangos-lista{margin-top:10px}
 .rangos-lista summary{cursor:pointer;font:600 .74rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;opacity:.8;list-style:none}
 .rangos-lista summary::-webkit-details-marker{display:none}
