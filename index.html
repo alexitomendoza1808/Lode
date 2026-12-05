@@ -1687,6 +1687,13 @@
 .pf-tarjeta{isolation:isolate;background:#0b0b0c}
 .pf-fondo{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit}
 .pf-fondo img,.pf-fondo video{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.06)}
+.pf-fondo-ctl{position:absolute;top:12px;right:12px;z-index:3;display:flex;gap:8px}
+.pf-fondo-btn{width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;color:#fff;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 14px rgba(0,0,0,.35);transition:transform .15s}
+.pf-fondo-btn:active{transform:scale(.9)}
+.pf-fondo-btn[hidden]{display:none}
+.pf-fondo-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pf-fondo.cargando::before{content:'';position:absolute;inset:0;z-index:2;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.12) 50%,transparent 70%);background-size:220% 100%;animation:pfCarga 1.1s linear infinite}
+@keyframes pfCarga{from{background-position:120% 0}to{background-position:-120% 0}}
 .pf-fondo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.42) 45%,rgba(0,0,0,.8) 78%,rgba(0,0,0,.92) 100%)}
 .pf-cifra strong,.pf-cifra small,.pf-usuario,.pf-nombre{text-shadow:0 1px 10px rgba(0,0,0,.55)}
 .pf-btns button{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -1726,9 +1733,9 @@ body.en-editar .tabs{display:none!important}
 .rg-cab .rango-etq::before{content:'';width:8px;height:18px;background:var(--rc2);box-shadow:0 0 10px var(--rc2);border-radius:1px}
 .rg-sig{font:600 .66rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(235,235,245,.45)}
 .rg-num{display:flex;align-items:flex-end;gap:8px;padding:8px 16px 0}
-.rg-dig{display:flex;font:900 3.1rem/1 'Archivo Ancha','Arial Black',sans-serif;font-stretch:125%;transform:skewX(-12deg);letter-spacing:.02em}
-.rg-dig i{font-style:normal;color:transparent;-webkit-text-stroke:1.2px rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));-webkit-background-clip:text;background-clip:text}
-.rg-dig b{font-weight:900;color:#fff;text-shadow:0 0 6px rgba(255,255,255,.9),0 0 22px rgba(255,255,255,.35)}
+.rg-dig{display:flex;font:200 3.6rem/.9 -apple-system,'SF Pro Display','Helvetica Neue',system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.rg-dig i{font-style:normal;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));-webkit-background-clip:text;background-clip:text}
+.rg-dig b{font-weight:200;color:#fff;text-shadow:0 0 6px rgba(255,255,255,.9),0 0 22px rgba(255,255,255,.35)}
 .rg-ud{font:500 .95rem -apple-system,'SF Pro Text',system-ui,sans-serif;color:#f2f2f6;margin-bottom:6px}
 .rg-pista{position:relative;height:62px;margin-top:14px}
 .rg-banda{position:absolute;left:0;top:50%;height:34px;transform:translateY(-50%);width:0;background:linear-gradient(90deg,transparent 0,color-mix(in srgb,var(--rc2) 14%,transparent) 35%,color-mix(in srgb,var(--rc2) 60%,transparent) 100%);pointer-events:none}
@@ -1741,15 +1748,24 @@ body.en-editar .tabs{display:none!important}
 .rg-pie{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:12px 16px 0}
 .rg-pie strong{display:block;font:500 1.15rem -apple-system,'SF Pro Text',system-ui,sans-serif;color:#f2f2f6}
 .rg-pie small{font:500 .72rem ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(235,235,245,.38)}
-.rg-pie .rango-pct{margin:0;text-align:right;font:500 .7rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(235,235,245,.55);max-width:62%}
+.rg-pie .rango-pct{margin:0 0 0 auto;text-align:right;font:500 .7rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(235,235,245,.55);max-width:62%}
 #vistaPerfil .rango-card .rangos-lista{padding:0 16px}
+#vistaPerfil .rango-card .rangos-lista summary{display:flex;align-items:center;gap:6px;width:max-content;margin-left:auto;padding:6px 10px 6px 12px;border-radius:999px;opacity:1;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid color-mix(in srgb,var(--rc2) 55%,rgba(255,255,255,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px color-mix(in srgb,var(--rc2) 28%,transparent);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .2s}
+#vistaPerfil .rango-card .rangos-lista summary:active{transform:scale(.96);background:rgba(255,255,255,.16)}
+#vistaPerfil .rango-card .rangos-lista summary::after{content:'';width:6px;height:6px;margin:-3px 0 0 2px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);transition:transform .2s}
+#vistaPerfil .rango-card .rangos-lista[open] summary::after{transform:rotate(-135deg);margin-top:3px}
 /* --- Gemas de récord --- */
 .gema{display:block;width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;pointer-events:none}
 video.gema{aspect-ratio:240/280;-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(180deg,transparent,#000 12%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent) intersect,linear-gradient(180deg,transparent,#000 12%)}
-img.gema{border-radius:50%}
-.mis-insignias .ins .gema{width:72px;height:84px}
+img.gema:not(.gema-anim){border-radius:50%}
+.gema-anim{mix-blend-mode:normal;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+.mis-insignias .ins .gema{width:86px;height:85px}
+#vistaPerfil .mis-insignias .ins,.mis-insignias .ins{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:4px 2px!important}
+#vistaPerfil .mis-insignias .ins::before,#vistaPerfil .mis-insignias .ins::after{display:none!important}
+.mis-insignias .ins b{text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.mis-insignias .ins small{text-shadow:0 1px 8px rgba(0,0,0,.9)}
 .mis-insignias .ins{align-content:start}
-.festejo-insignia video.gema{width:auto;height:100%;margin:0 auto}
+.festejo-insignia :is(video.gema,.gema-anim){width:auto;height:100%;margin:0 auto}
 .mis-insignias .ins.cero .gema{filter:grayscale(1) brightness(.5);opacity:.55}
 .festejo-insignia .gema{width:100%;height:100%}
 .vt-tools i .gema{width:100%;height:100%}
@@ -2409,6 +2425,11 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
         <h2 id="tituloPerfilUsr" class="pf-titulo">Tu perfil</h2>
         <section class="pf-tarjeta" aria-label="Tu perfil">
           <div class="pf-fondo" id="pfFondo" aria-hidden="true"></div>
+          <div class="pf-fondo-ctl">
+            <button type="button" class="pf-fondo-btn" id="pfFondoQuitar" hidden aria-label="Quitar tu fondo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <button type="button" class="pf-fondo-btn" id="pfFondoBtn" aria-label="Poner una foto o un video de fondo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 17"/></svg></button>
+            <input type="file" id="pfFondoArchivo" class="archivo-oculto" accept="image/*,video/*" tabindex="-1" aria-hidden="true">
+          </div>
           <div class="pf-fila">
             <div class="pf-cifra"><strong id="pfSeg">0</strong><small id="pfSegTxt">Seguidores</small></div>
             <div class="avatar pf-av" id="avatar" aria-hidden="true"></div>
@@ -2430,7 +2451,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
             <div class="rg-letras" id="rgLetras" aria-hidden="true"></div>
             <strong class="rg-sr" id="rangoNombre">NOVATO</strong>
           </div>
-          <div class="rg-pie"><div><strong id="rgPts">0</strong><small>puntos</small></div><p class="rango-pct" id="rangoPct"></p></div>
+          <div class="rg-pie"><p class="rango-pct" id="rangoPct"></p></div>
           <details class="rangos-lista"><summary id="rangoNivel">Ver todos los rangos</summary><ol id="listaRangos"></ol></details>
         </div>
         <div class="mis-insignias" id="misInsignias" aria-label="Tus insignias"></div>
@@ -3601,7 +3622,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   function svgInsignia(tipo, chica) { // gemas de récord: plata (peso), oro (reps) y diamante (doble)
     const g = (TIPO_INSIGNIA[tipo] && TIPO_INSIGNIA[tipo].gema) || 'plata';
     if (chica) return '<img class="gema" src="gema-' + g + '.png" alt="" aria-hidden="true">';
-    return '<video class="gema" src="gema2-' + g + '.mp4" poster="gema2-' + g + '.jpg" muted autoplay loop playsinline webkit-playsinline preload="auto" disableremoteplayback disablepictureinpicture aria-hidden="true" tabindex="-1"></video>';
+    return '<img class="gema gema-anim" src="gema3-' + g + '.webp" alt="" aria-hidden="true" decoding="async">';
   }
   /* Barra de luz del rango: el borde brillante avanza y va encendiendo las letras */
   const rgLuz = { meta: -1, nombre: '', listo: false, raf: 0 };
@@ -3656,7 +3677,6 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     if (!caja) return;
     $('rangoNombre').textContent = R.r.n.toUpperCase() + ' · ' + R.pct + '%';
     $('rangoPct').textContent = R.sig ? 'te faltan ' + fmt0.format(R.sig.min - R.p) + ' para ' + R.sig.n.toUpperCase() : 'rango máximo alcanzado 👑';
-    $('rgPts').textContent = fmt0.format(R.p);
     $('rgSig').textContent = 'Rango ' + (R.i + 1) + ' / ' + RANGOS_USUARIO.length;
     caja.style.setProperty('--rango', R.r.c);
     const nombre = R.r.n.toUpperCase();
@@ -3669,7 +3689,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     if (rgLuz.meta !== R.pct) { rgLuz.meta = R.pct; rgLuz.listo = false; }
     rgAnimar();
     caja.classList.toggle('rango-alto', R.i >= 13);
-    $('rangoNivel').textContent = 'Rango ' + (R.i + 1) + ' de ' + RANGOS_USUARIO.length + ' · ' + fmt0.format(R.p) + ' puntos · ver todos';
+    $('rangoNivel').textContent = 'Ver todos los rangos';
     const ol = $('listaRangos');
     ol.textContent = '';
     RANGOS_USUARIO.forEach((r, k) => {
@@ -8728,12 +8748,7 @@ void main(){
     const n = entrenamientosTotales();
     $('pfEnt').textContent = fmtK(n);
     $('pfEntTxt').textContent = n === 1 ? 'Entreno' : 'Entrenos';
-    const fondo = $('pfFondo'), clave = (pp && pp.portada) || 'anim';
-    if (fondo.dataset.k !== (clave.length > 40 ? clave.length + clave.slice(-40) : clave)) {
-      fondo.dataset.k = clave.length > 40 ? clave.length + clave.slice(-40) : clave;
-      fondo.textContent = '';
-      fondo.append(medioPortada(pp && pp.portada));
-    }
+    pintarFondoPerfil();
     $('pfUsuario').textContent = pp ? '@' + pp.usuario : 'Sin usuario';
     $('pfUsuario').classList.toggle('pf-vacio', !pp);
     const nom = (usuario.nombre || '').trim();
@@ -9006,29 +9021,24 @@ void main(){
     c.append(bio);
     const port = el('div', null, 'pp-portada'); port.id = 'ppPortada';
     const pv = el('div', null, 'pp-portada-vista');
-    pv.append(medioPortada(pp.portada || ''));
+    if (fondoLocal && fondoUrl) {
+      const m = el(fondoLocal.tipo === 'video' ? 'video' : 'img'); m.src = fondoUrl;
+      if (fondoLocal.tipo === 'video') { m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; m.setAttribute('playsinline', ''); }
+      pv.append(m);
+    } else pv.append(medioPortada(pp.portada || ''));
     const pt = el('div', null, 'pp-portada-txt');
-    pt.append(el('strong', 'Foto de portada'), el('small', pp.portada ? 'Se ve difuminada detrás de tu foto en tu perfil público.' : 'Sin foto se muestra la animación de LODE.'));
-    const pin = el('input'); pin.type = 'file'; pin.accept = 'image/*'; pin.hidden = true;
+    pt.append(el('strong', 'Fondo del perfil'), el('small', (pp.portada || fondoLocal) ? 'Tu foto o video se ve detrás de tu foto de perfil. En tu perfil público se muestra como foto.' : 'Puedes poner una foto o un video. Sin fondo se muestra la animación de LODE.'));
+    const pin = el('input'); pin.type = 'file'; pin.accept = 'image/*,video/*'; pin.hidden = true;
     const pbs = el('div', null, 'pp-portada-btns');
-    const pElegir = el('button', pp.portada ? 'Cambiar' : 'Elegir de la galería', 'btn-sec acid'); pElegir.type = 'button';
+    const pElegir = el('button', (pp.portada || fondoLocal) ? 'Cambiar' : 'Elegir de la galería', 'btn-sec acid'); pElegir.type = 'button';
     pElegir.addEventListener('click', () => pin.click());
     pbs.append(pElegir);
-    if (pp.portada) {
+    if (pp.portada || fondoLocal) {
       const pQ = el('button', 'Quitar', 'btn-sec'); pQ.type = 'button';
-      pQ.addEventListener('click', () => { pp.portada = ''; pp.portadaPend = true; guardarPP(); sincronizarPerfil(); pintarPerfilPublico(); });
+      pQ.addEventListener('click', quitarFondoPerfil);
       pbs.append(pQ);
     }
-    pin.addEventListener('change', async () => {
-      const f = pin.files && pin.files[0];
-      if (!f) return;
-      estadoPP('Preparando tu portada…');
-      const url = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(''); r.readAsDataURL(f); });
-      const out = await reducirPortada(url);
-      if (!out) { estadoPP('No se pudo leer esa imagen. Prueba con otra.', 'mal'); return; }
-      pp.portada = out; pp.portadaPend = true; guardarPP();
-      pintarPerfilPublico(); sincronizarPerfil();
-    });
+    pin.addEventListener('change', () => elegirFondoPerfil(pin.files && pin.files[0]));
     pt.append(pbs);
     port.append(pv, pt, pin);
     c.append(port);
@@ -9074,6 +9084,114 @@ void main(){
     $('comPerfil').textContent = '';
   }
   function mostrarBusqueda() { $('comLista').hidden = false; $('comBuscarCaja').hidden = false; $('comPerfil').hidden = true; $('comVolver').hidden = true; $('comTitulo').textContent = 'Atletas'; }
+  /* --- Fondo de la tarjeta de perfil: foto o video del usuario (se guarda en este teléfono) --- */
+  let fondoLocal = null, fondoUrl = '', fondoLeido = false;
+  function fondoDB() {
+    return new Promise((ok, mal) => {
+      const r = indexedDB.open('lode-fondo', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('m');
+      r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+    });
+  }
+  async function fondoGuardado(valor) { // sin valor: lee · null: borra · objeto: guarda
+    const db = await fondoDB();
+    return new Promise((ok, mal) => {
+      const tx = db.transaction('m', valor === undefined ? 'readonly' : 'readwrite'), st = tx.objectStore('m');
+      const r = valor === undefined ? st.get('perfil') : valor === null ? st.delete('perfil') : st.put(valor, 'perfil');
+      r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+    });
+  }
+  function pintarFondoPerfil() {
+    const fondo = $('pfFondo'); if (!fondo) return;
+    if (!fondoLeido) {
+      fondoLeido = true;
+      fondoGuardado().then((v) => { fondoLocal = v || null; pintarFondoPerfil(); }).catch(() => {});
+    }
+    const pk = (pp && pp.portada) || 'anim';
+    const clave = fondoLocal ? 'local' + fondoLocal.t : (pk.length > 40 ? pk.length + pk.slice(-40) : pk);
+    $('pfFondoQuitar').hidden = !fondoLocal && !(pp && pp.portada);
+    if (fondo.dataset.k === clave) return;
+    fondo.dataset.k = clave;
+    fondo.textContent = '';
+    if (fondoUrl) { URL.revokeObjectURL(fondoUrl); fondoUrl = ''; }
+    if (!fondoLocal) { fondo.append(medioPortada(pp && pp.portada)); return; }
+    fondoUrl = URL.createObjectURL(fondoLocal.blob);
+    if (fondoLocal.tipo === 'imagen') { const im = el('img'); im.src = fondoUrl; im.alt = ''; im.decoding = 'async'; fondo.append(im); return; }
+    const v = el('video');
+    v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    v.disablePictureInPicture = true; v.preload = 'auto'; v.src = fondoUrl;
+    const jugar = () => { const x = v.play(); if (x && x.catch) x.catch(() => {}); };
+    v.addEventListener('loadeddata', jugar); setTimeout(jugar, 50);
+    fondo.append(v);
+  }
+  function fotoDeVideo(file) { // un cuadro del video, para la portada del perfil público
+    return new Promise((ok) => {
+      const v = document.createElement('video'), u = URL.createObjectURL(file);
+      let listo = false;
+      const fin = (r) => { if (listo) return; listo = true; URL.revokeObjectURL(u); ok(r); };
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', '');
+      v.onloadeddata = () => { try { v.currentTime = Math.min(0.5, (v.duration || 1) / 3); } catch (e) { fin(''); } };
+      v.onseeked = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+          c.getContext('2d').drawImage(v, 0, 0); fin(c.toDataURL('image/jpeg', 0.9));
+        } catch (e) { fin(''); }
+      };
+      v.onerror = () => fin('');
+      setTimeout(() => fin(''), 8000);
+      v.src = u;
+    });
+  }
+  function imagenReducida(file, max) { // foto grande → JPEG de máx. `max` px por lado
+    return new Promise((ok) => {
+      const u = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const e = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * e); c.height = Math.round(im.naturalHeight * e);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        c.toBlob((b) => ok(b ? { blob: b, url: c.toDataURL('image/jpeg', 0.85) } : null), 'image/jpeg', 0.86);
+      };
+      im.onerror = () => { URL.revokeObjectURL(u); ok(null); };
+      im.src = u;
+    });
+  }
+  async function elegirFondoPerfil(file) {
+    if (!file) return;
+    const esVideo = /^video\//.test(file.type) || /\.(mov|mp4|m4v|webm)$/i.test(file.name || '');
+    if (esVideo && file.size > 120 * 1024 * 1024) { aviso('Ese video es muy pesado (máx. 120 MB). Prueba con uno más corto.'); return; }
+    const fondo = $('pfFondo'); fondo.classList.add('cargando');
+    try {
+      let reg, fotoPublica = '';
+      if (esVideo) {
+        fotoPublica = await fotoDeVideo(file);
+        if (!fotoPublica) { aviso('No se pudo abrir ese video. Prueba con otro.'); return; }
+        reg = { tipo: 'video', blob: file, t: Date.now() };
+      } else {
+        const r = await imagenReducida(file, 1800);
+        if (!r) { aviso('No se pudo leer esa imagen. Prueba con otra.'); return; }
+        reg = { tipo: 'imagen', blob: r.blob, t: Date.now() }; fotoPublica = r.url;
+      }
+      await fondoGuardado(reg);
+      fondoLocal = reg; fondoLeido = true;
+      if (pp) { const port = await reducirPortada(fotoPublica); if (port) { pp.portada = port; pp.portadaPend = true; guardarPP(); sincronizarPerfil(true); } }
+      pintarFondoPerfil();
+      if (pp && $('ppPortada')) pintarPerfilPublico();
+      aviso(esVideo ? 'Video de fondo listo ✓' : 'Foto de fondo lista ✓');
+    } catch (e) { aviso('No se pudo guardar tu fondo. Revisa el espacio del teléfono.'); }
+    finally { fondo.classList.remove('cargando'); }
+  }
+  async function quitarFondoPerfil() {
+    if (!await confirmar('¿Quitar tu fondo? Volverá la animación de LODE.', 'Quitar')) return;
+    try { await fondoGuardado(null); } catch (e) {}
+    fondoLocal = null;
+    if (pp && pp.portada) { pp.portada = ''; pp.portadaPend = true; guardarPP(); sincronizarPerfil(true); }
+    pintarFondoPerfil();
+    if (pp && $('ppPortada')) pintarPerfilPublico();
+  }
+  $('pfFondoBtn').addEventListener('click', () => { const i = $('pfFondoArchivo'); i.value = ''; i.click(); });
+  $('pfFondoArchivo').addEventListener('change', (e) => elegirFondoPerfil(e.target.files && e.target.files[0]));
+  $('pfFondoQuitar').addEventListener('click', quitarFondoPerfil);
   function medioPortada(src) { // foto de portada del usuario o, si no puso una, la animación de LODE
     if (src) { const im = el('img'); im.src = src; im.alt = ''; im.decoding = 'async'; return im; }
     const v = el('video');
