@@ -5836,9 +5836,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const f = $('fotoPerfil').files[0];
     $('fotoPerfil').value = '';
     if (!f) return;
-    if (f.type.indexOf('image/') !== 0) { estado('estadoPerfil', 'Elige un archivo de imagen.', 'mal'); return; }
+    if (f.type && f.type.indexOf('image/') !== 0) { estado('estadoPerfil', 'Elige un archivo de imagen.', 'mal'); return; }
     try {
-      usuario.foto = await reducirFoto(f);
+      const nueva = await reducirFoto(f);
+      if (!nueva || nueva.length < 100) throw new Error('imagen');
+      usuario.foto = nueva;
       escribir(K_USUARIO, usuario);
       estado('estadoPerfil', 'Foto actualizada.', 'bien');
       pintarPerfil();
@@ -7059,6 +7061,10 @@ void main(){
                       E: frente([[100, 32], [92, 16], [90, 2]], [[100, 32], [108, 16], [110, 2]]) },
     elev_lateral: { S: frente([[100, 32], [96, 50], [96, 66]], [[100, 32], [104, 50], [104, 66]]),
                     E: frente([[100, 32], [80, 32], [62, 32]], [[100, 32], [120, 32], [138, 32]]) },
+    // jalón a una mano: un solo agarre desde la polea alta; el otro brazo descansa sobre el muslo
+    jalon_unilateral: { props: [['r', 112, 0, 20, 4]],
+      S: frente([[100, 32], [92, 50], [94, 68]], [[100, 32], [114, 18], [122, 4]], { w: [[122, 4]] }),
+      E: frente([[100, 32], [92, 50], [94, 68]], [[100, 32], [122, 46], [122, 30]], { w: [[122, 30]] }) },
     jalon: { props: [['l', 60, 2, 140, 2]],
       S: frente([[100, 32], [86, 18], [76, 4]], [[100, 32], [114, 18], [124, 4]]),
       E: frente([[100, 32], [82, 42], [80, 26]], [[100, 32], [118, 42], [120, 26]]) },
@@ -7113,6 +7119,7 @@ void main(){
     [/pec ?deck|apertura|cruce de polea|contractora|crossover/, 'aperturas'],
     [/flexion/, 'flexion'],
     [/fondos/, 'fondos'],
+    [/(jalon|pulldown|dominada).*(unilateral|una mano|un brazo|a una)|(unilateral|una mano|un brazo).*(jalon|pulldown)/, 'jalon_unilateral'],
     [/jalon|dominada|pulldown|pullover en polea|brazos rectos/, 'jalon'],
     [/encogimiento/, 'encogimiento'],
     [/curl (femoral|de pierna|nordico)/, 'curl_pierna'],
@@ -7802,7 +7809,7 @@ void main(){
     if (!r.ok) throw new Error(d.error || 'Algo falló (' + r.status + ').');
     return d;
   }
-  function reducirFoto(src, lado, calidad) {
+  function reducirFotoUrl(src, lado, calidad) {
     return new Promise((ok) => {
       if (!src) return ok('');
       const im = new Image();
@@ -7854,7 +7861,7 @@ void main(){
     if (sincronizando) return sincronizando;
     sincronizando = (async () => {
       try {
-        const foto = await reducirFoto(usuario.foto, 256, 0.82), mini = await reducirFoto(usuario.foto, 72, 0.72);
+        const foto = await reducirFotoUrl(usuario.foto, 256, 0.82), mini = await reducirFotoUrl(usuario.foto, 72, 0.72);
         const r = await apiPerfil('/perfil/guardar', { codigo: pp.codigo, body: { nombre: usuario.nombre || '', foto, mini, publico: pp.publico !== false, datos: datosPublicos() } });
         pp.sync = Date.now(); pp.oculto = !!r.oculto; guardarPP();
         if (!silencioso) estadoPP('Perfil actualizado ✓', 'ok');
