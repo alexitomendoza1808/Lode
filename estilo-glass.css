@@ -484,3 +484,9 @@ body.navidad .pf-tarjeta { padding-top: 58px; }
 /* v139 · Mi semana: solo los 7 días, sin recuadro, sobre el cilindro */
 html body:not(#_):not(#__) #vistaPerfil .pf-semana { margin: 22px 0 0; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html body:not(#_):not(#__) #vistaPerfil .pf-semana .semana { margin-top: 0; }
+
+/* ---------- v140 · Volumen semanal: recuadro grafito mate y translúcido (se ve el cilindro detrás); barras y colores sin cambios ---------- */
+html body:not(#_):not(#__) #vistaProgreso .caja.vol-caja {
+  background: linear-gradient(180deg, rgba(43, 43, 43, .46) 0%, rgba(29, 29, 29, .4) 42%, rgba(21, 21, 21, .48) 100%);
+  -webkit-backdrop-filter: blur(7px) saturate(115%) brightness(.92); backdrop-filter: blur(7px) saturate(115%) brightness(.92);
+}
