@@ -1798,6 +1798,9 @@ img.gema:not(.gema-anim){border-radius:50%}
 .festejo-insignia :is(video.gema,.gema-anim){width:auto;height:100%;margin:0 auto}
 .mis-insignias .ins.cero .gema{filter:grayscale(1) brightness(.5);opacity:.55}
 .festejo-insignia .gema{width:100%;height:100%}
+.festejo-insignia.con-video{display:grid;place-items:center}
+.gema-rec{background:#000;border-radius:14px;padding:6px 8px 8px;line-height:0;box-shadow:0 0 0 1px #000}
+.gema-rec-v{display:block;height:196px;width:auto;aspect-ratio:400/494;background:#000;object-fit:cover;pointer-events:none}
 .vt-tools i .gema{width:100%;height:100%}
 .vt-tools i.cero .gema{filter:grayscale(1)}
 /* --- Fondo animado reutilizable (cilindro de luz): ver fondo-cilindro.js y fondo-config.js --- */
@@ -3684,6 +3687,21 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     if (chica) return '<img class="gema" src="gema4-' + g + '.webp" alt="" aria-hidden="true" decoding="async">';
     return '<img class="gema gema-anim" src="gema4-' + g + '.webp" alt="" aria-hidden="true" decoding="async">';
   }
+  function videoRecord(tipo) { // solo para el festejo de récord: gema completa con su base, del video original, sobre un recuadro negro
+    const g = (TIPO_INSIGNIA[tipo] && TIPO_INSIGNIA[tipo].gema) || 'plata';
+    const caja = el('div', null, 'gema-rec');
+    const v = document.createElement('video');
+    v.className = 'gema-rec-v';
+    v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    v.setAttribute('aria-hidden', 'true'); v.preload = 'auto';
+    v.poster = 'record-' + g + '.jpg';
+    v.src = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? 'record-' + g + '-hevc.mp4' : 'record-' + g + '.mp4';
+    v.addEventListener('error', () => { if (v.src.indexOf('hevc') > -1) { v.src = 'record-' + g + '.mp4'; const q = v.play(); if (q && q.catch) q.catch(() => {}); } }, { once: true });
+    caja.append(v);
+    const q = v.play(); if (q && q.catch) q.catch(() => {});
+    return caja;
+  }
   /* Barra de luz del rango: el borde brillante avanza y va encendiendo las letras */
   const rgLuz = { meta: -1, nombre: '', listo: false, raf: 0 };
   function rgPintar(pct) {
@@ -3787,7 +3805,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     const lienzo = document.createElement('canvas');
     const caja = el('div', null, 'festejo-caja');
     const rayos = el('div', null, 'festejo-rayos');
-    const ins = el('div', null, 'festejo-insignia'); ins.innerHTML = svgInsignia(tipo);
+    const ins = el('div', null, 'festejo-insignia con-video'); ins.append(videoRecord(tipo));
     caja.append(rayos, ins, el('p', '¡NUEVO RÉCORD!', 'festejo-kicker'),
       el('h2', tipo === 'peso' ? 'De peso' : tipo === 'reps' ? 'De repeticiones' : 'Peso y reps'),
       el('p', r.nombre + ' · ' + r.reps + ' × ' + (r.u === 'lb' ? fmt.format(aUnidad(r.peso, 'lb')) + ' lb' : fmt.format(r.peso) + ' kg'), 'festejo-detalle'));
