@@ -209,7 +209,7 @@
   function trazar(i, s0, s1, A, t, pf, conOnda) {
     s0 = Math.max(s0, -10); s1 = Math.min(s1, H + 10);
     if (s1 <= s0) return;
-    var q = cuerdas[i], frente = q.s > 0, bx = cx + R * q.c, paso = 12;
+    var q = cuerdas[i], bx = cx + R * q.c, paso = 16, nlA = -1;
     // en vez de un trazo por cuerda, se agrupan por nivel de brillo (pocas llamadas de dibujo)
     var nb = Math.min(NIV - 1, Math.round(alfas[i] / alfaMax * (NIV - 1)));
     var cam = grupos[nb] || (grupos[nb] = new Path2D());
@@ -225,12 +225,14 @@
       if (y === s0) cam.moveTo(x, y); else {
         cam.lineTo(x, y);
         // los tramos que vibran se iluminan: la onda se lee como luz que recorre las cuerdas
+        // tramos continuos (un subtrazo por racha del mismo nivel, no uno por segmento): mucho menos trabajo por cuadro
         var ad = Math.abs(d) > Math.abs(dA) ? Math.abs(d) : Math.abs(dA);
         if (ad > 1.2) {
-          var nl = Math.min(NIV - 1, Math.floor(ad / 4)) + (frente ? 0 : 0);
+          var nl = Math.min(NIV - 1, Math.floor(ad / 4));
           var cl = luces[nl] || (luces[nl] = new Path2D());
-          cl.moveTo(xa, ya2); cl.lineTo(x, y);
-        }
+          if (nl !== nlA) cl.moveTo(xa, ya2);
+          cl.lineTo(x, y); nlA = nl;
+        } else nlA = -1;
       }
       xa = x; ya2 = y; dA = d;
     }
@@ -247,7 +249,7 @@
       var cr = C.colorToque || [255, 46, 36], cn = C.colorToqueNucleo || [255, 112, 84], gro = C.grosorCuerda || 0.8;
       var est = ctx.strokeStyle, op = ctx.globalCompositeOperation;
       ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = rgba(cr, 1); ctx.lineWidth = gro * 4;
+      ctx.strokeStyle = rgba(cr, 1); ctx.lineWidth = gro * 3.2;
       for (k = 0; k < NIV; k++) if (luces[k]) { ctx.globalAlpha = Math.min(0.26, 0.04 + k * 0.032); ctx.stroke(luces[k]); }
       ctx.globalCompositeOperation = 'source-over'; ctx.lineWidth = gro * 1.25;
       for (k = 0; k < NIV; k++) if (luces[k]) {
@@ -277,11 +279,14 @@
         filaViva[r] = 1;
       }
     }
+    if (r0 < rLo) rLo = r0; if (r1 > rHi) rHi = r1;
     hayOnda = true; calma = 0;
   }
+  var rLo = 1e9, rHi = -1;
   function pasoFisica() {
     var c = Math.min(0.24, C.velocidadOnda || 0.22), am = C.amortiguacion || 0.962, k0 = 0.012;
-    var r0 = 1, r1 = filas - 2;   // toda la malla: así la onda nunca queda congelada fuera de pantalla
+    // solo las filas con movimiento y un margen que crece con la onda (nunca se congela: el rango se expande cada paso)
+    var r0 = Math.max(1, (rLo | 0) - 2), r1 = Math.min(filas - 2, (rHi | 0) + 2), nLo = filas, nHi = -1;
     var maxV = 0, maxU = 0, r, i, b, l;
     for (r = r0; r <= r1; r++) {
       b = r * N;
@@ -299,9 +304,11 @@
       var mf = 0;
       for (i = 0; i < N; i++) { var nu = u[b + i] + v[b + i]; nu = nu > 40 ? 40 : nu < -40 ? -40 : nu; u[b + i] = nu; if (nu > mf) mf = nu; else if (-nu > mf) mf = -nu; }
       filaViva[r] = mf > 0.25 ? 1 : 0; if (mf > maxU) maxU = mf;
+      if (mf > 0.005 || filaViva[r]) { if (r < nLo) nLo = r; nHi = r; }
     }
+    rLo = nLo <= nHi ? nLo : filas; rHi = nHi;
     if (maxV < 0.01 && maxU < 0.08) {
-      if (++calma > 20) { hayOnda = false; u.fill(0); v.fill(0); filaViva.fill(0); }
+      if (++calma > 20) { hayOnda = false; u.fill(0); v.fill(0); filaViva.fill(0); rLo = filas; rHi = -1; }
     } else calma = 0;
   }
 
@@ -436,7 +443,10 @@
     // respaldo adaptativo: si el teléfono no sostiene la fluidez, baja solo a 30 fps
     if (prevT) { var dt = t - prevT; medioDt = medioDt ? medioDt * 0.95 + dt * 0.05 : dt; cuenta++; }
     prevT = t;
-    if (C.fpsAdaptativo !== false && fpsReal === 60 && cuenta > 180 && medioDt > 24) fpsReal = 30;
+    if (C.fpsAdaptativo !== false && cuenta > 180) {
+      if (fpsReal === 60 && medioDt > 26 && msMedio > 9) { fpsReal = 30; cuenta = 0; }
+      else if (fpsReal === 30 && msMedio < 6 && medioDt < 20) { fpsReal = 60; cuenta = 0; }
+    }
     var intervalo = 1000 / Math.min(C.fps || 60, fpsReal);
     if (t - ultimo < intervalo - 2) { raf = requestAnimationFrame(cuadro); return; }
     ultimo = t;
