@@ -1325,7 +1325,8 @@
 
   /* ---------- Pantalla de bienvenida (ADN de partículas en WebGL; se entra deslizando hacia arriba) ---------- */
   html.con-bienvenida, html.con-bienvenida body { overflow: hidden; }
-  .bienvenida { position: fixed; inset: 0; z-index: 9999; background: #000; overflow: hidden; }
+  .bienvenida { position: fixed; inset: 0; z-index: 9999; background: #000; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
+  .bienvenida * { -webkit-user-drag: none; }
   .bv-adn { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; animation: bvAdnEntra 1.8s cubic-bezier(.25, .7, .3, 1) both; }
   @keyframes bvAdnEntra { from { opacity: 0; filter: blur(16px); transform: scale(1.04); } 70% { filter: blur(2px); } to { opacity: 1; filter: none; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .bv-adn { animation-duration: .9s; } }
@@ -1844,7 +1845,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 /* Bienvenida: doble hélice de ADN hecha de partículas (adn-bienvenida.js, parámetros en adn-config.js). Se entra deslizando hacia arriba. */
 (function () {
   var bv = document.getElementById('bienvenida'), b = document.getElementById('bvEntrar');
-  var APARECE = 2.5; // segundos hasta que aparecen las flechas
+  var APARECE = 1.65; // la flecha empieza a aparecer a este tiempo (más su entrada de .35 s: visible a los 2 s)
   var SONIDO = 'entrada.mp3'; // burbujas y acorde
   if (window.LODE_SONIDO && LODE_SONIDO.activo()) LODE_SONIDO.precargar(SONIDO);
   document.documentElement.classList.add('con-bienvenida');
@@ -1902,6 +1903,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     if (-dy > H * .18 || (vel < -.45 && dy < -24)) entrar();
     else pintar(0, 'transform .5s cubic-bezier(.3, 1.45, .5, 1), border-radius .5s ease, box-shadow .5s ease');
   }
+  bv.addEventListener('dragstart', function (e) { e.preventDefault(); }); // que el navegador no lo tome como «arrastrar un elemento» (cancelaría el gesto)
   bv.addEventListener('pointerup', soltar);
   bv.addEventListener('pointercancel', soltar);
   // Tocar las flechas o usar el teclado también entra (accesible)
@@ -9118,7 +9120,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v147', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v148', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }

@@ -96,11 +96,7 @@ precision mediump float; out vec4 o; void main(){ o = vec4(0.); }`;
 
   const VS_DIBUJO = COMUN + `
 in vec3 aPos; in vec3 aNor; in vec4 aExt; in vec4 aEst;
-uniform float uPase, uFoc, uZf, uApert, uTam, uEsc, uDpr, uMaxPx, uKd, uBanda, uEmp;
-float h3(vec3 p){ p = fract(p*.3183099 + .1); p *= 17.; return fract(p.x*p.y*p.z*(p.x + p.y + p.z)); }
-float ruido(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3. - 2.*f);
-  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+uniform float uPase, uFoc, uZf, uApert, uTam, uEsc, uDpr, uMaxPx, uKd, uBanda;
 uniform vec3 uSombra, uBase, uBrillo, uLejano, uSuelta;
 out vec3 vCol; out float vA;
 void fuera(){ gl_Position = vec4(2.,2.,2.,1.); gl_PointSize = 0.; vA = 0.; vCol = vec3(0.); }
@@ -111,9 +107,9 @@ void main(){
   vec2 off = aEst.xy; float g = smoothstep(4., 45., length(off));
   float sF = uTam*uEsc*uFoc/z, coc = uApert*uFoc*max(0., abs(1./uZf - 1./z) - uBanda);
   float s, a = 1.;
-  if (uPase < .5) {                                   // nítido: superficie lisa (solo la cara que mira a la cámara)
-    if (coc > 6.5 || (g < .5 && dot(n, normalize(-pc)) < -.04)) { fuera(); return; }
-    s = (sF + coc*.35)*1.5;
+  if (uPase < .5) {                                   // nítido: discos opacos con prueba de profundidad
+    if (coc > 6.5) { fuera(); return; }
+    s = sF + coc*.35;
   } else {                                            // desenfoque: discos suaves, se dibuja una fracción y se compensa la opacidad
     if (coc < 4.) { fuera(); return; }
     s = min(max(sF, coc*1.15), uMaxPx);
@@ -125,9 +121,9 @@ void main(){
   // luz: desde arriba y un poco de frente; brillo especular en el borde superior, sombras profundas
   vec3 L = normalize(vec3(-.25, 1., .55)), V = normalize(-pc), Hh = normalize(L + V);
   float dif = max(dot(n, L), 0.), esp = pow(max(dot(n, Hh), 0.), 16.), borde = pow(1. - max(dot(n, V), 0.), 2.5);
-  vec3 c = mix(uSombra*.55, uBase, smoothstep(.0, .95, dif))*(.5 + .68*dif);
+  vec3 c = mix(uSombra*.32, uBase, smoothstep(.0, .95, dif))*(.4 + .75*dif);
   c += uBrillo*(esp*.85 + borde*dif*.3);
-  c *= .86 + .2*ruido(aPos*16.) + .08*ruido(aPos*41.);   // textura fija sobre la superficie (gira con el ADN)
+  c *= .94 + .12*aExt.w;                               // grano
   float lej = smoothstep(uZf*1.2, uZf*2.5, z), cer = smoothstep(uZf*.78, uZf*.3, z);
   c = mix(c, uLejano*(.55 + .45*dif), lej*.88);
   c *= 1. - .8*cer;
@@ -137,25 +133,12 @@ void main(){
   s *= 1. - .45*g;
   vec4 cl = uProj*vec4(pc, 1.);
   cl.xy += vec2(off.x, -off.y)*2./uVP*cl.w;
-  gl_Position = cl;
-  if (uEmp > 0.) { vec4 c2 = uProj*vec4(pc*(1. + uEmp/z), 1.); gl_Position.z = c2.z/c2.w*cl.w; }   // pasada de profundidad: un poco hacia atrás
-  gl_PointSize = max(1., s*uDpr);
+  gl_Position = cl; gl_PointSize = max(1., s*uDpr);
   vCol = c; vA = a;
 }`;
-  // Superficie lisa (surface splatting): 1) profundidad de la cara de enfrente, 2) suma ponderada de las partículas
-  // de esa cara con un peso gaussiano, 3) normalización. Los discos vecinos se funden: no se ven círculos.
-  const FS_PROF = `#version 300 es
+  const FS_NITIDO = `#version 300 es
 precision mediump float; in vec3 vCol; in float vA; out vec4 o;
-void main(){ vec2 q = gl_PointCoord*2.-1.; if (dot(q,q) > .85) discard; o = vec4(0.); }`;
-  const FS_ACUM = `#version 300 es
-precision mediump float; in vec3 vCol; in float vA; uniform float uK; out vec4 o;
-void main(){ vec2 q = gl_PointCoord*2.-1.; float r = dot(q,q); if (r > 1.) discard; float w = exp(-r*2.4)*uK; o = vec4(vCol*w, w); }`;
-  const VS_PANTALLA = `#version 300 es
-out vec2 vUv; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p*2. - 1., 0., 1.); }`;
-  const FS_NORMAL = `#version 300 es
-precision highp float; in vec2 vUv; uniform sampler2D uAcc; uniform float uK; out vec4 o;
-void main(){ vec4 a = texture(uAcc, vUv); float al = smoothstep(.02*uK, .3*uK, a.a);
-  o = vec4(a.rgb/max(a.a, 1e-5)*al, 1.); }`;
+void main(){ vec2 q = gl_PointCoord*2.-1.; float r = dot(q,q); if (r > 1.) discard; o = vec4(vCol*(.93 + .07*sqrt(1.-r)), 1.); }`;
   const FS_SUAVE = `#version 300 es
 precision mediump float; in vec3 vCol; in float vA; out vec4 o;
 void main(){ vec2 q = gl_PointCoord*2.-1.; float r = dot(q,q); if (r > 1.) discard; float a = vA*(1.-r)*(1.-r); o = vec4(vCol*a, a); }`;
@@ -201,7 +184,7 @@ void main(){
     const CFG = window.LODE_ADN_CONFIG;
     if (!CFG) return null;
     let gl = null;
-    try { gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, premultipliedAlpha: true, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
+    try { gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, premultipliedAlpha: true, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
     if (!gl) return null;
 
     const reducido = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -210,12 +193,10 @@ void main(){
     let N = Nmax;
     let dprMax = Math.min(window.devicePixelRatio || 1, nivel === 'bajo' ? 1.5 : 2);
 
-    let pF, pZ, pN, pQ, pS, pP;
+    let pF, pN, pS, pP;
     try {
       pF = compilar(gl, VS_FISICA, FS_NADA, ['vEst']);
-      pZ = compilar(gl, VS_DIBUJO, FS_PROF);
-      pN = compilar(gl, VS_DIBUJO, FS_ACUM);
-      pQ = compilar(gl, VS_PANTALLA, FS_NORMAL);
+      pN = compilar(gl, VS_DIBUJO, FS_NITIDO);
       pS = compilar(gl, VS_DIBUJO, FS_SUAVE);
       pP = compilar(gl, VS_POLVO, FS_SUAVE);
     } catch (e) { console.warn('ADN:', e.message); return null; }
@@ -239,8 +220,6 @@ void main(){
     // [estado actual][programa]
     const vF = [vao(pF, bEst[0]), vao(pF, bEst[1])];
     const vN = [vao(pN, bEst[0], true), vao(pN, bEst[1], true)];
-    const vZ = [vao(pZ, bEst[0], true), vao(pZ, bEst[1], true)];
-    const vVacio = gl.createVertexArray();
     const vS = [vao(pS, bEst[0], true), vao(pS, bEst[1], true)];
     const vP = gl.createVertexArray(); gl.bindVertexArray(vP);
     { const l = pP.A('aSem'); gl.bindBuffer(gl.ARRAY_BUFFER, bPolvo); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 0, 0); }
@@ -258,35 +237,11 @@ void main(){
     const T = CFG.toque, w0 = 4 / (T.amortiguacion * T.tiempoRegreso), kRes = w0 * w0, cRes = 2 * T.amortiguacion * w0;
 
     let W = 1, Hc = 1, dpr = 1, proj = new Float32Array(16), foc = 1, tanY = 1, tanX = 1;
-    // acumulación en coma flotante si se puede (más suave); si no, 8 bits con la suma escalada
-    const flotante = !!gl.getExtension('EXT_color_buffer_float');
-    const K = flotante ? 1 : 0.11;
-    const rbProf = gl.createRenderbuffer(), tAcc = gl.createTexture(), tComp = gl.createTexture();
-    const fbAcc = gl.createFramebuffer(), fbComp = gl.createFramebuffer();
-    let fbW = 0, fbH = 0, escR = 1;
-    function buferes(w, h) {
-      if (w === fbW && h === fbH) return; fbW = w; fbH = h;
-      gl.bindRenderbuffer(gl.RENDERBUFFER, rbProf); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
-      const tex = (t, fmt, tipo, intf) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, intf, w, h, 0, gl.RGBA, tipo, null);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
-      tex(tAcc, null, flotante ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, flotante ? gl.RGBA16F : gl.RGBA8);
-      tex(tComp, null, gl.UNSIGNED_BYTE, gl.RGBA8);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbAcc);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tAcc, 0);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rbProf);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbComp);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tComp, 0);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rbProf);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    }
     function medir() {
       dpr = dprMax;
       W = canvas.clientWidth || window.innerWidth; Hc = canvas.clientHeight || window.innerHeight;
       const w = Math.round(W * dpr), h = Math.round(Hc * dpr);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      escR = Math.min(1, CFG.resolucion || 0.7);
-      buferes(Math.max(1, Math.round(w * escR)), Math.max(1, Math.round(h * escR)));
       const f = 1 / Math.tan(E.campoVision * Math.PI / 360), asp = W / Hc, cerca = 0.1, lejos = 100;
       proj = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (lejos + cerca) / (cerca - lejos), -1, 0, 0, 2 * lejos * cerca / (cerca - lejos), 0]);
       foc = Hc / 2 * f; tanY = 1 / f; tanX = tanY * asp;
@@ -338,12 +293,12 @@ void main(){
       gl.disable(gl.RASTERIZER_DISCARD);
       cur = 1 - cur;
     }
-    function dibujar(pr, vaos, pase, emp) {
+    function dibujar(pr, vaos, pase) {
       gl.useProgram(pr.p); comunes(pr);
       const U = pr.U;
       gl.uniform1f(U.uPase, pase); gl.uniform1f(U.uFoc, foc); gl.uniform1f(U.uZf, zf); gl.uniform1f(U.uApert, CFG.enfoque.apertura);
-      gl.uniform1f(U.uTam, CFG.enfoque.tamano); gl.uniform1f(U.uEsc, Math.sqrt(CFG.particulas.alto / N)); gl.uniform1f(U.uDpr, dpr * escR);
-      gl.uniform1f(U.uMaxPx, CFG.enfoque.maxPx); gl.uniform1f(U.uKd, 4.5); gl.uniform1f(U.uEmp, emp || 0); if (U.uK) gl.uniform1f(U.uK, K); gl.uniform1f(U.uBanda, CFG.enfoque.zonaNitida);
+      gl.uniform1f(U.uTam, CFG.enfoque.tamano); gl.uniform1f(U.uEsc, Math.sqrt(CFG.particulas.alto / N)); gl.uniform1f(U.uDpr, dpr);
+      gl.uniform1f(U.uMaxPx, CFG.enfoque.maxPx); gl.uniform1f(U.uKd, 3.5); gl.uniform1f(U.uBanda, CFG.enfoque.zonaNitida);
       gl.uniform3fv(U.uSombra, col.sombra); gl.uniform3fv(U.uBase, col.base); gl.uniform3fv(U.uBrillo, col.brillo);
       gl.uniform3fv(U.uLejano, col.lejano); gl.uniform3fv(U.uSuelta, col.suelta);
       gl.bindVertexArray(vaos[cur]); gl.drawArrays(gl.POINTS, 0, N);
@@ -354,7 +309,7 @@ void main(){
       const dt = prev ? Math.min(1 / 30, (ahora - prev) / 1000) : 1 / 60;
       const dtReal = prev ? (ahora - prev) / 1000 : 0;
       prev = ahora;
-      rot += Math.min(0.1, dtReal || 1 / 60) * (reducido ? CFG.velocidadGiroReducido : CFG.velocidadGiro);
+      rot += Math.min(0.1, dtReal || 1 / 60) * (reducido ? CFG.velocidadGiroReducido : CFG.velocidadGiro);   // con el tiempo real: no se frena si se pierde un cuadro
       // ajuste automático: si no se sostienen los fps, menos partículas y menor resolución
       if (calentando > 0) calentando -= dtReal;
       else if (ajustes < 3 && dtReal > 0 && dtReal < 0.5 && !window.LODE_ADN_SIN_AJUSTE) {
@@ -370,36 +325,20 @@ void main(){
       }
       if (!reducido && (dedos.size || ahora - ultimoToque < 4000)) fisica(dt);
 
-      gl.viewport(0, 0, fbW, fbH);
-      // 1) profundidad de la cara visible (un poco hacia atrás para que la cara de enfrente se mezcle entera)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbAcc);
-      gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); gl.colorMask(false, false, false, false);
-      dibujar(pZ, vZ, 0, 0.13);
-      // 2) suma ponderada (gaussiana) de las partículas de esa cara
-      gl.colorMask(true, true, true, true); gl.depthMask(false); gl.depthFunc(gl.LEQUAL);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-      dibujar(pN, vN, 0, 0);
-      // 3) normalizar: superficie lisa con bordes suaves
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbComp);
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-      gl.useProgram(pQ.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tAcc);
-      gl.uniform1i(pQ.U.uAcc, 0); gl.uniform1f(pQ.U.uK, K);
-      gl.bindVertexArray(vVacio); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      // 4) polvo y partículas desenfocadas: discos suaves, detrás de la superficie se ocultan
-      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      // 1) partículas nítidas, opacas, con prueba de profundidad: la hélice se ve sólida
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
+      dibujar(pN, vN, 0);
+      // 2) polvo y partículas desenfocadas: discos suaves, sin escribir profundidad
+      gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(pP.p);
       gl.uniform1f(pP.U.uT, (ahora - t0) / 1000); gl.uniform1f(pP.U.uFoc, foc); gl.uniform1f(pP.U.uZf, zf); gl.uniform1f(pP.U.uApert, CFG.enfoque.apertura);
-      gl.uniform1f(pP.U.uDpr, dpr * escR); gl.uniform1f(pP.U.uBanda, CFG.enfoque.zonaNitida); gl.uniform1f(pP.U.uTanX, tanX); gl.uniform1f(pP.U.uTanY, tanY);
+      gl.uniform1f(pP.U.uDpr, dpr); gl.uniform1f(pP.U.uBanda, CFG.enfoque.zonaNitida); gl.uniform1f(pP.U.uTanX, tanX); gl.uniform1f(pP.U.uTanY, tanY);
       gl.uniformMatrix4fv(pP.U.uProj, false, proj); gl.uniform3fv(pP.U.uPolvo, col.polvo);
       gl.bindVertexArray(vP); gl.drawArrays(gl.POINTS, 0, CFG.polvo);
       dibujar(pS, vS, 1);
       gl.bindVertexArray(null);
-      // 5) a la pantalla
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbComp); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-      gl.blitFramebuffer(0, 0, fbW, fbH, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.LINEAR);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     function pausar() { if (raf) cancelAnimationFrame(raf); raf = 0; prev = 0; }
     function reanudar() { if (vivo && !raf && !document.hidden) raf = requestAnimationFrame(cuadro); }
@@ -416,10 +355,9 @@ void main(){
         zona.removeEventListener('pointerdown', abajo); zona.removeEventListener('pointermove', mover);
         zona.removeEventListener('pointerup', arriba); zona.removeEventListener('pointercancel', arriba);
         [bPos, bNor, bExt, bEst[0], bEst[1], bPolvo].forEach((b) => gl.deleteBuffer(b));
-        [...vF, ...vN, ...vZ, ...vS, vP, vVacio].forEach((v) => gl.deleteVertexArray(v));
-        gl.deleteFramebuffer(fbAcc); gl.deleteFramebuffer(fbComp); gl.deleteTexture(tAcc); gl.deleteTexture(tComp); gl.deleteRenderbuffer(rbProf);
+        [...vF, ...vN, ...vS, vP].forEach((v) => gl.deleteVertexArray(v));
         gl.deleteTransformFeedback(tfo);
-        [pF, pZ, pN, pQ, pS, pP].forEach((p) => gl.deleteProgram(p.p));
+        [pF, pN, pS, pP].forEach((p) => gl.deleteProgram(p.p));
         const ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext();
         canvas.width = canvas.height = 1;
       }
