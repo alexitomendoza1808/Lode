@@ -485,17 +485,29 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 26px 50px -18px rgba(0, 0, 0, .85); font-family: 'Montserrat Lode', -apple-system, system-ui, sans-serif; }
   #vistaProgreso .caja.vol-caja::before { display: none; }
   /* Tus mejores marcas: plegable; solo el título a la izquierda y una flecha a la derecha que despliega la lista */
-  #vistaProgreso details.pr-caja > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; margin: 0;
+  :is(#vistaProgreso, #vistaPerfil) details.pr-caja > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; margin: 0;
     text-transform: uppercase; letter-spacing: .05em; font-size: clamp(.95rem, 4.6vw, 1.35rem); -webkit-tap-highlight-color: transparent; }
-  #vistaProgreso details.pr-caja > summary::-webkit-details-marker { display: none; }
-  #vistaProgreso details.pr-caja > summary::marker { content: ''; }
+  :is(#vistaProgreso, #vistaPerfil) details.pr-caja > summary::-webkit-details-marker { display: none; }
+  :is(#vistaProgreso, #vistaPerfil) details.pr-caja > summary::marker { content: ''; }
   .pr-flecha { flex: none; position: relative; width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, .07);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .1); transition: background .25s; }
   .pr-flecha::before { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -7px 0 0 -5px;
     border-right: 2px solid #eaeaf0; border-bottom: 2px solid #eaeaf0; transform: rotate(45deg); transition: transform .35s cubic-bezier(.3, .8, .3, 1), margin .35s; }
   details.pr-caja[open] .pr-flecha::before { transform: rotate(225deg); margin-top: -3px; }
   details.pr-caja[open] .pr-flecha { background: rgba(255, 255, 255, .12); }
-  details.pr-caja[open] > #listaPR { margin-top: 14px; animation: prAbre .45s cubic-bezier(.25, .8, .3, 1) both; }
+  details.pr-caja[open] > div:last-child { margin-top: 14px; animation: prAbre .45s cubic-bezier(.25, .8, .3, 1) both; }
+  /* cristalizado: vidrio translúcido con canto luminoso, facetas finas y un reflejo suave */
+  :is(#vistaProgreso, #vistaPerfil) .caja.pr-caja { isolation: isolate; border: 0; border-radius: 24px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .025) 32%, rgba(255, 255, 255, .015) 70%, rgba(255, 255, 255, .05)),
+      repeating-linear-gradient(118deg, rgba(255, 255, 255, .028) 0 1.5px, transparent 1.5px 16px, rgba(255, 255, 255, .016) 16px 17px, transparent 17px 29px),
+      rgba(16, 18, 26, .5);
+    -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1.5px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(170, 205, 255, .14),
+      inset 0 0 22px rgba(170, 200, 255, .06), 0 14px 32px rgba(0, 0, 0, .5); }
+  :is(#vistaProgreso, #vistaPerfil) .caja.pr-caja::before { content: ''; position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit;
+    pointer-events: none; z-index: 0; box-shadow: none; background: radial-gradient(70% 90px at 22% 0%, rgba(255, 255, 255, .1), transparent 75%); }
+  :is(#vistaProgreso, #vistaPerfil) .caja.pr-caja > * { position: relative; z-index: 1; }
   @keyframes prAbre { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
   #vistaProgreso .caja > h3:is(#tSemanas, #tEjercicio) { text-align: center; text-transform: uppercase; letter-spacing: .05em; font-size: clamp(.95rem, 4.6vw, 1.35rem); }
   #vistaProgreso .caja.vol-caja > h3 { font-family: 'Montserrat Lode', -apple-system, system-ui, sans-serif; font-weight: 400; font-size: 1.18rem; letter-spacing: -.01em;
@@ -2165,10 +2177,10 @@
           <h3 id="tRutinasHechas">Rutinas realizadas</h3>
           <div id="perfilRutinas"></div>
         </section>
-        <section class="caja" aria-labelledby="tRegistro">
-          <h3 id="tRegistro">Registro de entrenos</h3>
+        <details class="caja pr-caja">
+          <summary id="tRegistro"><span>Registro de entrenos</span><i class="pr-flecha" aria-hidden="true"></i></summary>
           <div id="perfilRegistro"></div>
-        </section>
+        </details>
       </div>
     </div>
   </div>
