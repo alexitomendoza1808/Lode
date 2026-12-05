@@ -1743,6 +1743,13 @@ body.en-editar .tabs{display:none!important}
 .rg-pie small{font:500 .72rem ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(235,235,245,.38)}
 .rg-pie .rango-pct{margin:0;text-align:right;font:500 .7rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(235,235,245,.55);max-width:62%}
 #vistaPerfil .rango-card .rangos-lista{padding:0 16px}
+/* --- Gemas de récord --- */
+.gema{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;mix-blend-mode:screen;pointer-events:none;-webkit-mask:radial-gradient(circle closest-side,#000 78%,transparent 100%);mask:radial-gradient(circle closest-side,#000 78%,transparent 100%)}
+.mis-insignias .ins .gema{width:64px;height:64px}
+.mis-insignias .ins.cero .gema{filter:grayscale(1) brightness(.5);opacity:.55}
+.festejo-insignia .gema{width:100%;height:100%}
+.vt-tools i .gema{width:100%;height:100%}
+.vt-tools i.cero .gema{filter:grayscale(1)}
 .lat{position:fixed;right:0;top:max(90px,calc(46vh - 190px));width:110px;height:380px;z-index:45;pointer-events:none;display:none}
 body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 .lat-svg{position:absolute;inset:0;overflow:visible;filter:drop-shadow(-6px 10px 18px rgba(0,0,0,.55))}
@@ -3548,9 +3555,9 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   }
   /* ---------- Insignias, puntos y rangos ---------- */
   const TIPO_INSIGNIA = {
-    peso: { nombre: 'Récord de peso', corto: 'Peso', color: '#ffc83d' },
-    reps: { nombre: 'Récord de repeticiones', corto: 'Reps', color: '#3de0c8' },
-    ambos: { nombre: 'Récord doble', corto: 'Doble', color: '#c77dff' }
+    peso: { nombre: 'Récord de peso · gema de plata', corto: 'Peso', color: '#dfe4ee', gema: 'plata' },
+    reps: { nombre: 'Récord de repeticiones · gema de oro', corto: 'Reps', color: '#ffc83d', gema: 'oro' },
+    ambos: { nombre: 'Récord doble · diamante', corto: 'Doble', color: '#bfe8ff', gema: 'diamante' }
   };
   const PUNTOS_INSIGNIA = { peso: 10, reps: 8, ambos: 25 };
   // Los puntos se ganan igual que siempre (récords y sesiones); los rangos altos piden años de constancia.
@@ -3581,27 +3588,10 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   }
   function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
   let idSvg = 0;
-  function svgInsignia(tipo) {
-    const k = 'g' + (++idSvg);
-    const base = {
-      peso: ['#fff3b0', '#ffc83d', '#a8650f'],
-      reps: ['#c9fff6', '#3de0c8', '#0d6e66'],
-      ambos: ['#f3dcff', '#c77dff', '#5a1f9e']
-    }[tipo];
-    const icono = tipo === 'peso'
-      ? '<rect x="38" y="58" width="44" height="6" rx="3" fill="#2a1a05"/><rect x="30" y="46" width="9" height="30" rx="3" fill="#2a1a05"/><rect x="81" y="46" width="9" height="30" rx="3" fill="#2a1a05"/><rect x="22" y="52" width="7" height="18" rx="2" fill="#2a1a05"/><rect x="91" y="52" width="7" height="18" rx="2" fill="#2a1a05"/><text x="60" y="97" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="900" font-size="15" fill="#2a1a05">KG</text>'
-      : tipo === 'reps'
-        ? '<path d="M42 50a20 20 0 0 1 34-6" fill="none" stroke="#06312d" stroke-width="7" stroke-linecap="round"/><path d="M80 36l-2 14-13-5z" fill="#06312d"/><path d="M78 72a20 20 0 0 1-34 6" fill="none" stroke="#06312d" stroke-width="7" stroke-linecap="round"/><path d="M40 86l2-14 13 5z" fill="#06312d"/><text x="60" y="68" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="900" font-size="15" fill="#06312d">×</text><text x="60" y="104" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="900" font-size="13" fill="#06312d">REPS</text>'
-        : '<path d="M36 52l10 10 14-20 14 20 10-10-5 30H41z" fill="#2b0b52"/><circle cx="36" cy="50" r="5" fill="#2b0b52"/><circle cx="60" cy="38" r="5" fill="#2b0b52"/><circle cx="84" cy="50" r="5" fill="#2b0b52"/><text x="60" y="102" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="900" font-size="12" fill="#2b0b52">DOBLE</text>';
-    const forma = tipo === 'peso'
-      ? '<path d="M60 6l47 27v54l-47 27-47-27V33z"'
-      : tipo === 'reps' ? '<circle cx="60" cy="60" r="54"'
-        : '<path d="M60 4l15 12 19-2 4 18 16 10-8 17 8 17-16 10-4 18-19-2-15 12-15-12-19 2-4-18-16-10 8-17-8-17 16-10 4-18 19 2z"';
-    return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>' +
-      '<radialGradient id="' + k + 'a" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="' + base[0] + '"/><stop offset=".55" stop-color="' + base[1] + '"/><stop offset="1" stop-color="' + base[2] + '"/></radialGradient>' +
-      '<linearGradient id="' + k + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="' + base[2] + '"/></linearGradient></defs>' +
-      forma + ' fill="url(#' + k + 'a)" stroke="url(#' + k + 'b)" stroke-width="4"/>' +
-      '<ellipse cx="48" cy="30" rx="26" ry="10" fill="#fff" opacity=".28" transform="rotate(-20 48 30)"/>' + icono + '</svg>';
+  function svgInsignia(tipo, chica) { // gemas de récord: plata (peso), oro (reps) y diamante (doble)
+    const g = (TIPO_INSIGNIA[tipo] && TIPO_INSIGNIA[tipo].gema) || 'plata';
+    if (chica) return '<img class="gema" src="gema-' + g + '.png" alt="" aria-hidden="true">';
+    return '<video class="gema" src="gema-' + g + '.mp4" poster="gema-' + g + '.jpg" muted autoplay loop playsinline webkit-playsinline preload="auto" disableremoteplayback disablepictureinpicture aria-hidden="true" tabindex="-1"></video>';
   }
   /* Barra de luz del rango: el borde brillante avanza y va encendiendo las letras */
   const rgLuz = { meta: -1, nombre: '', listo: false, raf: 0 };
@@ -9148,7 +9138,7 @@ void main(){
     meta.append(dato('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>', dias + (dias === 1 ? ' día' : ' días') + ' este mes'));
     if (d.desde) meta.append(dato('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>', 'Desde ' + new Date(d.desde).toLocaleDateString('es', { month: 'short', year: 'numeric' })));
     const tools = el('span', null, 'vt-tools');
-    ['peso', 'reps', 'ambos'].forEach((t) => { const x = el('i', null, ins[t] ? '' : 'cero'); x.innerHTML = svgInsignia(t); x.title = TIPO_INSIGNIA[t].corto + ' ×' + (ins[t] || 0); tools.append(x); });
+    ['peso', 'reps', 'ambos'].forEach((t) => { const x = el('i', null, ins[t] ? '' : 'cero'); x.innerHTML = svgInsignia(t, true); x.title = TIPO_INSIGNIA[t].corto + ' ×' + (ins[t] || 0); tools.append(x); });
     const nIns = (ins.peso || 0) + (ins.reps || 0) + (ins.ambos || 0);
     tools.append(el('b', nIns + (nIns === 1 ? ' récord' : ' récords')));
     meta.append(tools);
