@@ -6306,14 +6306,7 @@ void main(){
       const dset = new Set(rs.map((r) => diaClave(r.fecha)));
       sem.push({ etiqueta: fechaCorta(ini), dias: dset.size, vol: rs.reduce((s, r) => s + r.series * r.reps * r.peso, 0), series: rs.reduce((s, r) => s + r.series, 0) });
     }
-    const cSem = $('chartSemanas'); cSem.textContent = '';
-    const ultSem = sem[sem.length - 1].dias;
-    graficoOla(cSem, sem.map((x) => x.dias), {
-      aria: 'Días entrenados por semana en las últimas 8 semanas: ' + sem.map((x) => x.etiqueta + ' ' + x.dias).join(', '), min: 0, max: 4,
-      tips: sem.map((x) => 'Semana del ' + x.etiqueta + ': ' + x.dias + ' día' + (x.dias === 1 ? '' : 's') + ' · ' + x.series + ' series'),
-      pie: ['Semana del ' + sem[0].etiqueta, 'Esta semana: ' + ultSem + (ultSem === 1 ? ' día' : ' días')]
-    });
-    tablaDatos(cSem, ['Semana del', 'Días'], sem.map((x) => [x.etiqueta, String(x.dias)]));
+    graficoBarrasSemanales($('chartSemanas'), sem.map((s) => ({ etiqueta: s.etiqueta, valor: s.dias, tip: 'Semana del ' + s.etiqueta + ': ' + s.dias + ' día' + (s.dias === 1 ? '' : 's') + ' · ' + s.series + ' series' })), 'Días');
     graficoBarrasSemanales($('chartVolumen'), sem.map((s) => ({ etiqueta: s.etiqueta, valor: Math.round(s.vol), tip: 'Semana del ' + s.etiqueta + ': ' + fmt0.format(s.vol) + ' kg de volumen' })), 'Volumen (kg)');
 
     // --- Progresión por ejercicio
