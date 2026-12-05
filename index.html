@@ -419,6 +419,23 @@
   .chips.periodo label { font-size: .7rem; }
   .marcadores.seis { margin-bottom: 22px; }
 
+  /* Nutrición · Tu perfil: resumen (edad, peso, altura) y botón discreto para editar */
+  .nperfil-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 10px; }
+  .nperfil-datos > div { text-align: center; padding: 14px 6px 12px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .12);
+    background: linear-gradient(160deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02) 55%, rgba(255, 255, 255, .04));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 8px 20px rgba(0, 0, 0, .35); }
+  .nperfil-datos b { display: block; font: 300 clamp(1.6rem, 7.5vw, 2.1rem)/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+    color: transparent; background: linear-gradient(180deg, #ffffff 0%, #e4e4ec 45%, #9a9aa6 62%, #f4f4f8 100%); -webkit-background-clip: text; background-clip: text; }
+  .nperfil-datos span { display: block; margin-top: 6px; font-size: .68rem; letter-spacing: .18em; text-transform: uppercase; color: #9b9ba8; }
+  .nperfil-editar { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 2px 0 0; padding: 8px 0; border: 0; background: none; cursor: pointer;
+    font: 500 .8rem/1 -apple-system, system-ui, sans-serif; letter-spacing: .06em; color: #8e8e9a; -webkit-tap-highlight-color: transparent; }
+  .nperfil-editar:hover { color: #c9c9d2; }
+  .nperfil-editar i { position: relative; width: 11px; height: 11px; }
+  .nperfil-editar i::before { content: ''; position: absolute; left: 2px; top: 0; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg); transition: transform .35s cubic-bezier(.3, .8, .3, 1), top .35s; }
+  .nperfil-editar.abierto i::before { transform: rotate(225deg); top: 5px; }
+  #formPerfil.abriendo { margin-top: 12px; animation: prAbre .4s cubic-bezier(.25, .8, .3, 1) both; }
+
   /* ---------- Resumen del periodo: 6 recuadros de vidrio azul en video (2 × 3) con cristal líquido encima ---------- */
   .seis-fondo { position: relative; max-width: 520px; margin: 0 auto 22px; aspect-ratio: 712 / 984; border-radius: 6%; overflow: hidden; isolation: isolate; background: #000 url(seis.jpg) center / 100% 100% no-repeat; }
   .seis-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: 0; pointer-events: none; }
@@ -2248,6 +2265,14 @@
 
       <section class="panel" aria-labelledby="tituloPerfil">
         <h2 id="tituloPerfil">Tu perfil</h2>
+        <div class="nperfil-resumen" id="perfilResumen" hidden>
+          <div class="nperfil-datos">
+            <div><b id="prEdad"></b><span>años</span></div>
+            <div><b id="prPeso"></b><span>kg</span></div>
+            <div><b id="prAltura"></b><span>cm</span></div>
+          </div>
+          <button type="button" class="nperfil-editar" id="btnEditarPerfil" aria-expanded="false" aria-controls="formPerfil"><span>Editar mi perfil</span><i aria-hidden="true"></i></button>
+        </div>
         <form id="formPerfil" autocomplete="off" novalidate>
           <div class="dos">
             <div class="campo">
@@ -3558,6 +3583,7 @@
   /* --- Formulario de perfil --- */
   function rellenarPerfil() {
     if (!perfil || typeof perfil !== 'object') return;
+    requestAnimationFrame(pintarResumenPerfil);
     if (perfil.sexo) $('pSexo').value = perfil.sexo;
     if (perfil.edad) $('pEdad').value = perfil.edad;
     if (perfil.peso) $('pPeso').value = perfil.peso;
@@ -3566,6 +3592,19 @@
     if (perfil.objetivo) $('pObjetivo').value = perfil.objetivo;
     if (perfil.restr) $('pRestr').value = perfil.restr;
   }
+  // con el perfil completo solo se ven edad, peso y altura; «Editar mi perfil» despliega el formulario
+  let editandoPerfil = false;
+  function pintarResumenPerfil() {
+    const ok = perfil && Number(perfil.edad) > 0 && Number(perfil.peso) > 0 && Number(perfil.altura) > 0;
+    $('perfilResumen').hidden = !ok;
+    if (ok) { $('prEdad').textContent = perfil.edad; $('prPeso').textContent = fmt.format(Number(perfil.peso)); $('prAltura').textContent = perfil.altura; }
+    const abierto = !ok || editandoPerfil;
+    $('formPerfil').hidden = !abierto;
+    $('formPerfil').classList.toggle('abriendo', ok && editandoPerfil);
+    $('btnEditarPerfil').setAttribute('aria-expanded', String(ok && editandoPerfil));
+    $('btnEditarPerfil').classList.toggle('abierto', ok && editandoPerfil);
+  }
+  $('btnEditarPerfil').addEventListener('click', () => { editandoPerfil = !editandoPerfil; pintarResumenPerfil(); });
   function leerFormPerfil() {
     return { sexo: $('pSexo').value, edad: $('pEdad').value, peso: $('pPeso').value, altura: $('pAltura').value,
              actividad: $('pActividad').value, objetivo: $('pObjetivo').value, restr: $('pRestr').value };
@@ -3581,6 +3620,8 @@
     metas = calcularMetas(v.p);
     pintarMetas();
     pintarHoy();
+    editandoPerfil = false;
+    pintarResumenPerfil();
   });
 
   /* --- Diario manual --- */
