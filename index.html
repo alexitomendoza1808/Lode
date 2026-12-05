@@ -7070,6 +7070,10 @@ void main(){
       E: frente([[100, 32], [82, 42], [80, 26]], [[100, 32], [118, 42], [120, 26]]) },
     encogimiento: { S: frente([[100, 34], [94, 52], [94, 70]], [[100, 34], [106, 52], [106, 70]]),
                     E: Object.assign(frente([[100, 28], [94, 46], [94, 64]], [[100, 28], [106, 46], [106, 64]]), { h: [100, 16] }) },
+    // remo sentado en polea baja (triángulo, barra o maneral): sentado, pies en la plataforma, se jala hacia el abdomen
+    remo_polea: { props: [['r', 68, 82, 44, 6], ['r', 86, 88, 4, 24], ['r', 150, 72, 5, 40], ['r', 160, 58, 10, 10]],
+      S: { h: [102, 36], L: [[[99, 45], [90, 82]], [[90, 82], [120, 68], [148, 82]], [[99, 47], [122, 56], [145, 63]]], w: [[145, 63]] },
+      E: { h: [84, 32], L: [[[86, 42], [90, 82]], [[90, 82], [120, 68], [148, 82]], [[86, 44], [70, 62], [96, 66]]], w: [[96, 66]] } },
     remo: { S: { h: [56, 40], L: [[[64, 46], [110, 60]], [[110, 60], [106, 86], [110, 110]], [[68, 48], [68, 70], [68, 90]]], w: [[68, 90]] },
             E: { h: [56, 40], L: [[[64, 46], [110, 60]], [[110, 60], [106, 86], [110, 110]], [[68, 48], [86, 60], [82, 72]]], w: [[82, 72]] } },
     curl: { S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [102, 50], [104, 68]]], w: [[104, 68]] },
@@ -7128,6 +7132,7 @@ void main(){
     [/(triceps|extension).*(por encima de la cabeza|tras nuca)|overhead/, 'triceps_cabeza'],
     [/triceps|press frances|pushdown/, 'triceps'],
     [/curl/, 'curl'],
+    [/remo.*(polea baja|sentado|triangulo|gironda|en polea$)/, 'remo_polea'],
     [/remo|face pull/, 'remo'],
     [/banca|press (de pecho|inclinado|declinado|plano|cerrado)|pullover con/, 'banca'],
     [/extension de (pierna|cuadriceps)/, 'ext_pierna'],
