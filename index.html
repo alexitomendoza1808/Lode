@@ -475,7 +475,7 @@
       radial-gradient(120% 60% at 50% 50%, transparent 40%, rgba(0, 0, 0, .35)); }
   .frec-caja > :not(.frec-video, .frec-velo) { position: relative; z-index: 1; }
   /* Títulos de Mapa corporal y Frecuencia: palabra principal en negro con halo de luz y la segunda solo en contorno blanco */
-  #vistaProgreso .caja > h3.frec-tit { display: grid; justify-items: center; gap: 6px; margin: 2px 0 18px; text-align: center; text-transform: uppercase;
+  #vistaProgreso :is(.caja, .mapa-cab) > h3.frec-tit { display: grid; justify-items: center; gap: 6px; margin: 2px 0 18px; text-align: center; text-transform: uppercase;
     font-family: 'Archivo Ancha', 'Arial Black', Impact, sans-serif; font-weight: 900; font-stretch: 125%; letter-spacing: .02em; line-height: 1; }
   .frec-tit .ft-1 { font-size: clamp(25px, 8vw, 38px); color: #000; -webkit-text-fill-color: #000;
     filter: drop-shadow(0 0 .6px rgba(255, 255, 255, .95)) drop-shadow(0 0 1.4px rgba(255, 255, 255, .7)) drop-shadow(0 0 12px rgba(120, 170, 255, .55)); }
@@ -2420,7 +2420,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 
     <div class="graficas">
       <section class="caja mapa-caja" aria-labelledby="tCuerpo">
-        <h3 id="tCuerpo" class="frec-tit" aria-label="Mapa corporal"><span class="ft-1" aria-hidden="true">Mapa</span><span class="ft-2" aria-hidden="true">corporal</span></h3>
+        <div class="mapa-cab" id="mapaCab"><h3 id="tCuerpo" class="frec-tit" aria-label="Mapa corporal"><span class="ft-1" aria-hidden="true">Mapa</span><span class="ft-2" aria-hidden="true">corporal</span></h3></div>
         <div class="chart" id="mapaCuerpo"></div>
       </section>
 
@@ -7282,7 +7282,8 @@ void main(){
     mapaCorporal(cuerpo, datosCuerpo, maxDias);
     const leyenda = el('div', null, 'calor');
     leyenda.append('Menos', el('i'), 'Más días');
-    cuerpo.prepend(leyenda);   // arriba del mapa, de orilla a orilla
+    const cabMapa = $('mapaCab');   // la leyenda va en el recuadro pequeño junto al título; el avatar flota fuera
+    if (cabMapa) { cabMapa.querySelectorAll('.calor').forEach((x) => x.remove()); cabMapa.append(leyenda); } else cuerpo.prepend(leyenda);
 
     // --- Semanas (últimas 8)
     const inicio = inicioSemana(ahora);
@@ -9265,7 +9266,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v141', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v142', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }

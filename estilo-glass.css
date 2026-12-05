@@ -510,3 +510,37 @@ html body:not(#_):not(#__) #vistaProgreso .sem-caja details.tabla > summary {
 html body:not(#_):not(#__) #vistaProgreso .sem-caja details.tabla > summary::-webkit-details-marker { display: none; }
 html body:not(#_):not(#__) #vistaProgreso .sem-caja details.tabla[open] { width: 100%; border-radius: 20px; }
 html body:not(#_):not(#__) #vistaProgreso .sem-caja details.tabla[open] table { margin: 0 0 8px; }
+
+/* ---------- v142 · Frecuencia por músculo: relleno de las barras en negro mate translúcido (sin morado ni verde) ---------- */
+html body:not(#_):not(#__) #chartMusculos .barra-mus i {
+  background: linear-gradient(180deg, rgba(70, 70, 78, .55) 0%, rgba(28, 28, 32, .62) 48%, rgba(8, 8, 10, .7) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -2px 4px rgba(0, 0, 0, .35); }
+html body:not(#_):not(#__) #chartMusculos .barra-mus i::before { background: linear-gradient(180deg, rgba(255, 255, 255, .14), transparent); }
+html body:not(#_):not(#__) #chartMusculos .barra-mus i::after { opacity: .5; }
+html body:not(#_):not(#__) #chartMusculos .barra-mus b { filter: drop-shadow(0 0 4px rgba(0, 0, 0, .6)); }
+html body:not(#_):not(#__) #chartMusculos .barra-mus.vacia b { animation: none; }
+html body:not(#_):not(#__) #chartMusculos .barra-mus i .txt { color: #fff; -webkit-text-stroke: 0; }
+
+/* ---------- v142 · Mapa corporal: avatar flotando sobre el fondo; recuadro de cristal pequeño solo con el título y la barra Menos/Más días ---------- */
+html body:not(#_):not(#__) #vistaProgreso .caja.mapa-caja {
+  background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; overflow: visible;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html body:not(#_):not(#__) #vistaProgreso .caja.mapa-caja::before,
+html body:not(#_):not(#__) #vistaProgreso .caja.mapa-caja::after { display: none !important; }
+html body:not(#_):not(#__) #vistaProgreso .mapa-cab { position: relative; isolation: isolate; overflow: hidden; margin: 0 auto 14px; max-width: 340px;
+  padding: 16px 20px 14px; border-radius: 24px;
+  background:
+    radial-gradient(90% 60% at 50% 115%, rgba(46, 224, 138, .2), transparent 70%),
+    radial-gradient(70% 50% at 20% -10%, rgba(150, 200, 255, .16), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .02) 40%, rgba(0, 0, 0, .3) 100%), rgba(12, 14, 22, .5);
+  -webkit-backdrop-filter: blur(10px) saturate(170%); backdrop-filter: blur(10px) saturate(170%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .38), inset 0 0 0 6px rgba(255, 255, 255, .03), inset 0 0 0 7.5px rgba(255, 255, 255, .13),
+    inset 0 4px 10px rgba(255, 255, 255, .22), inset 0 -14px 24px -14px rgba(46, 224, 138, .55), inset -10px 0 24px -16px rgba(120, 170, 255, .6),
+    0 4px 18px rgba(0, 0, 0, .6); }
+html body:not(#_):not(#__) #vistaProgreso .mapa-cab::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, .05) 45%, rgba(255, 255, 255, .15) 50%, rgba(255, 255, 255, .05) 55%, transparent 62%) no-repeat;
+  background-size: 260% 100%; background-position: 160% 0; animation: vBrillo 7s ease-in-out infinite 1.2s; }
+@media (prefers-reduced-motion: reduce) { html body:not(#_):not(#__) #vistaProgreso .mapa-cab::after { animation: none; } }
+html body:not(#_):not(#__) #vistaProgreso .mapa-cab > h3.frec-tit { margin: 0 0 12px; }
+html body:not(#_):not(#__) #vistaProgreso .mapa-cab .calor { margin: 0; }
+html body:not(#_):not(#__) #vistaProgreso .mapa-cab .calor i { max-width: none; }
