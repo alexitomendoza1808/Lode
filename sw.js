@@ -1,9 +1,9 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v114';
+const APP = 'lode-app-v115';
 const MEDIOS = 'lode-medios-v1';
 const ARCHIVOS_APP = ['./', './index.html', './manifest.webmanifest'];
-const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './bienvenida2.jpg', './inicio2.jpg', './pie.jpg', './liquida-h.jpg', './coach.jpg', './logo-lode.webp', './mapa-base2.webp', './mapa-verde3.webp', './mapa-zonas3.png', './archivo-ancha.woff2', './montserrat.woff2', './frec.jpg', './seis.jpg', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema-plata.jpg', './gema-oro.jpg', './gema-diamante.jpg', './gema-plata.mp4', './gema-oro.mp4', './gema-diamante.mp4',
+const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './bienvenida2.jpg', './inicio2.jpg', './pie.jpg', './liquida-h.jpg', './coach.jpg', './logo-lode.webp', './mapa-base2.webp', './mapa-verde3.webp', './mapa-zonas3.png', './archivo-ancha.woff2', './montserrat.woff2', './frec.jpg', './seis.jpg', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema2-plata.jpg', './gema2-oro.jpg', './gema2-diamante.jpg', './gema2-plata.mp4', './gema2-oro.mp4', './gema2-diamante.mp4',
   './metal.webp', './metal-interior.webp', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp',
   './entrada.mp3', './record.mp3'];
 const ES_MEDIO = /\.(mp4|jpg|jpeg|png|webp|mp3|vcf|woff2)(\?|$)/;

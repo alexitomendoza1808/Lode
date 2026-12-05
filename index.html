@@ -1744,8 +1744,12 @@ body.en-editar .tabs{display:none!important}
 .rg-pie .rango-pct{margin:0;text-align:right;font:500 .7rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(235,235,245,.55);max-width:62%}
 #vistaPerfil .rango-card .rangos-lista{padding:0 16px}
 /* --- Gemas de récord --- */
-.gema{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;mix-blend-mode:screen;pointer-events:none;-webkit-mask:radial-gradient(circle closest-side,#000 78%,transparent 100%);mask:radial-gradient(circle closest-side,#000 78%,transparent 100%)}
-.mis-insignias .ins .gema{width:64px;height:64px}
+.gema{display:block;width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;pointer-events:none}
+video.gema{aspect-ratio:240/280;-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(180deg,transparent,#000 12%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent) intersect,linear-gradient(180deg,transparent,#000 12%)}
+img.gema{border-radius:50%}
+.mis-insignias .ins .gema{width:72px;height:84px}
+.mis-insignias .ins{align-content:start}
+.festejo-insignia video.gema{width:auto;height:100%;margin:0 auto}
 .mis-insignias .ins.cero .gema{filter:grayscale(1) brightness(.5);opacity:.55}
 .festejo-insignia .gema{width:100%;height:100%}
 .vt-tools i .gema{width:100%;height:100%}
@@ -3591,7 +3595,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   function svgInsignia(tipo, chica) { // gemas de récord: plata (peso), oro (reps) y diamante (doble)
     const g = (TIPO_INSIGNIA[tipo] && TIPO_INSIGNIA[tipo].gema) || 'plata';
     if (chica) return '<img class="gema" src="gema-' + g + '.png" alt="" aria-hidden="true">';
-    return '<video class="gema" src="gema-' + g + '.mp4" poster="gema-' + g + '.jpg" muted autoplay loop playsinline webkit-playsinline preload="auto" disableremoteplayback disablepictureinpicture aria-hidden="true" tabindex="-1"></video>';
+    return '<video class="gema" src="gema2-' + g + '.mp4" poster="gema2-' + g + '.jpg" muted autoplay loop playsinline webkit-playsinline preload="auto" disableremoteplayback disablepictureinpicture aria-hidden="true" tabindex="-1"></video>';
   }
   /* Barra de luz del rango: el borde brillante avanza y va encendiendo las letras */
   const rgLuz = { meta: -1, nombre: '', listo: false, raf: 0 };
@@ -3676,7 +3680,8 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     ['peso', 'reps', 'ambos'].forEach((t) => {
       const d = el('div', null, 'ins' + (c[t] ? '' : ' cero'));
       d.innerHTML = svgInsignia(t);
-      d.append(el('b', '×' + c[t]), el('small', TIPO_INSIGNIA[t].corto));
+      d.prepend(el('b', '×' + c[t]));
+      d.append(el('small', TIPO_INSIGNIA[t].corto));
       d.setAttribute('aria-label', TIPO_INSIGNIA[t].nombre + ': ' + c[t]);
       cont.append(d);
     });
