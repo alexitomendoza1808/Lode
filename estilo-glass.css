@@ -566,3 +566,29 @@ html body:not(#_):not(#__) #vistaProgreso .mapa-cab .calor i { max-width: none; 
 #vistaEntrenar .rutina.abierta .rut-cuerpo-in { padding-bottom: 14px; }
 #vistaEntrenar .rutina .rut-cuerpo-in > ol { margin-top: 2px; }
 @media (prefers-reduced-motion: reduce) { #vistaEntrenar .rutina :is(.rut-flecha, .rut-cuerpo) { transition: none; } }
+
+/* ---------- v147 · Flecha del panel lateral: más clara, sobre una gota de cristal líquido (el panel sigue negro liso) ---------- */
+html body .lat-asa::before { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -3px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 115%, rgba(255, 255, 255, .2), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .07) 52%, rgba(255, 255, 255, .13));
+  -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(1.25); backdrop-filter: blur(5px) saturate(160%) brightness(1.25);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32), inset 0 1.5px 0 rgba(255, 255, 255, .7), inset 0 -4px 7px -3px rgba(255, 255, 255, .25),
+    0 0 10px rgba(200, 225, 255, .18), 0 3px 8px rgba(0, 0, 0, .55); }
+html body .lat-asa svg { position: relative; z-index: 1; color: #fff; opacity: 1; width: 13px; height: 13px; margin-left: 15px;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, .75)) drop-shadow(0 0 8px rgba(190, 220, 255, .45)); }
+
+/* ---------- v147 · Bienvenida: nombre en cristal transparente (sin color ni esmerilado) arriba del ADN ---------- */
+.bv-nombre { --w: min(46vw, 232px); position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 5.5vh); width: var(--w); margin-left: calc(var(--w) / -2);
+  aspect-ratio: 581 / 202; pointer-events: none; animation: bvAdnEntra 1.8s cubic-bezier(.25, .7, .3, 1) .35s both; }
+.bv-nombre i { position: absolute; inset: 0; -webkit-mask: url(logo-letras.webp) 0 0 / 100% 100% no-repeat; mask: url(logo-letras.webp) 0 0 / 100% 100% no-repeat; }
+/* cuerpo: casi transparente; aclara y aviva lo que hay detrás como un vidrio limpio (sin desenfoque) */
+.bv-nombre .bv-n-relleno { background: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .04) 42%, rgba(255, 255, 255, .015) 62%, rgba(255, 255, 255, .1) 100%);
+  -webkit-backdrop-filter: brightness(1.45) contrast(1.12) saturate(1.3); backdrop-filter: brightness(1.45) contrast(1.12) saturate(1.3); }
+/* canto superior iluminado y canto inferior tenue: el relieve del cristal */
+.bv-nombre .bv-n-luz { background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .55));
+  -webkit-mask: url(logo-letras.webp) 0 0 / 100% 100% no-repeat, url(logo-letras.webp) 0 1.6px / 100% 100% no-repeat; -webkit-mask-composite: source-out;
+  mask: url(logo-letras.webp) 0 0 / 100% 100% no-repeat subtract, url(logo-letras.webp) 0 1.6px / 100% 100% no-repeat; }
+.bv-nombre .bv-n-canto { background: rgba(255, 255, 255, .32);
+  -webkit-mask: url(logo-letras.webp) 0 0 / 100% 100% no-repeat, url(logo-letras.webp) 0 -1.3px / 100% 100% no-repeat; -webkit-mask-composite: source-out;
+  mask: url(logo-letras.webp) 0 0 / 100% 100% no-repeat subtract, url(logo-letras.webp) 0 -1.3px / 100% 100% no-repeat; }
+@media (prefers-reduced-motion: reduce) { .bv-nombre { animation-duration: .9s; } }

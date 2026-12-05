@@ -1,9 +1,9 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v146';
+const APP = 'lode-app-v147';
 const MEDIOS = 'lode-medios-v1';
 const ARCHIVOS_APP = ['./', './index.html', './manifest.webmanifest', './fondo-config.js', './fondo-cilindro.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js'];
-const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './inicio2.jpg', './pie.jpg', './liquida-h.jpg', './coach.jpg', './logo-lode.webp', './mapa-base2.webp', './mapa-verde3.webp', './mapa-zonas3.png', './archivo-ancha.woff2', './montserrat.woff2', './frec.jpg', './seis.jpg', './seis-mascara2.png', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema4-plata.webp', './gema4-oro.webp', './gema4-diamante.webp',
+const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './inicio2.jpg', './pie.jpg', './liquida-h.jpg', './coach.jpg', './logo-lode.webp', './logo-letras.webp', './mapa-base2.webp', './mapa-verde3.webp', './mapa-zonas3.png', './archivo-ancha.woff2', './montserrat.woff2', './frec.jpg', './seis.jpg', './seis-mascara2.png', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema4-plata.webp', './gema4-oro.webp', './gema4-diamante.webp',
   './metal.webp', './metal-interior.webp', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp',
   './entrada.mp3', './record.mp3', './gorro-santa3.webp', './gorro-hueco3.webp', './avatar-masc.jpg', './avatar-fem.jpg', './avatar-unisex.jpg',
   './record-plata.jpg', './record-oro.jpg', './record-diamante.jpg', './record-plata.mp4', './record-oro.mp4', './record-diamante.mp4', './record-plata-hevc.mp4', './record-oro-hevc.mp4', './record-diamante-hevc.mp4'];
