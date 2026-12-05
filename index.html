@@ -1720,25 +1720,22 @@ body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
 .lat-prisma,.lat-flash{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:screen}
 .lat-prisma{background:conic-gradient(from 0deg,transparent 0 6%,#ff2d55 10%,#ff9500 13%,#ffe45c 16%,#ffffff 18.5%,#64d2ff 21%,#2f5bff 24%,#a24dff 27%,transparent 32% 50%,#ff3b30 54%,#ffb340 57%,#fff6c2 59.5%,#5ad8ff 62%,#3b4dff 65%,#c04dff 68%,transparent 73% 100%);
   -webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px),#000 calc(100% - 1px),transparent 100%);mask:radial-gradient(circle closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px),#000 calc(100% - 1px),transparent 100%);
-  filter:saturate(1.4) drop-shadow(0 0 3px rgba(255,255,255,.55));animation:latPrisma 5.2s linear infinite,latOnda 2.6s ease-in-out infinite}
-.lat-prisma.dos{opacity:.75;filter:blur(2.2px) saturate(1.6);transform:scale(1.04);animation:latPrismaB 7.4s linear infinite,latOnda 3.1s ease-in-out infinite reverse;-webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 6px),#000 calc(100% - 3px),#000 calc(100% - 1px),transparent 100%);mask:radial-gradient(circle closest-side,transparent calc(100% - 6px),#000 calc(100% - 3px),#000 calc(100% - 1px),transparent 100%)}
+  filter:saturate(1.4) drop-shadow(0 0 3px rgba(255,255,255,.55));animation:latPrisma 11s linear infinite,latOnda 5.5s ease-in-out infinite}
+.lat-prisma.dos{opacity:.75;filter:blur(2.2px) saturate(1.6);transform:scale(1.04);animation:latPrismaB 16s linear infinite,latOnda 6.5s ease-in-out infinite reverse;-webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 6px),#000 calc(100% - 3px),#000 calc(100% - 1px),transparent 100%);mask:radial-gradient(circle closest-side,transparent calc(100% - 6px),#000 calc(100% - 3px),#000 calc(100% - 1px),transparent 100%)}
 .lat-flash{inset:-3px;background:conic-gradient(from 0deg,transparent 0 58%,rgba(255,255,255,.25) 64%,#fff 74%,rgba(255,250,230,.95) 80%,rgba(255,200,120,.4) 86%,transparent 92%);
   -webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 7px),#000 calc(100% - 4px),#000 calc(100% - 1px),transparent 100%);mask:radial-gradient(circle closest-side,transparent calc(100% - 7px),#000 calc(100% - 4px),#000 calc(100% - 1px),transparent 100%);
-  filter:blur(.6px) drop-shadow(0 0 6px rgba(255,255,255,.9));opacity:0;animation:latFlash 6s ease-in-out infinite}
-.lat-b:nth-child(2) :is(.lat-prisma,.lat-flash){animation-delay:-1.7s}.lat-b:nth-child(3) :is(.lat-prisma,.lat-flash){animation-delay:-3.4s}
-.lat-b:nth-child(2) .lat-flash{animation-delay:-2s}.lat-b:nth-child(3) .lat-flash{animation-delay:-4s}
+  filter:blur(.6px) drop-shadow(0 0 6px rgba(255,255,255,.9));opacity:0;animation:latFlash 10s ease-in-out infinite}
+.lat-b:nth-child(2) :is(.lat-prisma,.lat-flash){animation-delay:-3.6s}.lat-b:nth-child(3) :is(.lat-prisma,.lat-flash){animation-delay:-7.2s}
+.lat-b:nth-child(2) .lat-flash{animation-delay:-3.3s}.lat-b:nth-child(3) .lat-flash{animation-delay:-6.6s}
 @keyframes latPrisma{to{transform:rotate(360deg)}}
 @keyframes latPrismaB{from{transform:scale(1.04) rotate(40deg)}to{transform:scale(1.04) rotate(-320deg)}}
 @keyframes latOnda{0%,100%{border-radius:50% 50% 50% 50%}25%{border-radius:47% 53% 51% 49%/52% 48% 52% 48%}50%{border-radius:52% 48% 47% 53%/49% 52% 48% 51%}75%{border-radius:49% 51% 53% 47%/51% 47% 53% 49%}}
 @keyframes latFlash{0%,48%{opacity:0;transform:rotate(-40deg)}62%{opacity:1}74%{opacity:1}92%,100%{opacity:0;transform:rotate(210deg)}}
 .lat-b:active .lat-flash{opacity:1;animation:none}
-.lat-punto{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:#ff2d2d;border:2px solid #22272b;box-shadow:0 0 8px rgba(255,45,45,.9);z-index:2;animation:latLate 1.6s ease-in-out infinite}
+.lat-punto{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:#ff2d2d;border:2px solid #000;box-shadow:0 0 8px rgba(255,45,45,.9);z-index:2;animation:latLate 2.4s ease-in-out infinite}
 .lat-asa .lat-punto{top:20px;right:8px}
 @keyframes latLate{50%{transform:scale(1.18)}}
-.lat-cerrar{position:absolute;left:43px;top:303px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;opacity:0;transform:scale(.3);transition:opacity .25s,transform .45s cubic-bezier(.3,1.6,.5,1);pointer-events:none!important}
-.lat.abierto .lat-cerrar{opacity:1;transform:none;transition-delay:.12s;pointer-events:auto!important}
-.lat-cerrar svg{width:20px;height:20px}
-#hojaNotif .pp-act{margin:0;padding:0;border:0}
+.lat.abierto #hojaNotif .pp-act{margin:0;padding:0;border:0}
 .pf-fila{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
 .pf-cifra{display:flex;flex-direction:column;align-items:center;gap:4px}
 .pf-cifra strong{font:500 1.35rem 'Montserrat Lode',-apple-system,system-ui,sans-serif;color:#e9e9ec;letter-spacing:.01em}
@@ -2626,26 +2623,10 @@ body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
       <linearGradient id="latPlata" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="18" y2="21"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#e4e5ea"/><stop offset=".7" stop-color="#a9abb3"/><stop offset="1" stop-color="#d9dbe1"/></linearGradient>
       <filter id="latMetal" x="-40%" y="-15%" width="190%" height="130%" color-interpolation-filters="sRGB">
         <feGaussianBlur in="SourceGraphic" stdDeviation="6.5" result="b"/>
-        <feColorMatrix in="b" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 26 -11" result="goo"/>
-        <feGaussianBlur in="goo" stdDeviation="2.6" result="gb"/>
-        <feSpecularLighting in="gb" surfaceScale="7" specularConstant="1" specularExponent="38" lighting-color="#ffffff" result="spec">
-          <fePointLight x="10" y="60" z="110"><animate attributeName="y" values="-60;440;-60" dur="6.5s" repeatCount="indefinite"/><animate attributeName="x" values="0;40;0" dur="4.3s" repeatCount="indefinite"/></fePointLight>
-        </feSpecularLighting>
-        <feComposite in="spec" in2="goo" operator="in" result="brillo"/>
-        <feSpecularLighting in="gb" surfaceScale="4" specularConstant=".8" specularExponent="12" lighting-color="#2ee08a" result="spec2">
-          <fePointLight x="120" y="300" z="70"><animate attributeName="y" values="420;-40;420" dur="9s" repeatCount="indefinite"/></fePointLight>
-        </feSpecularLighting>
-        <feComposite in="spec2" in2="goo" operator="in" result="tinte"/>
-        <feDiffuseLighting in="gb" surfaceScale="3" diffuseConstant=".55" lighting-color="#9aa7b0" result="dif"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
-        <feComposite in="dif" in2="goo" operator="in" result="difIn"/>
-        <feFlood flood-color="#30363b" result="negro"/>
-        <feComposite in="negro" in2="goo" operator="in" result="relleno"/>
-        <feComposite in="relleno" in2="difIn" operator="arithmetic" k2=".7" k3=".35" result="m0"/>
-        <feComposite in="m0" in2="brillo" operator="arithmetic" k2="1" k3=".62" result="m1"/>
-        <feComposite in="m1" in2="tinte" operator="arithmetic" k2="1" k3=".5"/>
+        <feColorMatrix in="b" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 26 -11"/>
       </filter>
     </defs>
-    <g filter="url(#latMetal)"><path id="latCuerpo" fill="#000"/><circle id="latGota" fill="#000" cx="98" cy="180" r="0"/></g>
+    <g filter="url(#latMetal)"><path id="latCuerpo" fill="#000"/></g>
   </svg>
   <button type="button" class="lat-asa" id="latAsa" aria-label="Abrir accesos rápidos" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="lat-punto" hidden></i></button>
   <div class="lat-btns" id="latBtns">
@@ -2653,7 +2634,6 @@ body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
     <button type="button" class="lat-b" id="latBuscar" aria-label="Buscar atletas"><i class="lat-aro"></i><i class="lat-prisma"></i><i class="lat-prisma dos"></i><i class="lat-flash"></i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.8" fill="none" stroke="url(#latPlata)" stroke-width="2.6"/><path d="M15 15l5 5" stroke="url(#latPlata)" stroke-width="3" stroke-linecap="round"/></svg></button>
     <button type="button" class="lat-b" id="latCrear" aria-label="Crear ejercicio"><i class="lat-aro"></i><i class="lat-prisma"></i><i class="lat-prisma dos"></i><i class="lat-flash"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" stroke="url(#latPlata)" stroke-width="3.1" stroke-linecap="round"/></svg></button>
   </div>
-  <button type="button" class="lat-cerrar" id="latCerrar" aria-label="Cerrar accesos rápidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
 <div id="comunidad" class="hoja comunidad" role="dialog" aria-modal="true" aria-labelledby="comTitulo" hidden>
   <div class="hoja-caja">
@@ -8687,11 +8667,6 @@ void main(){
       ' C' + (W - f * 0.42) + ',' + y1 + ' ' + W + ',' + (y1 + f * 0.42) + ' ' + W + ',' + (y1 + f) +
       ' L' + E + ',' + (y1 + f) + ' Z';
     $('latCuerpo').setAttribute('d', d);
-    // la gota: sale del cuerpo y se despega con un hilo de líquido
-    const g = $('latGota'), tg = Math.max(0, Math.min(1.1, (t - 0.15) / 0.85));
-    g.setAttribute('cx', String(latMix(W - 12, 70, Math.min(1, tc))));
-    g.setAttribute('cy', String(latMix(y1 - 26, 330, tg)));
-    g.setAttribute('r', String(latMix(8, 27, Math.min(1, tg)) * (t < 0.08 ? t / 0.08 : 1)));
   }
   function latPaso(ahora) {
     const dt = Math.min(0.034, (ahora - (LAT.ult || ahora)) / 1000) || 0.016;
@@ -8716,7 +8691,6 @@ void main(){
   }
   latDibujar(0, 0);
   $('latAsa').addEventListener('click', () => { latMover(1); if (pp) cargarSocial(); if (navigator.vibrate) navigator.vibrate(8); });
-  $('latCerrar').addEventListener('click', () => latMover(0));
   document.addEventListener('pointerdown', (e) => { if (LAT.meta === 1 && !e.target.closest('#lateral')) latMover(0); }, true);
   $('latNotif').addEventListener('click', abrirNotif);
   $('latBuscar').addEventListener('click', () => { cerrarLateral(true); abrirComunidad(); });
