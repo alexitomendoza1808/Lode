@@ -480,3 +480,4 @@ body.recortando { overflow: hidden; }
 /* ---------- v129 · Navidad: gorro de Santa sobre la foto de perfil ---------- */
 body.navidad .pf-tarjeta { padding-top: 58px; }
 .pf-tarjeta .gorro-santa { position: absolute; z-index: 4; pointer-events: none; }
+.ep-avisos { margin-top: 22px; } .ep-avisos[hidden] { display: none; } .ep-avisos .btn-sec { width: 100%; }

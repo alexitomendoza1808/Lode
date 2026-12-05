@@ -2130,6 +2130,10 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
             <option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option>
           </select>
         </div>
+        <div class="ep-avisos" id="epAvisos" hidden>
+          <button type="button" class="btn-sec" id="btnAvisos">Desactivar notificaciones</button>
+          <p class="estado" id="estadoAvisos" role="status"></p>
+        </div>
     </section>
         <section class="caja pp-caja" aria-labelledby="tPP">
           <h3 id="tPP">🌐 Perfil público</h3>
@@ -2492,20 +2496,6 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
           <h3 id="tSemana">📅 Mi semana</h3>
           <p class="nota">Toca cada día para marcarlo como día de entreno o de descanso. Las frases de Inicio y de las notificaciones cambian según el día.</p>
           <div class="semana" id="miSemana" role="group" aria-label="Días de entreno y de descanso"></div>
-        </div>
-        <div class="avisos" aria-labelledby="tAvisos">
-          <h3 id="tAvisos">🔔 Avisos diarios</h3>
-          <p class="nota">Te llegan 3 avisos los días de entreno (mañana, tarde y noche) con lo que te toca y una frase para motivarte. La hora cambia cada día para que no se vuelvan rutina. Si eliges «Todos los días», también te llegan 2 en los de descanso.</p>
-          <div class="campo">
-            <label for="avisoModo">¿Qué días?</label>
-            <select id="avisoModo">
-              <option value="rutina">Solo los días de entreno</option>
-              <option value="todos">Todos los días (también los de descanso)</option>
-            </select>
-          </div>
-          <button type="button" class="btn-anotar" id="btnAvisos">Activar notificaciones</button>
-          <button type="button" class="btn-sec" id="btnAvisoPrueba" style="margin-top:10px;width:100%" hidden>Enviarme una de prueba</button>
-          <p class="estado" id="estadoAvisos" role="status"></p>
         </div>
         <div class="avisos" aria-labelledby="tCopia">
           <h3 id="tCopia">💾 Copia de seguridad</h3>
@@ -9276,7 +9266,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v127', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v137', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -10356,16 +10346,9 @@ void main(){
     clearTimeout(timerAvisos);
     timerAvisos = setTimeout(() => { sincronizarAvisos(false).catch(() => { /* se reintenta al abrir la app */ }); }, 2500);
   }
-  function pintarAvisos() {
+  function pintarAvisos() { // las notificaciones se aceptan al inicio; aquí solo se pueden desactivar
     const c = confAvisos();
-    $('avisoModo').value = c.modo;
-    $('btnAvisos').textContent = c.on ? 'Desactivar notificaciones' : 'Activar notificaciones';
-    $('btnAvisoPrueba').hidden = !c.on;
-    const p = problemaAvisos();
-    if (p) estado('estadoAvisos', p, 'mal');
-    else if (c.on && Notification.permission === 'denied') estado('estadoAvisos', 'Las notificaciones están bloqueadas. Actívalas en Ajustes del teléfono → Notificaciones → LODE.', 'mal');
-    else if (c.on) estado('estadoAvisos', 'Activadas: te llegarán avisos en la mañana, tarde y noche' + (c.modo === 'todos' ? ' (2 en los días de descanso).' : ' de tus días de entreno.'), 'bien');
-    else estado('estadoAvisos', '', '');
+    $('epAvisos').hidden = !c.on;
   }
   function guardarConfAvisos(c) { ajustes.avisos = c; guardarAjustes(); pintarAvisos(); }
   async function activarAvisos() { // true si quedaron activadas
@@ -10381,57 +10364,19 @@ void main(){
   $('btnAvisos').addEventListener('click', async () => {
     usoEv('avisos');
     const c = confAvisos();
+    if (!c.on) { pintarAvisos(); return; }
+    if (!await confirmar('¿Desactivar las notificaciones? Ya no te llegarán avisos de LODE.', 'Desactivar')) return;
     const b = $('btnAvisos');
-    if (c.on) {
-      b.disabled = true;
-      try {
-        const sub = await suscripcion(false);
-        if (sub) { await llamarAvisos('/baja', { sub: { endpoint: sub.endpoint } }).catch(() => {}); await sub.unsubscribe(); }
-      } catch (e) { /* se da de baja igualmente */ }
-      b.disabled = false;
-      c.on = false;
-      guardarConfAvisos(c);
-      estado('estadoAvisos', 'Notificaciones desactivadas.', 'bien');
-      return;
-    }
-    const p = problemaAvisos();
-    if (p) { estado('estadoAvisos', p, 'mal'); return; }
-    const permiso = await Notification.requestPermission();
-    if (permiso !== 'granted') { estado('estadoAvisos', 'Sin permiso no puedo avisarte. Puedes activarlo en Ajustes del teléfono → Notificaciones → LODE.', 'mal'); return; }
-    b.disabled = true;
-    estado('estadoAvisos', 'Activando…', '');
-    c.on = true;
-    ajustes.avisos = c; guardarAjustes();
-    try {
-      if (!(await sincronizarAvisos(true))) throw new Error('permiso');
-      pintarAvisos();
-    } catch (e) {
-      c.on = false;
-      guardarConfAvisos(c);
-      estado('estadoAvisos', 'No se pudo activar (' + e.message + '). Revisa tu conexión e inténtalo otra vez.', 'mal');
-    }
-    b.disabled = false;
-  });
-  $('btnAvisoPrueba').addEventListener('click', async () => {
-    const b = $('btnAvisoPrueba');
     b.disabled = true;
     try {
-      await sincronizarAvisos(true);
       const sub = await suscripcion(false);
-      await llamarAvisos('/prueba', { sub: { endpoint: sub.endpoint } });
-      estado('estadoAvisos', 'Enviada. Debería llegarte en unos segundos.', 'bien');
-    } catch (e) {
-      estado('estadoAvisos', 'No se pudo enviar (' + e.message + ').', 'mal');
-    }
-    setTimeout(() => { b.disabled = false; }, 20000);
-  });
-  const cambioAvisos = () => {
-    const c = confAvisos();
-    c.modo = $('avisoModo').value;
+      if (sub) { await llamarAvisos('/baja', { sub: { endpoint: sub.endpoint } }).catch(() => {}); await sub.unsubscribe(); }
+    } catch (e) { /* se da de baja igualmente */ }
+    b.disabled = false;
+    c.on = false;
     guardarConfAvisos(c);
-    programarAvisos();
-  };
-  $('avisoModo').addEventListener('change', cambioAvisos);
+    aviso('Notificaciones desactivadas');
+  });
   pintarAvisos();
   programarAvisos();
 
