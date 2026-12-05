@@ -1714,9 +1714,9 @@ body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
 .lat-b:active{transform:scale(.9)!important}
 .lat-b>svg{position:relative;width:24px;height:24px;z-index:1}
 .lat-b{width:58px;height:58px}
-.lat-b>svg{width:25px;height:25px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(255,255,255,.18))}
-.lat-aro{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 28%,#5d5e66 0%,#3a3b42 45%,#26272d 80%,#1d1e22 100%);box-shadow:inset 0 1px 1px rgba(255,255,255,.28),inset 0 -6px 12px rgba(0,0,0,.45),0 0 0 4px rgba(255,255,255,.045),0 0 0 5px rgba(255,255,255,.06),0 6px 16px rgba(0,0,0,.5)}
-.lat-aro::after{content:'';position:absolute;inset:1px;border-radius:50%;-webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(circle closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));background:linear-gradient(160deg,rgba(0,0,0,.85),rgba(40,40,46,.9) 50%,rgba(0,0,0,.85))}
+.lat-b>svg{width:25px;height:25px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}
+.lat-aro{position:absolute;inset:0;border-radius:50%;background:#0c0c0e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),inset 0 -4px 10px rgba(0,0,0,.6),0 6px 16px rgba(0,0,0,.55)}
+.lat-aro::after{content:'';position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#141416 0%,#0a0a0b 70%,#060607 100%);box-shadow:0 0 0 1px rgba(0,0,0,.9)}
 .lat-prisma,.lat-flash{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:screen}
 .lat-prisma{background:conic-gradient(from 0deg,transparent 0 6%,#ff2d55 10%,#ff9500 13%,#ffe45c 16%,#ffffff 18.5%,#64d2ff 21%,#2f5bff 24%,#a24dff 27%,transparent 32% 50%,#ff3b30 54%,#ffb340 57%,#fff6c2 59.5%,#5ad8ff 62%,#3b4dff 65%,#c04dff 68%,transparent 73% 100%);
   -webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px),#000 calc(100% - 1px),transparent 100%);mask:radial-gradient(circle closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px),#000 calc(100% - 1px),transparent 100%);
@@ -1732,7 +1732,7 @@ body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
 @keyframes latOnda{0%,100%{border-radius:50% 50% 50% 50%}25%{border-radius:47% 53% 51% 49%/52% 48% 52% 48%}50%{border-radius:52% 48% 47% 53%/49% 52% 48% 51%}75%{border-radius:49% 51% 53% 47%/51% 47% 53% 49%}}
 @keyframes latFlash{0%,48%{opacity:0;transform:rotate(-40deg)}62%{opacity:1}74%{opacity:1}92%,100%{opacity:0;transform:rotate(210deg)}}
 .lat-b:active .lat-flash{opacity:1;animation:none}
-.lat-punto{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:#ff2d2d;border:2px solid #000;box-shadow:0 0 8px rgba(255,45,45,.9);z-index:2;animation:latLate 2.4s ease-in-out infinite}
+.lat-punto{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:#ff2d2d;border:2px solid #000;box-shadow:0 0 8px rgba(255,45,45,.9);z-index:2}
 .lat-asa .lat-punto{top:20px;right:8px}
 @keyframes latLate{50%{transform:scale(1.18)}}
 .lat.abierto #hojaNotif .pp-act{margin:0;padding:0;border:0}
