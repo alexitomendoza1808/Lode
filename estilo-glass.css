@@ -294,3 +294,120 @@ html body:not(#_):not(#__) .pp-arroba { border: 1px solid var(--g-campo-borde) !
 html body:not(#_):not(#__) .pp-arroba:focus-within { border-color: rgba(var(--g-foco), .85) !important; box-shadow: 0 0 0 3px rgba(var(--g-foco), .22), 0 0 18px rgba(var(--g-foco), .3) !important; }
 html body:not(#_):not(#__) .pp-arroba span { color: #d6ccff !important; }
 html body:not(#_):not(#__) .pp-arroba input { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; min-height: 44px; padding-left: 4px !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---------- Registro de entrenos: la gota ✕ de borrar va siempre en la misma columna, a la derecha ---------- */
+html body:not(#_):not(#__) .sesion .serie-linea { position: relative; flex-wrap: nowrap; padding-right: 38px; min-height: 34px; }
+html body:not(#_):not(#__) .sesion .serie-linea > span:first-child { flex: none; }
+html body:not(#_):not(#__) .sesion .serie-linea .der { flex-wrap: nowrap; gap: 6px; min-width: 0; }
+html body:not(#_):not(#__) .sesion .serie-linea .der b { white-space: nowrap; }
+html body:not(#_):not(#__) .sesion .serie-linea .pr { letter-spacing: .06em; padding: 4px 7px 3px; white-space: nowrap; }
+html body:not(#_):not(#__) .sesion .serie-linea .mini.del { position: absolute; right: 0; top: 50%; translate: 0 -50%; margin: 0;
+  width: 30px !important; height: 30px !important; min-width: 0 !important; min-height: 0 !important; font-size: .68rem !important; }
+
+/* ---------- v124 · Recuadros hechos con código: cristal casi transparente para que se vea el cilindro de luz detrás ----------
+   (desenfoque bajo: las cuerdas se distinguen a través del vidrio; no afecta a los recuadros con video o imagen de Drive) */
+html body:not(#_):not(#__) :is(#vistaEntrenar .rutina, #vistaProgreso section.caja:not(.frec-caja):not(.vol-caja):not(.mapa-caja), #vistaProgreso details.caja,
+  #vistaPerfil :is(section.caja, details.caja, .avisos), #vistaNutri :is(section.panel, section.caja)) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .015) 45%, rgba(160, 190, 255, .03)), rgba(16, 18, 32, .14) !important;
+  -webkit-backdrop-filter: blur(3px) saturate(160%) brightness(1.05) !important; backdrop-filter: blur(3px) saturate(160%) brightness(1.05) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -1px 0 rgba(150, 190, 255, .12),
+    inset 0 0 26px rgba(255, 255, 255, .03), 0 12px 28px rgba(0, 0, 0, .32) !important;
+}
+/* las sesiones del registro ya van dentro de un cristal: solo un velo, sin segundo desenfoque */
+html body:not(#_):not(#__) #vistaPerfil article.sesion {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015)) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+}
+html body:not(#_):not(#__) #vistaProgreso .caja.mapa-caja { background:
+    radial-gradient(90% 45% at 50% 108%, rgba(46, 224, 138, .16), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .015) 35%, rgba(0, 0, 0, .12) 100%), rgba(14, 16, 28, .14);
+  -webkit-backdrop-filter: blur(3px) saturate(170%); backdrop-filter: blur(3px) saturate(170%); }
+html body:not(#_):not(#__) #vistaProgreso .ola { background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .01) 40%), rgba(6, 8, 16, .16);
+  -webkit-backdrop-filter: blur(3px) saturate(140%); backdrop-filter: blur(3px) saturate(140%); }
+
+/* ---------- v124 · Barra de pestañas: aún más transparente ---------- */
+html body:not(#_):not(#__) .tabs {
+  background: radial-gradient(120% 140% at 50% 140%, rgba(255, 255, 255, .05), transparent 55%),
+    linear-gradient(180deg, rgba(80, 84, 96, .09), rgba(30, 32, 40, .1) 55%, rgba(16, 16, 22, .16));
+  -webkit-backdrop-filter: blur(7px) saturate(190%) brightness(1.1); backdrop-filter: blur(7px) saturate(190%) brightness(1.1);
+}
+
+/* ---------- v124 · Inicio: títulos «Esta semana · Racha · Último entreno» en letra de cristal líquido azul ---------- */
+html body:not(#_):not(#__) .metal-tit {
+  font: 700 clamp(12px, 3.6vw, 17px)/1.15 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; letter-spacing: .01em;
+  color: transparent; -webkit-text-fill-color: transparent; -webkit-text-stroke: .5px rgba(190, 230, 255, .55); paint-order: normal;
+  background: linear-gradient(100deg, #e6f5ff 0%, #7fd0ff 13%, #2b8cff 26%, #ffffff 36%, #4db6ff 48%, #c4e9ff 58%, #1f74e6 70%, #8fd8ff 82%, #ffffff 92%, #5ab8ff 100%) 0 0 / 240% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  text-shadow: none; filter: drop-shadow(0 0 1px rgba(200, 235, 255, .5)) drop-shadow(0 0 8px rgba(47, 168, 255, .45)) drop-shadow(0 2px 2px rgba(0, 0, 0, .85));
+  animation: nombreLiquido 7s ease-in-out infinite alternate;
+}
+.metal-item:nth-child(2) .metal-tit { animation-delay: -2.3s !important; }
+.metal-item:nth-child(3) .metal-tit { animation-delay: -4.6s !important; }
+@media (prefers-reduced-motion: reduce) { html body:not(#_):not(#__) .metal-tit { animation: none; } }
+
+/* ---------- v124 · Festejo de récord con la gema nueva (plata = peso, oro = reps, diamante = doble) ----------
+   la gema sube desde un pozo de luz con un destello, rebota y queda flotando; el halo toma el color de la gema */
+html body:not(#_):not(#__) .festejo-insignia { position: relative; width: 190px; height: 196px; filter: none;
+  animation: fsGemaEntra 1.15s cubic-bezier(.2, 1.25, .35, 1) both, fsGemaFlota 3.6s ease-in-out 1.15s infinite; }
+html body:not(#_):not(#__) .festejo-insignia .gema { position: relative; z-index: 1; display: block; width: auto; height: 100%; margin: 0 auto;
+  filter: drop-shadow(0 0 14px var(--fs-c, #fff)) drop-shadow(0 0 34px color-mix(in srgb, var(--fs-c, #fff) 45%, transparent)); }
+html body:not(#_):not(#__) .festejo-insignia::before { /* pozo de luz bajo la gema */
+  content: ''; position: absolute; left: 50%; bottom: -26px; width: 210px; height: 46px; margin-left: -105px; border-radius: 50%; z-index: 0; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--fs-c, #fff) 85%, #fff), color-mix(in srgb, var(--fs-c, #fff) 35%, transparent) 45%, transparent);
+  filter: blur(4px); animation: fsPozo 1.15s ease-out both, fsPozoLatido 3.6s ease-in-out 1.15s infinite; }
+html body:not(#_):not(#__) .festejo-insignia::after { /* aro de luz que estalla al aparecer */
+  content: ''; position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; z-index: 2; pointer-events: none;
+  border: 2px solid var(--fs-c, #fff); box-shadow: 0 0 18px var(--fs-c, #fff), inset 0 0 18px var(--fs-c, #fff); opacity: 0;
+  animation: fsAro 1s cubic-bezier(.15, .7, .3, 1) .38s both; }
+html body:not(#_):not(#__) .festejo-rayos { top: 98px; opacity: .2; }
+@keyframes fsGemaEntra {
+  0% { opacity: 0; transform: translateY(70px) scale(.3); filter: brightness(3.2) blur(8px); }
+  45% { opacity: 1; transform: translateY(-12px) scale(1.12); filter: brightness(1.9) blur(0); }
+  68% { transform: translateY(3px) scale(.97); filter: brightness(1.15); }
+  100% { transform: none; filter: none; }
+}
+@keyframes fsGemaFlota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes fsPozo { from { opacity: 0; transform: scale(.2, .5); } 40% { opacity: 1; transform: scale(1.15, 1.2); } to { opacity: .8; transform: none; } }
+@keyframes fsPozoLatido { 0%, 100% { opacity: .8; transform: scale(1); } 50% { opacity: .55; transform: scale(.88); } }
+@keyframes fsAro { from { opacity: .95; transform: scale(.4); } to { opacity: 0; transform: scale(2.6); } }
+@media (prefers-reduced-motion: reduce) { html body:not(#_):not(#__) .festejo-insignia, html body:not(#_):not(#__) .festejo-insignia::before, html body:not(#_):not(#__) .festejo-insignia::after { animation: none; } }
+
+/* ---------- v124 · Panel del creador: actividad de la app ---------- */
+#hojaAdmin .hoja-caja.adm { position: relative; width: min(100%, 620px); max-height: 94vh; }
+#hojaAdmin .adm-nota { margin: 0 0 12px; }
+.adm-filtro { display: flex; gap: 8px; margin: 0 0 14px; }
+.adm-filtro button { flex: 1; min-height: 38px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); color: #d8e2f0;
+  font: 600 .82rem -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; cursor: pointer; }
+.adm-filtro button.activo { color: #7fe3ff; border-color: rgba(120, 200, 255, .7); background: rgba(40, 150, 255, .18); box-shadow: 0 0 14px rgba(40, 150, 255, .35); }
+.adm-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 0 0 12px; }
+.adm-kpi, .adm-graf { border-radius: 20px; background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.adm-kpi { padding: 12px 14px; display: grid; gap: 2px; }
+.adm-kpi span { font: 600 .66rem -apple-system, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #9fb0c8; }
+.adm-kpi b { font: 300 1.9rem/1.1 'Montserrat Lode', -apple-system, system-ui, sans-serif; color: #f4f8ff; font-variant-numeric: tabular-nums; }
+.adm-kpi small { font-size: .72rem; color: #8d9bb0; }
+.adm-graf { padding: 14px 14px 12px; margin: 0 0 12px; }
+.adm-graf h4 { margin: 0; font: 600 .95rem -apple-system, system-ui, sans-serif; color: #f2f5fa; }
+.adm-sub { margin: 2px 0 8px; font-size: .74rem; color: #8d9bb0; }
+.adm-resumen p { margin: 8px 0 0; font-size: .9rem; line-height: 1.45; color: #dfe7f3; }
+.adm-svg { display: block; width: 100%; height: auto; margin-top: 6px; overflow: visible; }
+.adm-svg .adm-barra { fill: #3aa6ff; }
+.adm-svg .adm-hit:hover .adm-barra, .adm-svg .adm-hit:active .adm-barra { fill: #7fc8ff; }
+.adm-svg .adm-rej { stroke: rgba(255, 255, 255, .08); stroke-width: 1; }
+.adm-svg .adm-base { stroke: rgba(255, 255, 255, .28); stroke-width: 1; }
+.adm-svg .adm-eje { fill: #8d9bb0; font: 500 9px -apple-system, system-ui, sans-serif; }
+.adm-lista { display: grid; gap: 10px; margin-top: 8px; }
+.adm-fila-cab { display: flex; justify-content: space-between; gap: 10px; font-size: .84rem; color: #dfe7f3; }
+.adm-fila-cab b { font-variant-numeric: tabular-nums; color: #f4f8ff; }
+.adm-riel { height: 8px; margin-top: 4px; border-radius: 4px; background: rgba(255, 255, 255, .06); overflow: hidden; }
+.adm-riel i { display: block; height: 100%; border-radius: 4px; background: #3aa6ff; }
+.adm-fila small { font-size: .7rem; color: #8d9bb0; }
+.adm-tabla-caja { overflow-x: auto; margin-top: 6px; -webkit-overflow-scrolling: touch; }
+.adm-tabla { width: 100%; border-collapse: collapse; font-size: .76rem; color: #dfe7f3; white-space: nowrap; }
+.adm-tabla th { text-align: left; font-weight: 600; color: #9fb0c8; padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, .16); }
+.adm-tabla td { padding: 7px 8px; border-bottom: 1px solid rgba(255, 255, 255, .06); font-variant-numeric: tabular-nums; }
+.adm-tip { position: absolute; z-index: 5; padding: 6px 10px; border-radius: 10px; pointer-events: none; white-space: nowrap;
+  background: rgba(10, 14, 26, .92); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), 0 6px 16px rgba(0, 0, 0, .5); color: #f4f8ff; font: 600 .78rem -apple-system, system-ui, sans-serif; }
+.uso-sw { display: flex; align-items: center; gap: 4px; font-size: .9rem; cursor: pointer; }
+/* el 4.º botón del lateral entra un poco después que los demás */
+.lat.abierto .lat-b:nth-child(4) { transition-delay: .15s; }

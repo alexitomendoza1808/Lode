@@ -2502,6 +2502,11 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
           <button type="button" class="btn-sec" id="btnAvisoPrueba" style="margin-top:10px;width:100%" hidden>Enviarme una de prueba</button>
           <p class="estado" id="estadoAvisos" role="status"></p>
         </div>
+        <div class="avisos" aria-labelledby="tUso">
+          <h3 id="tUso">📊 Estadísticas anónimas</h3>
+          <p class="nota">Para mejorar LODE se cuenta, de forma anónima, cuántas veces abres la app, cuánto tiempo la usas y qué funciones usas. No se envía tu nombre, tu @usuario ni tus entrenos.</p>
+          <label class="uso-sw"><input type="checkbox" id="usoActivo" checked> Compartir estadísticas de uso</label>
+        </div>
       </section>
       <div>
         <section class="marcadores seis" id="perfilTiles" aria-label="Resumen del perfil"></section>
@@ -2707,6 +2712,20 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   </div>
 </div>
 
+<div id="hojaAdmin" class="hoja comunidad" role="dialog" aria-modal="true" aria-labelledby="admTitulo" hidden>
+  <div class="hoja-caja desliza adm">
+    <div class="hoja-cab">
+      <h3 id="admTitulo">Actividad de LODE</h3>
+      <button type="button" class="mini" data-cerrar="hojaAdmin" aria-label="Cerrar">✕</button>
+    </div>
+    <p class="nota adm-nota">Solo tú ves este apartado. Cada teléfono cuenta de forma anónima (sin nombre ni @usuario).</p>
+    <div class="adm-filtro" role="group" aria-label="Periodo">
+      <button type="button" data-dias="7">7 días</button><button type="button" data-dias="30" class="activo">30 días</button><button type="button" data-dias="90">90 días</button>
+    </div>
+    <div id="admCuerpo" aria-live="polite"></div>
+    <div class="adm-tip" id="admTip" hidden></div>
+  </div>
+</div>
 <div id="hojaNotif" class="hoja comunidad" role="dialog" aria-modal="true" aria-labelledby="notifTitulo" hidden>
   <div class="hoja-caja">
     <div class="hoja-cab">
@@ -2777,6 +2796,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     <button type="button" class="lat-b" id="latNotif" aria-label="Notificaciones"><i class="lat-aro"></i><i class="lat-prisma"></i><i class="lat-prisma dos"></i><i class="lat-flash"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.2V11a6 6 0 0 1 12 0v5.2l1.7 2H4.3zM9.7 19.8a2.4 2.4 0 0 0 4.6 0z" fill="url(#latPlata)" stroke="url(#latPlata)" stroke-width=".6" stroke-linejoin="round"/></svg><i class="lat-punto" hidden></i></button>
     <button type="button" class="lat-b" id="latBuscar" aria-label="Buscar atletas"><i class="lat-aro"></i><i class="lat-prisma"></i><i class="lat-prisma dos"></i><i class="lat-flash"></i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.8" fill="none" stroke="url(#latPlata)" stroke-width="2.6"/><path d="M15 15l5 5" stroke="url(#latPlata)" stroke-width="3" stroke-linecap="round"/></svg></button>
     <button type="button" class="lat-b" id="latCrear" aria-label="Crear ejercicio"><i class="lat-aro"></i><i class="lat-prisma"></i><i class="lat-prisma dos"></i><i class="lat-flash"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" stroke="url(#latPlata)" stroke-width="3.1" stroke-linecap="round"/></svg></button>
+    <button type="button" class="lat-b" id="latAdmin" aria-label="Actividad de la app (solo el creador)" hidden><i class="lat-aro"></i><i class="lat-prisma"></i><i class="lat-prisma dos"></i><i class="lat-flash"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19.5V13M10 19.5V8M15 19.5v-8.5M20 19.5V4.5" stroke="url(#latPlata)" stroke-width="3" stroke-linecap="round"/></svg></button>
   </div>
 </div>
 <div id="comunidad" class="hoja comunidad" role="dialog" aria-modal="true" aria-labelledby="comTitulo" hidden>
@@ -3648,7 +3668,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   let idSvg = 0;
   function svgInsignia(tipo, chica) { // gemas de récord: plata (peso), oro (reps) y diamante (doble)
     const g = (TIPO_INSIGNIA[tipo] && TIPO_INSIGNIA[tipo].gema) || 'plata';
-    if (chica) return '<img class="gema" src="gema-' + g + '.png" alt="" aria-hidden="true">';
+    if (chica) return '<img class="gema" src="gema4-' + g + '.webp" alt="" aria-hidden="true" decoding="async">';
     return '<img class="gema gema-anim" src="gema4-' + g + '.webp" alt="" aria-hidden="true" decoding="async">';
   }
   /* Barra de luz del rango: el borde brillante avanza y va encendiendo las letras */
@@ -3743,6 +3763,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   function celebrarRecord(flags, r, rangoAntes) {
     const tipo = tipoInsignia(flags);
     if (!tipo) return;
+    usoEv('record');
     const info = TIPO_INSIGNIA[tipo];
     const R = rangoDe(puntosUsuario());
     if (window.LODE_SONIDO) LODE_SONIDO.tocar('record.mp3', .7);
@@ -3823,6 +3844,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function guardarComidas() {
+    usoEv('nutricion');
     const claves = Object.keys(comidas).sort();
     while (claves.length > 45) delete comidas[claves.shift()];   // guarda solo ~6 semanas
     escribir(K_COMIDAS, comidas);
@@ -4662,6 +4684,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   ['claveIA', 'modeloIA', 'recordarClave'].forEach((id) => $(id).addEventListener('change', guardarIA));
 
   async function llamarIA(sistema, usuario, esfuerzo, maxTokens, modeloPref) {
+    usoEv('coach_ia');
     if (!IA_ACTIVA) throw new Error('La IA está desactivada en esta versión.');
     const clave = $('claveIA').value.trim();
     const modelo = $('modeloIA').value;
@@ -5337,6 +5360,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     } else {
       rutinas.push({ id: idNuevo(), nombre, ejercicios, dias });
     }
+    usoEv(editando ? 'rutina_editada' : 'rutina_creada');
     guardarRutinas();
     nuevoBorrador();
     $('panelRutina').hidden = true;
@@ -5475,6 +5499,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
   /* --- Abrir y cerrar sesiones --- */
   function abrirSesion(datos) {
+    usoEv('entreno_inicio');
     vivo = Object.assign({ idx: 0, descansoFin: null }, datos, { filas: {} });
     vivo.ejercicios = vivo.ejercicios.map(ejDe).filter((e) => e.nombre);
     $('inicioEntreno').hidden = true;
@@ -5848,6 +5873,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
 
   function guardarFila(i) {
+    usoEv('serie');
     prepararAudio();
     const filas = vivo.filas[vivo.idx];
     const f = filas[i];
@@ -6035,6 +6061,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
 
   function mostrarResumenVivo(hechos, fin) {
+    usoEv('entreno_fin');
     recalcPR();
     $('vivoEjercicioBox').hidden = true;
     $('vivoVacio').hidden = true;
@@ -8111,6 +8138,7 @@ void main(){
     $('ejFotoQuitar').hidden = !ejFoto;
   }
   function abrirCreadorEj(nombre, cb, editarId) {
+    usoEv('crear_ejercicio');
     if (!$('ejEquipo').options.length) {
       EQUIPOS.forEach((q) => { const o = document.createElement('option'); o.value = q; o.textContent = EQ_NOMBRE[q]; $('ejEquipo').append(o); });
       ORDEN_MUSCULOS.forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = MUSCULOS[k]; $('ejPrincipal').append(o); });
@@ -8400,8 +8428,8 @@ void main(){
   const guardarAlSalir = () => { if (vivo && $('vivoResumen').hidden) guardarActiva(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAlSalir(); });
   window.addEventListener('pagehide', guardarAlSalir);
-  $('btnInicioRutinas').addEventListener('click', () => setTimeout(() => mostrarTab('entrenar'), 260));
-  $('btnInicioHoy').addEventListener('click', () => { const id = $('btnInicioHoy').dataset.rutina; if (!id) return; setTimeout(() => { mostrarTab('entrenar'); iniciarRutina(id); }, 260); });
+  $('btnInicioRutinas').addEventListener('click', () => usoEv('inicio_rutinas') || setTimeout(() => mostrarTab('entrenar'), 260));
+  $('btnInicioHoy').addEventListener('click', () => { usoEv('inicio_hoy'); const id = $('btnInicioHoy').dataset.rutina; if (!id) return; setTimeout(() => { mostrarTab('entrenar'); iniciarRutina(id); }, 260); });
 
   /* ---------- Video de Inicio: la intro del logo una vez, luego la onda en bucle desde el segundo 5,567 ---------- */
   const heroV = $('heroVideo');
@@ -8795,6 +8823,7 @@ void main(){
   });
   let epHistoria = false;
   function abrirEditar(enfocar) {
+    usoEv('editar_perfil');
     const ep = $('editarPerfil');
     if (ep.hidden) {
       ep.hidden = false; ep.scrollTop = 0;
@@ -8824,6 +8853,7 @@ void main(){
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') ['hojaNotif', 'hojaMisEj'].forEach((id) => { if (!$(id).hidden && $('dialogo').hidden) ocultarHoja(id); }); });
   function abrirNotif() {
+    usoEv('notificaciones');
     cerrarLateral(true);
     mostrarHoja('hojaNotif');
     pintarActividad();
@@ -8835,7 +8865,7 @@ void main(){
   function latDibujar(t, ahora) {
     const W = 110, E = W + 40; // la forma sigue más allá del borde para que el líquido se pegue a la orilla
     const tc = Math.max(0, Math.min(1.12, t));
-    const w = latMix(20, 78, tc), y0 = latMix(146, 40, tc), y1 = latMix(214, 278, tc), f = latMix(22, 32, Math.min(1, tc));
+    const w = latMix(20, 78, tc), y0 = latMix(146, 40, tc), y1 = latMix(214, 278 + (LAT.extra || 0), tc), f = latMix(22, 32, Math.min(1, tc));
     const r = Math.min(30, (y1 - y0) / 2, w);
     const xl = W - w;
     const wob = LAT.wob * Math.sin(ahora / 210) * 2.2;
@@ -8888,6 +8918,262 @@ void main(){
     abrirCreadorEj('', (nombre) => aviso('Ejercicio «' + nombre + '» guardado. Ya aparece al añadir ejercicios en tus rutinas y entrenos.'));
   });
   $('crMisEj').addEventListener('click', () => { ocultarHoja('hojaCrear'); pintarMisEj(); mostrarHoja('hojaMisEj'); });
+  /* ====================================================================
+     ESTADÍSTICAS DE USO ANÓNIMAS + PANEL DEL CREADOR
+     Cada teléfono guarda por día: aperturas, segundos en pantalla, horas en que abre la app y
+     cuántas veces usa cada función. Se manda a lode-avisos (/uso) con un id al azar, sin datos personales.
+     El panel (4.º botón del lateral) solo aparece y solo responde al perfil del creador.
+     ==================================================================== */
+  const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
+  const CREADOR = 'alejandro_mendoza';
+  function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
+  function usoMod(f) {
+    try {
+      if (localStorage.getItem(USO_K.no) === '1') return;
+      const P = usoLeer(), k = hoyClave();
+      const d = P[k] || (P[k] = { a: 0, s: 0, h: new Array(24).fill(0), e: {} });
+      if (!Array.isArray(d.h) || d.h.length !== 24) d.h = new Array(24).fill(0);
+      f(d);
+      const ks = Object.keys(P).sort(); while (ks.length > 10) delete P[ks.shift()];
+      localStorage.setItem(USO_K.pend, JSON.stringify(P));
+    } catch (e) { /* sin estadísticas: la app sigue igual */ }
+  }
+  function usoEv(n) { usoMod((d) => { d.e[n] = (d.e[n] || 0) + 1; }); }
+  (function () {
+    let id = localStorage.getItem(USO_K.id);
+    if (!id || !/^[a-z0-9]{16,32}$/.test(id)) {
+      const b = new Uint8Array(14); crypto.getRandomValues(b);
+      id = Array.from(b, (x) => x.toString(36).padStart(2, '0')).join('').slice(0, 24);
+      try { localStorage.setItem(USO_K.id, id); } catch (e) { /* nada */ }
+    }
+    const ua = navigator.userAgent;
+    const plat = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /android/i.test(ua) ? 'android' : /mobile/i.test(ua) ? 'otro' : 'escritorio';
+    const inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    let desde = document.hidden ? 0 : Date.now(), oculto = 0, ultEnvio = 0;
+    const abrir = () => usoMod((d) => { d.a++; d.h[new Date().getHours()]++; });
+    const sumar = () => {
+      if (!desde) return;
+      const ahora = Date.now(), seg = Math.min(4 * 3600, Math.round((ahora - desde) / 1000));
+      desde = ahora;
+      if (seg > 0) usoMod((d) => { d.s += seg; });
+    };
+    const enviar = () => {
+      if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
+      const P = usoLeer(); if (!Object.keys(P).length) return;
+      let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v124', tz, dias: P });
+      let ok = false;
+      try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
+      if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
+      localStorage.removeItem(USO_K.pend); ultEnvio = Date.now();
+    };
+    if (!document.hidden) abrir();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { sumar(); desde = 0; oculto = Date.now(); enviar(); }
+      else { if (!oculto || Date.now() - oculto > 30 * 60000) abrir(); desde = Date.now(); }
+    });
+    window.addEventListener('pagehide', () => { sumar(); enviar(); });
+    setInterval(() => { if (!document.hidden) { sumar(); if (Date.now() - ultEnvio > 5 * 60000) enviar(); } }, 60000);
+    setTimeout(enviar, 8000);
+    const sw = $('usoActivo');
+    if (sw) {
+      sw.checked = localStorage.getItem(USO_K.no) !== '1';
+      sw.addEventListener('change', () => {
+        if (sw.checked) localStorage.removeItem(USO_K.no);
+        else { localStorage.setItem(USO_K.no, '1'); localStorage.removeItem(USO_K.pend); }
+      });
+    }
+  })();
+
+  /* --- Panel del creador --- */
+  const esCreador = () => !!(pp && pp.usuario === CREADOR && pp.codigo);
+  function revisarAdmin() {
+    const si = esCreador();
+    $('latAdmin').hidden = !si;
+    LAT.extra = si ? 70 : 0;
+  }
+  revisarAdmin();
+  $('latAsa').addEventListener('click', revisarAdmin, true);
+  let admDias = 30;
+  const NOMBRES_EV = {
+    serie: 'Series anotadas', entreno_inicio: 'Entrenos iniciados', entreno_fin: 'Entrenos terminados', record: 'Récords', rutina_creada: 'Rutinas creadas',
+    rutina_editada: 'Rutinas editadas', nutricion: 'Registros de nutrición', comunidad: 'Comunidad (buscar atletas)', perfil_visto: 'Perfiles públicos vistos',
+    notificaciones: 'Notificaciones abiertas', editar_perfil: 'Editar perfil', crear_ejercicio: 'Crear ejercicio', coach_ia: 'Coach con IA', avisos: 'Activar avisos',
+    inicio_hoy: 'Botón «Comenzar rutina de hoy»', inicio_rutinas: 'Botón «Ver mis rutinas»'
+  };
+  const NOMBRES_TAB = { inicio: 'Inicio', entrenar: 'Entrenar', progreso: 'Progreso', nutri: 'Nutrición', perfil: 'Perfil' };
+  const NOMBRES_PLAT = { ios: 'iPhone / iPad', android: 'Android', escritorio: 'Computadora', otro: 'Otro' };
+  const fmtN = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
+  const minTxt = (seg) => seg >= 3600 ? fmtN.format(seg / 3600) + ' h' : Math.round(seg / 60) + ' min';
+  const diaCorto = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'short' }); };
+  const fechaRel = (ms) => { const d = Math.floor((Date.now() - ms) / 86400000); return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'; };
+  function admTip(e, txt) {
+    const t = $('admTip'), caja = t.parentElement.getBoundingClientRect();
+    t.textContent = txt; t.hidden = false;
+    const x = Math.max(8, Math.min(caja.width - t.offsetWidth - 8, e.clientX - caja.left - t.offsetWidth / 2));
+    t.style.left = x + 'px'; t.style.top = (e.clientY - caja.top + t.parentElement.scrollTop - 46) + 'px';
+  }
+  function admConTip(nodo, txt) {
+    nodo.addEventListener('pointerenter', (e) => admTip(e, txt));
+    nodo.addEventListener('pointerdown', (e) => admTip(e, txt));
+    nodo.addEventListener('pointerleave', () => { $('admTip').hidden = true; });
+  }
+  function admTarjeta(titulo, sub) {
+    const c = el('section', null, 'adm-graf');
+    c.append(el('h4', titulo)); if (sub) c.append(el('p', sub, 'adm-sub'));
+    return c;
+  }
+  // barras verticales de un solo color; 4 px redondeadas arriba, 2 px de separación, rejilla tenue
+  function admBarras(datos, fmtV, etiquetas) {
+    const W = 320, H = 150, iz = 30, ab = 22, ar = 8, n = datos.length;
+    const max = Math.max(1, ...datos.map((d) => d.v));
+    const paso = Math.pow(10, Math.floor(Math.log10(max))), tope = Math.ceil(max / paso) * paso;
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'adm-svg'); svg.setAttribute('role', 'img');
+    const mk = (t, a) => { const e = document.createElementNS(ns, t); Object.keys(a).forEach((k) => e.setAttribute(k, a[k])); svg.append(e); return e; };
+    const alto = H - ab - ar, y = (v) => ar + alto - (v / tope) * alto;
+    [0, .5, 1].forEach((f) => {
+      mk('line', { x1: iz, x2: W, y1: y(tope * f), y2: y(tope * f), class: f ? 'adm-rej' : 'adm-base' });
+      const t = mk('text', { x: iz - 6, y: y(tope * f) + 3, class: 'adm-eje', 'text-anchor': 'end' }); t.textContent = fmtV(tope * f, true);
+    });
+    const ancho = (W - iz) / n, bw = Math.max(1.5, ancho - 2);
+    datos.forEach((d, i) => {
+      const x = iz + i * ancho + 1, yy = y(d.v), h = Math.max(0, ar + alto - yy), r = Math.min(4, bw / 2, h);
+      const g = mk('g', { class: 'adm-hit' });
+      const hit = document.createElementNS(ns, 'rect'); Object.entries({ x: iz + i * ancho, y: ar, width: ancho, height: alto, fill: 'transparent' }).forEach(([k, v]) => hit.setAttribute(k, v));
+      g.append(hit);
+      if (h > 0) {
+        const p = document.createElementNS(ns, 'path');
+        p.setAttribute('d', 'M' + x + ',' + (ar + alto) + 'V' + (yy + r) + 'Q' + x + ',' + yy + ' ' + (x + r) + ',' + yy + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + yy + ' ' + (x + bw) + ',' + (yy + r) + 'V' + (ar + alto) + 'Z');
+        p.setAttribute('class', 'adm-barra'); g.append(p);
+      }
+      admConTip(g, d.k + ': ' + fmtV(d.v));
+    });
+    (etiquetas || [0, n - 1]).forEach((i) => {
+      if (!datos[i]) return;
+      const t = mk('text', { x: iz + i * ancho + ancho / 2, y: H - 6, class: 'adm-eje', 'text-anchor': i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle' });
+      t.textContent = datos[i].et || datos[i].k;
+    });
+    svg.setAttribute('aria-label', datos.map((d) => d.k + ' ' + fmtV(d.v)).join('; '));
+    return svg;
+  }
+  // barras horizontales con nombre y valor en texto (las cifras no dependen del color)
+  function admLista(items, fmtV) {
+    const box = el('div', null, 'adm-lista');
+    const max = Math.max(1, ...items.map((x) => x.v));
+    items.forEach((x) => {
+      const f = el('div', null, 'adm-fila');
+      const cab = el('div', null, 'adm-fila-cab'); cab.append(el('span', x.n), el('b', fmtV(x.v)));
+      const riel = el('div', null, 'adm-riel'), b = el('i'); b.style.width = Math.max(1.5, x.v / max * 100) + '%'; riel.append(b);
+      f.append(cab, riel); if (x.sub) f.append(el('small', x.sub));
+      box.append(f);
+    });
+    return box;
+  }
+  async function cargarAdmin() {
+    const cuerpo = $('admCuerpo');
+    cuerpo.textContent = ''; cuerpo.append(el('p', 'Cargando la actividad…', 'nota'));
+    let r;
+    try { r = await apiPerfil('/uso/resumen?dias=' + admDias, { codigo: pp.codigo }); }
+    catch (e) { cuerpo.textContent = ''; cuerpo.append(el('p', e.message, 'nota')); return; }
+    pintarAdmin(r);
+  }
+  function pintarAdmin(r) {
+    const cuerpo = $('admCuerpo'); cuerpo.textContent = '';
+    const disp = r.dispositivos || [], filas = r.filas || [];
+    const dias = []; { const [y, m, d] = r.desde.split('-').map(Number); for (let i = 0; i < r.dias; i++) { const t = new Date(Date.UTC(y, m - 1, d + i)); dias.push(t.toISOString().slice(0, 10)); } }
+    const porDia = {}; dias.forEach((k) => { porDia[k] = { ids: new Set(), a: 0, s: 0, nuevos: 0 }; });
+    const porId = {}, ev = {}, evIds = {}, tabs = {}, horas = new Array(24).fill(0);
+    filas.forEach((f) => {
+      const D = porDia[f.dia]; if (D && (f.a || f.s || Object.keys(f.e).length)) { D.ids.add(f.id); D.a += f.a; D.s += f.s; }
+      const P = porId[f.id] || (porId[f.id] = { a: 0, s: 0, dias: 0, ev: {} });
+      P.a += f.a; P.s += f.s; P.dias++;
+      Object.keys(f.e).forEach((n) => {
+        if (!(f.e[n] > 0)) return;
+        if (n.startsWith('tab_')) { tabs[n.slice(4)] = (tabs[n.slice(4)] || 0) + f.e[n]; return; }
+        ev[n] = (ev[n] || 0) + f.e[n]; (evIds[n] || (evIds[n] = new Set())).add(f.id); P.ev[n] = (P.ev[n] || 0) + f.e[n];
+      });
+      (f.h || []).forEach((v, i) => { horas[i] += v || 0; });
+    });
+    const desdeMs = Date.parse(r.desde + 'T00:00:00Z');
+    disp.forEach((d) => { const k = new Date(d.primero).toISOString().slice(0, 10); if (porDia[k]) porDia[k].nuevos++; });
+    const activosEn = (n) => { const s = new Set(); dias.slice(-n).forEach((k) => porDia[k].ids.forEach((i) => s.add(i))); return s.size; };
+    const totA = filas.reduce((s, f) => s + f.a, 0), totS = filas.reduce((s, f) => s + f.s, 0);
+    const activos = Object.keys(porId).length, nuevos = disp.filter((d) => d.primero >= desdeMs).length;
+    const instaladas = disp.filter((d) => d.instalada).length;
+    const diasActivos = Object.values(porId).reduce((s, p) => s + p.dias, 0);
+
+    // titulares
+    const kpis = el('div', null, 'adm-kpis');
+    [['Descargas totales', disp.length, nuevos + ' nuevas en ' + r.dias + ' días'], ['Activos hoy', activosEn(1), 'personas distintas'],
+      ['Activos 7 días', activosEn(Math.min(7, r.dias)), 'personas distintas'], ['Activos ' + r.dias + ' días', activos, 'personas distintas'],
+      ['Aperturas', totA, fmtN.format(diasActivos ? totA / diasActivos : 0) + ' por día de uso'], ['Tiempo de uso', minTxt(totS), (totA ? minTxt(totS / totA) : '0 min') + ' por visita'],
+      ['Instaladas como app', instaladas, disp.length ? Math.round(instaladas / disp.length * 100) + '% del total' : '—'],
+      ['Entrenos terminados', ev.entreno_fin || 0, (ev.serie || 0) + ' series anotadas']
+    ].forEach(([t, v, s]) => { const k = el('div', null, 'adm-kpi'); k.append(el('span', t), el('b', typeof v === 'number' ? fmtN.format(v) : v), el('small', s)); kpis.append(k); });
+
+    // resumen en palabras
+    const topEv = Object.keys(ev).sort((a, b) => ev[b] - ev[a]);
+    const topTab = Object.keys(tabs).sort((a, b) => tabs[b] - tabs[a])[0];
+    const horaTop = horas.indexOf(Math.max(...horas));
+    const frases = [];
+    if (!activos) frases.push('Todavía no hay actividad registrada en este periodo. Los datos empiezan a llegar desde esta versión (v124) conforme cada persona abre la app.');
+    else {
+      frases.push('En los últimos ' + r.dias + ' días, ' + activos + (activos === 1 ? ' persona usó' : ' personas usaron') + ' LODE' + (nuevos ? ' (' + nuevos + (nuevos === 1 ? ' nueva' : ' nuevas') + ')' : '') + '.');
+      frases.push('Abrieron la app ' + fmtN.format(totA) + ' veces y la usaron ' + minTxt(totS) + ' en total: unos ' + (totA ? minTxt(totS / totA) : '0 min') + ' por visita y ' + fmtN.format(diasActivos / activos) + ' días de uso por persona.');
+      if (topEv.length) frases.push('Lo que más usan: ' + topEv.slice(0, 3).map((n) => (NOMBRES_EV[n] || n).toLowerCase() + ' (' + fmtN.format(ev[n]) + ')').join(', ') + '.');
+      const entrenan = evIds.entreno_inicio ? evIds.entreno_inicio.size : 0;
+      frases.push(entrenan + ' de ' + activos + ' (' + Math.round(entrenan / activos * 100) + '%) iniciaron al menos un entreno' + (evIds.nutricion ? ' y ' + evIds.nutricion.size + ' usaron Nutrición' : '') + '.');
+      if (topTab) frases.push('La pestaña más visitada es ' + (NOMBRES_TAB[topTab] || topTab) + ' y la hora en que más abren la app es alrededor de las ' + horaTop + ':00.');
+    }
+    const res = admTarjeta('Resumen'); res.classList.add('adm-resumen');
+    frases.forEach((f) => res.append(el('p', f)));
+
+    const et = [0, Math.floor((dias.length - 1) / 2), dias.length - 1];
+    const serie = (f) => dias.map((k) => ({ k: diaCorto(k), v: f(porDia[k]) }));
+    const g1 = admTarjeta('Personas activas por día', 'Teléfonos distintos que abrieron la app'); g1.append(admBarras(serie((d) => d.ids.size), (v) => fmtN.format(v), et));
+    const g2 = admTarjeta('Descargas nuevas por día', 'Primera vez que se abre la app en un teléfono'); g2.append(admBarras(serie((d) => d.nuevos), (v) => fmtN.format(v), et));
+    const g3 = admTarjeta('Aperturas por día', 'Cada vez que entran a la app (volver después de 30 min cuenta como otra)'); g3.append(admBarras(serie((d) => d.a), (v) => fmtN.format(v), et));
+    const g4 = admTarjeta('Minutos de uso por día', 'Tiempo con la app en pantalla, sumando a todas las personas'); g4.append(admBarras(serie((d) => d.s / 60), (v, eje) => eje ? fmtN.format(Math.round(v)) : minTxt(v * 60), et));
+    const g5 = admTarjeta('¿A qué hora la abren?', 'Aperturas por hora del día (hora de cada teléfono)');
+    g5.append(admBarras(horas.map((v, i) => ({ k: i + ':00', et: i + 'h', v })), (v) => fmtN.format(v), [0, 6, 12, 18, 23]));
+    const g6 = admTarjeta('Uso de funciones', 'Veces que se usó cada función · cuántas personas la usaron');
+    g6.append(topEv.length ? admLista(topEv.map((n) => ({ n: NOMBRES_EV[n] || n, v: ev[n], sub: evIds[n].size + (evIds[n].size === 1 ? ' persona' : ' personas') })), (v) => fmtN.format(v)) : el('p', 'Sin datos todavía.', 'nota'));
+    const g7 = admTarjeta('Pestañas más visitadas');
+    const tk = Object.keys(tabs).sort((a, b) => tabs[b] - tabs[a]);
+    g7.append(tk.length ? admLista(tk.map((n) => ({ n: NOMBRES_TAB[n] || n, v: tabs[n] })), (v) => fmtN.format(v)) : el('p', 'Sin datos todavía.', 'nota'));
+    const plats = {}; disp.forEach((d) => { plats[d.plataforma] = (plats[d.plataforma] || 0) + 1; });
+    const g8 = admTarjeta('Teléfonos por sistema', 'Todas las descargas');
+    const pk = Object.keys(plats).sort((a, b) => plats[b] - plats[a]);
+    g8.append(pk.length ? admLista(pk.map((n) => ({ n: NOMBRES_PLAT[n] || n, v: plats[n] })), (v) => fmtN.format(v)) : el('p', 'Sin datos todavía.', 'nota'));
+
+    // tabla: cada teléfono (anónimo)
+    const g9 = admTarjeta('Cada teléfono', 'Anónimo: solo un código al azar. Ordenados por tiempo de uso en el periodo.');
+    const tw = el('div', null, 'adm-tabla-caja'), tb = document.createElement('table'); tb.className = 'adm-tabla';
+    tb.innerHTML = '<thead><tr><th>Teléfono</th><th>Días</th><th>Aperturas</th><th>Tiempo</th><th>Lo que más usa</th><th>Última vez</th></tr></thead>';
+    const tbody = document.createElement('tbody');
+    disp.map((d) => Object.assign({ d }, porId[d.id] || { a: 0, s: 0, dias: 0, ev: {} })).sort((a, b) => b.s - a.s || b.d.ultimo - a.d.ultimo).slice(0, 200).forEach((x) => {
+      const fav = Object.keys(x.ev).sort((a, b) => x.ev[b] - x.ev[a])[0];
+      const tr = document.createElement('tr');
+      [(NOMBRES_PLAT[x.d.plataforma] || 'Otro') + ' · ' + x.d.id.slice(0, 5) + (x.d.instalada ? ' · app' : ''), String(x.dias), fmtN.format(x.a), minTxt(x.s), fav ? (NOMBRES_EV[fav] || fav) : '—', fechaRel(x.d.ultimo)]
+        .forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.append(td); });
+      tbody.append(tr);
+    });
+    tb.append(tbody); tw.append(tb); g9.append(disp.length ? tw : el('p', 'Sin datos todavía.', 'nota'));
+    cuerpo.append(kpis, res, g1, g2, g3, g4, g5, g6, g7, g8, g9);
+  }
+  $('latAdmin').addEventListener('click', () => {
+    if (!esCreador()) return;
+    cerrarLateral(true); mostrarHoja('hojaAdmin'); cargarAdmin();
+  });
+  $('hojaAdmin').addEventListener('click', (e) => { if (e.target === $('hojaAdmin') || e.target.closest('[data-cerrar]')) ocultarHoja('hojaAdmin'); });
+  document.querySelectorAll('.adm-filtro button').forEach((b) => b.addEventListener('click', () => {
+    admDias = +b.dataset.dias;
+    document.querySelectorAll('.adm-filtro button').forEach((x) => x.classList.toggle('activo', x === b));
+    cargarAdmin();
+  }));
+  $('hojaAdmin').querySelector('.hoja-caja').addEventListener('scroll', () => { $('admTip').hidden = true; }, { passive: true });
+
   /* Crear rutina: reutiliza el mismo formulario del editor de rutinas dentro de una hoja */
   function abrirCrearRutina() {
     nuevoBorrador();
@@ -9101,6 +9387,7 @@ void main(){
   /* --- Buscar atletas y ver perfiles --- */
   let busquedaT = 0, busquedaN = 0;
   function abrirComunidad(usuarioVer) {
+    usoEv('comunidad');
     $('comunidad').hidden = false;
     document.body.classList.add('con-hoja');
     perfilDirecto = !!usuarioVer;
@@ -9268,6 +9555,7 @@ void main(){
     if (!$('comLista').childElementCount) buscarAtletas($('comBuscar').value.trim());
   }
   async function verPerfil(u) {
+    usoEv('perfil_visto');
     $('comunidad').classList.add('viendo-perfil'); $('comPerfil').scrollTop = 0;
     $('comLista').hidden = true; $('comBuscarCaja').hidden = true; $('comVolver').hidden = false;
     const c = $('comPerfil'); c.hidden = false; c.textContent = '';
@@ -9389,6 +9677,7 @@ void main(){
   const ID_TAB = { inicio: 'tabInicio', entrenar: 'tabEntrenar', progreso: 'tabProgreso', perfil: 'tabPerfil', nutri: 'tabNutri' };
   const ID_VISTA = { inicio: 'vistaInicio', entrenar: 'vistaEntrenar', progreso: 'vistaProgreso', perfil: 'vistaPerfil', nutri: 'vistaNutri' };
   function mostrarTab(cual) {
+    usoEv('tab_' + cual);
     if (!$('editarPerfil').hidden) { if (epHistoria) { epHistoria = false; history.back(); } else cerrarEditar(); }
     TABS.forEach((t) => {
       const sel = t === cual;
@@ -9619,6 +9908,7 @@ void main(){
     catch (e) { c.on = false; guardarConfAvisos(c); return false; }
   }
   $('btnAvisos').addEventListener('click', async () => {
+    usoEv('avisos');
     const c = confAvisos();
     const b = $('btnAvisos');
     if (c.on) {

@@ -350,6 +350,50 @@ async function rutaPerfil(req, env, ruta) {
   return resp(req, { error: 'ruta' }, 404);
 }
 
+
+/* ---------- Estadísticas de uso (anónimas) y panel del creador ----------
+   Cada teléfono manda, por día: cuántas veces abrió la app, cuántos segundos la tuvo en pantalla,
+   en qué horas la abrió y cuántas veces usó cada función. Solo un identificador al azar del teléfono:
+   sin nombre, sin @usuario, sin IP guardada. Solo el perfil del creador puede leer el resumen. */
+const CREADOR = 'alejandro_mendoza';
+const USO_ID = /^[a-z0-9]{16,32}$/;
+const USO_EV = /^[a-z0-9_]{2,28}$/;
+const DIA_RE = /^\d{4}-\d{2}-\d{2}$/;
+async function usoGuardar(req, env) {
+  if (!(await limite(env, 'uso|' + await ipHash(req), 240, 3600000))) return resp(req, { error: 'espera' }, 429);
+  let d;
+  try { const t = await req.text(); if (t.length > 16000) return resp(req, { error: 'demasiado grande' }, 413); d = JSON.parse(t); } catch (e) { return resp(req, { error: 'json' }, 400); }
+  if (!d || !USO_ID.test(d.id || '')) return resp(req, { error: 'id' }, 400);
+  const ahora = Date.now();
+  const plat = ['ios', 'android', 'escritorio', 'otro'].includes(d.plat) ? d.plat : 'otro';
+  const dias = d.dias && typeof d.dias === 'object' ? Object.keys(d.dias).filter((k) => DIA_RE.test(k)).slice(-10) : [];
+  const ops = [env.DB.prepare('INSERT INTO uso_disp (id, primero, ultimo, plataforma, instalada, version, tz) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
+    'ON CONFLICT(id) DO UPDATE SET ultimo = excluded.ultimo, plataforma = excluded.plataforma, instalada = MAX(instalada, excluded.instalada), version = excluded.version, tz = excluded.tz')
+    .bind(d.id, ahora, ahora, plat, d.inst ? 1 : 0, texto(d.v, 12), texto(d.tz, 40))];
+  for (const k of dias) {
+    const x = d.dias[k] || {};
+    const prev = await env.DB.prepare('SELECT aperturas, segundos, ev, horas FROM uso_dia WHERE id = ? AND dia = ?').bind(d.id, k).first();
+    const ev = prev ? JSON.parse(prev.ev || '{}') : {};
+    if (x.e && typeof x.e === 'object') Object.keys(x.e).slice(0, 60).forEach((n) => { if (USO_EV.test(n)) ev[n] = Math.min(1e5, (ev[n] || 0) + entero(x.e[n], 0, 5000)); });
+    const hs = prev && prev.horas ? JSON.parse(prev.horas) : new Array(24).fill(0);
+    if (Array.isArray(x.h)) for (let i = 0; i < 24; i++) hs[i] = Math.min(1e4, (hs[i] || 0) + entero(x.h[i], 0, 500));
+    ops.push(env.DB.prepare('INSERT INTO uso_dia (id, dia, aperturas, segundos, ev, horas) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id, dia) DO UPDATE SET aperturas = excluded.aperturas, segundos = excluded.segundos, ev = excluded.ev, horas = excluded.horas')
+      .bind(d.id, k, Math.min(1e5, (prev ? prev.aperturas : 0) + entero(x.a, 0, 500)), Math.min(864000, (prev ? prev.segundos : 0) + entero(x.s, 0, 86400)), JSON.stringify(ev), JSON.stringify(hs)));
+  }
+  await env.DB.batch(ops);
+  return resp(req, { ok: true });
+}
+async function usoResumen(req, env) {
+  const p = await dueño(req, env);
+  if (!p || p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+  const q = new URL(req.url).searchParams.get('dias');
+  const n = q ? entero(q, 1, 120) : 30;
+  const desdeDia = new Date(Date.now() - (n - 1) * 86400000).toISOString().slice(0, 10);
+  const { results: disp } = await env.DB.prepare('SELECT * FROM uso_disp').all();
+  const { results: filas } = await env.DB.prepare('SELECT * FROM uso_dia WHERE dia >= ? LIMIT 30000').bind(desdeDia).all();
+  return resp(req, { ok: true, dias: n, desde: desdeDia, hoy: new Date().toISOString().slice(0, 10), dispositivos: disp, filas: filas.map((f) => ({ id: f.id, dia: f.dia, a: f.aperturas, s: f.segundos, e: JSON.parse(f.ev || '{}'), h: JSON.parse(f.horas || '[]') })) });
+}
+
 /* ---------- HTTP ---------- */
 function cors(req) {
   const o = req.headers.get('Origin');
@@ -364,6 +408,8 @@ async function peticion(req, env) {
   const ruta = new URL(req.url).pathname;
   if (req.method === 'GET' && ruta === '/') return resp(req, { ok: true, servicio: 'lode-avisos' });
   if (ruta.startsWith('/perfil/')) return rutaPerfil(req, env, ruta);
+  if (req.method === 'POST' && ruta === '/uso') return usoGuardar(req, env);
+  if (req.method === 'GET' && ruta === '/uso/resumen') return usoResumen(req, env);
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
   if ((+req.headers.get('Content-Length') || 0) > 20000) return resp(req, { error: 'demasiado grande' }, 413);
   let d;
