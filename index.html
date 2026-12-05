@@ -1721,6 +1721,31 @@ html{background:#000}
 html body,html body.en-inicio,html body:not(.en-inicio){background:transparent!important}
 .fondo-app{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;object-fit:cover;z-index:-1;pointer-events:none;background:#000 url(fondo-app.jpg) center/cover no-repeat}
 #vistaPerfil .pf-libre h2.pf-titulo{text-align:center}
+/* --- Rango: barra de luz que recorre el nombre del rango --- */
+#vistaPerfil .rango-card{--rc2:color-mix(in srgb,var(--rango,#9a9a8f) 72%,#fff);background:#030304!important;border:1px solid rgba(255,255,255,.07)!important;box-shadow:0 18px 40px rgba(0,0,0,.6)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:16px 0 14px!important;overflow:hidden;position:relative;isolation:isolate}
+#vistaPerfil .rango-card::before{display:none!important}
+.rg-cab{display:flex;justify-content:space-between;align-items:center;padding:0 16px}
+.rg-cab .rango-etq{display:flex;align-items:center;gap:8px}
+.rg-cab .rango-etq::before{content:'';width:8px;height:18px;background:var(--rc2);box-shadow:0 0 10px var(--rc2);border-radius:1px}
+.rg-sig{font:600 .66rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(235,235,245,.45)}
+.rg-num{display:flex;align-items:flex-end;gap:8px;padding:8px 16px 0}
+.rg-dig{display:flex;font:900 3.1rem/1 'Archivo Ancha','Arial Black',sans-serif;font-stretch:125%;transform:skewX(-12deg);letter-spacing:.02em}
+.rg-dig i{font-style:normal;color:transparent;-webkit-text-stroke:1.2px rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));-webkit-background-clip:text;background-clip:text}
+.rg-dig b{font-weight:900;color:#fff;text-shadow:0 0 6px rgba(255,255,255,.9),0 0 22px rgba(255,255,255,.35)}
+.rg-ud{font:500 .95rem -apple-system,'SF Pro Text',system-ui,sans-serif;color:#f2f2f6;margin-bottom:6px}
+.rg-pista{position:relative;height:62px;margin-top:14px}
+.rg-banda{position:absolute;left:0;top:50%;height:34px;transform:translateY(-50%);width:0;background:linear-gradient(90deg,transparent 0,color-mix(in srgb,var(--rc2) 14%,transparent) 35%,color-mix(in srgb,var(--rc2) 60%,transparent) 100%);pointer-events:none}
+.rg-borde{position:absolute;left:0;top:-46px;bottom:-46px;width:2px;margin-left:-1px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.35) 25%,#fff 50%,rgba(255,255,255,.35) 75%,transparent);box-shadow:0 0 8px #fff,0 0 18px var(--rc2);pointer-events:none}
+.rg-borde::before{content:'';position:absolute;right:1px;top:0;bottom:0;width:190px;background:radial-gradient(ellipse 100% 46% at 100% 50%,color-mix(in srgb,var(--rc2) 95%,#fff) 0%,color-mix(in srgb,var(--rc2) 55%,transparent) 22%,color-mix(in srgb,var(--rc2) 18%,transparent) 55%,transparent 80%);filter:blur(3px);mix-blend-mode:screen}
+.rg-borde::after{content:'';position:absolute;right:1px;top:30%;bottom:30%;width:26px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--rc2) 60%,#fff));filter:blur(4px);opacity:.8}
+.rg-letras{position:absolute;inset:0 16px;display:flex;justify-content:space-between;align-items:center;z-index:1}
+.rg-letras span{font:900 1.05rem/1 'Archivo Ancha','Arial Black',sans-serif;font-stretch:125%;transform:skewX(-12deg);color:#fff;opacity:.16;min-width:.4em;text-align:center}
+.rg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.rg-pie{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:12px 16px 0}
+.rg-pie strong{display:block;font:500 1.15rem -apple-system,'SF Pro Text',system-ui,sans-serif;color:#f2f2f6}
+.rg-pie small{font:500 .72rem ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(235,235,245,.38)}
+.rg-pie .rango-pct{margin:0;text-align:right;font:500 .7rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(235,235,245,.55);max-width:62%}
+#vistaPerfil .rango-card .rangos-lista{padding:0 16px}
 .lat{position:fixed;right:0;top:max(90px,calc(46vh - 190px));width:110px;height:380px;z-index:45;pointer-events:none;display:none}
 body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 .lat-svg{position:absolute;inset:0;overflow:visible;filter:drop-shadow(-6px 10px 18px rgba(0,0,0,.55))}
@@ -2386,9 +2411,15 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
           </div>
         </section>
         <div class="rango-card" id="rangoCard">
-          <div class="rango-top"><span class="rango-etq">Rango</span><strong id="rangoNombre">NOVATO</strong></div>
-          <div class="rango-barra" aria-hidden="true"><span id="rangoBarra"></span></div>
-          <p class="rango-pct" id="rangoPct"></p>
+          <div class="rg-cab"><span class="rango-etq">Rango</span><span class="rg-sig" id="rgSig"></span></div>
+          <div class="rg-num" aria-hidden="true"><span class="rg-dig" id="rgDig"><i>0</i><i>0</i><b>0</b></span><span class="rg-ud">%</span></div>
+          <div class="rg-pista" id="rgPista">
+            <div class="rg-banda" id="rgBanda" aria-hidden="true"></div>
+            <div class="rg-borde" id="rgBorde" aria-hidden="true"></div>
+            <div class="rg-letras" id="rgLetras" aria-hidden="true"></div>
+            <strong class="rg-sr" id="rangoNombre">NOVATO</strong>
+          </div>
+          <div class="rg-pie"><div><strong id="rgPts">0</strong><small>puntos</small></div><p class="rango-pct" id="rangoPct"></p></div>
           <details class="rangos-lista"><summary id="rangoNivel">Ver todos los rangos</summary><ol id="listaRangos"></ol></details>
         </div>
         <div class="mis-insignias" id="misInsignias" aria-label="Tus insignias"></div>
@@ -3576,13 +3607,71 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
       forma + ' fill="url(#' + k + 'a)" stroke="url(#' + k + 'b)" stroke-width="4"/>' +
       '<ellipse cx="48" cy="30" rx="26" ry="10" fill="#fff" opacity=".28" transform="rotate(-20 48 30)"/>' + icono + '</svg>';
   }
+  /* Barra de luz del rango: el borde brillante avanza y va encendiendo las letras */
+  const rgLuz = { meta: -1, nombre: '', listo: false, raf: 0 };
+  function rgPintar(pct) {
+    const pista = $('rgPista'), letras = $('rgLetras');
+    if (!pista || !pista.offsetWidth) return;
+    const W = pista.offsetWidth, pad = 16, ini = pad - 6, fin = W - pad + 6;
+    const x = ini + (fin - ini) * pct / 100;
+    $('rgBanda').style.width = x + 'px';
+    $('rgBorde').style.left = x + 'px';
+    const zona = 26;
+    letras.querySelectorAll('span').forEach((s) => {
+      const c = s.offsetLeft + s.offsetWidth / 2 + pad, d = c - x;
+      let o, g = 0;
+      if (d < -zona) o = .78;
+      else if (d < 0) { o = .78 + .22 * (1 + d / zona); g = 1 + d / zona; }
+      else if (d < zona * 1.4) { o = 1 - .8 * (d / (zona * 1.4)); g = 1 - d / (zona * 1.4); }
+      else o = .16;
+      s.style.opacity = o.toFixed(3);
+      s.style.textShadow = g > .05 ? '0 0 ' + (4 + 10 * g).toFixed(1) + 'px rgba(255,255,255,' + (.9 * g).toFixed(2) + ')' : (d < 0 ? '0 0 6px rgba(255,255,255,.25)' : 'none');
+    });
+    const n = Math.round(pct), t = String(n).padStart(3, '0'), sig = String(n).length;
+    const dig = $('rgDig');
+    if (dig.dataset.v !== t) {
+      dig.dataset.v = t;
+      dig.textContent = '';
+      [...t].forEach((ch, i) => dig.append(el(i < 3 - sig ? 'i' : 'b', ch)));
+    }
+  }
+  function rgAnimar() {
+    const pista = $('rgPista');
+    if (!pista || !pista.offsetWidth || rgLuz.listo) return;
+    rgLuz.listo = true;
+    cancelAnimationFrame(rgLuz.raf);
+    const meta = Math.max(0, rgLuz.meta);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { rgPintar(meta); return; }
+    const t0 = performance.now(), dur = 900 + meta * 14;
+    const paso = (ahora) => {
+      const k = Math.min(1, (ahora - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      rgPintar(meta * e);
+      if (k < 1) rgLuz.raf = requestAnimationFrame(paso);
+    };
+    rgLuz.raf = requestAnimationFrame(paso);
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { rgLuz.listo = false; rgAnimar(); } }), { threshold: .5 }).observe($('rangoCard'));
+  }
+  window.addEventListener('resize', () => { if (rgLuz.listo) rgPintar(Math.max(0, rgLuz.meta)); });
   function pintarRango() {
     const R = rangoDe(puntosUsuario());
     const caja = $('rangoCard');
     if (!caja) return;
-    $('rangoNombre').textContent = R.r.n.toUpperCase();
-    $('rangoBarra').style.width = R.pct + '%';
-    $('rangoPct').textContent = R.sig ? R.pct + '% · te faltan ' + fmt0.format(R.sig.min - R.p) + ' puntos para ' + R.sig.n.toUpperCase() : '100% · rango máximo alcanzado 👑';
+    $('rangoNombre').textContent = R.r.n.toUpperCase() + ' · ' + R.pct + '%';
+    $('rangoPct').textContent = R.sig ? 'te faltan ' + fmt0.format(R.sig.min - R.p) + ' para ' + R.sig.n.toUpperCase() : 'rango máximo alcanzado 👑';
+    $('rgPts').textContent = fmt0.format(R.p);
+    $('rgSig').textContent = 'Rango ' + (R.i + 1) + ' / ' + RANGOS_USUARIO.length;
+    caja.style.setProperty('--rango', R.r.c);
+    const nombre = R.r.n.toUpperCase();
+    if (rgLuz.nombre !== nombre) {
+      rgLuz.nombre = nombre;
+      const cont = $('rgLetras');
+      cont.textContent = '';
+      [...nombre].forEach((ch) => cont.append(el('span', ch === ' ' ? '\u00a0' : ch)));
+    }
+    if (rgLuz.meta !== R.pct) { rgLuz.meta = R.pct; rgLuz.listo = false; }
+    rgAnimar();
     caja.classList.toggle('rango-alto', R.i >= 13);
     $('rangoNivel').textContent = 'Rango ' + (R.i + 1) + ' de ' + RANGOS_USUARIO.length + ' · ' + fmt0.format(R.p) + ' puntos · ver todos';
     const ol = $('listaRangos');
