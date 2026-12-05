@@ -1003,8 +1003,13 @@
   .vidrio::before { filter: brightness(calc(1 + var(--e, 0) * 1.6)); }
   .vidrio.barrido::after { animation: vBarrido 1.1s ease-out; }
   @keyframes vBarrido { from { background-position: 160% 0; } to { background-position: -60% 0; } }
-  .hero-1 { top: 55.5%; }
-  .hero-2 { top: 72.5%; }
+  /* Botones de humo líquido sobre el video: el principal arriba, el secundario debajo */
+  .inicio-hero .hero-boton { position: absolute; left: 50%; z-index: 2; transform: translate(-50%, -50%); opacity: 0; filter: blur(10px); transition: opacity 1.1s ease, filter 1.1s ease; }
+  .inicio-hero.botones .hero-boton { opacity: 1; filter: none; }
+  .inicio-hero.botones #btnInicioRutinas { transition-delay: .3s; }
+  #btnInicioHoy { top: 56%; }
+  #btnInicioRutinas { top: 72%; }
+  .inicio-hero:not(:has(#btnInicioHoy:not([hidden]))) #btnInicioRutinas { top: 62%; }
   .g-inline { width: min(78%, 280px); margin: 12px auto 4px; }
   .g-onda { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; pointer-events: none; opacity: 0;
     border: 1.5px solid rgba(235, 245, 255, .6); box-shadow: 0 0 10px var(--g1); animation: bvOnda .9s cubic-bezier(.15, .7, .3, 1) forwards; }
@@ -2132,14 +2137,9 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   <div id="vistaInicio" role="tabpanel" aria-labelledby="tabInicio">
     <section class="inicio-hero" aria-label="LODE: registra tus entrenamientos, planifica tu alimentación">
       <video id="heroVideo" muted playsinline webkit-playsinline preload="auto" poster="inicio2.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
-      <button type="button" class="g-img azul hero-1" id="btnInicioRutinas" aria-label="Ver mis rutinas">
-        <span class="g-luz" aria-hidden="true"></span>
-        <span class="g-cuerpo" aria-hidden="true"><span class="g-brillo"></span><span class="g-txt">VER MIS RUTINAS</span></span>
-      </button>
-      <button type="button" class="g-img verde hero-2" id="btnInicioHoy" aria-label="Comenzar rutina de hoy" hidden>
-        <span class="g-luz" aria-hidden="true"></span>
-        <span class="g-cuerpo" aria-hidden="true"><span class="g-brillo"></span><span class="g-txt">COMENZAR RUTINA<br>DE HOY</span></span>
-      </button>
+      <!-- Botones de humo líquido (componente en boton-liquido.js, ajustes en boton-liquido-config.js) -->
+      <button type="button" class="hero-boton" id="btnInicioRutinas" aria-label="Ver rutinas" data-texto="Ver rutinas">Ver rutinas</button>
+      <button type="button" class="hero-boton" id="btnInicioHoy" aria-label="Empezar entrenamiento de hoy" data-texto="Empezar entrenamiento de hoy" hidden>Empezar entrenamiento de hoy</button>
     </section>
 
     <div class="inicio-cuerpo">
@@ -8339,7 +8339,7 @@ void main(){
     const bh = $('btnInicioHoy');
     bh.hidden = !rt || !!a;
     bh.dataset.rutina = rt ? rt.id : '';
-    bh.setAttribute('aria-label', rt ? 'Comenzar rutina de hoy: ' + rt.nombre : 'Comenzar rutina de hoy');
+    bh.setAttribute('aria-label', rt ? 'Empezar entrenamiento de hoy: ' + rt.nombre : 'Empezar entrenamiento de hoy');
     requestAnimationFrame(() => { if (typeof ajustarTextosCristal === 'function') ajustarTextosCristal(); });
 
     const tiles = $('inicioTiles');
@@ -9738,6 +9738,13 @@ void main(){
   pintarBanner();
   mostrarTab('inicio');
 })();
+</script>
+<script src="boton-liquido-config.js"></script>
+<script src="boton-liquido.js"></script>
+<script>
+  // los dos botones de Inicio: solo cambia su apariencia (sus clics siguen en el código de la app)
+  LodeBotonLiquido.montar(document.getElementById('btnInicioHoy'), { variante: 'principal', fase: 3.1 });
+  LodeBotonLiquido.montar(document.getElementById('btnInicioRutinas'), { variante: 'secundario', fase: 17.9 });
 </script>
 <script src="fondo-config.js"></script>
 <script src="fondo-cilindro.js"></script>
