@@ -7163,7 +7163,8 @@ void main(){
       else if (p[0] === 'b') svgEl('line', { x1: p[1], y1: p[2], x2: p[3], y2: p[4], stroke: '#3a3b3e', 'stroke-width': 8, 'stroke-linecap': 'round' }, svg);
       else svgEl('line', { x1: p[1], y1: p[2], x2: p[3], y2: p[4], stroke: '#6d7075', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
     });
-    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // la demostración del ejercicio siempre se mueve (es la guía de cómo hacerlo), aunque el teléfono tenga «Reducir movimiento»
+    const quieto = false;
     const pts = (L) => L.map((q) => q.join(',')).join(' ');
     const animar = (nodo, attr, a, b) => {
       if (quieto) return;
@@ -7182,8 +7183,8 @@ void main(){
         if (otra && otra.w && otra.w[i]) { animar(pc, 'cx', w[0], otra.w[i][0]); animar(pc, 'cy', w[1], otra.w[i][1]); }
       });
     };
-    if (quieto) { figura(P.S, '#6d7075', 4, null); figura(P.E, ACIDO, 5, null); }
-    else figura(P.S, ACIDO, 5, P.E);
+    figura(P.S, ACIDO, 5, P.E);
+    try { if (svg.unpauseAnimations) svg.unpauseAnimations(); if (svg.setCurrentTime) svg.setCurrentTime(0); } catch (e) { /* sin SMIL */ }
   }
   function mostrarComo(nombre) {
     const c = buscarCatalogo(nombre);
