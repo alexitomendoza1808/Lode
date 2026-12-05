@@ -1326,7 +1326,9 @@
   /* ---------- Pantalla de bienvenida (ADN de partículas en WebGL; se entra deslizando hacia arriba) ---------- */
   html.con-bienvenida, html.con-bienvenida body { overflow: hidden; }
   .bienvenida { position: fixed; inset: 0; z-index: 9999; background: #000; overflow: hidden; }
-  .bv-adn { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  .bv-adn { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; animation: bvAdnEntra 1.8s cubic-bezier(.25, .7, .3, 1) both; }
+  @keyframes bvAdnEntra { from { opacity: 0; filter: blur(16px); transform: scale(1.04); } 70% { filter: blur(2px); } to { opacity: 1; filter: none; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .bv-adn { animation-duration: .9s; } }
   /* Flechas de cristal líquido abajo: invitan a deslizar hacia arriba */
   .bv-flechas {
     position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); width: 84px; height: 92px; margin-left: -42px;
@@ -1338,9 +1340,7 @@
   .bv-flechas svg { position: absolute; left: 50%; width: 46px; height: 24px; margin-left: -23px; overflow: visible;
     filter: drop-shadow(0 0 4px rgba(170, 255, 230, .8)) drop-shadow(0 0 12px rgba(160, 255, 225, .4)) drop-shadow(0 2px 3px rgba(0, 0, 0, .6));
     opacity: .3; animation: bvFlecha 1.8s cubic-bezier(.4, 0, .3, 1) infinite; }
-  .bv-flechas svg:nth-child(1) { top: 6px; animation-delay: .4s; }
-  .bv-flechas svg:nth-child(2) { top: 34px; animation-delay: .2s; }
-  .bv-flechas svg:nth-child(3) { top: 62px; animation-delay: 0s; }
+  .bv-flechas svg:nth-child(1) { top: 34px; animation-delay: 0s; }   /* una sola flecha, centrada en la misma zona */
   @keyframes bvFlecha {
     0% { opacity: .3; transform: translateY(6px) scale(.92); }
     35% { opacity: 1; transform: translateY(0) scale(1); }
@@ -1835,7 +1835,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 <body>
 <div class="bienvenida" id="bienvenida">
   <canvas class="bv-adn" id="bvAdn" aria-hidden="true"></canvas>
-  <button type="button" class="bv-flechas" id="bvEntrar" aria-label="Desliza hacia arriba para entrar"><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(190,255,235,.45)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 17.6 23 5.6l16.5 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(190,255,235,.45)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 17.6 23 5.6l16.5 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(190,255,235,.45)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 17.6 23 5.6l16.5 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button type="button" class="bv-flechas" id="bvEntrar" aria-label="Desliza hacia arriba para entrar"><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(190,255,235,.45)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 17.6 23 5.6l16.5 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
 <script src="adn-config.js"></script>
 <script src="adn-bienvenida.js"></script>
@@ -1880,6 +1880,9 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   }
   bv.addEventListener('pointerdown', function (e) {
     if (entrado || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    // solo se desliza para entrar si el dedo empieza justo abajo (donde está la flecha); arriba y en medio se juega con el ADN
+    var altoZona = Math.max(130, (window.innerHeight || 800) * 0.17);
+    if (!b.contains(e.target) && e.clientY < (window.innerHeight || 800) - altoZona) return;
     activo = true; H = window.innerHeight || 800; y0 = e.clientY; dy = 0; muestras = [[e.timeStamp, 0]]; enFlechas = b.contains(e.target);
     bv.classList.add('arrastrando');
     try { bv.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
@@ -9114,7 +9117,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v144', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v145', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
