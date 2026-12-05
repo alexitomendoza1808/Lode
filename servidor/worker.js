@@ -221,6 +221,17 @@ async function rutaPerfil(req, env, ruta) {
       .bind(nombre, d.foto || '', d.mini || '', JSON.stringify(datos), datos.puntos, d.publico === false ? 0 : 1, Date.now(), p.usuario).run();
     return resp(req, { ok: true, usuario: p.usuario, oculto: !!p.oculto });
   }
+  if (ruta === '/perfil/renombrar') {
+    const u = String(d.usuario || '').toLowerCase().trim().replace(/^@/, '');
+    if (u === p.usuario) return resp(req, { ok: true, usuario: u });
+    if (!USUARIO_RE.test(u)) return resp(req, { error: 'El usuario debe tener de 3 a 20 letras, números, punto o guion bajo.' }, 400);
+    if (RESERVADOS.has(u) || GROSERIAS.test(u)) return resp(req, { error: 'Ese nombre de usuario no está permitido.' }, 400);
+    if (!await limite(env, 'n|' + p.usuario, 5, 86400000)) return resp(req, { error: 'Ya cambiaste tu usuario varias veces hoy. Intenta mañana.' }, 429);
+    try { await env.DB.prepare('UPDATE perfiles SET usuario = ?, actualizado = ? WHERE usuario = ?').bind(u, Date.now(), p.usuario).run(); }
+    catch (e) { return resp(req, { error: 'Ese usuario ya está ocupado. Prueba con otro.' }, 409); }
+    await env.DB.prepare('UPDATE reportes SET usuario = ? WHERE usuario = ?').bind(u, p.usuario).run();
+    return resp(req, { ok: true, usuario: u });
+  }
   if (ruta === '/perfil/borrar') {
     await env.DB.prepare('DELETE FROM perfiles WHERE usuario = ?').bind(p.usuario).run();
     await env.DB.prepare('DELETE FROM reportes WHERE usuario = ?').bind(p.usuario).run();

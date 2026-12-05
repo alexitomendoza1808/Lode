@@ -2165,10 +2165,15 @@
         </div>
         <form id="formUsuario" autocomplete="off" style="margin-top:18px">
           <div class="campo">
-            <label for="uNombre">Nombre</label>
-            <input type="text" id="uNombre" maxlength="40" placeholder="Tu nombre">
+            <label for="uNombre">Nombre y apellido</label>
+            <input type="text" id="uNombre" maxlength="40" placeholder="Ej. Alejandro Mendoza" autocomplete="name">
           </div>
-          <button type="submit" class="btn-anotar">Guardar nombre</button>
+          <div class="campo">
+            <label for="uUsuario">Nombre de usuario (perfil público)</label>
+            <div class="pp-arroba" style="margin:0"><span>@</span><input type="text" id="uUsuario" maxlength="20" placeholder="tu_usuario" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+            <p class="nota" style="margin:8px 0 0">Con tu usuario otros atletas te encuentran. Solo se comparte un resumen; tus registros completos se quedan en tu teléfono.</p>
+          </div>
+          <button type="submit" class="btn-anotar" id="btnGuardarUsuario">Guardar</button>
         </form>
         <p class="estado" id="estadoPerfil" role="status"></p>
 
@@ -5844,13 +5849,42 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     recalcPR();
   }
 
-  $('formUsuario').addEventListener('submit', (e) => {
+  $('uUsuario').addEventListener('input', () => { const i = $('uUsuario'); i.value = i.value.toLowerCase().replace(/^@/, '').replace(/[^a-z0-9._]/g, ''); });
+  // Nombre y apellido + @usuario: con eso cada persona ya tiene su perfil público (se crea o se renombra al guardar)
+  $('formUsuario').addEventListener('submit', async (e) => {
     e.preventDefault();
-    usuario.nombre = $('uNombre').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+    const nombre = $('uNombre').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+    const u = $('uUsuario').value.trim().toLowerCase().replace(/^@/, '');
+    if (u && !nombre) { estado('estadoPerfil', 'Escribe tu nombre y apellido para tu perfil.', 'mal'); $('uNombre').focus(); return; }
+    usuario.nombre = nombre;
     escribir(K_USUARIO, usuario);
     programarAvisos();
-    estado('estadoPerfil', 'Nombre guardado.', 'bien');
     pintarPerfil();
+    if (!u) { estado('estadoPerfil', pp ? 'Nombre guardado.' : 'Nombre guardado. Escribe un nombre de usuario para tener tu perfil público.', 'bien'); if (pp) sincronizarPerfil(true); return; }
+    if (!/^(?!.*\.\.)(?![._])[a-z0-9._]{3,20}(?<![._])$/.test(u)) { estado('estadoPerfil', 'El usuario debe tener de 3 a 20 letras minúsculas, números, punto o guion bajo (sin empezar ni terminar en punto o guion bajo).', 'mal'); return; }
+    const btn = $('btnGuardarUsuario'); btn.disabled = true;
+    try {
+      if (!pp) {
+        estado('estadoPerfil', 'Creando tu perfil…');
+        const r = await apiPerfil('/perfil/crear', { body: { usuario: u } });
+        pp = { usuario: r.usuario, codigo: r.codigo, publico: true, mapa: true, records: true, bio: '', verCodigo: true };
+        guardarPP();
+        await sincronizarPerfil(true);
+        estado('estadoPerfil', '¡Listo! Tu perfil público es @' + r.usuario + '. Guarda tu código de recuperación (abajo, en Perfil público).', 'bien');
+      } else if (u !== pp.usuario) {
+        estado('estadoPerfil', 'Cambiando tu usuario…');
+        let r;
+        try { r = await apiPerfil('/perfil/renombrar', { codigo: pp.codigo, body: { usuario: u } }); }
+        catch (err) { if (/^ruta$|404/.test(err.message)) throw new Error('Todavía no se puede cambiar el usuario. Tu nombre sí se guardó.'); throw err; }
+        pp.usuario = r.usuario; guardarPP();
+        await sincronizarPerfil(true);
+        estado('estadoPerfil', 'Listo, ahora eres @' + r.usuario + '.', 'bien');
+      } else {
+        await sincronizarPerfil(true);
+        estado('estadoPerfil', 'Perfil guardado ✓', 'bien');
+      }
+    } catch (err) { estado('estadoPerfil', err.message, 'mal'); }
+    finally { btn.disabled = false; pintarPerfilPublico(); }
   });
   $('fotoPerfil').addEventListener('change', async () => {
     const f = $('fotoPerfil').files[0];
@@ -8278,30 +8312,13 @@ void main(){
     const c = $('ppCuerpo');
     if (!c) return;
     c.textContent = '';
+    const campoU = $('uUsuario');
+    if (campoU && document.activeElement !== campoU) campoU.value = pp ? pp.usuario : '';
     if (!pp) {
-      c.append(el('p', 'Crea tu @usuario para que otros atletas te encuentren. Solo se comparte un resumen: tu nombre, foto, rango, insignias y, si quieres, tu mapa corporal del último mes y tus mejores marcas. Tus registros completos se quedan en tu teléfono.', 'nota'));
-      const f = el('form', null, 'pp-crear'); f.autocomplete = 'off';
-      const w = el('div', null, 'pp-arroba');
-      const inp = el('input'); inp.id = 'ppUsuario'; inp.maxLength = 20; inp.placeholder = 'tu_usuario'; inp.setAttribute('aria-label', 'Nombre de usuario'); inp.autocapitalize = 'none'; inp.spellcheck = false;
-      inp.addEventListener('input', () => { inp.value = inp.value.toLowerCase().replace(/[^a-z0-9._]/g, ''); });
-      w.append(el('span', '@'), inp);
-      const b = el('button', 'Crear mi perfil público', 'btn-anotar'); b.type = 'submit';
-      f.append(w, b);
-      f.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const u = inp.value.trim();
-        if (!/^[a-z0-9._]{3,20}$/.test(u)) { estadoPP('Usa de 3 a 20 letras minúsculas, números, punto o guion bajo.', 'mal'); return; }
-        b.disabled = true; estadoPP('Creando…');
-        try {
-          const r = await apiPerfil('/perfil/crear', { body: { usuario: u } });
-          pp = { usuario: r.usuario, codigo: r.codigo, publico: true, mapa: true, records: true, bio: '', verCodigo: true };
-          guardarPP();
-          await sincronizarPerfil(true);
-          estadoPP('¡Listo! Ya eres @' + r.usuario + '. Guarda tu código de recuperación.', 'ok');
-          pintarPerfilPublico();
-        } catch (err) { estadoPP(err.message, 'mal'); b.disabled = false; }
-      });
-      c.append(f);
+      c.append(el('p', 'Escribe tu nombre y apellido y un nombre de usuario arriba, toca Guardar y tu perfil público queda listo. Solo se comparte un resumen: tu nombre, foto, rango, insignias y, si quieres, tu mapa corporal del último mes y tus mejores marcas.', 'nota'));
+      const ir = el('button', 'Crear mi perfil público', 'btn-sec acid'); ir.type = 'button';
+      ir.addEventListener('click', () => { const i = $('uNombre').value.trim() ? $('uUsuario') : $('uNombre'); i.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => i.focus(), 350); });
+      c.append(ir);
       const rec = el('details', null, 'pp-rec');
       rec.append(el('summary', '¿Ya tienes perfil? Úsalo en este teléfono'));
       const fr = el('form'); fr.autocomplete = 'off';
