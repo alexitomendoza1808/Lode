@@ -6502,8 +6502,13 @@ void main(){
     figura(300, false);
   }
 
-  const VERDE_LODE = ["#00e05a","#00f066","#12ff74","#33ff85","#4dff95","#66ffa3","#7dffae","#8cfcb4","#a6ffc6"]; // verde de los botones de la portada (boton-verde / luz-verde)
-  const DEGRADADOS_MUSCULO = Array.from({ length: 20 }, () => VERDE_LODE);
+  // difuminado morado → azul con destellos del verde neón de la app (3 mezclas que se alternan entre barras)
+  const MORADO_AZUL = [
+    ["#5b16f0", "#7a2cff", "#8c4dff", "#6d63ff", "#4a7dff", "#2f9cff", "#22c4ff", "#2fe7c4", "#45ff95"],
+    ["#7a2cff", "#6a4cff", "#4d6dff", "#2f8fff", "#28c8e8", "#3cf0a8", "#38d8d0", "#3f8cff", "#6d4dff"],
+    ["#4a2bd8", "#5b3dff", "#7a3dff", "#9a4dff", "#7468ff", "#4d8cff", "#2fb8ff", "#2ee0d0", "#46ffa0"]
+  ];
+  const DEGRADADOS_MUSCULO = Array.from({ length: 20 }, (_, i) => MORADO_AZUL[i % 3]);
   function renderProgreso() {
     const ahora = Date.now();
     const desde = periodo ? ahora - periodo * DIA : 0;
