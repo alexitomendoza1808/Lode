@@ -860,7 +860,11 @@
   .nom-fila { display: grid; grid-template-columns: 1fr 44px; gap: 6px; }
 
   /* ---------- Diálogo de confirmación propio ---------- */
-  #dialogo { align-items: center; z-index: 90; padding: 16px; }
+  #dialogo, #dialogoRep { align-items: center; z-index: 90; padding: 16px; }
+  .rep-motivos { display: grid; gap: 8px; margin: 14px 0 10px; }
+  .rep-motivos label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); font: 500 .92rem/1.3 -apple-system, system-ui, sans-serif; text-transform: none; letter-spacing: normal; color: #eef2f8; cursor: pointer; margin: 0; }
+  .rep-motivos label:has(input:checked) { border-color: rgba(255,255,255,.55); background: rgba(255,255,255,.06); }
+  .rep-motivos input { accent-color: #ff4a3d; width: 18px; height: 18px; flex: none; }
   .dialogo-caja { width: min(100%, 440px); border-bottom: 2px solid var(--chalk); }
   .dialogo-caja p { margin: 0; font-size: 1.05rem; line-height: 1.5; }
   .dialogo-caja .acciones > * { flex: 1 1 0; }
@@ -1569,7 +1573,7 @@
     background: radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, .07), transparent 60%), rgba(12, 12, 16, .9);
     -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 -20px 50px rgba(0, 0, 0, .6); }
-  #dialogo .dialogo-caja { border-radius: 28px; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+  #dialogo .dialogo-caja, #dialogoRep .dialogo-caja { border-radius: 28px; border-bottom: 1px solid rgba(255, 255, 255, .14); }
   @media (min-width: 900px) { .hoja .hoja-caja { border-radius: 30px; border-bottom: 1px solid rgba(255, 255, 255, .14); } }
   .hoja .hoja-lista { border-top-color: rgba(255, 255, 255, .1); }
   .hoja .hoja-caja > :not(.hoja-lista) { flex-shrink: 0; }
@@ -1681,6 +1685,7 @@
 .vt-volver{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;z-index:2;width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.24);-webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 18px rgba(0,0,0,.4);-webkit-tap-highlight-color:transparent;transition:transform .15s}
 .vt-volver:active{transform:scale(.9)}
 .vt-volver svg{width:20px;height:20px;margin-left:-2px}
+.comunidad.viendo-perfil .vt-esq{top:calc(14px + env(safe-area-inset-top));right:14px;width:42px;height:42px}
 .vt-esq svg{width:21px;height:21px}.vt-esq:disabled{opacity:.45}
 .vt-cuerpo{padding:118px 22px 6px}
 .vt-av{width:92px;height:92px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#2a2a30,#111);border:3px solid #000;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 10px 30px rgba(0,0,0,.6)}
@@ -2727,6 +2732,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
       <button type="button" class="mini" data-cerrar="hojaAdmin" aria-label="Cerrar">✕</button>
     </div>
     <p class="nota adm-nota">Solo tú ves este apartado. Cada teléfono cuenta de forma anónima (sin nombre ni @usuario).</p>
+    <section class="adm-graf adm-mod" id="admMod" aria-live="polite"></section>
     <div class="adm-filtro" role="group" aria-label="Periodo">
       <button type="button" data-dias="7">7 días</button><button type="button" data-dias="30" class="activo">30 días</button><button type="button" data-dias="90">90 días</button>
     </div>
@@ -2835,6 +2841,23 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 </div>
 
 <!-- Diálogo de confirmación -->
+<div id="dialogoRep" class="hoja" role="dialog" aria-modal="true" aria-labelledby="repTitulo" hidden>
+  <div class="hoja-caja dialogo-caja">
+    <p id="repTitulo"></p>
+    <div class="rep-motivos" role="radiogroup" aria-label="Motivo">
+      <label><input type="radio" name="repMotivo" value="ofensivo" checked> Ofensivo o inapropiado</label>
+      <label><input type="radio" name="repMotivo" value="falso"> Datos falsos o se hace pasar por otra persona</label>
+      <label><input type="radio" name="repMotivo" value="spam"> Spam o publicidad</label>
+      <label><input type="radio" name="repMotivo" value="otro"> Otro motivo</label>
+    </div>
+    <p class="nota">El equipo de LODE lo revisa. La otra persona no sabrá quién la reportó.</p>
+    <div class="acciones">
+      <button type="button" class="btn-sec" id="repNo">Cancelar</button>
+      <button type="button" class="btn-anotar" id="repSi">Reportar</button>
+    </div>
+  </div>
+</div>
+
 <div id="dialogo" class="hoja" role="alertdialog" aria-modal="true" aria-labelledby="dialogoTexto" hidden>
   <div class="hoja-caja dialogo-caja">
     <p id="dialogoTexto"></p>
@@ -9477,9 +9500,54 @@ void main(){
     tb.append(tbody); tw.append(tb); g9.append(disp.length ? tw : el('p', 'Sin datos todavía.', 'nota'));
     cuerpo.append(kpis, res, g1, g2, g3, g4, g5, g6, g7, g8, g9);
   }
+  /* --- Moderación: perfiles reportados y ocultos --- */
+  const MOTIVOS_TXT = { ofensivo: 'ofensivo', falso: 'falso', spam: 'spam', otro: 'otro' };
+  async function cargarMod() {
+    const caja = $('admMod');
+    caja.textContent = ''; caja.append(el('h4', 'Reportes'), el('p', 'Cargando…', 'adm-sub'));
+    let r;
+    try { r = await apiPerfil('/perfil/moderar', { codigo: pp.codigo }); }
+    catch (e) { caja.lastChild.textContent = e.message; return; }
+    pintarMod(r.perfiles || []);
+  }
+  function pintarMod(lista) {
+    const caja = $('admMod'); caja.textContent = '';
+    const pend = lista.filter((x) => x.reportes > 0).length, ocultos = lista.filter((x) => x.oculto).length;
+    caja.append(el('h4', 'Reportes' + (pend ? ' (' + pend + ')' : '')));
+    caja.append(el('p', lista.length ? pend + ' por revisar · ' + ocultos + (ocultos === 1 ? ' oculto' : ' ocultos') + '. Nada se oculta solo: tú decides.' : 'No hay reportes pendientes ni perfiles ocultos.', 'adm-sub'));
+    lista.forEach((x) => {
+      const f = el('div', null, 'adm-rep');
+      const cab = el('div', null, 'adm-rep-cab');
+      cab.append(avatarDe(x.mini, x.nombre || x.usuario, 'adm-rep-av'));
+      const quien = el('div', null, 'adm-rep-quien');
+      quien.append(el('strong', '@' + x.usuario), el('small', x.nombre || ''));
+      cab.append(quien);
+      if (x.oculto) cab.append(el('span', 'Oculto', 'pp-chip mal'));
+      f.append(cab);
+      if (x.reportes) {
+        const m = Object.keys(x.motivos).map((k) => (MOTIVOS_TXT[k] || k) + (x.motivos[k] > 1 ? ' ×' + x.motivos[k] : '')).join(', ');
+        f.append(el('p', x.reportes + (x.reportes === 1 ? ' reporte' : ' reportes') + (m ? ' · ' + m : '') + (x.ultimo ? ' · ' + fechaRel(x.ultimo) : ''), 'adm-sub'));
+      }
+      const acc = el('div', null, 'adm-rep-acc');
+      const boton = (t, fn, clase) => { const b = el('button', t, clase || ''); b.type = 'button'; b.addEventListener('click', fn); acc.append(b); return b; };
+      boton('Ver perfil', () => abrirComunidad(x.usuario));
+      const accion = async (a, pregunta) => {
+        if (pregunta && !await confirmar(pregunta, a === 'ocultar' ? 'Ocultar' : 'Aceptar')) return;
+        acc.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+        try { await apiPerfil('/perfil/moderar', { codigo: pp.codigo, body: { usuario: x.usuario, accion: a } }); aviso(a === 'ocultar' ? '@' + x.usuario + ' quedó oculto.' : a === 'restaurar' ? '@' + x.usuario + ' vuelve a ser visible.' : 'Reportes descartados.'); }
+        catch (e) { aviso(e.message); }
+        cargarMod();
+      };
+      if (x.oculto) boton('Restaurar', () => accion('restaurar'), 'si');
+      else boton('Ocultar', () => accion('ocultar', '¿Ocultar a @' + x.usuario + ' de las búsquedas y perfiles públicos?'), 'mal');
+      if (x.reportes && !x.oculto) boton('Descartar', () => accion('descartar'));
+      f.append(acc);
+      caja.append(f);
+    });
+  }
   $('latAdmin').addEventListener('click', () => {
     if (!esCreador()) return;
-    cerrarLateral(true); mostrarHoja('hojaAdmin'); cargarAdmin();
+    cerrarLateral(true); mostrarHoja('hojaAdmin'); cargarMod(); cargarAdmin();
   });
   $('hojaAdmin').addEventListener('click', (e) => { if (e.target === $('hojaAdmin') || e.target.closest('[data-cerrar]')) ocultarHoja('hojaAdmin'); });
   document.querySelectorAll('.adm-filtro button').forEach((b) => b.addEventListener('click', () => {
@@ -9663,7 +9731,7 @@ void main(){
     const cab = el('div', null, 'pp-cab');
     cab.append(el('strong', '@' + pp.usuario), el('span', pp.oculto ? 'Oculto por reportes' : pp.publico !== false ? 'Público' : 'Privado', 'pp-chip' + (pp.oculto ? ' mal' : pp.publico !== false ? ' on' : '')));
     c.append(cab);
-    if (pp.oculto) c.append(el('p', 'Varias personas reportaron tu perfil y quedó oculto en las búsquedas mientras se revisa.', 'nota'));
+    if (pp.oculto) c.append(el('p', 'Tu perfil quedó oculto en las búsquedas después de revisar unos reportes. Si crees que es un error, escríbenos.', 'nota'));
     c.append(el('p', pp.sync ? 'Se actualiza solo al terminar cada entreno · última vez ' + hace(pp.sync) + '.' : 'Aún sin publicar.', 'nota'));
     const sw = el('div', null, 'pp-sws');
     sw.append(
@@ -9955,6 +10023,28 @@ void main(){
     $('comPerfil').textContent = ''; mostrarBusqueda();
     if (!$('comLista').childElementCount) buscarAtletas($('comBuscar').value.trim());
   }
+  /* Reportar: solo con perfil propio; nada se oculta solo, el creador lo revisa en su panel */
+  function elegirMotivo(u) {
+    return new Promise((resolve) => {
+      const d = $('dialogoRep');
+      $('repTitulo').textContent = '¿Por qué quieres reportar a @' + u + '?';
+      d.querySelector('input[value="ofensivo"]').checked = true;
+      d.hidden = false; $('repSi').focus();
+      const tecla = (e) => { if (e.key === 'Escape') fin(null); };
+      const fin = (v) => { d.hidden = true; $('repSi').onclick = $('repNo').onclick = d.onclick = null; document.removeEventListener('keydown', tecla); resolve(v); };
+      $('repSi').onclick = () => fin(d.querySelector('input[name="repMotivo"]:checked').value);
+      $('repNo').onclick = () => fin(null);
+      d.onclick = (e) => { if (e.target === d) fin(null); };
+      document.addEventListener('keydown', tecla);
+    });
+  }
+  async function reportarPerfil(u, boton) {
+    if (!pp || !pp.codigo) { aviso('Crea tu perfil de LODE para poder reportar.'); return; }
+    const motivo = await elegirMotivo(u);
+    if (!motivo) return;
+    try { await apiPerfil('/perfil/reportar', { codigo: pp.codigo, body: { usuario: u, motivo } }); aviso('Reporte enviado. Gracias, lo revisaremos.'); boton.disabled = true; }
+    catch (e) { aviso(e.message); }
+  }
   async function verPerfil(u) {
     usoEv('perfil_visto');
     $('comunidad').classList.add('viendo-perfil'); $('comPerfil').scrollTop = 0;
@@ -9978,6 +10068,12 @@ void main(){
     volver.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     volver.addEventListener('click', salirDePerfil);
     tarj.append(volver);
+    if (!propio) {
+      const rep = el('button', null, 'vt-esq'); rep.type = 'button'; rep.setAttribute('aria-label', 'Reportar perfil');
+      rep.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      rep.addEventListener('click', () => reportarPerfil(p.usuario, rep));
+      tarj.append(rep);
+    }
     const cuerpo = el('div', null, 'vt-cuerpo');
     cuerpo.append(avatarDe(p.foto, p.nombre || p.usuario, 'vt-av'));
     cuerpo.append(el('h3', p.nombre || '@' + p.usuario, 'vt-nom'));
