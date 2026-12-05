@@ -993,7 +993,7 @@
   @keyframes gLuz { 0%, 100% { filter: brightness(.92); } 50% { filter: brightness(1.15); } }
   @keyframes gLuzFlash { 0% { filter: brightness(1.8); } 100% { filter: brightness(1); } }
   /* Video: aparece desde negro unos 2 s después de entrar */
-  .inicio-hero video { opacity: 0; transition: opacity 1.6s ease; }
+  .inicio-hero video { opacity: 0; transition: opacity 1s ease; }
   .inicio-hero.visible video { opacity: 1; }
   /* Frase: se deshace como líquido al pasar el dedo y vuelve a su forma */
   .frase-liq.liquido { filter: url(#fLiquido); }
@@ -8396,14 +8396,12 @@ void main(){
   let heroListo = !document.getElementById('bienvenida');
   if (heroListo) heroSec.classList.add('visible', 'botones');
   window.addEventListener('lode-entrando', () => {
-    // la app aparece, y el video entra desde negro 1 s después; luego los botones con un difuminado
-    setTimeout(() => {
-      heroListo = true;
-      try { heroV.currentTime = 0; } catch (e) { /* aún sin datos */ }
-      heroActualizar();
-      heroSec.classList.add('visible');
-      setTimeout(() => { heroSec.classList.add('botones'); requestAnimationFrame(ajustarTextosCristal); }, 1300);
-    }, 1000);
+    // la app aparece y el video arranca al momento, apareciendo con un difuminado de 1 s; luego los botones
+    heroListo = true;
+    try { heroV.currentTime = 0; } catch (e) { /* aún sin datos */ }
+    heroActualizar();
+    heroSec.classList.add('visible');
+    setTimeout(() => { heroSec.classList.add('botones'); requestAnimationFrame(ajustarTextosCristal); }, 1300);
   });
   function heroActualizar() {
     if (!heroV) return;
