@@ -1610,8 +1610,11 @@
 .pp-arroba{display:flex;align-items:center;gap:0;border:1px solid rgba(46,224,138,.4);border-radius:16px;background:rgba(255,255,255,.04);padding:0 14px;margin:10px 0 12px}
 .pp-arroba span{font:600 1.1rem -apple-system,system-ui,sans-serif;color:#2ee08a}
 .pp-arroba input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;padding:13px 6px!important;font:500 1rem -apple-system,system-ui,sans-serif;color:#fff;outline:none}
+.copia-aviso{margin:0 0 16px;padding:14px;border-radius:14px;background:rgba(46,224,138,.08);border:1px solid rgba(46,224,138,.35)}.copia-aviso .acciones{margin-top:8px}
 .pp-rec{margin-top:14px}.pp-rec summary{cursor:pointer;font-size:.88rem;opacity:.85}
 .pp-rec form{display:flex;gap:8px;margin-top:10px}.pp-rec form input{flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em}
+.pp-rec form{flex-wrap:wrap}.pp-rec form > input{flex:1 1 100%}.pp-rec-fila{display:flex;gap:8px;flex:1 1 100%}.pp-rec form > button[type=submit]{flex:1 1 100%}
+.pp-llavero{flex-direction:column}.pp-llavero .nota{margin:4px 0 0}
 .pp-codigo{display:block;margin:8px 0;padding:12px;border-radius:12px;background:rgba(0,0,0,.4);border:1px dashed rgba(46,224,138,.45);font:600 1rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;text-align:center;color:#2ee08a;user-select:all;-webkit-user-select:all}
 .pp-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 6px}
 .pp-cab strong{font:600 1.15rem -apple-system,system-ui,sans-serif}
@@ -2503,6 +2506,14 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
           <button type="button" class="btn-anotar" id="btnAvisos">Activar notificaciones</button>
           <button type="button" class="btn-sec" id="btnAvisoPrueba" style="margin-top:10px;width:100%" hidden>Enviarme una de prueba</button>
           <p class="estado" id="estadoAvisos" role="status"></p>
+        </div>
+        <div class="avisos" aria-labelledby="tCopia">
+          <h3 id="tCopia">💾 Copia de seguridad</h3>
+          <p class="nota">Tus entrenos, rutinas y comidas se guardan solo en este teléfono. Guarda una copia de vez en cuando (en Archivos, iCloud, Drive o un chat contigo) para no perderlos si cambias de teléfono o se borran los datos del navegador. La copia también incluye el código de tu perfil público.</p>
+          <p class="nota" id="copiaUltima"></p>
+          <p class="nota" id="copiaInstalar" hidden></p>
+          <button type="button" class="btn-anotar" id="btnCopiaAjustes">Guardar copia ahora</button>
+          <p class="estado" id="estadoCopiaAj" role="status"></p>
         </div>
       </section>
       <div>
@@ -6083,6 +6094,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     borrarActiva();
     pararTick();
     mostrarResumenVivo(hechos, fin);
+    if (hechos.length) { pedirPersistencia(); avisoCopiaResumen($('vivoResumenDatos')); pintarCopia(); }
     if (hechos.length && pp) sincronizarPerfil(true); // el perfil público refleja el entreno recién hecho
   }
 
@@ -6462,7 +6474,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         pp = { usuario: r.usuario, codigo: r.codigo, publico: true, mapa: true, records: true, bio: '', verCodigo: true };
         guardarPP();
         await sincronizarPerfil(true);
-        estado('estadoPerfil', '¡Listo! Tu perfil público es @' + r.usuario + '. Guarda tu código de recuperación (abajo, en Perfil público).', 'bien');
+        estado('estadoPerfil', '¡Listo! Tu perfil público es @' + r.usuario + '. Guarda tu código de recuperación en tus contraseñas o en una copia de seguridad (abajo, en Perfil público): sin él no se puede recuperar el perfil.', 'bien');
       } else if (u !== pp.usuario) {
         estado('estadoPerfil', 'Cambiando tu usuario…');
         let r;
@@ -7622,21 +7634,51 @@ void main(){
 
   /* --- Copia de seguridad --- */
   let DESCARGAS = null;
-  $('btnExportar').addEventListener('click', () => {
-    const datos = { version: 1, exportado: new Date().toISOString(), registros, rutinas, comidas, perfil, ajustes, usuario, sesiones: sesionesMeta, ejercicios: EJ_PROPIOS.map((x) => ({ id: x.id, n: x.n, e: x.e, p: x.p, s: x.s, c: x.c, img: x.img })) };
-    const texto = JSON.stringify(datos, null, 2);
+  const K_COPIA = 'lode.ultima-copia'; // { t: fecha de la última copia, n: entrenos que había, pos: aviso pospuesto hasta }
+  const infoCopia = () => { const c = leer(K_COPIA, null); return c && typeof c === 'object' ? c : {}; };
+  function datosCopia() {
+    return {
+      version: 1, exportado: new Date().toISOString(), registros, rutinas, comidas, perfil, ajustes, usuario, sesiones: sesionesMeta,
+      ejercicios: EJ_PROPIOS.map((x) => ({ id: x.id, n: x.n, e: x.e, p: x.p, s: x.s, c: x.c, img: x.img })),
+      // con esto el perfil público se recupera desde la copia aunque se pierda el código
+      perfilPublico: pp && pp.usuario && pp.codigo ? { usuario: pp.usuario, codigo: pp.codigo } : null
+    };
+  }
+  function copiaHecha() {
+    escribir(K_COPIA, { t: Date.now(), n: sesionesMeta.length });
+    pintarCopia();
+  }
+  const movil = () => !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  // Devuelve true si la copia quedó guardada (descargada, compartida o copiada al portapapeles)
+  async function guardarCopia(idEstado) {
+    pedirPersistencia();
+    const texto = JSON.stringify(datosCopia(), null, 2);
     const nombre = 'lode-copia-' + hoyClave() + '.json';
+    const avisar = (m, t) => { if (idEstado) estado(idEstado, m, t); };
+    // En el móvil se abre el menú de compartir: así se guarda en Archivos, iCloud, Drive o se manda por WhatsApp
+    if (!DESCARGAS && movil() && navigator.canShare && typeof File === 'function') {
+      try {
+        const f = new File([texto], nombre, { type: 'application/json' });
+        if (navigator.canShare({ files: [f] })) {
+          await navigator.share({ files: [f], title: 'Copia de LODE' });
+          copiaHecha(); avisar('Copia guardada ✓', 'bien');
+          return true;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') { avisar('No se guardó la copia.', 'mal'); return false; }
+        // si compartir falla por otra razón, se descarga como archivo
+      }
+    }
     if (DESCARGAS) {
-      DESCARGAS.save({ filename: nombre, data: texto })
-        .then(() => estado('estadoCopia', 'Copia descargada.', 'bien'))
-        .catch(() => {
-          if (navigator.clipboard) {
-            navigator.clipboard.writeText(texto)
-              .then(() => estado('estadoCopia', 'No se pudo descargar; copié la copia al portapapeles. Pégala en Notas para guardarla.', 'bien'))
-              .catch(() => estado('estadoCopia', 'No se pudo descargar la copia.', 'mal'));
-          } else estado('estadoCopia', 'No se pudo descargar la copia.', 'mal');
-        });
-      return;
+      try { await DESCARGAS.save({ filename: nombre, data: texto }); copiaHecha(); avisar('Copia descargada.', 'bien'); return true; }
+      catch (e) {
+        if (navigator.clipboard) {
+          try { await navigator.clipboard.writeText(texto); copiaHecha(); avisar('No se pudo descargar; copié la copia al portapapeles. Pégala en Notas para guardarla.', 'bien'); return true; }
+          catch (e2) { /* nada */ }
+        }
+        avisar('No se pudo descargar la copia.', 'mal');
+        return false;
+      }
     }
     const blob = new Blob([texto], { type: 'application/json' });
     const a = document.createElement('a');
@@ -7644,8 +7686,58 @@ void main(){
     a.download = nombre;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-    estado('estadoCopia', 'Copia descargada.', 'bien');
-  });
+    copiaHecha(); avisar('Copia descargada.', 'bien');
+    return true;
+  }
+  $('btnExportar').addEventListener('click', () => guardarCopia('estadoCopia'));
+  $('btnCopiaAjustes').addEventListener('click', () => guardarCopia('estadoCopiaAj'));
+  // Pide al navegador que no borre los datos de LODE cuando falte espacio (Chrome lo concede a apps instaladas o usadas a menudo)
+  let persistenciaPedida = false;
+  function pedirPersistencia() {
+    if (persistenciaPedida || !navigator.storage || !navigator.storage.persist) return;
+    persistenciaPedida = true;
+    navigator.storage.persisted().then((ya) => (ya ? true : navigator.storage.persist())).then(pintarCopia).catch(() => { /* nada */ });
+  }
+  function pintarCopia() {
+    const u = $('copiaUltima'), ins = $('copiaInstalar');
+    if (!u) return;
+    const c = infoCopia();
+    const nuevos = Math.max(0, sesionesMeta.length - (c.n || 0));
+    u.textContent = c.t
+      ? 'Última copia: ' + fechaLarga(c.t).toLowerCase() + (nuevos ? ' · ' + nuevos + (nuevos === 1 ? ' entreno nuevo' : ' entrenos nuevos') + ' desde entonces.' : ' · al día ✓')
+      : 'Todavía no has guardado ninguna copia.';
+    if (esIOS() && !instalada()) {
+      ins.textContent = 'En iPhone, Safari puede borrar los datos de las páginas que no abres en 7 días. Añade LODE a tu pantalla de inicio (botón Compartir → «Añadir a pantalla de inicio») y ábrela siempre desde ese icono para que no se borren.';
+      ins.hidden = false;
+    } else ins.hidden = true;
+  }
+  // ¿Toca recordar la copia? Tras 3 entrenos sin ninguna copia, o 10 entrenos / 14 días desde la última
+  function tocaCopia() {
+    if (NUBE.col) return false; // con la cuenta conectada los datos ya se guardan fuera del teléfono
+    const c = infoCopia(), n = sesionesMeta.length, ahora = Date.now();
+    if (c.pos && ahora < c.pos) return false;
+    if (!c.t) return n >= 3;
+    const nuevos = n - (c.n || 0);
+    return nuevos >= 10 || (nuevos >= 1 && ahora - c.t >= 14 * 864e5);
+  }
+  function avisoCopiaResumen(caja) {
+    if (!tocaCopia()) return;
+    const c = infoCopia();
+    const box = el('div', null, 'copia-aviso');
+    box.append(el('strong', '💾 Guarda una copia de tus entrenos'),
+      el('p', (c.t ? 'Tu última copia es del ' + fechaCorta(c.t) + '.' : 'Aún no tienes ninguna copia.') + ' Tus datos viven solo en este teléfono: si lo pierdes o se borra el navegador, se pierden.', 'nota'));
+    const acc = el('div', null, 'acciones');
+    const si = el('button', 'Guardar copia', 'btn-sec acid'); si.type = 'button';
+    const no = el('button', 'Ahora no', 'btn-sec'); no.type = 'button';
+    const est = el('p', '', 'estado'); est.id = 'estadoCopiaVivo'; est.setAttribute('role', 'status');
+    si.addEventListener('click', async () => { if (await guardarCopia('estadoCopiaVivo')) { acc.remove(); } });
+    no.addEventListener('click', () => { escribir(K_COPIA, Object.assign({}, infoCopia(), { pos: Date.now() + 3 * 864e5 })); box.remove(); });
+    acc.append(si, no);
+    box.append(acc, est);
+    caja.prepend(box);
+  }
+  if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) pedirPersistencia();
+  pintarCopia();
   $('btnImportar').addEventListener('click', () => $('archivoCopia').click());
   $('archivoCopia').addEventListener('change', async () => {
     const f = $('archivoCopia').files[0];
@@ -7689,7 +7781,17 @@ void main(){
       const pv2 = validarPerfil(perfil || {});
       metas = pv2.p ? calcularMetas(pv2.p) : null;
       pintarMetas(); pintarHoy();
-      estado('estadoCopia', 'Copia restaurada: ' + nr + ' registros y ' + nrut + ' rutinas nuevas añadidas.', 'bien');
+      let msgPP = '';
+      const cp = d.perfilPublico;
+      if (!pp && cp && typeof cp === 'object' && typeof cp.codigo === 'string' && /^[A-Z0-9-]{20,40}$/.test(cp.codigo)) {
+        try { // el código se comprueba con el servidor antes de usarlo
+          const r = await apiPerfil('/perfil/yo', { codigo: cp.codigo });
+          pp = { usuario: r.usuario, codigo: cp.codigo, publico: r.publico, mapa: true, records: true, bio: '' };
+          guardarPP(); sincronizarPerfil(true); pintarPerfilPublico();
+          msgPP = ' También recuperé tu perfil @' + r.usuario + '.';
+        } catch (err) { msgPP = ' No pude recuperar el perfil @' + (cp.usuario || '') + ': ' + err.message; }
+      }
+      estado('estadoCopia', 'Copia restaurada: ' + nr + ' registros y ' + nrut + ' rutinas nuevas añadidas.' + msgPP, 'bien');
     } catch (e) {
       estado('estadoCopia', 'No se pudo leer el archivo: ¿es una copia de LODE?', 'mal');
     }
@@ -9499,6 +9601,26 @@ void main(){
     l.append(i, el('span'), el('em', texto));
     return l;
   }
+  // Formulario de usuario + contraseña para que el gestor de contraseñas del teléfono (llavero de iCloud, Google) guarde el código.
+  // Se envía a un iframe oculto: los campos no tienen name, así que no sale nada del teléfono.
+  function formLlavero(usuarioPP, codigo) {
+    const f = el('form', null, 'pp-llavero');
+    f.action = 'about:blank'; f.method = 'get'; f.target = 'ppLlaveroIframe'; f.autocomplete = 'on';
+    const iu = el('input'); iu.type = 'text'; iu.autocomplete = 'username'; iu.value = usuarioPP; iu.setAttribute('aria-label', 'Usuario');
+    const ic = el('input'); ic.type = 'password'; ic.autocomplete = 'new-password'; ic.value = codigo; ic.setAttribute('aria-label', 'Código de recuperación');
+    const b = el('button', 'Guardar en mis contraseñas', 'btn-sec acid'); b.type = 'submit';
+    let ifr = document.getElementsByName('ppLlaveroIframe')[0];
+    if (!ifr) { ifr = el('iframe'); ifr.name = 'ppLlaveroIframe'; ifr.hidden = true; ifr.title = ''; ifr.setAttribute('aria-hidden', 'true'); document.body.append(ifr); }
+    f.addEventListener('submit', () => {
+      iu.value = usuarioPP; ic.value = codigo; // por si se tocaron los campos
+      if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
+        try { navigator.credentials.store(new PasswordCredential({ id: usuarioPP, password: codigo, name: '@' + usuarioPP })).catch(() => { /* nada */ }); } catch (e) { /* nada */ }
+      }
+      b.textContent = 'Listo: si tu teléfono lo pregunta, acepta guardarla ✓';
+    });
+    f.append(el('p', 'Guárdalo en el gestor de contraseñas de tu teléfono (llavero de iCloud o Google) y, si cambias de teléfono, aparecerá solo al recuperar tu perfil.', 'nota'), iu, ic, b);
+    return f;
+  }
   function pintarPerfilPublico() {
     const c = $('ppCuerpo');
     if (!c) return;
@@ -9514,9 +9636,15 @@ void main(){
       const rec = el('details', null, 'pp-rec');
       rec.append(el('summary', '¿Ya tienes perfil? Úsalo en este teléfono'));
       const fr = el('form'); fr.autocomplete = 'off';
-      const ic = el('input'); ic.placeholder = 'XXXX-XXXX-XXXX-XXXX-XXXX'; ic.setAttribute('aria-label', 'Código de recuperación'); ic.autocapitalize = 'characters'; ic.spellcheck = false;
+      // usuario + campo de contraseña: así el llavero del teléfono ofrece el código guardado
+      const iu = el('input'); iu.type = 'text'; iu.autocomplete = 'username'; iu.placeholder = 'usuario (opcional)'; iu.setAttribute('aria-label', 'Usuario'); iu.autocapitalize = 'none'; iu.spellcheck = false;
+      const ic = el('input'); ic.type = 'password'; ic.autocomplete = 'current-password'; ic.placeholder = 'XXXX-XXXX-XXXX-XXXX-XXXX'; ic.setAttribute('aria-label', 'Código de recuperación'); ic.autocapitalize = 'characters'; ic.spellcheck = false;
+      const bv = el('button', 'Ver', 'btn-sec'); bv.type = 'button';
+      bv.addEventListener('click', () => { const ver = ic.type === 'password'; ic.type = ver ? 'text' : 'password'; bv.textContent = ver ? 'Ocultar' : 'Ver'; });
       const br = el('button', 'Recuperar', 'btn-sec'); br.type = 'submit';
-      fr.append(ic, br);
+      const fila = el('div', null, 'pp-rec-fila'); fila.append(ic, bv);
+      fr.append(iu, fila, br);
+      rec.append(el('p', 'Si guardaste una copia de seguridad, también puedes restaurarla en Progreso → Importar o exportar registros: trae tu perfil con ella.', 'nota'));
       fr.addEventListener('submit', async (e) => {
         e.preventDefault();
         const cod = ic.value.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
@@ -9587,7 +9715,7 @@ void main(){
     const cc = el('code', pp.codigo, 'pp-codigo');
     const bc = el('button', 'Copiar', 'btn-sec'); bc.type = 'button';
     bc.addEventListener('click', async () => { try { await navigator.clipboard.writeText(pp.codigo); bc.textContent = 'Copiado ✓'; } catch (e) { bc.textContent = 'Cópialo a mano'; } });
-    cod.append(cc, bc);
+    cod.append(cc, bc, formLlavero(pp.usuario, pp.codigo));
     c.append(cod);
     const bBor = el('button', 'Eliminar mi perfil público', 'btn-borrar peq'); bBor.type = 'button';
     bBor.addEventListener('click', async () => {
