@@ -418,6 +418,31 @@
   .barra-mus { --h: 34px; --p: 0; position: relative; height: var(--h); border-radius: 999px; background: #170632; container-type: inline-size;
     border: 1px solid #000; box-shadow: 0 0 12px rgba(214, 80, 255, .45), inset 0 1px 4px rgba(0, 0, 0, .75); }
   /* nombre del músculo al centro: blanco sobre el riel vacío y con contorno negro sobre el relleno */
+  /* Fondo de Frecuencia por músculo: video de cristal azul en bucle, con un velo para que las barras se lean */
+  #vistaProgreso .frec-caja { background: #03050c; }
+  .frec-caja > .frec-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; }
+  .frec-caja > .frec-velo { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(3, 5, 12, .62), rgba(3, 5, 12, .28) 28%, rgba(3, 5, 12, .3) 72%, rgba(3, 5, 12, .66)),
+      radial-gradient(120% 60% at 50% 50%, transparent 40%, rgba(0, 0, 0, .35)); }
+  .frec-caja > :not(.frec-video, .frec-velo) { position: relative; z-index: 1; }
+  /* Metal-cristal: riel de vidrio esmerilado con facetas cristalinas, canto metálico y un reflejo que lo recorre */
+  .barra-mus { background: linear-gradient(180deg, rgba(40, 22, 78, .62), rgba(14, 4, 34, .74) 55%, rgba(26, 12, 56, .7));
+    -webkit-backdrop-filter: blur(7px) saturate(1.5); backdrop-filter: blur(7px) saturate(1.5); overflow: visible; }
+  .barra-mus::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .05) 38%, transparent 52%, rgba(255, 255, 255, .07) 88%, rgba(255, 255, 255, .16)),
+      repeating-linear-gradient(118deg, rgba(255, 255, 255, .04) 0 2px, transparent 2px 13px, rgba(255, 255, 255, .022) 13px 14px, transparent 14px 23px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -1px 0 rgba(160, 200, 255, .18); }
+  .barra-mus::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+    background: linear-gradient(105deg, transparent 0 38%, rgba(220, 235, 255, .0) 40%, rgba(235, 245, 255, .42) 47%, rgba(255, 255, 255, .7) 50%, rgba(235, 245, 255, .42) 53%, transparent 62% 100%) no-repeat;
+    background-size: 260% 100%; background-position: 150% 0; mix-blend-mode: overlay; opacity: .85;
+    animation: reflejoMetal 7s cubic-bezier(.45, 0, .2, 1) infinite; animation-delay: calc(var(--d, 0s) * 3 + 1.6s); }
+  @keyframes reflejoMetal { 0%, 62% { background-position: 150% 0; } 100% { background-position: -55% 0; } }
+  .barra-mus b, .barra-mus > .txt { z-index: 1; }
+  .barra-mus i::before { background: linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .08) 60%, transparent); }
+  .barra-mus i { box-shadow: inset 0 -2px 4px rgba(0, 0, 0, .25); }
+  .barra-mus i > .txt { z-index: 2; }
+  @media (prefers-reduced-motion: reduce) { .barra-mus::after { animation: none; opacity: 0; } }
   .barra-mus .txt { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; white-space: nowrap;
     font-family: 'Archivo Ancha', 'Arial Black', Impact, sans-serif; font-weight: 900; font-stretch: 125%; text-transform: uppercase; letter-spacing: .01em;
     font-size: min(15px, calc((100cqw - 52px) / (var(--n) * .9))); line-height: 1; color: #fff; }
@@ -1888,7 +1913,9 @@
         <div class="chart" id="mapaCuerpo"></div>
       </section>
 
-      <section class="caja" aria-labelledby="tMusculos">
+      <section class="caja frec-caja" aria-labelledby="tMusculos">
+        <video id="frecVideo" class="frec-video" muted autoplay playsinline webkit-playsinline loop preload="metadata" poster="frec.jpg" aria-hidden="true" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
+        <div class="frec-velo" aria-hidden="true"></div>
         <h3 id="tMusculos">Frecuencia por músculo</h3>
         <div id="chartMusculos"></div>
       </section>
@@ -7158,6 +7185,25 @@ void main(){
     pieActualizar(); heroActualizar();
   }, { passive: true }));
   document.addEventListener('visibilitychange', pieActualizar);
+
+  /* Fondo de Frecuencia por músculo: se carga y reproduce solo cuando el apartado está a la vista */
+  (() => {
+    const v = $('frecVideo'); if (!v) return;
+    let cargado = false, aLaVista = false;
+    const cargar = () => {
+      if (cargado) return; cargado = true;
+      v.src = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? 'frec-hevc.mp4' : 'frec.mp4';
+      v.addEventListener('error', () => { if (v.src.indexOf('hevc') > -1) v.src = 'frec.mp4'; }, { once: true });
+    };
+    const actualizar = () => {
+      if (aLaVista && !document.hidden) { cargar(); if (v.paused) { const q = v.play(); if (q && q.catch) q.catch(() => {}); } }
+      else if (!v.paused) v.pause();
+    };
+    if ('IntersectionObserver' in window) new IntersectionObserver((e) => { aLaVista = e[0].isIntersecting; actualizar(); }, { rootMargin: '200px 0px' }).observe(v);
+    else { aLaVista = true; actualizar(); }
+    document.addEventListener('visibilitychange', actualizar);
+    ['touchstart', 'pointerdown'].forEach((t) => document.addEventListener(t, () => { if (aLaVista && v.paused) actualizar(); }, { passive: true }));
+  })();
 
   /* ---------- Botones de cristal: se hunden, rebotan y su luz reacciona al tocar la pantalla ---------- */
   document.querySelectorAll('.g-btn').forEach((b) => {
