@@ -1,6 +1,6 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v95';
+const APP = 'lode-app-v96';
 const MEDIOS = 'lode-medios-v1';
 const ARCHIVOS_APP = ['./', './index.html', './manifest.webmanifest'];
 const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './bienvenida2.jpg', './inicio2.jpg', './pie.jpg', './liquida-h.jpg', './coach.jpg', './logo-lode.webp', './mapa-base2.webp', './mapa-verde3.webp', './mapa-zonas3.png', './archivo-ancha.woff2', './montserrat.woff2', './frec.jpg', './seis.jpg',
@@ -68,18 +68,21 @@ self.addEventListener('push', (e) => {
     body: d.b || '¡Hoy toca entrenar! 💪',
     icon: './icono-192.png',
     badge: './icono-192.png',
-    tag: 'lode-aviso-diario',
-    data: { url: './' }
+    tag: d.tag || 'lode-aviso-diario',
+    data: { url: typeof d.u === 'string' && d.u.startsWith('./') ? d.u : './' }
   }));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const url = new URL('./', self.location.href).href;
+  const destino = new URL((e.notification.data && e.notification.data.url) || './', self.location.href).href;
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
       const abierta = cs.find((c) => c.url.startsWith(url));
-      return abierta ? abierta.focus() : self.clients.openWindow(url);
+      if (!abierta) return self.clients.openWindow(destino);
+      if (destino !== url) abierta.postMessage({ tipo: 'abrir', url: destino });
+      return abierta.focus();
     })
   );
 });

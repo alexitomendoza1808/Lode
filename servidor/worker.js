@@ -161,6 +161,35 @@ const publicoDe = (p, completo) => {
   o.mini = p.mini || '';
   return o;
 };
+/* ---------- Social: seguidores, likes y avisos al dueño del perfil ---------- */
+const ITEM_MAX = 60;
+async function contarSeguidores(env, u) { const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM seguidores WHERE seguido = ?').bind(u).first(); return r ? r.n : 0; }
+async function contarSiguiendo(env, u) { const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM seguidores WHERE seguidor = ?').bind(u).first(); return r ? r.n : 0; }
+// Guarda el aviso (sin repetir el mismo en 24 h) y lo manda a los teléfonos del dueño que tengan notificaciones.
+async function avisar(env, usuario, tipo, de, item) {
+  const ahora = Date.now();
+  const ya = await env.DB.prepare('SELECT id FROM notifs WHERE usuario = ? AND tipo = ? AND de = ? AND item = ? AND ts > ?').bind(usuario, tipo, de, item, ahora - 86400000).first();
+  if (ya) return;
+  await env.DB.prepare('INSERT INTO notifs (usuario, tipo, de, item, ts) VALUES (?, ?, ?, ?, ?)').bind(usuario, tipo, de, item, ahora).run();
+  if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM notifs WHERE ts < ?').bind(ahora - 60 * 86400000).run();
+  const { results } = await env.DB.prepare('SELECT * FROM perfil_push WHERE usuario = ? ORDER BY ts DESC LIMIT 3').bind(usuario).all();
+  const msg = tipo === 's'
+    ? { t: 'Nuevo seguidor', b: '@' + de + ' empezó a seguirte 👀', tag: 'lode-social-s', u: './#actividad' }
+    : { t: 'Le gustó tu marca ❤️', b: '@' + de + ' le dio like a tu marca en ' + item, tag: 'lode-social-l', u: './#actividad' };
+  await Promise.all(results.map(async (s) => {
+    let st = 0;
+    try { st = await enviar(env, s, msg); } catch (e) { st = -1; }
+    if (st === 404 || st === 410) await env.DB.prepare('DELETE FROM perfil_push WHERE endpoint = ?').bind(s.endpoint).run();
+  }));
+}
+async function enlazarPush(env, usuario, sub) { // el teléfono del dueño recibe los avisos de seguidores y likes
+  if (!sub) return false;
+  const k = sub.keys || {};
+  if (!endpointValido(sub.endpoint) || typeof k.p256dh !== 'string' || typeof k.auth !== 'string' || k.p256dh.length > 120 || k.auth.length > 40) return false;
+  await env.DB.prepare('INSERT INTO perfil_push (endpoint, usuario, p256dh, auth, ts) VALUES (?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET usuario = excluded.usuario, p256dh = excluded.p256dh, auth = excluded.auth, ts = excluded.ts')
+    .bind(sub.endpoint, usuario, k.p256dh, k.auth, Date.now()).run();
+  return true;
+}
 async function rutaPerfil(req, env, ruta) {
   const url = new URL(req.url);
   if (req.method === 'GET' && ruta === '/perfil/buscar') {
@@ -177,12 +206,34 @@ async function rutaPerfil(req, env, ruta) {
     const u = decodeURIComponent(ruta.slice(10)).toLowerCase();
     if (!USUARIO_RE.test(u)) return resp(req, { error: 'no existe' }, 404);
     const p = await env.DB.prepare('SELECT * FROM perfiles WHERE usuario = ? AND publico = 1 AND oculto = 0').bind(u).first();
-    return p ? resp(req, { ok: true, perfil: publicoDe(p, true) }) : resp(req, { error: 'no existe o es privado' }, 404);
+    if (!p) return resp(req, { error: 'no existe o es privado' }, 404);
+    const perfil = publicoDe(p, true);
+    perfil.seguidores = await contarSeguidores(env, u);
+    perfil.siguiendo = await contarSiguiendo(env, u);
+    const { results: lk } = await env.DB.prepare('SELECT item, COUNT(*) AS n FROM likes WHERE usuario = ? GROUP BY item').bind(u).all();
+    perfil.likes = {};
+    lk.forEach((x) => { perfil.likes[x.item] = x.n; });
+    const yo = req.headers.get('Authorization') ? await dueño(req, env) : null;
+    if (yo) {
+      perfil.yoSigo = !!await env.DB.prepare('SELECT 1 AS x FROM seguidores WHERE seguidor = ? AND seguido = ?').bind(yo.usuario, u).first();
+      const { results: mg } = await env.DB.prepare('SELECT item FROM likes WHERE usuario = ? AND quien = ?').bind(u, yo.usuario).all();
+      perfil.meGusta = mg.map((x) => x.item);
+    }
+    return resp(req, { ok: true, perfil });
   }
   if (req.method === 'GET' && ruta === '/perfil/yo') {
     if (!await limite(env, 'y|' + await ipHash(req), 20, 600000)) return resp(req, { error: 'demasiados intentos, espera unos minutos' }, 429);
     const p = await dueño(req, env);
     return p ? resp(req, { ok: true, usuario: p.usuario, publico: !!p.publico, oculto: !!p.oculto }) : resp(req, { error: 'código no válido' }, 401);
+  }
+  if (req.method === 'GET' && ruta === '/perfil/social') {
+    if (!await limite(env, 'y|' + await ipHash(req), 60, 600000)) return resp(req, { error: 'demasiados intentos, espera unos minutos' }, 429);
+    const p = await dueño(req, env);
+    if (!p) return resp(req, { error: 'código no válido' }, 401);
+    const { results } = await env.DB.prepare('SELECT n.tipo, n.de, n.item, n.ts, q.mini, q.nombre FROM notifs n LEFT JOIN perfiles q ON q.usuario = n.de WHERE n.usuario = ? ORDER BY n.ts DESC LIMIT 40').bind(p.usuario).all();
+    const lk = await env.DB.prepare('SELECT COUNT(*) AS n FROM likes WHERE usuario = ?').bind(p.usuario).first();
+    return resp(req, { ok: true, usuario: p.usuario, seguidores: await contarSeguidores(env, p.usuario), siguiendo: await contarSiguiendo(env, p.usuario), likes: lk ? lk.n : 0,
+      actividad: results.map((x) => ({ tipo: x.tipo, de: x.de, item: x.item, ts: x.ts, mini: x.mini || '', nombre: x.nombre || '' })) });
   }
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
   if ((+req.headers.get('Content-Length') || 0) > 160000) return resp(req, { error: 'demasiado grande' }, 413);
@@ -219,7 +270,45 @@ async function rutaPerfil(req, env, ruta) {
     const datos = limpiarDatos(d.datos);
     await env.DB.prepare('UPDATE perfiles SET nombre = ?, foto = ?, mini = ?, datos = ?, puntos = ?, publico = ?, actualizado = ? WHERE usuario = ?')
       .bind(nombre, d.foto || '', d.mini || '', JSON.stringify(datos), datos.puntos, d.publico === false ? 0 : 1, Date.now(), p.usuario).run();
+    await enlazarPush(env, p.usuario, d.push);
     return resp(req, { ok: true, usuario: p.usuario, oculto: !!p.oculto });
+  }
+  if (ruta === '/perfil/push') {
+    if (!await limite(env, 'p|' + p.usuario, 30, 3600000)) return resp(req, { error: 'espera un poco' }, 429);
+    const ok = await enlazarPush(env, p.usuario, d.push);
+    return ok ? resp(req, { ok: true }) : resp(req, { error: 'suscripción no válida' }, 400);
+  }
+  if (ruta === '/perfil/seguir') {
+    const u = String(d.usuario || '').toLowerCase();
+    if (!USUARIO_RE.test(u) || u === p.usuario) return resp(req, { error: 'No puedes seguir a ese usuario.' }, 400);
+    if (!await limite(env, 's|' + p.usuario, 80, 3600000)) return resp(req, { error: 'Espera un poco antes de seguir a más personas.' }, 429);
+    if (d.seguir === false) {
+      await env.DB.prepare('DELETE FROM seguidores WHERE seguidor = ? AND seguido = ?').bind(p.usuario, u).run();
+    } else {
+      const t = await env.DB.prepare('SELECT usuario FROM perfiles WHERE usuario = ? AND publico = 1 AND oculto = 0').bind(u).first();
+      if (!t) return resp(req, { error: 'Ese perfil no existe o es privado.' }, 404);
+      const r = await env.DB.prepare('INSERT INTO seguidores (seguidor, seguido, ts) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(p.usuario, u, Date.now()).run();
+      if (r.meta.changes) await avisar(env, u, 's', p.usuario, '');
+    }
+    return resp(req, { ok: true, siguiendo: d.seguir !== false, seguidores: await contarSeguidores(env, u) });
+  }
+  if (ruta === '/perfil/like') {
+    const u = String(d.usuario || '').toLowerCase();
+    const item = texto(d.item, ITEM_MAX);
+    if (!USUARIO_RE.test(u) || !item) return resp(req, { error: 'datos' }, 400);
+    if (u === p.usuario) return resp(req, { error: 'No puedes darte like a ti mismo 😉' }, 400);
+    if (!await limite(env, 'l|' + p.usuario, 300, 3600000)) return resp(req, { error: 'Espera un poco antes de dar más likes.' }, 429);
+    if (d.like === false) {
+      await env.DB.prepare('DELETE FROM likes WHERE usuario = ? AND item = ? AND quien = ?').bind(u, item, p.usuario).run();
+    } else {
+      const t = await env.DB.prepare('SELECT datos FROM perfiles WHERE usuario = ? AND publico = 1 AND oculto = 0').bind(u).first();
+      const recs = t ? (JSON.parse(t.datos || '{}').records || []) : [];
+      if (!recs.some((x) => x.e === item)) return resp(req, { error: 'Esa marca ya no está en el perfil.' }, 404);
+      const r = await env.DB.prepare('INSERT INTO likes (usuario, item, quien, ts) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(u, item, p.usuario, Date.now()).run();
+      if (r.meta.changes) await avisar(env, u, 'l', p.usuario, item);
+    }
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM likes WHERE usuario = ? AND item = ?').bind(u, item).first();
+    return resp(req, { ok: true, like: d.like !== false, likes: n ? n.n : 0 });
   }
   if (ruta === '/perfil/renombrar') {
     const u = String(d.usuario || '').toLowerCase().trim().replace(/^@/, '');
@@ -229,12 +318,32 @@ async function rutaPerfil(req, env, ruta) {
     if (!await limite(env, 'n|' + p.usuario, 5, 86400000)) return resp(req, { error: 'Ya cambiaste tu usuario varias veces hoy. Intenta mañana.' }, 429);
     try { await env.DB.prepare('UPDATE perfiles SET usuario = ?, actualizado = ? WHERE usuario = ?').bind(u, Date.now(), p.usuario).run(); }
     catch (e) { return resp(req, { error: 'Ese usuario ya está ocupado. Prueba con otro.' }, 409); }
-    await env.DB.prepare('UPDATE reportes SET usuario = ? WHERE usuario = ?').bind(u, p.usuario).run();
+    const v = p.usuario;
+    await env.DB.batch([
+      env.DB.prepare('UPDATE OR IGNORE reportes SET usuario = ? WHERE usuario = ?').bind(u, v),
+      env.DB.prepare('DELETE FROM reportes WHERE usuario = ?').bind(v),
+      env.DB.prepare('UPDATE OR IGNORE seguidores SET seguidor = ? WHERE seguidor = ?').bind(u, v),
+      env.DB.prepare('UPDATE OR IGNORE seguidores SET seguido = ? WHERE seguido = ?').bind(u, v),
+      env.DB.prepare('DELETE FROM seguidores WHERE seguidor = ? OR seguido = ?').bind(v, v),
+      env.DB.prepare('UPDATE OR IGNORE likes SET usuario = ? WHERE usuario = ?').bind(u, v),
+      env.DB.prepare('UPDATE OR IGNORE likes SET quien = ? WHERE quien = ?').bind(u, v),
+      env.DB.prepare('DELETE FROM likes WHERE usuario = ? OR quien = ?').bind(v, v),
+      env.DB.prepare('UPDATE notifs SET usuario = ? WHERE usuario = ?').bind(u, v),
+      env.DB.prepare('UPDATE notifs SET de = ? WHERE de = ?').bind(u, v),
+      env.DB.prepare('UPDATE perfil_push SET usuario = ? WHERE usuario = ?').bind(u, v)
+    ]);
     return resp(req, { ok: true, usuario: u });
   }
   if (ruta === '/perfil/borrar') {
     await env.DB.prepare('DELETE FROM perfiles WHERE usuario = ?').bind(p.usuario).run();
-    await env.DB.prepare('DELETE FROM reportes WHERE usuario = ?').bind(p.usuario).run();
+    const v = p.usuario;
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM reportes WHERE usuario = ?').bind(v),
+      env.DB.prepare('DELETE FROM seguidores WHERE seguidor = ? OR seguido = ?').bind(v, v),
+      env.DB.prepare('DELETE FROM likes WHERE usuario = ? OR quien = ?').bind(v, v),
+      env.DB.prepare('DELETE FROM notifs WHERE usuario = ? OR de = ?').bind(v, v),
+      env.DB.prepare('DELETE FROM perfil_push WHERE usuario = ?').bind(v)
+    ]);
     return resp(req, { ok: true });
   }
   return resp(req, { error: 'ruta' }, 404);

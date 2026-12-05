@@ -1647,6 +1647,36 @@
 .vp-records li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vp-records li b{color:#2ee08a;font:600 .9rem ui-monospace,Menlo,monospace;white-space:nowrap}
 .vp-rep{display:block;margin:10px auto 0}
+.social-cifras{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px;margin:14px auto 4px}
+.social-cifras button,.social-cifras div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
+.social-cifras button{cursor:pointer}
+.social-cifras strong{font:300 1.6rem 'Montserrat Lode',-apple-system,system-ui,sans-serif;letter-spacing:.01em}
+.social-cifras small{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;opacity:.6}
+.vp-cab{grid-template-areas:"av nom" "seg seg" "rg rg" "bio bio"}
+.vp-seguir{grid-area:seg;justify-self:stretch;padding:12px 18px;border-radius:999px;cursor:pointer;font:600 .9rem -apple-system,system-ui,sans-serif;letter-spacing:.04em;color:#04130a;border:1px solid rgba(255,255,255,.5);background:linear-gradient(180deg,#a6ffc6,#2ee08a);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 22px rgba(46,224,138,.3);transition:transform .15s}
+.vp-seguir:active{transform:scale(.97)}
+.vp-seguir.siguiendo{color:#f2f2f2;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22);box-shadow:none}
+.vp-seguir:disabled{opacity:.6}
+.vp-records li{grid-template-columns:minmax(0,1fr) auto auto}
+.vp-like{display:inline-flex;align-items:center;gap:5px;min-width:52px;justify-content:flex-end;padding:6px 4px 6px 8px;border:0;background:none;color:#9aa0ab;font:600 .82rem ui-monospace,Menlo,monospace;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vp-like svg{width:20px;height:20px;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.vp-like path{fill:none;stroke:currentColor;stroke-width:1.9}
+.vp-like.on{color:#ff4d7d}.vp-like.on path{fill:currentColor}.vp-like.on svg{filter:drop-shadow(0 0 5px rgba(255,77,125,.55))}
+.vp-like.pum svg{transform:scale(1.35)}
+.vp-like[disabled]{cursor:default}
+.pp-act{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.pp-act h4{margin:0 0 10px;font:600 .72rem ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
+.pp-act h4 b{background:#ff4d7d;color:#fff;border-radius:999px;padding:2px 7px;font-size:.66rem;letter-spacing:0}
+.pp-act ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pp-act li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.03);cursor:pointer}
+.pp-act li.nuevo{background:rgba(255,77,125,.08);box-shadow:inset 0 0 0 1px rgba(255,77,125,.25)}
+.pp-act .com-av{width:36px;height:36px}
+.pp-act p{margin:0;font-size:.88rem;line-height:1.35}
+.pp-act p small{display:block;opacity:.55;font-size:.74rem}
+.pp-act-avisos{margin-top:10px;width:100%}
+.lode-toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:9999;max-width:min(88vw,380px);padding:12px 18px;border-radius:18px;background:rgba(20,20,24,.92);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font-size:.9rem;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.lode-toast.ver{opacity:1;transform:translate(-50%,0)}
+.tabs button.con-aviso::after{content:'';position:absolute;top:22%;right:26%;width:9px;height:9px;border-radius:50%;background:#ff4d7d;box-shadow:0 0 8px #ff4d7d}
 </style>
 </head>
 <body>
@@ -2180,6 +2210,7 @@
           <label class="btn-sec" for="fotoPerfil">Cambiar foto</label>
           <input type="file" id="fotoPerfil" accept="image/*" hidden>
         </div>
+        <div class="social-cifras" id="socialCifras" aria-label="Seguidores y entrenamientos"></div>
         <form id="formUsuario" autocomplete="off" style="margin-top:18px">
           <div class="campo">
             <label for="uNombre">Nombre y apellido</label>
@@ -8327,7 +8358,8 @@ void main(){
     sincronizando = (async () => {
       try {
         const foto = await reducirFotoUrl(usuario.foto, 256, 0.82), mini = await reducirFotoUrl(usuario.foto, 72, 0.72);
-        const r = await apiPerfil('/perfil/guardar', { codigo: pp.codigo, body: { nombre: usuario.nombre || '', foto, mini, publico: pp.publico !== false, datos: datosPublicos() } });
+        const push = await pushActual();
+        const r = await apiPerfil('/perfil/guardar', { codigo: pp.codigo, body: { nombre: usuario.nombre || '', foto, mini, publico: pp.publico !== false, datos: datosPublicos(), push } });
         pp.sync = Date.now(); pp.oculto = !!r.oculto; guardarPP();
         if (!silencioso) estadoPP('Perfil actualizado ✓', 'ok');
       } catch (e) {
@@ -8338,6 +8370,119 @@ void main(){
     return sincronizando;
   }
   const estadoPP = (t, cls) => { if ($('ppEstado')) estado('ppEstado', t, cls); };
+
+  /* --- Social: seguidores, likes y actividad --- */
+  async function pushActual() { // la suscripción push de este teléfono, si ya dio permiso (no pide nada)
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || Notification.permission !== 'granted') return null;
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && await reg.pushManager.getSubscription();
+      return sub ? sub.toJSON() : null;
+    } catch (e) { return null; }
+  }
+  let social = leer('lode.social.v1', null); // { seguidores, siguiendo, likes, actividad, t }
+  let socialPidiendo = null;
+  const entrenamientosTotales = () => new Set(registros.map((r) => r.sesion || ('dia-' + diaClave(r.fecha)))).size;
+  function noLeidas() { return social && pp ? (social.actividad || []).filter((a) => a.ts > (pp.vistoAct || 0)).length : 0; }
+  function marcarTab() { const t = $('tabPerfil'); if (t) t.classList.toggle('con-aviso', noLeidas() > 0); }
+  async function cargarSocial(forzar) {
+    if (!pp) return null;
+    if (socialPidiendo) return socialPidiendo;
+    if (!forzar && social && social.usuario === pp.usuario && Date.now() - (social.t || 0) < 30000) return social;
+    socialPidiendo = (async () => {
+      try {
+        const r = await apiPerfil('/perfil/social', { codigo: pp.codigo });
+        social = { usuario: r.usuario, seguidores: r.seguidores, siguiendo: r.siguiendo, likes: r.likes, actividad: r.actividad || [], t: Date.now() };
+        escribir('lode.social.v1', social);
+        pintarCifras(); pintarActividad(); marcarTab();
+      } catch (e) { /* sin conexión: se queda lo último que se vio */ }
+      finally { socialPidiendo = null; }
+      return social;
+    })();
+    return socialPidiendo;
+  }
+  function pintarCifras() {
+    const c = $('socialCifras');
+    if (!c) return;
+    c.textContent = '';
+    const seg = pp && social && social.usuario === pp.usuario ? social.seguidores : null;
+    const bSeg = el(pp ? 'button' : 'div');
+    if (pp) {
+      bSeg.type = 'button';
+      bSeg.setAttribute('aria-label', 'Ver mi perfil público');
+      bSeg.addEventListener('click', async () => { await sincronizarPerfil(true); abrirComunidad(pp.usuario); });
+    }
+    bSeg.append(el('strong', seg == null ? (pp ? '…' : '0') : fmt0.format(seg)), el('small', seg === 1 ? 'Seguidor' : 'Seguidores'));
+    const n = entrenamientosTotales();
+    const bEnt = el('div');
+    bEnt.append(el('strong', fmt0.format(n)), el('small', n === 1 ? 'Entrenamiento' : 'Entrenamientos'));
+    c.append(bSeg, bEnt);
+  }
+  function textoAct(a) { return a.tipo === 's' ? 'empezó a seguirte' : 'le dio like a tu marca en ' + a.item; }
+  function pintarActividad() {
+    const caja = $('ppActividad');
+    if (!caja || !pp) return;
+    caja.textContent = '';
+    const lista = (social && social.usuario === pp.usuario && social.actividad) || [];
+    const nuevas = noLeidas();
+    const h = el('h4', '🔔 Actividad');
+    if (nuevas) h.append(el('b', String(nuevas)));
+    caja.append(h);
+    if (!lista.length) caja.append(el('p', social ? 'Aquí verás quién empieza a seguirte y quién le da like a tus marcas.' : 'Cargando…', 'nota'));
+    else {
+      const ul = el('ul');
+      lista.slice(0, 20).forEach((a) => {
+        const li = el('li', null, a.ts > (pp.vistoAct || 0) ? 'nuevo' : '');
+        const p = el('p');
+        p.append(el('strong', '@' + a.de), ' ' + textoAct(a) + (a.tipo === 's' ? ' 👀' : ' ❤️'), el('small', hace(a.ts)));
+        li.append(avatarDe(a.mini, a.nombre || a.de, 'com-av'), p);
+        li.addEventListener('click', () => abrirComunidad(a.de));
+        ul.append(li);
+      });
+      caja.append(ul);
+    }
+    if (typeof Notification !== 'undefined' && Notification.permission !== 'granted' && !problemaAvisos()) {
+      const b = el('button', 'Avisarme en este teléfono', 'btn-sec pp-act-avisos'); b.type = 'button';
+      b.addEventListener('click', activarAvisosSociales);
+      caja.append(b);
+    }
+    // se marcan como vistas cuando la lista está en pantalla
+    if (nuevas && $('vistaPerfil') && !$('vistaPerfil').hidden) {
+      clearTimeout(pintarActividad.t);
+      pintarActividad.t = setTimeout(() => { pp.vistoAct = Math.max(...lista.map((a) => a.ts)); guardarPP(); marcarTab(); }, 2500);
+    }
+  }
+  function aviso(t) { // mensaje breve flotante
+    let a = $('lodeToast');
+    if (!a) { a = el('div', null, 'lode-toast'); a.id = 'lodeToast'; a.setAttribute('role', 'status'); document.body.append(a); }
+    a.textContent = t; a.classList.add('ver');
+    clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('ver'), 3200);
+  }
+  async function pedirPerfil(accion) {
+    if (!await confirmar('Para ' + accion + ' necesitas tu perfil público. Se crea en un momento con tu nombre y un @usuario.', 'Crear mi perfil')) return;
+    cerrarComunidad(); mostrarTab('perfil');
+    setTimeout(() => { const i = $('uNombre').value.trim() ? $('uUsuario') : $('uNombre'); i.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => i.focus(), 350); }, 200);
+  }
+  async function activarAvisosSociales() {
+    const p = problemaAvisos();
+    if (p) { estadoPP(p, 'mal'); return; }
+    try {
+      const permiso = await Notification.requestPermission();
+      if (permiso !== 'granted') { estadoPP('Sin permiso no te podemos avisar. Puedes activarlo en Ajustes del teléfono → Notificaciones → LODE.', 'mal'); return; }
+      const sub = await suscripcion(true);
+      await apiPerfil('/perfil/push', { codigo: pp.codigo, body: { push: sub.toJSON() } });
+      estadoPP('Listo: te avisaremos cuando alguien te siga o le dé like a tus marcas ✓', 'ok');
+    } catch (e) { estadoPP(e.message || 'No se pudo activar.', 'mal'); }
+    pintarActividad();
+  }
+  function irActividad() {
+    mostrarTab('perfil');
+    if (pp) cargarSocial(true);
+    setTimeout(() => { const a = $('ppActividad'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300);
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.tipo === 'abrir' && /#actividad$/.test(e.data.url || '')) irActividad(); });
+  window.addEventListener('hashchange', () => { if (location.hash === '#actividad') { irActividad(); history.replaceState(null, '', location.pathname + location.search); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && pp) cargarSocial(); });
   function hace(ts) {
     const m = Math.round((Date.now() - ts) / 60000);
     return m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' días';
@@ -8355,6 +8500,7 @@ void main(){
     c.textContent = '';
     const campoU = $('uUsuario');
     if (campoU && document.activeElement !== campoU) campoU.value = pp ? pp.usuario : '';
+    pintarCifras();
     if (!pp) {
       c.append(el('p', 'Escribe tu nombre y apellido y un nombre de usuario arriba, toca Guardar y tu perfil público queda listo. Solo se comparte un resumen: tu nombre, foto, rango, insignias y, si quieres, tu mapa corporal del último mes y tus mejores marcas.', 'nota'));
       const ir = el('button', 'Crear mi perfil público', 'btn-sec acid'); ir.type = 'button';
@@ -8403,6 +8549,10 @@ void main(){
     bAct.addEventListener('click', () => { estadoPP('Actualizando…'); sincronizarPerfil(); });
     acc.append(bVer, bAct);
     c.append(acc);
+    const act = el('div', null, 'pp-act'); act.id = 'ppActividad';
+    c.append(act);
+    pintarActividad();
+    cargarSocial();
     const cod = el('details', null, 'pp-rec');
     if (pp.verCodigo) { cod.open = true; delete pp.verCodigo; guardarPP(); }
     cod.append(el('summary', '🔑 Código de recuperación'));
@@ -8470,23 +8620,42 @@ void main(){
     $('comTitulo').textContent = '@' + u;
     c.append(el('p', 'Cargando…', 'nota'));
     let p;
-    try { p = (await apiPerfil('/perfil/u/' + encodeURIComponent(u))).perfil; }
+    try { p = (await apiPerfil('/perfil/u/' + encodeURIComponent(u), { codigo: pp ? pp.codigo : '' })).perfil; }
     catch (e) { c.textContent = ''; c.append(el('p', e.message, 'nota')); return; }
     c.textContent = '';
     const d = p.datos || {}, rc = (d.rango && d.rango.c) || '#9a9a8f';
     c.style.setProperty('--rc', rc);
     const cab = el('section', null, 'cp vp-cab');
     const n = el('div', null, 'vp-nom');
-    n.append(el('h3', p.nombre || '@' + p.usuario), el('small', '@' + p.usuario));
+    n.append(el('h3', p.nombre || '@' + p.usuario), el('small', '@' + p.usuario + (d.desde ? ' · desde ' + new Date(d.desde).toLocaleDateString('es', { month: 'short', year: 'numeric' }) : '')));
+    const propio = !!pp && pp.usuario === p.usuario;
     const rg = el('div', null, 'vp-rango');
     rg.append(el('span', 'RANGO'), el('strong', ((d.rango && d.rango.n) || 'Novato').toUpperCase()), el('em', fmt0.format(d.puntos || 0) + ' pts'));
     cab.append(avatarDe(p.foto, p.nombre || p.usuario, 'vp-av'), n, rg);
+    let seguidores = p.seguidores || 0;
+    const tSeg = el('strong', fmt0.format(seguidores)), tSegTxt = el('small', seguidores === 1 ? 'Seguidor' : 'Seguidores');
+    const ponerSeg = (n) => { seguidores = Math.max(0, n); tSeg.textContent = fmt0.format(seguidores); tSegTxt.textContent = seguidores === 1 ? 'Seguidor' : 'Seguidores'; };
+    if (!propio) {
+      const bs = el('button', null, 'vp-seguir'); bs.type = 'button';
+      let sigo = !!p.yoSigo;
+      const pintar = () => { bs.textContent = sigo ? 'Siguiendo ✓' : 'Seguir'; bs.classList.toggle('siguiendo', sigo); bs.setAttribute('aria-pressed', String(sigo)); };
+      pintar();
+      bs.addEventListener('click', async () => {
+        if (!pp) { pedirPerfil('seguir a otros atletas'); return; }
+        if (sigo && !await confirmar('¿Dejar de seguir a @' + p.usuario + '?', 'Dejar de seguir')) return;
+        sigo = !sigo; pintar(); ponerSeg(seguidores + (sigo ? 1 : -1)); bs.disabled = true;
+        try { const r = await apiPerfil('/perfil/seguir', { codigo: pp.codigo, body: { usuario: p.usuario, seguir: sigo } }); ponerSeg(r.seguidores); }
+        catch (e) { sigo = !sigo; pintar(); ponerSeg(seguidores + (sigo ? 1 : -1)); aviso(e.message); }
+        finally { bs.disabled = false; }
+      });
+      cab.append(bs);
+    }
     if (d.bio) cab.append(el('p', '“' + d.bio + '”', 'vp-bio'));
     c.append(cab);
     const ins = d.insignias || {};
     const tiles = el('section', null, 'vp-tiles');
-    [['Sesiones', fmt0.format(d.sesiones || 0)], ['Días este mes', String(d.dias30 || 0)], ['Récords', fmt0.format((ins.peso || 0) + (ins.reps || 0) + (ins.ambos || 0))],
-      ['Desde', d.desde ? new Date(d.desde).toLocaleDateString('es', { month: 'short', year: 'numeric' }) : '—']].forEach(([t, v]) => {
+    const tSegCaja = el('div'); tSegCaja.append(tSeg, tSegTxt); tiles.append(tSegCaja);
+    [[(d.sesiones || 0) === 1 ? 'Entrenamiento' : 'Entrenamientos', fmt0.format(d.sesiones || 0)], ['Este mes', (d.dias30 || 0) + ' d'], ['Récords', fmt0.format((ins.peso || 0) + (ins.reps || 0) + (ins.ambos || 0))]].forEach(([t, v]) => {
       const x = el('div'); x.append(el('strong', v), el('small', t)); tiles.append(x);
     });
     c.append(tiles);
@@ -8506,10 +8675,30 @@ void main(){
       const caja = el('section', null, 'caja');
       caja.append(el('h3', 'Mejores marcas'));
       const ol = el('ol', null, 'vp-records');
-      d.records.forEach((r) => { const li = el('li'); li.append(el('span', r.e), el('b', fmt.format(r.p) + ' kg × ' + r.r)); ol.append(li); });
+      const likes = p.likes || {}, meGusta = new Set(p.meGusta || []);
+      d.records.forEach((r) => {
+        const li = el('li'); li.append(el('span', r.e), el('b', fmt.format(r.p) + ' kg × ' + r.r));
+        const bl = el('button', null, 'vp-like'); bl.type = 'button';
+        bl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.2-9.4C1.7 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.5 3.1 4.4 6.4-1.6 4.8-9.2 9.4-9.2 9.4z"/></svg>';
+        const num = el('span', '');
+        bl.append(num);
+        let n = likes[r.e] || 0, on = meGusta.has(r.e);
+        const pintar = () => { num.textContent = n ? fmt0.format(n) : ''; bl.classList.toggle('on', on); bl.setAttribute('aria-pressed', String(on)); bl.setAttribute('aria-label', (on ? 'Quitar like a ' : 'Dar like a ') + r.e + (n ? ' · ' + n + ' likes' : '')); };
+        pintar();
+        if (propio) bl.disabled = true;
+        else bl.addEventListener('click', async () => {
+          if (!pp) { pedirPerfil('dar like'); return; }
+          on = !on; n += on ? 1 : -1; pintar();
+          if (on) { bl.classList.add('pum'); setTimeout(() => bl.classList.remove('pum'), 260); if (navigator.vibrate) navigator.vibrate(12); }
+          try { const x = await apiPerfil('/perfil/like', { codigo: pp.codigo, body: { usuario: p.usuario, item: r.e, like: on } }); n = x.likes; pintar(); }
+          catch (e) { on = !on; n += on ? 1 : -1; pintar(); aviso(e.message); }
+        });
+        li.append(bl);
+        ol.append(li);
+      });
       caja.append(ol); c.append(caja);
     }
-    if (!pp || pp.usuario !== p.usuario) {
+    if (!propio) {
       const rep = el('button', 'Reportar perfil', 'btn-borrar peq vp-rep'); rep.type = 'button';
       rep.addEventListener('click', async () => {
         if (!await confirmar('¿Reportar a @' + p.usuario + ' por contenido ofensivo o falso? Si varias personas lo reportan, se oculta.', 'Reportar')) return;
@@ -8528,6 +8717,8 @@ void main(){
   $('btnComunidad').addEventListener('click', () => abrirComunidad());
   // se mantiene al día solo: al abrir la app (si pasaron 3 h) y al terminar cada entreno
   setTimeout(() => { if (pp && Date.now() - (pp.sync || 0) > 3 * 3600000) sincronizarPerfil(true); }, 4000);
+  setTimeout(() => { if (pp) cargarSocial(true); marcarTab(); }, 5000);
+  if (location.hash === '#actividad') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irActividad, 600); }
 
   /* ---------- Pestañas ---------- */
   const TABS = ['inicio', 'entrenar', 'progreso', 'nutri', 'perfil'];
@@ -8757,7 +8948,7 @@ void main(){
     const permiso = await Notification.requestPermission();
     if (permiso !== 'granted') { pintarAvisos(); return false; }
     c.on = true; ajustes.avisos = c; guardarAjustes();
-    try { if (!(await sincronizarAvisos(true))) throw new Error('permiso'); pintarAvisos(); return true; }
+    try { if (!(await sincronizarAvisos(true))) throw new Error('permiso'); pintarAvisos(); if (pp) sincronizarPerfil(true); return true; }
     catch (e) { c.on = false; guardarConfAvisos(c); return false; }
   }
   $('btnAvisos').addEventListener('click', async () => {
