@@ -9972,7 +9972,7 @@ void main(){
     let cv = tarj && tarj.querySelector('.gorro-santa');
     if (!tarj || !esNavidad()) { if (cv) cv.remove(); return; }
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'gorro-santa'; cv.setAttribute('aria-hidden', 'true'); tarj.append(cv); }
-    if (!gorroImg) { gorroImg = new Image(); gorroImg.decoding = 'async'; gorroImg.src = 'gorro-santa.webp'; }
+    if (!gorroImg) { gorroImg = new Image(); gorroImg.decoding = 'async'; gorroImg.src = 'gorro-santa2.webp'; }
     const colocar = () => {
       const D = av.offsetWidth; if (!D) return null;
       const ra = av.getBoundingClientRect(), rt = tarj.getBoundingClientRect();
