@@ -102,7 +102,7 @@
   header.top::before { /* franja negra que se difumina hacia el contenido */
     content: ''; position: absolute; z-index: -1; pointer-events: none;
     left: calc(50% - 50vw); right: calc(50% - 50vw); top: calc(-40px - env(safe-area-inset-top)); bottom: -34px;
-    background: linear-gradient(180deg, #000 0%, #000 62%, rgba(0, 0, 0, .75) 78%, rgba(0, 0, 0, 0) 100%); }
+    background: linear-gradient(180deg, #000 0%, #000 62%, rgba(0, 0, 0, .75) 78%, rgba(0, 0, 0, 0) 100%); display: none; }
   .logo-lode { margin: 0 auto; width: min(62vw, 330px); line-height: 0; }
   .logo-lode img { display: block; width: 100%; height: auto;
     filter: drop-shadow(0 0 1px rgba(255, 255, 255, .25)) drop-shadow(0 0 14px rgba(255, 255, 255, .08)); }
@@ -890,6 +890,8 @@
   /* el último apartado queda justo encima de las ondas azules (sin franja negra en medio) */
   .inicio-cuerpo > .contacto { position: relative; z-index: 2; }
   .inicio-pie { -webkit-mask: linear-gradient(transparent 22%, #000 52%); mask: linear-gradient(transparent 22%, #000 52%); pointer-events: none; }
+  /* el fondo negro del video de ondas se vuelve transparente: se funde con el fondo animado */
+  .inicio-pie { mix-blend-mode: screen; }
   @media (min-width: 621px) { .inicio-pie { margin-bottom: calc(-60px - 86px - env(safe-area-inset-bottom)); } }
   @media (min-width: 700px) { .inicio-pie { width: 540px; margin-left: auto; margin-right: auto; margin-top: calc(-540px * 1044 / 720 * .58); } }
   .inicio-hero {
@@ -1765,8 +1767,12 @@ body.en-editar .tabs{display:none!important}
 .rg-pie strong{display:block;font:500 1.15rem -apple-system,'SF Pro Text',system-ui,sans-serif;color:#f2f2f6}
 .rg-pie small{font:500 .72rem ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(235,235,245,.38)}
 .rg-pie .rango-pct{margin:0 0 0 auto;text-align:right;font:500 .7rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(235,235,245,.55);max-width:62%}
-#vistaPerfil .rango-card .rangos-lista{padding:0 16px}
-#vistaPerfil .rango-card .rangos-lista summary{display:flex;align-items:center;gap:6px;width:max-content;margin-left:auto;padding:6px 10px 6px 12px;border-radius:999px;opacity:1;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid color-mix(in srgb,var(--rc2) 55%,rgba(255,255,255,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px color-mix(in srgb,var(--rc2) 28%,transparent);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .2s}
+#vistaPerfil .rango-card .rangos-lista{padding:0;margin:0}
+#vistaPerfil .rango-card .rangos-abajo{padding:0 16px}
+#vistaPerfil .rango-card .rg-pie{align-items:center;padding-top:10px}
+#vistaPerfil .rango-card .rg-pie .rango-pct{font-size:.64rem;max-width:58%}
+#vistaPerfil .rango-card .rg-borde{bottom:-8px}
+#vistaPerfil .rango-card .rangos-lista summary{display:flex;align-items:center;gap:6px;width:max-content;margin:0;padding:5px 9px 5px 10px;font-size:.6rem;letter-spacing:.04em;gap:5px;border-radius:999px;opacity:1;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid color-mix(in srgb,var(--rc2) 55%,rgba(255,255,255,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px color-mix(in srgb,var(--rc2) 28%,transparent);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .2s}
 #vistaPerfil .rango-card .rangos-lista summary:active{transform:scale(.96);background:rgba(255,255,255,.16)}
 #vistaPerfil .rango-card .rangos-lista summary::after{content:'';width:6px;height:6px;margin:-3px 0 0 2px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);transition:transform .2s}
 #vistaPerfil .rango-card .rangos-lista[open] summary::after{transform:rotate(-135deg);margin-top:3px}
@@ -2138,8 +2144,8 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     <section class="inicio-hero" aria-label="LODE: registra tus entrenamientos, planifica tu alimentación">
       <video id="heroVideo" muted playsinline webkit-playsinline preload="auto" poster="inicio2.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
       <!-- Botones de humo líquido (componente en boton-liquido.js, ajustes en boton-liquido-config.js) -->
-      <button type="button" class="hero-boton" id="btnInicioRutinas" aria-label="Ver rutinas" data-texto="Ver rutinas">Ver rutinas</button>
-      <button type="button" class="hero-boton" id="btnInicioHoy" aria-label="Empezar entrenamiento de hoy" data-texto="Empezar entrenamiento de hoy" hidden>Empezar entrenamiento de hoy</button>
+      <button type="button" class="hero-boton" id="btnInicioRutinas" aria-label="Ver mis rutinas" data-texto="Ver mis rutinas">Ver mis rutinas</button>
+      <button type="button" class="hero-boton" id="btnInicioHoy" aria-label="Comenzar rutina de hoy" data-texto="Comenzar rutina de hoy" hidden>Comenzar rutina de hoy</button>
     </section>
 
     <div class="inicio-cuerpo">
@@ -2462,8 +2468,8 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
             <div class="rg-letras" id="rgLetras" aria-hidden="true"></div>
             <strong class="rg-sr" id="rangoNombre">NOVATO</strong>
           </div>
-          <div class="rg-pie"><p class="rango-pct" id="rangoPct"></p></div>
-          <details class="rangos-lista"><summary id="rangoNivel">Ver todos los rangos</summary><ol id="listaRangos"></ol></details>
+          <div class="rg-pie"><details class="rangos-lista" id="rangosDet"><summary id="rangoNivel">Ver todos los rangos</summary></details><p class="rango-pct" id="rangoPct"></p></div>
+          <div class="rangos-lista rangos-abajo"><ol id="listaRangos" hidden></ol></div>
         </div>
         <div class="mis-insignias" id="misInsignias" aria-label="Tus insignias"></div>
 
@@ -2656,11 +2662,11 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     <div class="aviso" id="avisoStorage" hidden>No se pudo guardar en este navegador (¿modo privado o almacenamiento lleno?). Los cambios se perderán al cerrar la página.</div>
   </footer>
   <!-- Ondas azules: al final de todas las pestañas, justo debajo del último apartado -->
+  <!-- Fondo animado (cilindro de luz): debajo de las ondas del pie y del contenido. Ver fondo-cilindro.js -->
+  <canvas id="fondoCilindro" class="fondo-cilindro" aria-hidden="true"></canvas>
   <section class="inicio-pie" aria-hidden="true">
     <video id="pieVideo" class="video-auto" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="pie.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
   </section>
-  <!-- Fondo animado (cilindro de luz): encima de las ondas del pie y debajo del contenido. Ver fondo-cilindro.js -->
-  <canvas id="fondoCilindro" class="fondo-cilindro" aria-hidden="true"></canvas>
 </div>
 
 <!-- Hoja del catálogo de ejercicios -->
@@ -3701,6 +3707,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     rgAnimar();
     caja.classList.toggle('rango-alto', R.i >= 13);
     $('rangoNivel').textContent = 'Ver todos los rangos';
+    if (!$('rangosDet').dataset.ok) { $('rangosDet').dataset.ok = '1'; $('rangosDet').addEventListener('toggle', () => { $('listaRangos').hidden = !$('rangosDet').open; }); }
     const ol = $('listaRangos');
     ol.textContent = '';
     RANGOS_USUARIO.forEach((r, k) => {
@@ -8339,7 +8346,7 @@ void main(){
     const bh = $('btnInicioHoy');
     bh.hidden = !rt || !!a;
     bh.dataset.rutina = rt ? rt.id : '';
-    bh.setAttribute('aria-label', rt ? 'Empezar entrenamiento de hoy: ' + rt.nombre : 'Empezar entrenamiento de hoy');
+    bh.setAttribute('aria-label', rt ? 'Comenzar rutina de hoy: ' + rt.nombre : 'Comenzar rutina de hoy');
     requestAnimationFrame(() => { if (typeof ajustarTextosCristal === 'function') ajustarTextosCristal(); });
 
     const tiles = $('inicioTiles');

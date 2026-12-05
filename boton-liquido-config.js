@@ -20,7 +20,7 @@ window.LODE_BOTON_CONFIG = {
   fps: 60,                          // fotogramas por segundo (30 ahorra batería)
   dprMax: 2,                        // límite de nitidez en pantallas retina
 
-  /* --- Botón principal ("Empezar entrenamiento de hoy") --- */
+  /* --- Botón principal ("Comenzar rutina de hoy") --- */
   principal: {
     glow: 1,                        // intensidad del brillo del borde y del texto (0 a 2)
     humo: 1,                        // cantidad de humo visible (0 a 1.5)
@@ -28,7 +28,7 @@ window.LODE_BOTON_CONFIG = {
     alto: 58                        // alto en px
   },
 
-  /* --- Botón secundario ("Ver rutinas") --- */
+  /* --- Botón secundario ("Ver mis rutinas") --- */
   secundario: {
     glow: 0.55,
     humo: 0.55,

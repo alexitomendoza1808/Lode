@@ -5,6 +5,9 @@
    ========================================================================== */
 window.LODE_FONDO_CONFIG = {
   activo: true,                 // false = sin fondo animado (queda el color de fondo)
+  ocultarEn: 'en-inicio',       // no se muestra en la pestaña Inicio (clase del body); null = en todas
+  anillos: false,               // false = sin los óvalos de arriba y abajo: las cuerdas van de extremo a extremo
+  difuminadoPuntas: 160,        // px en que las puntas de las cuerdas se desvanecen arriba y abajo
 
   /* --- Colores --- */
   colorFondo: '#03040b',        // casi negro con tono azul marino (color de fondo de toda la app)

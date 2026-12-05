@@ -56,7 +56,7 @@
     if (firma === medirDoc.firma) return;
     medirDoc.firma = firma;
     altoDoc = alto;
-    yTop = (C.margenArriba || 0) + ry;
+    yTop = C.anillos === false ? 0 : (C.margenArriba || 0) + ry;
     var fin = altoDoc, ancla = C.anclaInferior ? document.querySelector(C.anclaInferior) : null;
     if (ancla && ancla.offsetParent !== null) {   // termina justo encima de ese elemento (p. ej. el pie de página)
       var rr = ancla.getBoundingClientRect();
@@ -83,7 +83,7 @@
     lienzo.style.width = anchoL + 'px'; lienzo.style.height = H + 'px'; lienzo.style.left = offX + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, -offX * dpr, 0);
     lienzoX = offX; lienzoW = anchoL;
-    ry = R * (C.perspectiva || 0.13);
+    ry = C.anillos === false ? 0 : R * (C.perspectiva || 0.13);   // sin anillos: cuerdas rectas de extremo a extremo
     medirDoc.firma = '';
     medirDoc();
 
@@ -377,30 +377,46 @@
     ctx.globalAlpha = 1;
     // luz que sube desde el portal inferior
     var b0 = Math.max(top, -20), b1 = Math.min(bot, H + 20);
-    if (b1 > b0 && bot < H + 420) {
+    if (C.anillos !== false && b1 > b0 && bot < H + 420) {
       var gl = ctx.createLinearGradient(0, bot - 420, 0, bot);
       gl.addColorStop(0, rgba(cg, 0)); gl.addColorStop(1, rgba(cg, 0.16 * G));
       ctx.fillStyle = gl; ctx.fillRect(cx - R, Math.max(b0, bot - 420), 2 * R, Math.min(b1, bot) - Math.max(b0, bot - 420));
     }
 
     // anillo superior (pegado arriba al inicio de la página)
-    if (top + ry > -40 && top - ry < H + 40 && spriteTapa) {
+    if (C.anillos !== false && top + ry > -40 && top - ry < H + 40 && spriteTapa) {
       ctx.drawImage(spriteTapa.c, cx - spriteTapa.w / 2, top - spriteTapa.h / 2, spriteTapa.w, spriteTapa.h);
     }
     // anillo inferior: portal con destello (aparece al llegar al final)
-    if (bot - ry - 120 < H && bot + ry + 120 > 0 && spriteBase) {
+    if (C.anillos !== false && bot - ry - 120 < H && bot + ry + 120 > 0 && spriteBase) {
       ctx.globalAlpha = quietoYa ? 1 : 0.88 + 0.12 * Math.sin(t / 700);
       ctx.drawImage(spriteBase.c, cx - spriteBase.w / 2, bot - spriteBase.h / 2, spriteBase.w, spriteBase.h);
       ctx.globalAlpha = 1;
+    }
+    // sin anillos: las puntas de las cuerdas se desvanecen suavemente (sin orillas marcadas)
+    if (C.anillos === false) {
+      var fl = C.difuminadoPuntas == null ? 160 : C.difuminadoPuntas;
+      ctx.globalCompositeOperation = 'destination-out';
+      if (fl > 0 && top + fl > 0 && top < H) {
+        var gt = ctx.createLinearGradient(0, top, 0, top + fl);
+        gt.addColorStop(0, 'rgba(0,0,0,1)'); gt.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gt; ctx.fillRect(lienzoX, top - 2, lienzoW, fl + 2);
+      }
+      if (fl > 0 && bot > 0 && bot - fl < H) {
+        var gb = ctx.createLinearGradient(0, bot - fl, 0, bot);
+        gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,1)');
+        ctx.fillStyle = gb; ctx.fillRect(lienzoX, bot - fl, lienzoW, fl + 2);
+      }
     }
     ctx.globalCompositeOperation = 'source-over';
   }
 
   /* ---------------- Bucle ---------------- */
   var raf = 0, ultimo = 0, pendiente = false, tFis = 0, acum = 0, msMedio = 0, prevT = 0, medioDt = 0, cuenta = 0, fpsReal = 60;
+  function oculto() { return document.hidden || (C.ocultarEn && document.body.classList.contains(C.ocultarEn)); }
   function cuadro(t) {
     raf = 0;
-    if (document.hidden) return;
+    if (oculto()) return;
     // respaldo adaptativo: si el teléfono no sostiene la fluidez, baja solo a 30 fps
     if (prevT) { var dt = t - prevT; medioDt = medioDt ? medioDt * 0.95 + dt * 0.05 : dt; cuenta++; }
     prevT = t;
@@ -419,11 +435,11 @@
     msMedio = msMedio * 0.9 + (performance.now() - t0) * 0.1;
     if (!quieto.matches) raf = requestAnimationFrame(cuadro);
   }
-  function arrancar() { if (!raf && !document.hidden) raf = requestAnimationFrame(cuadro); }
+  function arrancar() { if (!raf && !oculto()) raf = requestAnimationFrame(cuadro); }
   function pedirDibujo() {               // modo estático (movimiento reducido): dibuja solo cuando hace falta
     if (pendiente) return;
     pendiente = true;
-    requestAnimationFrame(function (t) { pendiente = false; dibujar(t); });
+    requestAnimationFrame(function (t) { pendiente = false; if (!oculto()) dibujar(t); });
   }
 
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { ultimo = 0; prevT = 0; arrancar(); } });
@@ -431,6 +447,13 @@
   window.addEventListener('scroll', function () { if (quieto.matches) pedirDibujo(); }, op);
   if (quieto.addEventListener) quieto.addEventListener('change', function () { medir(); arrancar(); });
   if ('ResizeObserver' in window) new ResizeObserver(medirDoc).observe(document.body);
+  // al cambiar de pestaña (clase del body): se oculta en Inicio y vuelve en las demás
+  if (C.ocultarEn) new MutationObserver(function () {
+    var o = document.body.classList.contains(C.ocultarEn);
+    lienzo.style.visibility = o ? 'hidden' : '';
+    if (!o) { medirDoc.firma = ''; medirDoc(); ultimo = 0; prevT = 0; arrancar(); if (quieto.matches) pedirDibujo(); }
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  if (C.ocultarEn && document.body.classList.contains(C.ocultarEn)) lienzo.style.visibility = 'hidden';
   // por si la altura cambia sin que el body cambie de tamaño (p. ej. contenido fijo): revisión ligera cada segundo
   setInterval(function () { if (!document.hidden) medirDoc(); }, 1000);
 
