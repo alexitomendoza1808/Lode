@@ -16,6 +16,8 @@ window.LODE_FONDO_CONFIG = {
   colorAnillo: [236, 230, 255], // borde brillante de los anillos (blanco-lavanda)
   colorGlow: [138, 120, 255],   // halo de los anillos y de los bordes (R, G, B)
   colorDestello: [255, 242, 228], // núcleo cálido del anillo inferior
+  colorToque: [255, 46, 36],    // rojo LODE con que se encienden las cuerdas al tocarlas y mientras vibra la onda
+  colorToqueNucleo: [255, 112, 84], // centro de la luz roja cuando la onda es más fuerte (coral, nunca blanco)
 
   /* --- Forma --- */
   ancho: 0.72,                  // ancho del cilindro (fracción del ancho de pantalla)

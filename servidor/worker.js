@@ -221,6 +221,25 @@ async function rutaPerfil(req, env, ruta) {
     }
     return resp(req, { ok: true, perfil });
   }
+  if (req.method === 'GET' && ruta.startsWith('/perfil/seguidores/')) {
+    // lista de seguidores (o de a quién sigue) de un perfil público; el dueño ve también a los que tienen perfil privado
+    if (!await limite(env, 'sg|' + await ipHash(req), 120, 600000)) return resp(req, { error: 'demasiadas consultas, espera un momento' }, 429);
+    const u = decodeURIComponent(ruta.slice(19)).toLowerCase();
+    if (!USUARIO_RE.test(u)) return resp(req, { error: 'no existe' }, 404);
+    const yo = req.headers.get('Authorization') ? await dueño(req, env) : null;
+    const propio = !!(yo && yo.usuario === u);
+    const t = await env.DB.prepare('SELECT usuario FROM perfiles WHERE usuario = ? AND ' + (propio ? '1 = 1' : 'publico = 1 AND oculto = 0')).bind(u).first();
+    if (!t) return resp(req, { error: 'no existe o es privado' }, 404);
+    const siguiendo = url.searchParams.get('tipo') === 'siguiendo';
+    const sql = siguiendo
+      ? 'SELECT p.usuario, p.nombre, p.mini, p.datos, p.publico, p.oculto, s.ts FROM seguidores s JOIN perfiles p ON p.usuario = s.seguido WHERE s.seguidor = ? ORDER BY s.ts DESC LIMIT 300'
+      : 'SELECT p.usuario, p.nombre, p.mini, p.datos, p.publico, p.oculto, s.ts FROM seguidores s JOIN perfiles p ON p.usuario = s.seguidor WHERE s.seguido = ? ORDER BY s.ts DESC LIMIT 300';
+    const { results } = await env.DB.prepare(sql).bind(u).all();
+    const visibles = results.filter((x) => propio || (x.publico && !x.oculto));
+    return resp(req, { ok: true, usuario: u, tipo: siguiendo ? 'siguiendo' : 'seguidores', propio,
+      total: siguiendo ? await contarSiguiendo(env, u) : await contarSeguidores(env, u), privados: results.length - visibles.length,
+      perfiles: visibles.map((x) => Object.assign(publicoDe(x, false), { privado: !(x.publico && !x.oculto) })) });
+  }
   if (req.method === 'GET' && ruta === '/perfil/yo') {
     if (!await limite(env, 'y|' + await ipHash(req), 20, 600000)) return resp(req, { error: 'demasiados intentos, espera unos minutos' }, 429);
     const p = await dueño(req, env);

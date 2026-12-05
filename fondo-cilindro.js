@@ -239,7 +239,23 @@
   function trazarGrupos() {
     for (var k = 0; k < NIV; k++) {
       if (grupos[k]) { ctx.globalAlpha = alfaMax * k / (NIV - 1) + 0.01; ctx.stroke(grupos[k]); }
-      if (luces[k]) { ctx.globalAlpha = Math.min(0.9, 0.12 + (k * 4 + 2) * 0.035); ctx.stroke(luces[k]); }
+    }
+    // los tramos que vibran (al tocar y mientras se anima la onda) se encienden en rojo LODE sobre el azul:
+    // halo rojo difuso + núcleo rojo-coral; con más energía el núcleo se vuelve más cálido, nunca blanco
+    var hayLuz = false; for (k = 0; k < NIV; k++) if (luces[k]) { hayLuz = true; break; }
+    if (hayLuz) {
+      var cr = C.colorToque || [255, 46, 36], cn = C.colorToqueNucleo || [255, 112, 84], gro = C.grosorCuerda || 0.8;
+      var est = ctx.strokeStyle, op = ctx.globalCompositeOperation;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = rgba(cr, 1); ctx.lineWidth = gro * 4;
+      for (k = 0; k < NIV; k++) if (luces[k]) { ctx.globalAlpha = Math.min(0.26, 0.04 + k * 0.032); ctx.stroke(luces[k]); }
+      ctx.globalCompositeOperation = 'source-over'; ctx.lineWidth = gro * 1.25;
+      for (k = 0; k < NIV; k++) if (luces[k]) {
+        var f = k / (NIV - 1);
+        ctx.strokeStyle = rgba([Math.round(cr[0] + (cn[0] - cr[0]) * f), Math.round(cr[1] + (cn[1] - cr[1]) * f), Math.round(cr[2] + (cn[2] - cr[2]) * f)], 1);
+        ctx.globalAlpha = Math.min(0.95, 0.28 + k * 0.1); ctx.stroke(luces[k]);
+      }
+      ctx.strokeStyle = est; ctx.lineWidth = gro; ctx.globalCompositeOperation = op;
     }
     grupos = []; luces = [];
   }

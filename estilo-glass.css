@@ -411,3 +411,39 @@ html body:not(#_):not(#__) .festejo-rayos { top: 98px; opacity: .2; }
 .uso-sw { display: flex; align-items: center; gap: 4px; font-size: .9rem; cursor: pointer; }
 /* el 4.º botón del lateral entra un poco después que los demás */
 .lat.abierto .lat-b:nth-child(4) { transition-delay: .15s; }
+
+/* ---------- v125 · Seguidores: la cifra se puede tocar y abre la lista ---------- */
+.vt-stat-btn { cursor: pointer; border-radius: 14px; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), background .2s; -webkit-tap-highlight-color: transparent; }
+.vt-stat-btn:active { transform: scale(.94); background: rgba(255, 255, 255, .06); }
+.vt-stat-btn:focus-visible { outline: 2px solid rgba(var(--d-activo), .9); outline-offset: 3px; }
+#hojaSeg { z-index: 82; }
+.seg-tabs { display: flex; gap: 6px; padding: 4px; margin: 0 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.seg-tabs button { flex: 1; min-height: 38px; border: 0; border-radius: 999px; background: none; color: #b9c4d6; cursor: pointer;
+  font: 600 .86rem -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; transition: background .25s, color .25s, box-shadow .25s; }
+.seg-tabs button[aria-selected="true"] { color: #7fe3ff; background: rgba(40, 150, 255, .18); box-shadow: inset 0 0 0 1px rgba(120, 200, 255, .6), 0 0 14px rgba(40, 150, 255, .3); }
+.seg-lista .com-item:disabled { opacity: .7; cursor: default; }
+.seg-lista { max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; }
+
+/* ---------- v125 · Frecuencia por músculo: riel vacío de cristal esmerilado (tubo de vidrio claro, sin color) ---------- */
+html body:not(#_):not(#__) #chartMusculos .barra-mus {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .42) 0%, rgba(255, 255, 255, .14) 22%, rgba(255, 255, 255, .06) 50%, rgba(255, 255, 255, .1) 78%, rgba(255, 255, 255, .26) 100%),
+    rgba(220, 232, 255, .1);
+  border: 1px solid rgba(255, 255, 255, .55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(255, 255, 255, .35), inset 0 0 0 1px rgba(255, 255, 255, .08),
+    inset 0 -8px 12px -8px rgba(255, 255, 255, .35), inset 0 6px 10px -6px rgba(255, 255, 255, .45), 0 0 14px rgba(200, 225, 255, .22), 0 4px 12px rgba(0, 0, 0, .4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2) brightness(1.18); backdrop-filter: blur(14px) saturate(1.2) brightness(1.18);
+}
+html body:not(#_):not(#__) #chartMusculos .barra-mus::before { /* reflejo especular arriba, como un tubo de vidrio */
+  background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .12) 45%, transparent 55%) top / 100% 100% no-repeat,
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 14px);
+  -webkit-mask: linear-gradient(90deg, transparent 0 9px, #000 22px calc(100% - 22px), transparent calc(100% - 9px)); mask: linear-gradient(90deg, transparent 0 9px, #000 22px calc(100% - 22px), transparent calc(100% - 9px));
+  inset: 3px 6px auto 6px; height: 46%; box-shadow: none; border-radius: 999px;
+}
+html body:not(#_):not(#__) #chartMusculos .barra-mus .txt { text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 1px rgba(0, 0, 0, .9); }
+
+/* ---------- v125 · 6 recuadros: el video se pinta recortado en un lienzo (funciona igual en iPhone) ---------- */
+.seis-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
+.seis-video.con-lienzo { opacity: .01; }
+.vt-stats > .vt-stat-btn { border-radius: 0; }
+.vt-stats > .vt-stat-btn:active { background: none; }
