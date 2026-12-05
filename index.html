@@ -1647,6 +1647,42 @@
 .vp-records li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vp-records li b{color:#2ee08a;font:600 .9rem ui-monospace,Menlo,monospace;white-space:nowrap}
 .vp-rep{display:block;margin:10px auto 0}
+.vt{position:relative;isolation:isolate;overflow:hidden;margin-bottom:14px;border-radius:30px;background:#000;border:1px solid rgba(255,255,255,.12);box-shadow:0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.08)}
+.vt-fondo{position:absolute;left:0;right:0;top:0;height:80%;z-index:-1;overflow:hidden}
+.vt-fondo img,.vt-fondo video{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.04)}
+.vt-fondo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.08) 28%,rgba(0,0,0,.6) 62%,#000 100%),linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 55%)}
+.vt-esq{position:absolute;top:16px;right:16px;z-index:2;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-tap-highlight-color:transparent}
+.vt-esq svg{width:21px;height:21px}.vt-esq:disabled{opacity:.45}
+.vt-cuerpo{padding:118px 22px 6px}
+.vt-av{width:92px;height:92px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#2a2a30,#111);border:3px solid #000;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 10px 30px rgba(0,0,0,.6)}
+.vt-av img{width:100%;height:100%;object-fit:cover}.vt-av span{font:300 2.4rem 'Montserrat Lode',-apple-system,system-ui,sans-serif}
+.vt-nom{margin:14px 0 4px;font:600 1.5rem/1.15 'Montserrat Lode',-apple-system,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;overflow-wrap:anywhere}
+.vt-bio{margin:0 0 12px;color:#d9dade;font-size:.95rem;line-height:1.4}
+.vt-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;color:#8e9098;font-size:.84rem}
+.vt-meta>span{display:inline-flex;align-items:center;gap:6px}
+.vt-meta>span>svg{width:16px;height:16px;flex:none}
+.vt-tools{margin-left:auto;gap:2px!important;color:#f4f4f5;font-size:.92rem}
+.vt-tools i{display:inline-grid;width:22px;height:22px}.vt-tools i svg{width:100%;height:100%}.vt-tools i.cero{opacity:.35;filter:grayscale(1)}
+.vt-tools b{font-weight:500;margin-left:6px}
+.vt-pie{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:18px 22px 22px}
+.vt-stats{display:flex;align-items:stretch}
+.vt-stats div{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 14px;border-left:1px solid rgba(255,255,255,.2);text-align:center}
+.vt-stats div:first-child{padding-left:0;border-left:0}
+.vt-stats strong{display:inline-flex;align-items:center;gap:6px;font:600 1rem 'Montserrat Lode',-apple-system,system-ui,sans-serif;color:#fff;white-space:nowrap}
+.vt-stats strong svg{width:18px;height:18px}
+.vt-stats small{margin-top:5px;color:#8e9098;font-size:.8rem}
+.vt-seguir{margin-left:auto;flex:1 0 auto;max-width:200px;padding:16px 28px;border-radius:999px;border:1px solid #f4f4f5;background:#f4f4f5;color:#0a0a0a;font:600 1rem 'Montserrat Lode',-apple-system,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s,background .2s,color .2s}
+.vt-seguir:active{transform:scale(.97)}
+.vt-seguir.siguiendo{background:transparent;color:#f4f4f5;border-color:rgba(255,255,255,.35)}
+.vt-seguir:disabled{opacity:.6}
+@media (max-width:540px){.vt-tools{margin-left:0}.vt-stats{width:100%}.vt-stats div{flex:1}.vt-seguir{max-width:none;margin-left:0;flex-basis:100%;padding:15px 28px}}
+.pp-portada{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center;margin:12px 0}
+.pp-portada-vista{width:120px;aspect-ratio:16/10;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#000}
+.pp-portada-vista img,.pp-portada-vista video{width:100%;height:100%;object-fit:cover;display:block}
+.pp-portada-txt strong{display:block;font-size:.95rem}
+.pp-portada-txt small{display:block;opacity:.6;font-size:.8rem;margin:2px 0 8px;line-height:1.35}
+.pp-portada-btns{display:flex;gap:8px;flex-wrap:wrap}
+.pp-portada-btns button{padding:8px 14px;font-size:.85rem}
 .social-cifras{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px;margin:14px auto 4px}
 .social-cifras button,.social-cifras div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
 .social-cifras button{cursor:pointer}
@@ -8319,6 +8355,23 @@ void main(){
       im.src = src;
     });
   }
+  function reducirPortada(src) { // recorte 16:9 en JPEG, menos de ~190 KB
+    return new Promise((ok) => {
+      if (!src) return ok('');
+      const im = new Image();
+      im.onload = () => {
+        const W = 960, H = 540, c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d');
+        const esc = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = W / esc, h = H / esc;
+        x.drawImage(im, (im.naturalWidth - w) / 2, (im.naturalHeight - h) / 2, w, h, 0, 0, W, H);
+        let q = 0.8, out = c.toDataURL('image/jpeg', q);
+        while (out.length > 190000 && q > 0.35) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+        ok(out.length <= 195000 ? out : '');
+      };
+      im.onerror = () => ok('');
+      im.src = src;
+    });
+  }
   function datosPublicos() {
     recalcPR();
     const R = rangoDe(puntosUsuario());
@@ -8359,7 +8412,11 @@ void main(){
       try {
         const foto = await reducirFotoUrl(usuario.foto, 256, 0.82), mini = await reducirFotoUrl(usuario.foto, 72, 0.72);
         const push = await pushActual();
-        const r = await apiPerfil('/perfil/guardar', { codigo: pp.codigo, body: { nombre: usuario.nombre || '', foto, mini, publico: pp.publico !== false, datos: datosPublicos(), push } });
+        const cuerpo = { nombre: usuario.nombre || '', foto, mini, publico: pp.publico !== false, datos: datosPublicos(), push };
+        const conPortada = !!pp.portadaPend;
+        if (conPortada) cuerpo.portada = pp.portada || '';
+        const r = await apiPerfil('/perfil/guardar', { codigo: pp.codigo, body: cuerpo });
+        if (conPortada) delete pp.portadaPend;
         pp.sync = Date.now(); pp.oculto = !!r.oculto; guardarPP();
         if (!silencioso) estadoPP('Perfil actualizado ✓', 'ok');
       } catch (e) {
@@ -8542,6 +8599,34 @@ void main(){
     const bio = el('textarea'); bio.maxLength = 140; bio.rows = 2; bio.placeholder = 'Una frase sobre ti (opcional)'; bio.value = pp.bio || ''; bio.setAttribute('aria-label', 'Descripción');
     bio.addEventListener('change', () => { pp.bio = bio.value.replace(/\s+/g, ' ').trim().slice(0, 140); guardarPP(); sincronizarPerfil(); });
     c.append(bio);
+    const port = el('div', null, 'pp-portada'); port.id = 'ppPortada';
+    const pv = el('div', null, 'pp-portada-vista');
+    pv.append(medioPortada(pp.portada || ''));
+    const pt = el('div', null, 'pp-portada-txt');
+    pt.append(el('strong', 'Foto de portada'), el('small', pp.portada ? 'Se ve difuminada detrás de tu foto en tu perfil público.' : 'Sin foto se muestra la animación de LODE.'));
+    const pin = el('input'); pin.type = 'file'; pin.accept = 'image/*'; pin.hidden = true;
+    const pbs = el('div', null, 'pp-portada-btns');
+    const pElegir = el('button', pp.portada ? 'Cambiar' : 'Elegir de la galería', 'btn-sec acid'); pElegir.type = 'button';
+    pElegir.addEventListener('click', () => pin.click());
+    pbs.append(pElegir);
+    if (pp.portada) {
+      const pQ = el('button', 'Quitar', 'btn-sec'); pQ.type = 'button';
+      pQ.addEventListener('click', () => { pp.portada = ''; pp.portadaPend = true; guardarPP(); sincronizarPerfil(); pintarPerfilPublico(); });
+      pbs.append(pQ);
+    }
+    pin.addEventListener('change', async () => {
+      const f = pin.files && pin.files[0];
+      if (!f) return;
+      estadoPP('Preparando tu portada…');
+      const url = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(''); r.readAsDataURL(f); });
+      const out = await reducirPortada(url);
+      if (!out) { estadoPP('No se pudo leer esa imagen. Prueba con otra.', 'mal'); return; }
+      pp.portada = out; pp.portadaPend = true; guardarPP();
+      pintarPerfilPublico(); sincronizarPerfil();
+    });
+    pt.append(pbs);
+    port.append(pv, pt, pin);
+    c.append(port);
     const acc = el('div', null, 'acciones');
     const bVer = el('button', 'Ver mi perfil', 'btn-sec acid'); bVer.type = 'button';
     bVer.addEventListener('click', async () => { await sincronizarPerfil(true); abrirComunidad(pp.usuario); });
@@ -8586,6 +8671,16 @@ void main(){
     $('comPerfil').textContent = '';
   }
   function mostrarBusqueda() { $('comLista').hidden = false; $('comBuscarCaja').hidden = false; $('comPerfil').hidden = true; $('comVolver').hidden = true; $('comTitulo').textContent = 'Atletas'; }
+  function medioPortada(src) { // foto de portada del usuario o, si no puso una, la animación de LODE
+    if (src) { const im = el('img'); im.src = src; im.alt = ''; im.decoding = 'async'; return im; }
+    const v = el('video');
+    v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    v.setAttribute('aria-hidden', 'true'); v.disablePictureInPicture = true; v.poster = 'portada-anim.jpg'; v.preload = 'auto';
+    v.src = 'portada-anim.mp4';
+    const jugar = () => { const x = v.play(); if (x && x.catch) x.catch(() => {}); };
+    v.addEventListener('loadeddata', jugar); setTimeout(jugar, 50);
+    return v;
+  }
   function avatarDe(foto, nombre, cls) {
     const a = el('div', null, cls);
     if (foto) { const im = el('img'); im.src = foto; im.alt = ''; im.loading = 'lazy'; a.append(im); }
@@ -8625,20 +8720,52 @@ void main(){
     c.textContent = '';
     const d = p.datos || {}, rc = (d.rango && d.rango.c) || '#9a9a8f';
     c.style.setProperty('--rc', rc);
-    const cab = el('section', null, 'cp vp-cab');
-    const n = el('div', null, 'vp-nom');
-    n.append(el('h3', p.nombre || '@' + p.usuario), el('small', '@' + p.usuario + (d.desde ? ' · desde ' + new Date(d.desde).toLocaleDateString('es', { month: 'short', year: 'numeric' }) : '')));
     const propio = !!pp && pp.usuario === p.usuario;
-    const rg = el('div', null, 'vp-rango');
-    rg.append(el('span', 'RANGO'), el('strong', ((d.rango && d.rango.n) || 'Novato').toUpperCase()), el('em', fmt0.format(d.puntos || 0) + ' pts'));
-    cab.append(avatarDe(p.foto, p.nombre || p.usuario, 'vp-av'), n, rg);
-    let seguidores = p.seguidores || 0;
-    const tSeg = el('strong', fmt0.format(seguidores)), tSegTxt = el('small', seguidores === 1 ? 'Seguidor' : 'Seguidores');
-    const ponerSeg = (n) => { seguidores = Math.max(0, n); tSeg.textContent = fmt0.format(seguidores); tSegTxt.textContent = seguidores === 1 ? 'Seguidor' : 'Seguidores'; };
+    const ins = d.insignias || {};
+    const tarj = el('section', null, 'vt');
+    const fondo = el('div', null, 'vt-fondo');
+    fondo.append(medioPortada(p.portada));
+    tarj.append(fondo);
     if (!propio) {
-      const bs = el('button', null, 'vp-seguir'); bs.type = 'button';
+      const rep = el('button', null, 'vt-esq'); rep.type = 'button'; rep.setAttribute('aria-label', 'Reportar perfil');
+      rep.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      rep.addEventListener('click', async () => {
+        if (!await confirmar('¿Reportar a @' + p.usuario + ' por contenido ofensivo o falso? Si varias personas lo reportan, se oculta.', 'Reportar')) return;
+        try { await apiPerfil('/perfil/reportar', { body: { usuario: p.usuario, motivo: 'ofensivo' } }); aviso('Reportado. Gracias.'); rep.disabled = true; }
+        catch (e) { aviso(e.message); }
+      });
+      tarj.append(rep);
+    }
+    const cuerpo = el('div', null, 'vt-cuerpo');
+    cuerpo.append(avatarDe(p.foto, p.nombre || p.usuario, 'vt-av'));
+    cuerpo.append(el('h3', p.nombre || '@' + p.usuario, 'vt-nom'));
+    cuerpo.append(el('p', d.bio || '@' + p.usuario, 'vt-bio'));
+    const meta = el('div', null, 'vt-meta');
+    const dato = (svg, t) => { const x = el('span'); x.innerHTML = svg; x.append(t); return x; };
+    const dias = d.dias30 || 0;
+    meta.append(dato('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>', dias + (dias === 1 ? ' día' : ' días') + ' este mes'));
+    if (d.desde) meta.append(dato('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>', 'Desde ' + new Date(d.desde).toLocaleDateString('es', { month: 'short', year: 'numeric' })));
+    const tools = el('span', null, 'vt-tools');
+    ['peso', 'reps', 'ambos'].forEach((t) => { const x = el('i', null, ins[t] ? '' : 'cero'); x.innerHTML = svgInsignia(t); x.title = TIPO_INSIGNIA[t].corto + ' ×' + (ins[t] || 0); tools.append(x); });
+    const nIns = (ins.peso || 0) + (ins.reps || 0) + (ins.ambos || 0);
+    tools.append(el('b', nIns + (nIns === 1 ? ' récord' : ' récords')));
+    meta.append(tools);
+    cuerpo.append(meta);
+    tarj.append(cuerpo);
+    const pie = el('div', null, 'vt-pie');
+    const stats = el('div', null, 'vt-stats');
+    const stat = (valor, etq, estrella) => { const x = el('div'); const st = el('strong'); if (estrella) st.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="currentColor"/></svg>'; st.append(valor); x.append(st, el('small', etq)); stats.append(x); return st; };
+    stat((d.rango && d.rango.n) || 'Novato', 'rango', true).style.color = rc;
+    stat(fmt0.format(d.sesiones || 0), (d.sesiones || 0) === 1 ? 'entreno' : 'entrenos');
+    let seguidores = p.seguidores || 0;
+    const tSeg = stat(fmt0.format(seguidores), seguidores === 1 ? 'seguidor' : 'seguidores');
+    const tSegTxt = tSeg.nextSibling;
+    const ponerSeg = (n) => { seguidores = Math.max(0, n); tSeg.textContent = fmt0.format(seguidores); tSegTxt.textContent = seguidores === 1 ? 'seguidor' : 'seguidores'; };
+    pie.append(stats);
+    if (!propio) {
+      const bs = el('button', null, 'vt-seguir'); bs.type = 'button';
       let sigo = !!p.yoSigo;
-      const pintar = () => { bs.textContent = sigo ? 'Siguiendo ✓' : 'Seguir'; bs.classList.toggle('siguiendo', sigo); bs.setAttribute('aria-pressed', String(sigo)); };
+      const pintar = () => { bs.textContent = sigo ? 'Siguiendo' : 'Seguir'; bs.classList.toggle('siguiendo', sigo); bs.setAttribute('aria-pressed', String(sigo)); };
       pintar();
       bs.addEventListener('click', async () => {
         if (!pp) { pedirPerfil('seguir a otros atletas'); return; }
@@ -8648,20 +8775,14 @@ void main(){
         catch (e) { sigo = !sigo; pintar(); ponerSeg(seguidores + (sigo ? 1 : -1)); aviso(e.message); }
         finally { bs.disabled = false; }
       });
-      cab.append(bs);
+      pie.append(bs);
+    } else {
+      const be = el('button', 'Editar', 'vt-seguir siguiendo'); be.type = 'button';
+      be.addEventListener('click', () => { cerrarComunidad(); mostrarTab('perfil'); setTimeout(() => { const x = $('ppPortada'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250); });
+      pie.append(be);
     }
-    if (d.bio) cab.append(el('p', '“' + d.bio + '”', 'vp-bio'));
-    c.append(cab);
-    const ins = d.insignias || {};
-    const tiles = el('section', null, 'vp-tiles');
-    const tSegCaja = el('div'); tSegCaja.append(tSeg, tSegTxt); tiles.append(tSegCaja);
-    [[(d.sesiones || 0) === 1 ? 'Entrenamiento' : 'Entrenamientos', fmt0.format(d.sesiones || 0)], ['Este mes', (d.dias30 || 0) + ' d'], ['Récords', fmt0.format((ins.peso || 0) + (ins.reps || 0) + (ins.ambos || 0))]].forEach(([t, v]) => {
-      const x = el('div'); x.append(el('strong', v), el('small', t)); tiles.append(x);
-    });
-    c.append(tiles);
-    const ib = el('div', null, 'mis-insignias');
-    ['peso', 'reps', 'ambos'].forEach((t) => { const x = el('div', null, 'ins' + (ins[t] ? '' : ' cero')); x.innerHTML = svgInsignia(t); x.append(el('b', '×' + (ins[t] || 0)), el('small', TIPO_INSIGNIA[t].corto)); ib.append(x); });
-    c.append(ib);
+    tarj.append(pie);
+    c.append(tarj);
     if (d.musculos) {
       const caja = el('section', null, 'caja');
       caja.append(el('h3', 'Mapa corporal · último mes'));
@@ -8697,15 +8818,6 @@ void main(){
         ol.append(li);
       });
       caja.append(ol); c.append(caja);
-    }
-    if (!propio) {
-      const rep = el('button', 'Reportar perfil', 'btn-borrar peq vp-rep'); rep.type = 'button';
-      rep.addEventListener('click', async () => {
-        if (!await confirmar('¿Reportar a @' + p.usuario + ' por contenido ofensivo o falso? Si varias personas lo reportan, se oculta.', 'Reportar')) return;
-        try { await apiPerfil('/perfil/reportar', { body: { usuario: p.usuario, motivo: 'ofensivo' } }); rep.textContent = 'Reportado. Gracias.'; rep.disabled = true; }
-        catch (e) { rep.textContent = e.message; }
-      });
-      c.append(rep);
     }
     $('comunidad').querySelector('.hoja-caja').scrollTop = 0;
   }

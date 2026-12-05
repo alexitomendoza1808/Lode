@@ -157,7 +157,7 @@ async function dueño(req, env) {
 const publicoDe = (p, completo) => {
   const d = JSON.parse(p.datos || '{}');
   const o = { usuario: p.usuario, nombre: p.nombre, rango: d.rango, puntos: d.puntos || 0 };
-  if (completo) return Object.assign(o, { foto: p.foto, datos: d, actualizado: p.actualizado });
+  if (completo) return Object.assign(o, { foto: p.foto, portada: p.portada || '', datos: d, actualizado: p.actualizado });
   o.mini = p.mini || '';
   return o;
 };
@@ -236,7 +236,7 @@ async function rutaPerfil(req, env, ruta) {
       actividad: results.map((x) => ({ tipo: x.tipo, de: x.de, item: x.item, ts: x.ts, mini: x.mini || '', nombre: x.nombre || '' })) });
   }
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
-  if ((+req.headers.get('Content-Length') || 0) > 160000) return resp(req, { error: 'demasiado grande' }, 413);
+  if ((+req.headers.get('Content-Length') || 0) > 360000) return resp(req, { error: 'demasiado grande' }, 413);
   let d;
   try { d = await req.json(); } catch (e) { return resp(req, { error: 'json' }, 400); }
   d = d || {};
@@ -267,9 +267,10 @@ async function rutaPerfil(req, env, ruta) {
     const nombre = texto(d.nombre, 40);
     if (GROSERIAS.test(nombre)) return resp(req, { error: 'Ese nombre no está permitido.' }, 400);
     if (!fotoValida(d.foto || '', 90000) || !fotoValida(d.mini || '', 12000)) return resp(req, { error: 'foto no válida' }, 400);
+    if (d.portada !== undefined && !fotoValida(d.portada || '', 200000)) return resp(req, { error: 'foto de portada no válida' }, 400);
     const datos = limpiarDatos(d.datos);
-    await env.DB.prepare('UPDATE perfiles SET nombre = ?, foto = ?, mini = ?, datos = ?, puntos = ?, publico = ?, actualizado = ? WHERE usuario = ?')
-      .bind(nombre, d.foto || '', d.mini || '', JSON.stringify(datos), datos.puntos, d.publico === false ? 0 : 1, Date.now(), p.usuario).run();
+    await env.DB.prepare('UPDATE perfiles SET nombre = ?, foto = ?, mini = ?, datos = ?, puntos = ?, publico = ?, actualizado = ?, portada = COALESCE(?, portada) WHERE usuario = ?')
+      .bind(nombre, d.foto || '', d.mini || '', JSON.stringify(datos), datos.puntos, d.publico === false ? 0 : 1, Date.now(), d.portada === undefined ? null : (d.portada || ''), p.usuario).run();
     await enlazarPush(env, p.usuario, d.push);
     return resp(req, { ok: true, usuario: p.usuario, oculto: !!p.oculto });
   }
