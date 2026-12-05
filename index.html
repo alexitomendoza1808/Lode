@@ -6165,6 +6165,132 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
   function claveSesion(r) { return r.sesion || ('dia-' + diaClave(r.fecha)); }
 
+  /* ====================================================================
+     RECORTE: el usuario elige qué parte de su foto/video se muestra
+     (arrastrar para mover, pellizcar o deslizador para acercar)
+     ==================================================================== */
+  function recortar(src, op) {
+    op = op || {};
+    return new Promise((fin) => {
+      const asp = op.aspecto || 1, esVideo = !!op.video;
+      const capa = el('div', null, 'recorte'); capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', op.titulo || 'Recortar');
+      const cab = el('div', null, 'rc-cab');
+      cab.append(el('strong', op.titulo || 'Ajusta tu foto'), el('small', 'Arrastra para mover · pellizca o usa la barra para acercar'));
+      const zona = el('div', null, 'rc-zona');
+      const m = el(esVideo ? 'video' : 'img', null, 'rc-medio');
+      m.draggable = false; m.alt = '';
+      if (esVideo) { m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; m.setAttribute('playsinline', ''); m.setAttribute('webkit-playsinline', ''); m.disablePictureInPicture = true; }
+      const ven = el('div', null, 'rc-ventana' + (op.circulo ? ' circulo' : ''));
+      ven.append(el('i'), el('i'));   // guías de tercios
+      zona.append(m, ven);
+      const zoom = el('input', null, 'rc-zoom'); zoom.type = 'range'; zoom.min = '1'; zoom.max = '4'; zoom.step = '0.01'; zoom.value = '1'; zoom.setAttribute('aria-label', 'Acercar');
+      const fila = el('div', null, 'rc-zoom-fila'); fila.append(el('span', '−'), zoom, el('span', '+'));
+      const bts = el('div', null, 'rc-btns');
+      const bc = el('button', 'Cancelar', 'btn-sec'); bc.type = 'button';
+      const bu = el('button', 'Usar', 'btn-anotar'); bu.type = 'button'; bu.disabled = true;
+      bts.append(bc, bu);
+      capa.append(cab, zona, fila, bts);
+      document.body.append(capa);
+      document.body.classList.add('recortando');
+      let nw = 0, nh = 0, Fw = 0, Fh = 0, wx = 0, wy = 0, s0 = 1, s = 1, ox = 0, oy = 0;
+      const medir = () => {
+        const zr = zona.getBoundingClientRect();
+        Fw = Math.min(zr.width - 32, 460); Fh = Fw / asp;
+        if (Fh > zr.height - 32) { Fh = zr.height - 32; Fw = Fh * asp; }
+        wx = (zr.width - Fw) / 2; wy = (zr.height - Fh) / 2;
+        ven.style.cssText = 'left:' + wx + 'px;top:' + wy + 'px;width:' + Fw + 'px;height:' + Fh + 'px';
+      };
+      const fijar = () => {
+        const dw = nw * s, dh = nh * s;
+        ox = Math.min(0, Math.max(Fw - dw, ox)); oy = Math.min(0, Math.max(Fh - dh, oy));
+        m.style.width = dw + 'px'; m.style.height = dh + 'px';
+        m.style.transform = 'translate3d(' + (wx + ox) + 'px,' + (wy + oy) + 'px,0)';
+      };
+      const aZoom = (ns, px, py) => {   // acerca manteniendo fijo el punto (px, py) de la ventana
+        ns = Math.min(s0 * 4, Math.max(s0, ns));
+        ox = px - (px - ox) * ns / s; oy = py - (py - oy) * ns / s; s = ns;
+        zoom.value = String(s / s0); fijar();
+      };
+      const listo = () => {
+        nw = esVideo ? m.videoWidth : m.naturalWidth; nh = esVideo ? m.videoHeight : m.naturalHeight;
+        if (!nw || !nh) { cerrar(null); return; }
+        medir();
+        s0 = s = Math.max(Fw / nw, Fh / nh);
+        const r = op.inicial;   // recorte anterior, si lo hay
+        if (r && r.w > 0) { s = Math.min(s0 * 4, Math.max(s0, Fw / (r.w * nw))); ox = -r.x * nw * s; oy = -r.y * nh * s; }
+        else { ox = (Fw - nw * s) / 2; oy = (Fh - nh * s) / 2; }
+        zoom.value = String(s / s0); fijar(); bu.disabled = false; capa.classList.add('listo');
+      };
+      if (esVideo) { m.addEventListener('loadedmetadata', listo, { once: true }); m.addEventListener('loadeddata', () => { const x = m.play(); if (x && x.catch) x.catch(() => {}); }); }
+      else m.addEventListener('load', listo, { once: true });
+      m.addEventListener('error', () => cerrar(null), { once: true });
+      m.src = src;
+      const dedos = new Map(); let base = null;
+      const rel = (e) => { const zr = zona.getBoundingClientRect(); return [e.clientX - zr.left - wx, e.clientY - zr.top - wy]; };
+      zona.addEventListener('pointerdown', (e) => { if (!nw) return; zona.setPointerCapture(e.pointerId); dedos.set(e.pointerId, rel(e)); base = null; e.preventDefault(); });
+      zona.addEventListener('pointermove', (e) => {
+        if (!dedos.has(e.pointerId)) return;
+        const prev = dedos.get(e.pointerId), act = rel(e);
+        dedos.set(e.pointerId, act);
+        if (dedos.size === 1) { ox += act[0] - prev[0]; oy += act[1] - prev[1]; fijar(); return; }
+        const [a, b] = [...dedos.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, cxm = (a[0] + b[0]) / 2, cym = (a[1] + b[1]) / 2;
+        if (base) { ox += cxm - base.cx; oy += cym - base.cy; aZoom(s * d / base.d, cxm, cym); }
+        base = { d: d, cx: cxm, cy: cym };
+      });
+      const soltar = (e) => { dedos.delete(e.pointerId); base = null; };
+      zona.addEventListener('pointerup', soltar); zona.addEventListener('pointercancel', soltar);
+      zona.addEventListener('wheel', (e) => { e.preventDefault(); const r = rel(e); aZoom(s * Math.exp(-e.deltaY * 0.0015), r[0], r[1]); }, { passive: false });
+      zoom.addEventListener('input', () => aZoom(s0 * parseFloat(zoom.value), Fw / 2, Fh / 2));
+      const alCambiar = () => { if (!nw) return; const r = { x: -ox / (nw * s), y: -oy / (nh * s), w: Fw / (nw * s) }; medir(); s0 = Math.max(Fw / nw, Fh / nh); s = Math.max(s0, Fw / (r.w * nw)); ox = -r.x * nw * s; oy = -r.y * nh * s; fijar(); };
+      window.addEventListener('resize', alCambiar);
+      function cerrar(res) {
+        window.removeEventListener('resize', alCambiar);
+        document.body.classList.remove('recortando');
+        if (esVideo) { try { m.pause(); } catch (e) {} m.removeAttribute('src'); }
+        capa.classList.add('saliendo'); setTimeout(() => capa.remove(), 220);
+        fin(res);
+      }
+      bc.addEventListener('click', () => cerrar(null));
+      bu.addEventListener('click', () => {
+        const dw = nw * s, dh = nh * s;
+        cerrar({ x: Math.max(0, -ox / dw), y: Math.max(0, -oy / dh), w: Math.min(1, Fw / dw), h: Math.min(1, Fh / dh), nw: nw, nh: nh });
+      });
+    });
+  }
+  // aplica un rectángulo de recorte a un video/imagen que llena su contenedor (como object-fit: cover, pero sobre la parte elegida)
+  function aplicarRecorte(m, r) {
+    if (!r || !(r.w > 0)) return;
+    m.classList.add('recortado');
+    const ajustar = () => {
+      const c = m.parentElement; if (!c) return;
+      const nw = m.videoWidth || m.naturalWidth || r.nw, nh = m.videoHeight || m.naturalHeight || r.nh;
+      const cw = c.clientWidth, ch = c.clientHeight; if (!nw || !nh || !cw || !ch) return;
+      const k = Math.max(cw / (r.w * nw), ch / (r.h * nh)), dw = nw * k, dh = nh * k;
+      const cxr = (r.x + r.w / 2) * dw, cyr = (r.y + r.h / 2) * dh;
+      const l = Math.min(0, Math.max(cw - dw, cw / 2 - cxr)), t = Math.min(0, Math.max(ch - dh, ch / 2 - cyr));
+      m.style.cssText = 'position:absolute;left:' + l + 'px;top:' + t + 'px;width:' + dw + 'px;height:' + dh + 'px;max-width:none;object-fit:fill;transform:none';
+    };
+    m.addEventListener('loadedmetadata', ajustar); m.addEventListener('load', ajustar);
+    if ('ResizeObserver' in window) { const ro = new ResizeObserver(() => { if (!m.isConnected) { ro.disconnect(); return; } ajustar(); }); requestAnimationFrame(() => { if (m.parentElement) ro.observe(m.parentElement); ajustar(); }); }
+    else requestAnimationFrame(ajustar);
+  }
+  // recorta una imagen (src) al rectángulo r y la devuelve en un lienzo de máx. `max` px por lado
+  function lienzoRecortado(src, r, max) {
+    return new Promise((ok) => {
+      const im = new Image();
+      im.onload = () => {
+        const nw = im.naturalWidth, nh = im.naturalHeight;
+        const sx = r.x * nw, sy = r.y * nh, sw = r.w * nw, sh = r.h * nh;
+        const k = Math.min(1, max / Math.max(sw, sh)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+        const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+        x.drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height); ok(c);
+      };
+      im.onerror = () => ok(null);
+      im.src = src;
+    });
+  }
   function reducirFoto(file) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
@@ -6346,7 +6472,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (!f) return;
     if (f.type && f.type.indexOf('image/') !== 0) { estado('estadoPerfil', 'Elige un archivo de imagen.', 'mal'); return; }
     try {
-      const nueva = await reducirFoto(f);
+      const u = URL.createObjectURL(f);
+      const r = await recortar(u, { aspecto: 1, circulo: true, titulo: 'Ajusta tu foto de perfil' });
+      if (!r) { URL.revokeObjectURL(u); return; }
+      const lz = await lienzoRecortado(u, r, 480);
+      URL.revokeObjectURL(u);
+      if (!lz) throw new Error('imagen');
+      const c = document.createElement('canvas'); c.width = c.height = 320;
+      const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(lz, 0, 0, 320, 320);
+      const nueva = c.toDataURL('image/jpeg', 0.86);
       if (!nueva || nueva.length < 100) throw new Error('imagen');
       usuario.foto = nueva;
       escribir(K_USUARIO, usuario);
@@ -8755,12 +8889,12 @@ void main(){
       im.src = src;
     });
   }
-  function reducirPortada(src) { // recorte 16:9 en JPEG, menos de ~190 KB
+  function reducirPortada(src, asp) { // JPEG con la proporción del recorte elegido (16:9 si no hay), menos de ~190 KB
     return new Promise((ok) => {
       if (!src) return ok('');
       const im = new Image();
       im.onload = () => {
-        const W = 960, H = 540, c = document.createElement('canvas'); c.width = W; c.height = H;
+        const a = asp > 0.4 && asp < 3 ? asp : 16 / 9, W = a >= 1 ? 960 : Math.round(900 * a), H = Math.round(W / a), c = document.createElement('canvas'); c.width = W; c.height = H;
         const x = c.getContext('2d');
         const esc = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = W / esc, h = H / esc;
         x.drawImage(im, (im.naturalWidth - w) / 2, (im.naturalHeight - h) / 2, w, h, 0, 0, W, H);
@@ -9026,7 +9160,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v126', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v127', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -9405,6 +9539,7 @@ void main(){
       const m = el(fondoLocal.tipo === 'video' ? 'video' : 'img'); m.src = fondoUrl;
       if (fondoLocal.tipo === 'video') { m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; m.setAttribute('playsinline', ''); }
       pv.append(m);
+      if (fondoLocal.tipo === 'video') aplicarRecorte(m, fondoLocal.rect);
     } else pv.append(medioPortada(pp.portada || ''));
     const pt = el('div', null, 'pp-portada-txt');
     pt.append(el('strong', 'Fondo del perfil'), el('small', (pp.portada || fondoLocal) ? 'Tu foto o video se ve detrás de tu foto de perfil. En tu perfil público se muestra como foto.' : 'Puedes poner una foto o un video. Sin fondo se muestra la animación de LODE.'));
@@ -9498,13 +9633,14 @@ void main(){
     if (fondoUrl) { URL.revokeObjectURL(fondoUrl); fondoUrl = ''; }
     if (!fondoLocal) { fondo.append(medioPortada(pp && pp.portada)); return; }
     fondoUrl = URL.createObjectURL(fondoLocal.blob);
-    if (fondoLocal.tipo === 'imagen') { const im = el('img'); im.src = fondoUrl; im.alt = ''; im.decoding = 'async'; fondo.append(im); return; }
+    if (fondoLocal.tipo === 'imagen') { const im = el('img', null, 'exacto'); im.src = fondoUrl; im.alt = ''; im.decoding = 'async'; fondo.append(im); return; }
     const v = el('video');
     v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
     v.disablePictureInPicture = true; v.preload = 'auto'; v.src = fondoUrl;
     const jugar = () => { const x = v.play(); if (x && x.catch) x.catch(() => {}); };
     v.addEventListener('loadeddata', jugar); setTimeout(jugar, 50);
     fondo.append(v);
+    aplicarRecorte(v, fondoLocal.rect);
   }
   function fotoDeVideo(file) { // un cuadro del video, para la portada del perfil público
     return new Promise((ok) => {
@@ -9542,21 +9678,33 @@ void main(){
     if (!file) return;
     const esVideo = /^video\//.test(file.type) || /\.(mov|mp4|m4v|webm)$/i.test(file.name || '');
     if (esVideo && file.size > 120 * 1024 * 1024) { aviso('Ese video es muy pesado (máx. 120 MB). Prueba con uno más corto.'); return; }
-    const fondo = $('pfFondo'); fondo.classList.add('cargando');
+    const fondo = $('pfFondo');
+    const fr = fondo.getBoundingClientRect();
+    const asp = fr.width > 40 && fr.height > 40 ? fr.width / fr.height : 0.8;
+    const u = URL.createObjectURL(file);
+    const rc = await recortar(u, { aspecto: asp, video: esVideo, titulo: esVideo ? 'Ajusta tu video de fondo' : 'Ajusta tu foto de fondo' });
+    if (!rc) { URL.revokeObjectURL(u); return; }
+    fondo.classList.add('cargando');
     try {
       let reg, fotoPublica = '';
       if (esVideo) {
-        fotoPublica = await fotoDeVideo(file);
-        if (!fotoPublica) { aviso('No se pudo abrir ese video. Prueba con otro.'); return; }
-        reg = { tipo: 'video', blob: file, t: Date.now() };
+        URL.revokeObjectURL(u);
+        const cuadro = await fotoDeVideo(file);
+        if (!cuadro) { aviso('No se pudo abrir ese video. Prueba con otro.'); return; }
+        const lz = await lienzoRecortado(cuadro, rc, 1400);
+        fotoPublica = lz ? lz.toDataURL('image/jpeg', 0.9) : cuadro;
+        reg = { tipo: 'video', blob: file, t: Date.now(), rect: { x: rc.x, y: rc.y, w: rc.w, h: rc.h, nw: rc.nw, nh: rc.nh } };
       } else {
-        const r = await imagenReducida(file, 1800);
-        if (!r) { aviso('No se pudo leer esa imagen. Prueba con otra.'); return; }
-        reg = { tipo: 'imagen', blob: r.blob, t: Date.now() }; fotoPublica = r.url;
+        const lz = await lienzoRecortado(u, rc, 1800);
+        URL.revokeObjectURL(u);
+        if (!lz) { aviso('No se pudo leer esa imagen. Prueba con otra.'); return; }
+        const blob = await new Promise((ok) => lz.toBlob(ok, 'image/jpeg', 0.88));
+        if (!blob) { aviso('No se pudo leer esa imagen. Prueba con otra.'); return; }
+        reg = { tipo: 'imagen', blob: blob, t: Date.now() }; fotoPublica = lz.toDataURL('image/jpeg', 0.88);
       }
       await fondoGuardado(reg);
       fondoLocal = reg; fondoLeido = true;
-      if (pp) { const port = await reducirPortada(fotoPublica); if (port) { pp.portada = port; pp.portadaPend = true; guardarPP(); sincronizarPerfil(true); } }
+      if (pp) { const port = await reducirPortada(fotoPublica, asp); if (port) { pp.portada = port; pp.portadaPend = true; guardarPP(); sincronizarPerfil(true); } }
       pintarFondoPerfil();
       if (pp && $('ppPortada')) pintarPerfilPublico();
       aviso(esVideo ? 'Video de fondo listo ✓' : 'Foto de fondo lista ✓');
@@ -9575,7 +9723,7 @@ void main(){
   $('pfFondoArchivo').addEventListener('change', (e) => elegirFondoPerfil(e.target.files && e.target.files[0]));
   $('pfFondoQuitar').addEventListener('click', quitarFondoPerfil);
   function medioPortada(src) { // foto de portada del usuario o, si no puso una, la animación de LODE
-    if (src) { const im = el('img'); im.src = src; im.alt = ''; im.decoding = 'async'; return im; }
+    if (src) { const im = el('img', null, 'exacto'); im.src = src; im.alt = ''; im.decoding = 'async'; return im; }
     const v = el('video');
     v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
     v.setAttribute('aria-hidden', 'true'); v.disablePictureInPicture = true; v.poster = 'portada-anim.jpg'; v.preload = 'auto';

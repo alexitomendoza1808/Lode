@@ -445,3 +445,34 @@ html body:not(#_):not(#__) #chartMusculos .barra-mus .txt { text-shadow: 0 1px 3
 .seis-video.con-lienzo { opacity: .01; }
 .vt-stats > .vt-stat-btn { border-radius: 0; }
 .vt-stats > .vt-stat-btn:active { background: none; }
+
+/* ---------- v127 · Editor de recorte (foto de perfil y fondo del perfil) ---------- */
+.pf-fondo img.exacto, .vt-fondo img.exacto { transform: none; }
+.pf-fondo video.recortado, .pp-portada-vista video.recortado { transform: none; }
+.pp-portada-vista { position: relative; }
+body.recortando { overflow: hidden; }
+.recorte { position: fixed; inset: 0; z-index: 10001; display: grid; grid-template-rows: auto 1fr auto auto; gap: 14px;
+  padding: calc(18px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+  background: rgba(3, 4, 11, .94); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  animation: rcEntra .28s cubic-bezier(.2, .8, .2, 1); touch-action: none; user-select: none; -webkit-user-select: none; }
+.recorte.saliendo { animation: rcSale .22s ease forwards; }
+@keyframes rcEntra { from { opacity: 0; transform: scale(1.03); } }
+@keyframes rcSale { to { opacity: 0; transform: scale(.98); } }
+.rc-cab { text-align: center; color: #fff; }
+.rc-cab strong { display: block; font: 700 1.05rem -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; }
+.rc-cab small { display: block; margin-top: 4px; color: #9aa6bb; font-size: .8rem; }
+.rc-zona { position: relative; overflow: hidden; border-radius: 22px; touch-action: none; cursor: grab; min-height: 200px; }
+.rc-zona:active { cursor: grabbing; }
+.rc-medio { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; opacity: 0; transition: opacity .25s; will-change: transform; }
+.recorte.listo .rc-medio { opacity: 1; }
+.rc-ventana { position: absolute; pointer-events: none; border-radius: 18px; box-shadow: 0 0 0 9999px rgba(3, 4, 11, .68); outline: 1.5px solid rgba(255, 255, 255, .9); outline-offset: -1px; }
+.rc-ventana.circulo { border-radius: 50%; }
+.rc-ventana i { position: absolute; inset: 0; opacity: .35; transition: opacity .2s; }
+.rc-ventana i:first-child { border-left: 1px solid #fff; border-right: 1px solid #fff; left: 33.33%; right: 33.33%; }
+.rc-ventana i:last-child { border-top: 1px solid #fff; border-bottom: 1px solid #fff; top: 33.33%; bottom: 33.33%; }
+.rc-ventana.circulo i { display: none; }
+.rc-zoom-fila { display: flex; align-items: center; gap: 12px; max-width: 460px; width: 100%; margin: 0 auto; color: #cfd8e6; font-size: 1.2rem; }
+.rc-zoom { flex: 1; accent-color: #3aa0ff; height: 28px; }
+.rc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; width: 100%; margin: 0 auto; }
+.rc-btns button { min-height: 48px; }
+.rc-btns .btn-anotar { margin: 0; width: 100%; }
