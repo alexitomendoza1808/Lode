@@ -9965,14 +9965,14 @@ void main(){
      ==================================================================== */
   const GORRO = { n: 77, cols: 9, w: 252, h: 338, fps: 24, izq: 5, tope: 111, ancho: 233 };   // medidas del gorro ya puesto (último cuadro)
   function esNavidad(d) { d = d || new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); }
-  let gorroImg = null, gorroRaf = 0;
+  let gorroImg = null, gorroHueco = null, gorroRaf = 0, gorroCirc = null;
   function gorroSanta() {
     const av = $('avatar'), tarj = av && av.closest('.pf-tarjeta');
     document.body.classList.toggle('navidad', esNavidad());
     let cv = tarj && tarj.querySelector('.gorro-santa');
     if (!tarj || !esNavidad()) { if (cv) cv.remove(); return; }
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'gorro-santa'; cv.setAttribute('aria-hidden', 'true'); tarj.append(cv); }
-    if (!gorroImg) { gorroImg = new Image(); gorroImg.decoding = 'async'; gorroImg.src = 'gorro-santa2.webp'; }
+    if (!gorroImg) { gorroImg = new Image(); gorroImg.decoding = 'async'; gorroImg.src = 'gorro-santa3.webp'; gorroHueco = new Image(); gorroHueco.decoding = 'async'; gorroHueco.src = 'gorro-hueco3.webp'; }
     const colocar = () => {
       const D = av.offsetWidth; if (!D) return null;
       const ra = av.getBoundingClientRect(), rt = tarj.getBoundingClientRect();
@@ -9988,12 +9988,24 @@ void main(){
       cv.style.webkitMaskImage = mk; cv.style.maskImage = mk;
       const dpr = Math.min(3, window.devicePixelRatio || 1);
       const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
+      // círculo de la foto en coordenadas del lienzo: ahí el interior del gorro queda detrás de la foto
+      const avL = ra.left - rt.left - tarj.clientLeft, avT = ra.top - rt.top - tarj.clientTop;
+      gorroCirc = { x: (avL + D / 2 - left) / cw, y: (avT + D / 2 - top) / ch, r: (D / 2 - 1) / cw };
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       return cv.getContext('2d');
     };
     const pintar = (ctx, k) => {
       ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.drawImage(gorroImg, (k % GORRO.cols) * GORRO.w, Math.floor(k / GORRO.cols) * GORRO.h, GORRO.w, GORRO.h, 0, 0, cv.width, cv.height);
+      const sx = (k % GORRO.cols) * GORRO.w, sy = Math.floor(k / GORRO.cols) * GORRO.h;
+      ctx.drawImage(gorroImg, sx, sy, GORRO.w, GORRO.h, 0, 0, cv.width, cv.height);
+      // el hueco del gorro solo se oculta donde cae sobre la foto (como si la cabeza estuviera dentro); fuera, el gorro se ve completo
+      if (gorroCirc && gorroHueco && gorroHueco.complete && gorroHueco.naturalWidth) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(gorroCirc.x * cv.width, gorroCirc.y * cv.height, gorroCirc.r * cv.width, 0, Math.PI * 2); ctx.clip();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.drawImage(gorroHueco, sx, sy, GORRO.w, GORRO.h, 0, 0, cv.width, cv.height);
+        ctx.restore();
+      }
     };
     cancelAnimationFrame(gorroRaf);
     const empezar = () => {
@@ -10008,8 +10020,8 @@ void main(){
       gorroRaf = requestAnimationFrame(paso);
     };
     const ctx0 = colocar(); if (ctx0) ctx0.clearRect(0, 0, cv.width, cv.height);   // vacío hasta que empieza a caer
-    if (gorroImg.complete && gorroImg.naturalWidth) requestAnimationFrame(empezar);
-    else gorroImg.addEventListener('load', () => requestAnimationFrame(empezar), { once: true });
+    const listos = [gorroImg, gorroHueco].map((im) => im.complete && im.naturalWidth ? Promise.resolve() : new Promise((ok) => { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); }));
+    Promise.all(listos).then(() => requestAnimationFrame(empezar));
   }
   window.addEventListener('resize', () => { const cv = document.querySelector('.gorro-santa'); if (cv && !$('vistaPerfil').hidden) gorroSanta(); });
   function mostrarTab(cual) {
