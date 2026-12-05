@@ -399,6 +399,21 @@
   .historial b { color: var(--chalk); font-weight: 600; }
 
   /* ---------- Progreso ---------- */
+  /* Copias: plegado al iniciar; un texto chico de cristal líquido con flecha despliega los botones */
+  .copias { width: 100%; }
+  .copias > summary { display: flex; align-items: center; justify-content: center; gap: 8px; list-style: none; cursor: pointer; padding: 4px 0; -webkit-tap-highlight-color: transparent; }
+  .copias > summary::-webkit-details-marker { display: none; }
+  .copias > summary::marker { content: ''; }
+  .copias-txt { font: 500 .76rem/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: .04em;
+    color: transparent; -webkit-text-fill-color: transparent; -webkit-text-stroke: .3px rgba(255, 255, 255, .4);
+    background: linear-gradient(100deg, #ffffff 0%, #c9d6e8 14%, #7d8798 26%, #ffffff 36%, #9fdcff 48%, #f4f4f8 58%, #8a8a96 70%, #ffd9d2 82%, #ffffff 92%, #c9d6e8 100%) 0 0 / 240% 100%;
+    -webkit-background-clip: text; background-clip: text; opacity: .8;
+    filter: drop-shadow(0 0 .5px rgba(255, 255, 255, .4)) drop-shadow(0 1px 1.5px rgba(0, 0, 0, .9)); animation: nombreLiquido 7s ease-in-out infinite alternate; }
+  .copias-flecha { position: relative; width: 12px; height: 12px; flex: none; opacity: .75; }
+  .copias-flecha::before { content: ''; position: absolute; left: 2px; top: 0; width: 6px; height: 6px; border-right: 1.5px solid #e6e8ef; border-bottom: 1.5px solid #e6e8ef;
+    transform: rotate(45deg); transition: transform .35s cubic-bezier(.3, .8, .3, 1), top .35s; }
+  .copias[open] .copias-flecha::before { transform: rotate(225deg); top: 5px; }
+  .copias[open] > .acciones { margin-top: 10px !important; animation: prAbre .4s cubic-bezier(.25, .8, .3, 1) both; }
   .prog-barra { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 18px; }
   .chips.periodo { grid-template-columns: repeat(4, 1fr); width: min(100%, 380px); }
   .chips.periodo label { font-size: .7rem; }
@@ -2052,13 +2067,16 @@
         <label><input type="radio" name="periodo" value="90"><span>90 días</span></label>
         <label><input type="radio" name="periodo" value="0"><span>Todo</span></label>
       </div>
+      <details class="copias">
+        <summary><span class="copias-txt">Importar o descargar registros</span><i class="copias-flecha" aria-hidden="true"></i></summary>
       <div class="acciones" style="margin:0">
         <button type="button" class="btn-sec" id="btnExportar">Descargar copia</button>
         <button type="button" class="btn-sec" id="btnImportar">Restaurar copia</button>
         <input type="file" id="archivoCopia" accept="application/json,.json" hidden>
-        <button type="button" class="btn-sec acid" id="btnHevy" aria-label="Importar entrenamientos de Hevy">Importar</button>
+        <button type="button" class="btn-sec acid" id="btnHevy">Importar datos de otra aplicación</button>
         <input type="file" id="archivoHevy" accept=".csv,text/csv,text/plain" hidden>
       </div>
+      </details>
     </div>
     <p class="estado" id="estadoCopia" role="status"></p>
 
