@@ -424,20 +424,8 @@
   .seis-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: 0; pointer-events: none; }
   #vistaProgreso #progTiles { position: absolute; inset: 0; z-index: 1; margin: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 0; }
   #vistaProgreso #progTiles .marcador { margin: 2.247%; padding: 11% 10% 10%; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
-    border-radius: 7% / 7.7%; border: 1px solid rgba(210, 228, 255, .22);
-    background: linear-gradient(155deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .035) 34%, rgba(255, 255, 255, 0) 55%, rgba(4, 10, 26, .28) 100%);
-    -webkit-backdrop-filter: blur(1.5px) saturate(150%) brightness(1.04); backdrop-filter: blur(1.5px) saturate(150%) brightness(1.04);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .12), inset 1px 0 0 rgba(255, 255, 255, .14), inset 0 0 22px rgba(160, 200, 255, .1), 0 6px 18px rgba(0, 0, 0, .35); }
-  #vistaProgreso #progTiles .marcador::before { /* reflejo curvo de cristal arriba */
-    content: ''; position: absolute; left: 6%; right: 6%; top: 2.5%; height: 34%; width: auto; border-radius: 40% 40% 50% 50% / 30% 30% 70% 70%; pointer-events: none;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0)); box-shadow: none; opacity: .7; }
-  #vistaProgreso #progTiles .marcador::after { /* brillo líquido que cruza despacio */
-    content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
-    background: linear-gradient(115deg, transparent 38%, rgba(220, 235, 255, .22) 50%, transparent 62%) no-repeat; background-size: 260% 100%; background-position: 160% 0;
-    animation: vBrillo 9s ease-in-out infinite; }
-  #vistaProgreso #progTiles .marcador:nth-child(2n)::after { animation-delay: 1.4s; }
-  #vistaProgreso #progTiles .marcador:nth-child(3)::after, #vistaProgreso #progTiles .marcador:nth-child(4)::after { animation-delay: 2.8s; }
-  #vistaProgreso #progTiles .marcador:nth-child(5)::after, #vistaProgreso #progTiles .marcador:nth-child(6)::after { animation-delay: 4.2s; }
+    border-radius: 7% / 7.7%; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; } /* mate: se ve el recuadro del video tal cual */
+  #vistaProgreso #progTiles .marcador::before, #vistaProgreso #progTiles .marcador::after { content: none; display: none; }
   #vistaProgreso #progTiles .marcador > span { position: relative; font: 500 clamp(.56rem, 2.5vw, .7rem)/1.25 'Montserrat Lode', -apple-system, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase;
     color: rgba(232, 241, 255, .86); text-shadow: 0 1px 6px rgba(0, 10, 30, .65); }
   #vistaProgreso #progTiles .marcador strong { position: relative; margin: 0; font-family: 'Montserrat Lode', -apple-system, system-ui, sans-serif; font-weight: 300;
@@ -447,7 +435,6 @@
   #vistaProgreso #progTiles .marcador small { font: 500 clamp(.6rem, 2.7vw, .76rem) 'Montserrat Lode', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #dce8ff; -webkit-text-fill-color: #dce8ff; margin-left: .15em; }
   #vistaProgreso #progTiles .marcador.largo strong { font-size: clamp(1.4rem, 7.2vw, 2.15rem); }
   #vistaProgreso #progTiles .marcador.texto strong { font-size: clamp(1.05rem, 5.4vw, 1.5rem); font-weight: 400; letter-spacing: -.01em; white-space: normal; overflow-wrap: anywhere; line-height: 1.1; }
-  @media (prefers-reduced-motion: reduce) { #vistaProgreso #progTiles .marcador::after { animation: none; opacity: 0; } }
   @media (max-width: 620px) { .marcadores.seis { grid-template-columns: repeat(2, 1fr); } }
   .graficas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   .graficas > * { min-width: 0; margin-bottom: 0; }
