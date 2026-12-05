@@ -5398,6 +5398,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return f || null;
   }
 
+  const RUT_ABIERTAS = new Set();   // rutinas desplegadas (se conservan al volver a pintar la lista)
   function renderRutinas() {
     pintarCobertura();
     const lista = $('listaRutinas');
@@ -5408,13 +5409,35 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       return;
     }
     rutinas.forEach((rt) => {
-      const card = el('article', null, 'rutina');
-      card.append(el('h3', rt.nombre));
+      const card = el('article', null, 'rutina plegable');
+      // cabecera plegada: solo el nombre y los músculos; la flecha despliega los ejercicios y acciones
+      const cab = el('button', null, 'rut-cab'); cab.type = 'button';
+      const bodyId = 'rutCuerpo-' + rt.id;
+      cab.setAttribute('aria-controls', bodyId);
+      const cabTxt = el('span', null, 'rut-cab-txt');
+      cabTxt.append(el('h3', rt.nombre));
       const tags = el('div', null, 'tags');
       const musc = [];
       rt.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m && !musc.includes(m.p)) musc.push(m.p); });
       musc.forEach((m) => tags.append(el('span', MUSCULOS[m], 'tag')));
-      if (musc.length) card.append(tags);
+      if (musc.length) cabTxt.append(tags);
+      const flecha = el('span', null, 'rut-flecha'); flecha.setAttribute('aria-hidden', 'true');
+      cab.append(cabTxt, flecha);
+      card.append(cab);
+      const envol = el('div', null, 'rut-cuerpo'); envol.id = bodyId;
+      const cuerpoR = el('div', null, 'rut-cuerpo-in');
+      envol.append(cuerpoR);
+      const abierta = RUT_ABIERTAS.has(rt.id);
+      card.classList.toggle('abierta', abierta);
+      cab.setAttribute('aria-expanded', String(abierta));
+      envol.inert = !abierta;
+      cab.addEventListener('click', () => {
+        const ab = !card.classList.contains('abierta');
+        card.classList.toggle('abierta', ab);
+        cab.setAttribute('aria-expanded', String(ab));
+        envol.inert = !ab;
+        if (ab) RUT_ABIERTAS.add(rt.id); else RUT_ABIERTAS.delete(rt.id);
+      });
       const ol = el('ol');
       rt.ejercicios.forEach((e, j) => {
         const li = el('li');
@@ -5423,12 +5446,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         li.append(el('span', e.nombre), el('em', e.series + '×' + e.reps + ' · ' + EQ_NOMBRE[eq].toLowerCase()));
         ol.append(li);
       });
-      card.append(ol);
+      cuerpoR.append(ol);
       const rev = revisarRutina(rt.ejercicios);
-      if (rev.length) card.append(cajaRevision(rev));
+      if (rev.length) cuerpoR.append(cajaRevision(rev));
       const uv = ultimaVezRutina(rt.id);
-      if ((rt.dias || []).length) card.append(el('p', 'Toca: ' + nombresDias(rt.dias), 'meta'));
-      card.append(el('p', uv ? 'Última vez: ' + fechaCorta(uv) : 'Aún sin entrenar', 'meta'));
+      if ((rt.dias || []).length) cuerpoR.append(el('p', 'Toca: ' + nombresDias(rt.dias), 'meta'));
+      cuerpoR.append(el('p', uv ? 'Última vez: ' + fechaCorta(uv) : 'Aún sin entrenar', 'meta'));
       const acc = el('div', null, 'acciones');
       const bEnt = el('button', 'Entrenar', 'btn-sec acid'); bEnt.type = 'button';
       bEnt.addEventListener('click', () => iniciarRutina(rt.id));
@@ -5458,7 +5481,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         renderRutinas();
       });
       acc.append(bEnt, bEd, bDel);
-      card.append(acc);
+      cuerpoR.append(acc);
+      card.append(envol);
       lista.append(card);
     });
   }
@@ -9266,7 +9290,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v142', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v143', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
