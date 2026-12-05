@@ -478,6 +478,51 @@
   .neon-et { font-size: max(12px, 4.4cqw); font-weight: 400; color: rgba(245, 245, 240, .92); }
   .neon-centro strong { font-size: 18cqw; font-weight: 600; line-height: 1.02; letter-spacing: -.035em; color: #fff; text-shadow: 0 2px 18px rgba(0, 0, 0, .35); }
   .neon-sub { font-size: max(10px, 3cqw); font-weight: 400; color: rgba(240, 240, 236, .82); }
+  /* Volumen semanal: tarjeta grafito, barras de cristal que se difuminan hacia abajo y la semana elegida en naranja */
+  #vistaProgreso .caja.vol-caja { border: 0; border-radius: 38px; padding: 24px 20px 6px; isolation: isolate;
+    background: linear-gradient(180deg, #2b2b2b 0%, #1d1d1d 42%, #151515 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 26px 50px -18px rgba(0, 0, 0, .85); font-family: 'Montserrat Lode', -apple-system, system-ui, sans-serif; }
+  #vistaProgreso .caja.vol-caja::before { display: none; }
+  #vistaProgreso .caja.vol-caja > h3 { font-family: 'Montserrat Lode', -apple-system, system-ui, sans-serif; font-weight: 400; font-size: 1.18rem; letter-spacing: -.01em;
+    text-transform: none; color: #ececea; margin: 0 0 6px; background: none; -webkit-text-fill-color: currentColor; filter: none; }
+  .vol-total { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; }
+  .vol-total strong { font-weight: 300; font-size: clamp(42px, 13vw, 58px); letter-spacing: -.04em; line-height: 1; color: #f4f4f2; }
+  .vol-cambio { display: grid; gap: 3px; font-size: .8rem; color: #8b8b88; }
+  .vol-cambio b { font-weight: 600; font-size: .82rem; }
+  .vol-cambio b.sube, .vol-fila .sube { color: #ffc21a; } .vol-cambio b.baja, .vol-fila .baja { color: #ff7a3a; }
+  .vol-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 12px; }
+  .vol-chip { font: 500 .8rem 'Montserrat Lode', -apple-system, system-ui, sans-serif; color: #cfcfcc; padding: 10px 4px; border-radius: 999px; border: 0; cursor: pointer; min-height: 0;
+    background: rgba(255, 255, 255, .055); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), inset 0 1px 0 rgba(255, 255, 255, .05); letter-spacing: 0; text-transform: none; }
+  .vol-chip.activo { color: #fff; background: rgba(255, 255, 255, .13); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .12); }
+  .vol-barras { --pie: 30px; position: relative; display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; height: 236px; margin: 0 -2px; }
+  .vol-col { display: grid; grid-template-rows: 1fr var(--pie); align-items: end; padding: 0; border: 0; background: none; cursor: pointer; min-height: 0; min-width: 0; }
+  .vol-pista { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+  .vol-pista i { position: relative; width: 100%; max-width: 40px; border-radius: 18px 18px 0 0; transition: height .5s cubic-bezier(.3, .8, .3, 1);
+    background: linear-gradient(180deg, rgba(122, 122, 122, .95) 0, rgba(92, 92, 92, .8) 14%, rgba(70, 70, 70, .42) 52%, rgba(50, 50, 50, 0) 100%);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .2); }
+  .vol-pista i::after { content: ''; position: absolute; inset: 4px -3px 0; border-radius: inherit; background: inherit; filter: blur(9px); opacity: .7; z-index: -1; }
+  .vol-col.activa .vol-pista i { background: linear-gradient(180deg, #ffab24 0, #ff8a16 14%, #f0561a 45%, rgba(190, 40, 20, .55) 75%, rgba(150, 30, 20, 0) 100%);
+    box-shadow: inset 0 1.5px 0 rgba(255, 230, 170, .55), 0 0 26px rgba(255, 110, 25, .32); }
+  .vol-col.activa .vol-pista i::after { opacity: .95; }
+  .vol-col.vacia .vol-pista i { opacity: .45; }
+  .vol-col small { font-size: .66rem; color: #7d7d7a; text-align: center; white-space: nowrap; align-self: center; }
+  .vol-col.activa small { color: #fff; font-weight: 500; }
+  .vol-meta { position: absolute; left: 4%; right: 0; height: 0; border-top: 1.5px dotted rgba(235, 235, 230, .7); pointer-events: none; }
+  .vol-meta::before { content: ''; position: absolute; left: -2px; top: -4.5px; border: 4px solid transparent; border-right: 6px solid rgba(235, 235, 230, .8); border-left: 0; }
+  .vol-meta span { position: absolute; right: 2px; top: -13px; font-size: .64rem; color: #e9e9e6; padding: 5px 9px; border-radius: 6px; white-space: nowrap;
+    background: rgba(95, 95, 95, .92); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+  .vol-tabs { display: grid; grid-template-columns: repeat(3, 1fr); margin: 20px -20px 0; padding: 0 20px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+  .vol-tab { position: relative; font: 500 .84rem 'Montserrat Lode', -apple-system, system-ui, sans-serif; color: #a5a5a2; padding: 12px 0 14px; border: 0; background: none; cursor: pointer; min-height: 0; letter-spacing: 0; text-transform: none; }
+  .vol-tab.activa { color: #fff; }
+  .vol-tab.activa::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #ff9a1f, #ef4a1a); }
+  .vol-tabla { margin: 0 -20px; padding: 12px 20px 16px; background: linear-gradient(180deg, rgba(0, 0, 0, .18), rgba(0, 0, 0, .3)); border-radius: 0 0 38px 38px;
+    -webkit-mask-image: linear-gradient(180deg, #000 72%, rgba(0, 0, 0, .35)); mask-image: linear-gradient(180deg, #000 72%, rgba(0, 0, 0, .35)); }
+  .vol-fila { display: grid; grid-template-columns: 1fr auto 62px; gap: 10px; align-items: center; padding: 7px 0; font-size: .78rem; color: #bdbdba; }
+  .vol-fila > span:nth-child(2), .vol-fila > span:nth-child(3) { text-align: right; }
+  .vol-fila.cab { color: #6b6b68; font-size: .74rem; }
+  .vol-fila .nom b { display: block; font-weight: 500; font-size: .86rem; color: #d6d6d3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vol-fila .nom small { display: block; font-size: .62rem; color: #6f6f6c; }
+  .vol-fila .nuevo { color: #8b8b88; }
   /* Gráfica "ola": recuadro de cristal sobrio (sin brillos exagerados) */
   .ola { position: relative; overflow: hidden; border-radius: 16px; aspect-ratio: 760 / 420; margin: 4px 0 0;
     background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .01) 40%, rgba(0, 0, 0, .25)), rgba(4, 4, 8, .55);
@@ -1983,8 +2028,8 @@
         <div class="chart" id="chartSemanas"></div>
       </section>
 
-      <section class="caja" aria-labelledby="tVolumen">
-        <h3 id="tVolumen">Volumen semanal (kg)</h3>
+      <section class="caja vol-caja" aria-labelledby="tVolumen">
+        <h3 id="tVolumen">Volumen semanal</h3>
         <div class="chart" id="chartVolumen"></div>
       </section>
 
@@ -5957,6 +6002,90 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     tablaDatos(cont, ['Semana del', 'Días'], sem.map((x) => [fechaCorta(x.ini), String(x.dias)]));
   }
 
+  /* --- Volumen semanal: tarjeta oscura con barras de cristal difuminado, la semana elegida en naranja,
+     línea de promedio, filtros por zona del cuerpo y pestañas de métrica (volumen, series, repeticiones) --- */
+  const VOL = { grupo: 'todo', metrica: 'vol', sel: -1 };
+  const VOL_GRUPOS = [['todo', 'Todo'], ['sup', 'Superior'], ['inf', 'Inferior'], ['core', 'Core']];
+  const VOL_ZONA = { pecho: 'sup', hombros: 'sup', espalda: 'sup', trapecio: 'sup', biceps: 'sup', triceps: 'sup', antebrazo: 'sup',
+    gluteos: 'inf', cuadriceps: 'inf', isquios: 'inf', pantorrillas: 'inf', abdomen: 'core' };
+  const VOL_METRICAS = [['vol', 'Volumen', (r) => r.series * r.reps * r.peso, 'kg'], ['series', 'Series', (r) => r.series, 'series'], ['reps', 'Repeticiones', (r) => r.series * r.reps, 'reps']];
+  function graficoVolumenPro(cont) {
+    cont.textContent = '';
+    const N = 8, inicio = inicioSemana(Date.now());
+    const met = VOL_METRICAS.find((m) => m[0] === VOL.metrica);
+    const entra = (r) => { if (VOL.grupo === 'todo') return true; const m = musculosDe(r); return !!m && VOL_ZONA[grupoLegado(m.p)] === VOL.grupo; };
+    const sem = [];
+    for (let i = N - 1; i >= 0; i--) {
+      const ini = semanaMas(inicio, -i), fin = semanaMas(ini, 1);
+      const rs = registros.filter((r) => r.fecha >= ini && r.fecha < fin && entra(r));
+      sem.push({ ini, rs, v: rs.reduce((a, r) => a + met[2](r), 0) });
+    }
+    const sel = VOL.sel >= 0 && VOL.sel < N ? VOL.sel : N - 1;
+    const f0 = (v) => fmt0.format(Math.round(v));
+    const card = el('div', null, 'vol-card');
+    // cifra grande + cambio contra la semana anterior
+    const tot = el('div', null, 'vol-total');
+    const cam = el('div', null, 'vol-cambio');
+    const ant = sel > 0 ? sem[sel - 1].v : 0, act = sem[sel].v;
+    if (ant > 0) { const pc = (act - ant) / ant * 100; cam.append(el('b', (pc >= 0 ? '↑ +' : '↓ −') + fmt.format(Math.abs(Math.round(pc * 10) / 10)) + '%', pc >= 0 ? 'sube' : 'baja')); }
+    cam.append(el('span', met[3] + ' · semana del ' + fechaCorta(sem[sel].ini)));
+    tot.append(el('strong', f0(act)), cam);
+    // filtros por zona
+    const chips = el('div', null, 'vol-chips');
+    VOL_GRUPOS.forEach(([k, t]) => {
+      const b = el('button', t, 'vol-chip' + (VOL.grupo === k ? ' activo' : '')); b.type = 'button';
+      b.setAttribute('aria-pressed', VOL.grupo === k ? 'true' : 'false');
+      b.addEventListener('click', () => { VOL.grupo = k; graficoVolumenPro(cont); });
+      chips.append(b);
+    });
+    // barras
+    const mx = Math.max(1, ...sem.map((x) => x.v));
+    const zona = el('div', null, 'vol-barras');
+    const conDatos = sem.filter((x) => x.v > 0), prom = conDatos.length ? conDatos.reduce((a, x) => a + x.v, 0) / conDatos.length : 0;
+    sem.forEach((x, i) => {
+      const col = el('button', null, 'vol-col' + (i === sel ? ' activa' : '')); col.type = 'button';
+      col.setAttribute('aria-label', 'Semana del ' + fechaCorta(x.ini) + ': ' + f0(x.v) + ' ' + met[3]);
+      const barra = el('i'); barra.style.height = Math.max(7, (x.v / mx) * 100) + '%';
+      if (!x.v) col.classList.add('vacia');
+      const pista = el('span', null, 'vol-pista'); pista.append(barra);
+      col.append(pista, el('small', fechaCorta(x.ini)));
+      col.addEventListener('click', () => { VOL.sel = i; graficoVolumenPro(cont); });
+      zona.append(col);
+    });
+    if (prom > 0) {
+      const lin = el('div', null, 'vol-meta'); lin.style.bottom = 'calc(var(--pie) + (100% - var(--pie)) * ' + (prom / mx).toFixed(4) + ')';
+      lin.append(el('span', 'Promedio: ' + f0(prom) + (met[0] === 'vol' ? ' kg' : '')));
+      zona.append(lin);
+    }
+    // pestañas de métrica
+    const tabs = el('div', null, 'vol-tabs');
+    VOL_METRICAS.forEach(([k, t]) => {
+      const b = el('button', t, 'vol-tab' + (VOL.metrica === k ? ' activa' : '')); b.type = 'button';
+      b.addEventListener('click', () => { VOL.metrica = k; graficoVolumenPro(cont); });
+      tabs.append(b);
+    });
+    // tabla: ejercicios de la semana elegida contra su promedio
+    const tabla = el('div', null, 'vol-tabla');
+    const fila = (a, b, c, cls) => { const f = el('div', null, 'vol-fila' + (cls ? ' ' + cls : '')); f.append(a, b, c); tabla.append(f); };
+    fila(el('span', 'Ejercicio'), el('span', 'Semana'), el('span', 'vs prom.'), 'cab');
+    const porEj = new Map();
+    sem.forEach((x, i) => x.rs.forEach((r) => {
+      const k = claveMovimiento(r.nombre);
+      if (!porEj.has(k)) porEj.set(k, { nombre: r.nombre, sem: new Array(N).fill(0) });
+      porEj.get(k).sem[i] += met[2](r);
+    }));
+    const top = [...porEj.values()].filter((e) => e.sem[sel] > 0).sort((a, b) => b.sem[sel] - a.sem[sel]).slice(0, 4);
+    if (!top.length) fila(el('span', 'Sin registros esta semana'), el('span', ''), el('span', ''));
+    top.forEach((e) => {
+      const otras = e.sem.filter((v, i) => v > 0 && i !== sel), pr = otras.length ? otras.reduce((a, v) => a + v, 0) / otras.length : 0;
+      const nom = el('span', null, 'nom'); nom.append(el('b', e.nombre), el('small', e.sem.filter((v) => v > 0).length + ' semanas con registro'));
+      const pc = pr ? Math.round((e.sem[sel] - pr) / pr * 100) : null;
+      fila(nom, el('span', f0(e.sem[sel]) + (met[0] === 'vol' ? ' kg' : '')), el('span', pc == null ? 'nuevo' : (pc >= 0 ? '↑ ' : '↓ ') + Math.abs(pc) + '%', pc == null ? 'nuevo' : pc >= 0 ? 'sube' : 'baja'));
+    });
+    card.append(tot, chips, zona, tabs, tabla);
+    cont.append(card);
+  }
+
   function graficoEjercicio(cont, puntos, nombre) {
     cont.textContent = '';
     if (!puntos.length) { cont.append(el('p', 'Este ejercicio aún no tiene registros con peso.', 'nota')); return; }
@@ -6403,7 +6532,7 @@ void main(){
       sem.push({ etiqueta: fechaCorta(ini), dias: dset.size, vol: rs.reduce((s, r) => s + r.series * r.reps * r.peso, 0), series: rs.reduce((s, r) => s + r.series, 0) });
     }
     graficoDiasNeon($('chartSemanas'));
-    graficoBarrasSemanales($('chartVolumen'), sem.map((s) => ({ etiqueta: s.etiqueta, valor: Math.round(s.vol), tip: 'Semana del ' + s.etiqueta + ': ' + fmt0.format(s.vol) + ' kg de volumen' })), 'Volumen (kg)');
+    graficoVolumenPro($('chartVolumen'));
 
     // --- Progresión por ejercicio
     const grupos = new Map();
