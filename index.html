@@ -7512,7 +7512,8 @@ void main(){
     if (usuario.foto) { const im = el('img'); im.src = usuario.foto; im.alt = ''; av.append(im); }
     else av.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#4a4a4c"/><circle cx="50" cy="39" r="17" fill="#d4d4d6"/><path d="M18 86c3-17 16-27 32-27s29 10 32 27c-9 8-20 12-32 12s-23-4-32-12z" fill="#d4d4d6"/></svg>';
 
-    const a = vivo ? null : leerActiva();
+    // el entreno en curso se ofrece siempre en Inicio: tanto si la sesión sigue abierta en memoria (la app volvió del segundo plano) como si solo está guardada
+    const a = (vivo && $('vivoResumen').hidden ? { sesion: vivo.sesion, nombre: vivo.nombre } : null) || leerActiva();
     $('inicioActiva').hidden = !a;
     if (a) {
       const n = registros.filter((r) => r.sesion === a.sesion).length;
@@ -7558,7 +7559,14 @@ void main(){
     else if (dias === 1) metal('Último entreno', 'Ayer', '', true);
     else metal('Último entreno', dos(dias), 'Días atrás');
   }
-  $('btnInicioReanudar').addEventListener('click', () => { const a = leerActiva(); if (a) setTimeout(() => { mostrarTab('entrenar'); abrirSesion(a); }, 260); });
+  $('btnInicioReanudar').addEventListener('click', () => {
+    if (vivo && $('vivoResumen').hidden) { setTimeout(() => { $('entrenoVivo').hidden = false; $('inicioEntreno').hidden = true; mostrarTab('entrenar'); }, 260); return; }
+    const a = leerActiva(); if (a) setTimeout(() => { mostrarTab('entrenar'); abrirSesion(a); }, 260);
+  });
+  // al cerrar o mandar la app al segundo plano se guarda el punto exacto del entreno
+  const guardarAlSalir = () => { if (vivo && $('vivoResumen').hidden) guardarActiva(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAlSalir(); });
+  window.addEventListener('pagehide', guardarAlSalir);
   $('btnInicioRutinas').addEventListener('click', () => setTimeout(() => mostrarTab('entrenar'), 260));
   $('btnInicioHoy').addEventListener('click', () => { const id = $('btnInicioHoy').dataset.rutina; if (!id) return; setTimeout(() => { mostrarTab('entrenar'); iniciarRutina(id); }, 260); });
 
