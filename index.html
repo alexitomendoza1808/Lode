@@ -1715,6 +1715,8 @@ body.en-editar .tabs{display:none!important}
 .cr-mios{width:100%;margin-top:14px}
 #hojaRut #formRutina{margin-top:6px}
 #hojaRut #btnCancelarRutina{display:none}
+#vistaPerfil .panel.pf-libre{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:4px 2px 0!important;border-radius:0}
+#vistaPerfil .panel.pf-libre::before{display:none!important}
 .lat{position:fixed;right:0;top:max(90px,calc(46vh - 190px));width:110px;height:380px;z-index:45;pointer-events:none;display:none}
 body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
 .lat-svg{position:absolute;inset:0;overflow:visible;filter:drop-shadow(-6px 10px 18px rgba(0,0,0,.55))}
@@ -2362,7 +2364,7 @@ body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
   <!-- ================= PERFIL ================= -->
   <div id="vistaPerfil" role="tabpanel" aria-labelledby="tabPerfil" hidden>
     <div class="layout">
-      <section class="panel" aria-labelledby="tituloPerfilUsr">
+      <section class="panel pf-libre" aria-labelledby="tituloPerfilUsr">
         <h2 id="tituloPerfilUsr">Tu perfil</h2>
         <section class="pf-tarjeta" aria-label="Tu perfil">
           <div class="pf-fondo" id="pfFondo" aria-hidden="true"></div>
@@ -3589,7 +3591,6 @@ body.en-perfil:not(.en-editar):not(.con-hoja) .lat{display:block}
     const panel = document.querySelector('#vistaPerfil .panel');
     panel.style.setProperty('--rango', R.r.c);
     panel.style.setProperty('--rango-glow', rgba(R.r.c, .55));
-    panel.style.background = 'linear-gradient(165deg, ' + rgba(R.r.c, .34) + ' 0%, ' + rgba(R.r.c, .1) + ' 38%, var(--panel) 75%)';
     const c = contarInsignias(), cont = $('misInsignias');
     cont.textContent = '';
     ['peso', 'reps', 'ambos'].forEach((t) => {
