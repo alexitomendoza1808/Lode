@@ -1,6 +1,6 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v158';
+const APP = 'lode-app-v159';
 const MEDIOS = 'lode-medios-v1';
 const ARCHIVOS_APP = ['./', './index.html', './manifest.webmanifest', './fondo-config.js', './fondo-cilindro.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './pulido.css', './pulido.js'];
 const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './pie.jpg', './liquida-h.jpg', './coach.jpg', './logo-lode.webp', './logo-letras.webp', './mapa-base2.webp', './mapa-verde3.webp', './mapa-zonas3.png', './archivo-ancha.woff2', './montserrat.woff2', './frec.jpg', './seis.jpg', './seis-mascara2.png', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema4-plata.webp', './gema4-oro.webp', './gema4-diamante.webp',

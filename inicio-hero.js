@@ -111,7 +111,7 @@
       centro = { x: W / 2, y: oy + alto / 2, rx: ancho * .68, ry: alto * 1.15 };
       // el video de fondo se ve completo: tan grande como quepa entre lo tapado arriba y el borde de abajo
       if (lienzo.parentElement) {
-        const cabe = Math.max(80, H - 16 - tapado), vh = Math.min(W * 656 / 1280, cabe);
+        const cabe = Math.max(80, H - 16 - tapado), vh = Math.min(W * 656 / 1280 * 1.35, cabe); // más grande: se recorta un poco de los lados
         lienzo.parentElement.style.setProperty('--lx-vh', vh.toFixed(1) + 'px');
         lienzo.parentElement.style.setProperty('--lx-vt', (tapado + (cabe - vh) / 2).toFixed(1) + 'px');
       }
