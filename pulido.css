@@ -1,0 +1,42 @@
+/* ==========================================================================
+   LODE · Capa de pulido (animaciones y detalles "premium")
+   Solo añade movimiento y legibilidad encima del diseño existente; no cambia
+   colores ni formas. Todo se apaga con "Reducir movimiento" del sistema.
+   ========================================================================== */
+:root {
+  --pl-suave: cubic-bezier(.16, 1, .3, 1);      /* salida "expo": rápida al inicio y se posa suave */
+  --pl-rebote: cubic-bezier(.34, 1.56, .64, 1); /* rebote elástico al soltar un botón */
+}
+
+/* --- 1. Brillo que nace donde tocas (botones) --- */
+.pl-toque {
+  position: absolute; left: var(--pl-x, 50%); top: var(--pl-y, 50%); width: 10px; height: 10px; margin: -5px 0 0 -5px;
+  border-radius: 50%; pointer-events: none; z-index: 2; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255, 255, 255, .6), rgba(255, 255, 255, .22) 38%, rgba(255, 255, 255, 0) 70%);
+  animation: plToque .7s var(--pl-suave) forwards, plToqueApaga .7s ease-in forwards;
+}
+@keyframes plToque { from { transform: scale(1); } to { transform: scale(var(--pl-s, 40)); } }
+@keyframes plToqueApaga { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+
+/* La barra de copias también recibe el brillo (se recorta a su forma) */
+.copias > summary { position: relative; overflow: hidden; border-radius: inherit; }
+
+/* --- 2. Rebote elástico al soltar (los botones ya se hunden al presionar) --- */
+:is(.btn-anotar, .btn-sec, .btn-borrar, .mini) { transition: transform .42s var(--pl-rebote), box-shadow .2s ease !important; }
+:is(.btn-anotar, .btn-sec, .btn-borrar, .mini):active { transition: transform .1s ease-out, box-shadow .2s ease !important; }
+
+/* --- 3. Legibilidad: texto suelto sobre el fondo de cuerdas de luz --- */
+#vistaEntrenar .hero-entreno > .nota {
+  padding: 8px 12px; border-radius: 14px;
+  background: rgba(6, 7, 14, .52); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+#vistaEntrenar .hero-entreno > .nota { color: #c9c9d6; }
+
+/* --- 4. Foco de teclado consistente --- */
+:is(button, a, summary, [role="tab"]):focus-visible { outline: 2px solid rgba(46, 224, 138, .85); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-toque { display: none; }
+  :is(.btn-anotar, .btn-sec, .btn-borrar, .mini) { transition: none !important; }
+}
