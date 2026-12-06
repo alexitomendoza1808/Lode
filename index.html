@@ -1842,6 +1842,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 </div>
 <script src="adn-config.js"></script>
 <script src="adn-bienvenida.js"></script>
+<script src="inicio-hero.js"></script>
 <script>
 /* Bienvenida: doble hélice de ADN hecha de partículas (adn-bienvenida.js, parámetros en adn-config.js). Se entra deslizando hacia arriba. */
 (function () {
@@ -2001,21 +2002,29 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   <!-- ================= INICIO ================= -->
   <div id="vistaInicio" role="tabpanel" aria-labelledby="tabInicio">
     <section class="inicio-hero" aria-label="LODE: registra tus entrenamientos, planifica tu alimentación">
-      <video id="heroVideo" muted playsinline webkit-playsinline preload="auto" poster="inicio2.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny" aria-hidden="true"></video>
-      <!-- Botones tipo gota de agua (estilo en estilo-glass.css: .gota) -->
-      <button type="button" class="hero-boton gota" id="btnInicioRutinas" aria-label="Ver mis rutinas" data-texto="Ver mis rutinas">Ver mis rutinas</button>
-      <button type="button" class="hero-boton gota activo" id="btnInicioHoy" aria-label="Comenzar rutina de hoy" data-texto="Comenzar rutina de hoy" hidden>Comenzar rutina de hoy</button>
+      <!-- Entrada hecha con código (inicio-hero.js): «Lude» en matriz de puntos de luz con órbitas punteadas -->
+      <span class="lx-brillo lx-b1" aria-hidden="true"></span><span class="lx-brillo lx-b2" aria-hidden="true"></span><span class="lx-brillo lx-b3" aria-hidden="true"></span>
+      <canvas class="lx-hero" id="heroLx" aria-hidden="true"></canvas>
+      <p class="lx-lema" aria-hidden="true">Entrena<i></i>Registra<i></i>Progresa</p>
+      <div class="hero-acc">
+        <button type="button" class="hero-boton lx-pill blanca" id="btnInicioHoy" aria-label="Comenzar rutina de hoy" hidden>Comenzar rutina de hoy</button>
+        <button type="button" class="hero-boton lx-pill" id="btnInicioRutinas" aria-label="Ver mis rutinas">Ver mis rutinas<span class="lx-flecha" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+      </div>
     </section>
 
     <div class="inicio-cuerpo">
       <div class="vidrio v-saludo">
-        <span class="cp-metal" aria-hidden="true"><span class="cp-flujo"></span></span>
-        <span class="cp-rejilla" aria-hidden="true"></span>
         <div class="saludo-txt">
+          <p class="lx-etq"><span class="lx-punto"></span><span id="inicioFecha">Hoy</span></p>
           <p class="saludo-1" id="inicioSaludo">Hola</p>
           <p class="saludo-2" id="inicioNombre"></p>
+          <div class="lx-hora" id="inicioHora" aria-hidden="true"></div>
         </div>
-        <div class="avatar-ini" id="inicioAvatar" aria-hidden="true"></div>
+        <div class="lx-perfil">
+          <svg class="lx-aro" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" pathLength="100"/><circle class="lx-aro2" cx="60" cy="60" r="56" pathLength="100"/></svg>
+          <div class="avatar-ini" id="inicioAvatar" aria-hidden="true"></div>
+        </div>
+        <svg class="lx-arco" viewBox="0 0 200 120" aria-hidden="true"><path d="M10 115 A95 95 0 0 1 190 115"/><path class="lx-arco2" d="M34 115 A71 71 0 0 1 166 115"/><circle cx="100" cy="20" r="3.2"/><circle cx="166" cy="115" r="2.4"/></svg>
       </div>
 
       <div id="inicioActiva" class="vidrio v-activa" hidden>
@@ -2027,7 +2036,11 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
         </button>
       </div>
 
-      <div class="v-frase"><div class="frase-liq" id="fraseLiq"><p class="frase-neon" id="inicioFrase"></p></div></div>
+      <div class="v-frase">
+        <div class="lx-cab"><p class="lx-etq"><span class="lx-punto"></span>Frase del día</p><span class="lx-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6.5 17.5c-1.7 0-3-1.4-3-3.3 0-3.4 2.3-6.2 5.6-7.2l.6 1.3c-1.8.8-3 2.2-3.2 3.7.3-.1.6-.1.9-.1 1.6 0 2.9 1.2 2.9 2.8s-1.4 2.8-3.8 2.8zm9.5 0c-1.7 0-3-1.4-3-3.3 0-3.4 2.3-6.2 5.6-7.2l.6 1.3c-1.8.8-3 2.2-3.2 3.7.3-.1.6-.1.9-.1 1.6 0 2.9 1.2 2.9 2.8s-1.4 2.8-3.8 2.8z"/></svg></span></div>
+        <div class="frase-liq" id="fraseLiq"><p class="frase-neon" id="inicioFrase"></p></div>
+        <span class="lx-linea" aria-hidden="true"></span>
+      </div>
       <svg class="sr" width="0" height="0" aria-hidden="true" focusable="false"><filter id="fLiquido" x="-8%" y="-15%" width="116%" height="130%" color-interpolation-filters="sRGB">
         <feTurbulence id="fTurb" type="fractalNoise" baseFrequency="0.014 0.034" numOctaves="2" seed="4" result="ruido"/>
         <feDisplacementMap id="fDesp" in="SourceGraphic" in2="ruido" scale="0" xChannelSelector="R" yChannelSelector="G"/>
@@ -2043,8 +2056,8 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     </filter></svg>
 
     <section class="conv" aria-labelledby="tConv">
-      <span class="conv-metal" aria-hidden="true"><span class="conv-flujo"></span></span>
-      <h3 id="tConv" class="conv-tit">Convertidor de peso</h3>
+      <div class="lx-cab"><h3 id="tConv" class="conv-tit">Convertidor de peso</h3><span class="lx-ico" id="convIco" aria-hidden="true">kg</span></div>
+      <div class="conv-pantalla" aria-hidden="true"><div class="lx-matriz" id="convMatriz"></div><span class="conv-unidad" id="convUnidad">lb</span></div>
       <div class="conv-fila">
         <label class="conv-campo"><input type="number" id="convKg" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Kilogramos"><span>kg</span></label>
         <button type="button" class="conv-igual" id="convInv" aria-label="Limpiar">⇄</button>
@@ -8501,6 +8514,15 @@ void main(){
     const a = apodos[(h >>> 4) % apodos.length];
     return plantilla.replace(/\{(A|Apodo)\}/g, a.charAt(0).toUpperCase() + a.slice(1)).replace(/\{(a|apodo)\}/gi, a).replace(/\{nombre\}/gi, nombre || a);
   }
+  /* Fecha y hora del saludo, con la hora en matriz de puntos */
+  const fmtFechaIni = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
+  function pintarHora() {
+    const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
+    const f = fmtFechaIni.format(d); $('inicioFecha').textContent = f.charAt(0).toUpperCase() + f.slice(1);
+    const h = $('inicioHora'), txt = hh + ':' + mm;
+    if (h.dataset.t !== txt && window.LODE_MATRIZ) { h.dataset.t = txt; h.innerHTML = LODE_MATRIZ(txt); }
+  }
+  setInterval(() => { if (!$('vistaInicio').hidden && !document.hidden) pintarHora(); }, 10000);
   function pintarInicio() {
     const ahora = Date.now();
     const h = new Date().getHours();
@@ -8510,6 +8532,7 @@ void main(){
     const av = $('inicioAvatar');
     av.textContent = '';
     { const im = el('img'); im.src = fotoPerfil(); im.alt = ''; av.append(im); }
+    pintarHora();
 
     // el entreno en curso se ofrece siempre en Inicio: tanto si la sesión sigue abierta en memoria (la app volvió del segundo plano) como si solo está guardada
     const a = (vivo && $('vivoResumen').hidden ? { sesion: vivo.sesion, nombre: vivo.nombre } : null) || leerActiva();
@@ -8569,31 +8592,25 @@ void main(){
   $('btnInicioRutinas').addEventListener('click', () => usoEv('inicio_rutinas') || setTimeout(() => mostrarTab('entrenar'), 260));
   $('btnInicioHoy').addEventListener('click', () => { usoEv('inicio_hoy'); const id = $('btnInicioHoy').dataset.rutina; if (!id) return; setTimeout(() => { mostrarTab('entrenar'); iniciarRutina(id); }, 260); });
 
-  /* ---------- Video de Inicio: la intro del logo una vez, luego la onda en bucle desde el segundo 5,567 ---------- */
-  const heroV = $('heroVideo');
-  const HERO_BUCLE = 5.567;
-  const heroHevc = heroV.canPlayType && heroV.canPlayType('video/mp4; codecs="hvc1"') ? 'inicio2-hevc.mp4' : '';
-  heroV.src = heroHevc || 'inicio2.mp4';
-  heroV.addEventListener('error', () => { if (heroHevc && heroV.src.indexOf('hevc') > -1) { heroV.src = 'inicio2.mp4'; heroActualizar(); } });
-  function heroABucle() { const q = heroV.play(); if (q && q.catch) q.catch(() => {}); heroV.currentTime = HERO_BUCLE; }
-  heroV.addEventListener('timeupdate', () => { if (heroV.duration && heroV.currentTime > heroV.duration - .25) heroABucle(); });
-  heroV.addEventListener('ended', heroABucle);
+  /* ---------- Entrada de Inicio hecha con código: «Lude» en matriz de puntos de luz (inicio-hero.js) ---------- */
   const heroSec = document.querySelector('.inicio-hero');
+  const heroLx = window.LODE_HERO ? LODE_HERO.crear($('heroLx')) : null;
   let heroListo = !document.getElementById('bienvenida');
-  if (heroListo) heroSec.classList.add('visible', 'botones');
+  if (heroListo) { heroSec.classList.add('visible', 'botones'); if (heroLx) heroLx.entrar(); }
   window.addEventListener('lode-entrando', () => {
-    // la app aparece y el video arranca al momento, apareciendo con un difuminado de 1 s; luego los botones
+    // la app aparece: los puntos llegan volando y forman el nombre; luego aparecen los botones
     heroListo = true;
-    try { heroV.currentTime = 0; } catch (e) { /* aún sin datos */ }
-    heroActualizar();
     heroSec.classList.add('visible');
-    setTimeout(() => { heroSec.classList.add('botones'); requestAnimationFrame(ajustarTextosCristal); }, 1300);
+    if (heroLx) heroLx.entrar();
+    heroActualizar();
+    setTimeout(() => { heroSec.classList.add('botones'); requestAnimationFrame(ajustarTextosCristal); }, 1500);
   });
   function heroActualizar() {
-    if (!heroV) return;
-    const ver = heroListo && !$('vistaInicio').hidden && !document.hidden;
-    if (ver) { const q = heroV.play(); if (q && q.catch) q.catch(() => {}); } else heroV.pause();
+    if (!heroLx) return;
+    const r = heroSec.getBoundingClientRect();
+    heroLx.activo(heroListo && !$('vistaInicio').hidden && !document.hidden && r.bottom > 0);
   }
+  window.addEventListener('scroll', () => heroActualizar(), { passive: true });
   document.addEventListener('visibilitychange', heroActualizar);
 
   /* Video de abajo: solo se reproduce cuando está a la vista */
@@ -8806,10 +8823,17 @@ void main(){
   (function () {
     const kg = $('convKg'), lb = $('convLb'), nota = $('convNota');
     const red = (v) => String(Math.round(v * 100) / 100);
-    const decir = (k, l) => { nota.textContent = k > 0 ? fmt.format(Math.round(k * 100) / 100) + ' kg = ' + fmt.format(Math.round(l * 100) / 100) + ' lb' : 'Escribe en cualquiera de los dos y se convierte al instante.'; };
-    kg.addEventListener('input', () => { const v = parseFloat(kg.value); if (Number.isFinite(v) && v >= 0) { lb.value = red(v / LB); decir(v, v / LB); } else { lb.value = ''; decir(0); } });
-    lb.addEventListener('input', () => { const v = parseFloat(lb.value); if (Number.isFinite(v) && v >= 0) { kg.value = red(v * LB); decir(v * LB, v); } else { kg.value = ''; decir(0); } });
-    $('convInv').addEventListener('click', () => { kg.value = ''; lb.value = ''; decir(0); kg.focus(); });
+    let haciaLb = true;
+    const pantalla = (k, l) => {
+      const v = haciaLb ? l : k, txt = v > 0 ? (v >= 1000 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1)) : '0.0';
+      if (window.LODE_MATRIZ) $('convMatriz').innerHTML = LODE_MATRIZ(txt);
+      $('convUnidad').textContent = haciaLb ? 'lb' : 'kg'; $('convIco').textContent = haciaLb ? 'kg' : 'lb';
+    };
+    const decir = (k, l) => { pantalla(k || 0, l || 0); nota.textContent = k > 0 ? fmt.format(Math.round(k * 100) / 100) + ' kg = ' + fmt.format(Math.round(l * 100) / 100) + ' lb' : 'Escribe en cualquiera de los dos y se convierte al instante.'; };
+    kg.addEventListener('input', () => { haciaLb = true; const v = parseFloat(kg.value); if (Number.isFinite(v) && v >= 0) { lb.value = red(v / LB); decir(v, v / LB); } else { lb.value = ''; decir(0); } });
+    lb.addEventListener('input', () => { haciaLb = false; const v = parseFloat(lb.value); if (Number.isFinite(v) && v >= 0) { kg.value = red(v * LB); decir(v * LB, v); } else { kg.value = ''; decir(0); } });
+    $('convInv').addEventListener('click', () => { kg.value = ''; lb.value = ''; haciaLb = true; decir(0); kg.focus(); });
+    decir(0);
   })();
   /* Cuadros de metal: al tocarlos se hunden y el metal se ondula */
   $('inicioTiles').addEventListener('pointerdown', (e) => {
@@ -9138,7 +9162,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v151', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v152', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }

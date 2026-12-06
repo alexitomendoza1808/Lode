@@ -598,3 +598,145 @@ html body .lat-asa svg { position: relative; z-index: 1; color: #fff; opacity: 1
 html body:not(#_):not(#__) .perfil-foto .btn-quitar-foto { color: #ff8a8a; }
 .perfil-foto .btn-quitar-foto[hidden] { display: none !important; }
 html body:not(#_):not(#__) .perfil-foto .btn-sec { margin: 0; min-height: 44px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; font-size: .9rem; line-height: 1; vertical-align: middle; }
+
+/* ======================================================================================
+   v152 · Inicio rediseñado: entrada hecha con código + tarjetas oscuras con brillos de color,
+   retícula de puntos y números en matriz de puntos. (No toca los 3 cuadros ni el video de encima.)
+   ====================================================================================== */
+html body:not(#_):not(#__) #vistaInicio .inicio-hero {
+  aspect-ratio: auto; height: min(118vw, 620px); background: #000; isolation: isolate;
+  -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent);
+}
+html body:not(#_):not(#__) #vistaInicio .inicio-cuerpo { margin-top: calc(min(118vw, 620px) * -.13); }
+@media (min-width: 700px) { html body:not(#_):not(#__) #vistaInicio .inicio-hero { height: 620px; } }
+.lx-hero { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+/* brillos de color difuminados detrás del nombre (magenta, azul, naranja) */
+.lx-brillo { position: absolute; z-index: 0; border-radius: 50%; filter: blur(46px); opacity: 0; pointer-events: none;
+  transition: opacity 2.2s ease; will-change: transform; }
+.inicio-hero.visible .lx-brillo { opacity: .55; }
+.lx-b1 { width: 62%; aspect-ratio: 1; left: -12%; top: 18%; background: radial-gradient(closest-side, #ff2fa0, rgba(176, 60, 255, .45) 55%, transparent); animation: lxDeriva1 17s ease-in-out infinite alternate; }
+.lx-b2 { width: 58%; aspect-ratio: 1; right: -14%; top: 6%; background: radial-gradient(closest-side, #2f63ff, rgba(30, 40, 160, .5) 55%, transparent); animation: lxDeriva2 21s ease-in-out infinite alternate; }
+.lx-b3 { width: 46%; aspect-ratio: 1; left: 34%; top: 46%; background: radial-gradient(closest-side, #ff6a2b, rgba(255, 40, 40, .35) 55%, transparent); animation: lxDeriva1 25s ease-in-out -8s infinite alternate-reverse; }
+.inicio-hero.visible .lx-b3 { opacity: .38; }
+@keyframes lxDeriva1 { from { transform: translate(0, 0) scale(1); } to { transform: translate(18%, -10%) scale(1.15); } }
+@keyframes lxDeriva2 { from { transform: translate(0, 0) scale(1.1); } to { transform: translate(-16%, 14%) scale(.92); } }
+.lx-lema { position: absolute; z-index: 2; left: 0; right: 0; top: 57%; margin: 0; text-align: center; pointer-events: none;
+  font: 500 .7rem/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: .34em; text-transform: uppercase; color: rgba(235, 235, 245, .6);
+  opacity: 0; filter: blur(8px); transition: opacity 1.4s ease 1.6s, filter 1.4s ease 1.6s; }
+.lx-lema i { display: inline-block; width: 3px; height: 3px; margin: 0 .9em .2em; border-radius: 50%; background: rgba(235, 235, 245, .5); vertical-align: middle; }
+.inicio-hero.visible .lx-lema { opacity: 1; filter: none; }
+/* botones de la entrada: píldoras como las de Apple */
+.hero-acc { position: absolute; z-index: 3; left: 0; right: 0; top: 64%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+html body:not(#_):not(#__) .inicio-hero .hero-boton.lx-pill { position: relative; left: auto; top: auto; translate: none; width: auto; min-width: 200px; height: 50px; padding: 0 8px 0 24px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 14px; border: 0; border-radius: 999px; cursor: pointer;
+  font: 600 .98rem -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: -.01em; color: #f5f5f7;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05)), rgba(22, 22, 28, .55);
+  -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .28), 0 10px 30px -8px rgba(0, 0, 0, .8);
+  opacity: 0; filter: blur(10px); transform: translateY(10px);
+  transition: opacity 1s ease, filter 1s ease, transform .6s cubic-bezier(.3, 1.4, .5, 1) !important; -webkit-tap-highlight-color: transparent; }
+html body:not(#_):not(#__) .inicio-hero .hero-boton.lx-pill.blanca { padding: 0 26px; color: #0b0b0f; background: linear-gradient(180deg, #ffffff, #e6e6ec);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .08), 0 0 30px -4px rgba(255, 120, 200, .45), 0 10px 30px -8px rgba(0, 0, 0, .8); }
+html body:not(#_):not(#__) .inicio-hero.botones .hero-boton.lx-pill { opacity: 1; filter: none; transform: none; }
+html body:not(#_):not(#__) .inicio-hero.botones #btnInicioRutinas { transition-delay: .25s !important; }
+html body:not(#_):not(#__) .inicio-hero .hero-boton.lx-pill:active { transform: scale(.95) !important; transition: transform .1s ease-out !important; }
+.inicio-hero .hero-boton[hidden] { display: none !important; }
+.lx-flecha { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #0b0b0f; background: #f5f5f7; }
+.lx-flecha svg { width: 16px; height: 16px; }
+
+/* ---------- Tarjeta base (saludo, entreno en curso, frase, convertidor, contacto) ---------- */
+html body:not(#_):not(#__) #vistaInicio :is(.v-saludo, .v-activa, .v-frase, .conv, .cp) {
+  --g1: 214, 51, 255; --g2: 255, 47, 160;
+  position: relative; isolation: isolate; overflow: hidden; border: 0 !important; border-image: none !important; border-radius: 34px;
+  background:
+    radial-gradient(95% 75% at 0% 100%, rgba(var(--g1), .62), transparent 64%),
+    radial-gradient(70% 60% at 100% 0%, rgba(var(--g2), .32), transparent 62%),
+    linear-gradient(180deg, #141419, #09090c) !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 rgba(255, 255, 255, .13), 0 22px 44px -14px rgba(0, 0, 0, .85) !important;
+}
+/* retícula de puntos dentro de cada tarjeta */
+html body:not(#_):not(#__) #vistaInicio :is(.v-saludo, .v-activa, .v-frase, .conv, .cp)::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; display: block; padding: 0; border-radius: inherit;
+  width: auto; height: auto; top: 0; left: 0; right: 0; bottom: 0; opacity: 1; transform: none; box-shadow: none; filter: none; animation: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, .2) .7px, transparent 1.2px) 0 0 / 9px 9px;
+  -webkit-mask: radial-gradient(120% 100% at 100% 100%, #000, transparent 70%); mask: radial-gradient(120% 100% at 100% 100%, #000, transparent 70%);
+}
+html body:not(#_):not(#__) #vistaInicio :is(.v-saludo, .v-activa, .v-frase, .conv, .cp)::after { content: none; display: none; animation: none; }
+html body:not(#_):not(#__) #vistaInicio :is(.cp-metal, .cp-rejilla, .conv-metal) { display: none; }
+/* etiqueta pequeña con punto de luz, encabezado con botón redondo */
+.lx-etq { margin: 0; display: inline-flex; align-items: center; gap: 8px; font: 500 .8rem/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  letter-spacing: .01em; color: rgba(235, 235, 245, .62); }
+.lx-punto { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--g2, 255, 47, 160)); box-shadow: 0 0 8px rgb(var(--g2, 255, 47, 160)); flex: none; }
+.lx-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lx-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #f5f5f7;
+  font: 600 .78rem -apple-system, system-ui, sans-serif; background: rgba(0, 0, 0, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .12); }
+.lx-ico svg { width: 18px; height: 18px; }
+/* números en matriz de puntos */
+.lx-matriz svg, .lx-hora svg { display: block; height: 100%; width: auto; overflow: visible; }
+.mz-on { fill: #f5f5f7; filter: drop-shadow(0 0 2px rgba(255, 255, 255, .55)); }
+.mz-off { fill: rgba(255, 255, 255, .09); }
+
+/* ---------- Saludo + perfil (magenta / violeta) ---------- */
+html body:not(#_):not(#__) #vistaInicio .vidrio.v-saludo { --g1: 196, 48, 255; --g2: 255, 47, 160; display: flex; align-items: flex-start; gap: 12px; padding: 22px 22px 20px; min-height: 0; }
+html body:not(#_):not(#__) #vistaInicio .v-saludo .saludo-txt { position: relative; z-index: 2; text-align: left; flex: 1; min-width: 0; }
+html body:not(#_):not(#__) #vistaInicio .v-saludo .saludo-1 { margin: 14px 0 0; font: 400 1.05rem/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  letter-spacing: -.01em; color: rgba(245, 245, 247, .78); background: none; -webkit-text-stroke: 0; filter: none; }
+html body:not(#_):not(#__) #vistaInicio .v-saludo .saludo-2 { margin: 2px 0 0; font: 600 clamp(30px, 9vw, 40px)/1.04 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  letter-spacing: -.03em; color: #f5f5f7; -webkit-text-fill-color: #f5f5f7; -webkit-text-stroke: 0; background: none; filter: none; animation: none; text-align: left; }
+.lx-hora { height: 30px; margin-top: 18px; }
+.lx-perfil { position: relative; z-index: 2; flex: none; width: clamp(84px, 24vw, 104px); aspect-ratio: 1; display: grid; place-items: center; }
+html body:not(#_):not(#__) #vistaInicio .lx-perfil .avatar-ini { width: 80%; background: #1b1b22; box-shadow: 0 0 0 3px rgba(0, 0, 0, .6), 0 10px 24px rgba(0, 0, 0, .6); }
+.lx-aro { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: lxGira 40s linear infinite; }
+.lx-aro circle { fill: none; stroke: rgba(255, 255, 255, .35); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 0 2.2; }
+.lx-aro .lx-aro2 { stroke: #ff4fb4; stroke-width: 2.6; stroke-dasharray: 0 2.2 0 2.2 0 2.2 0 2.2 0 2.2 0 2.2 0 2.2 0 2.2 0 2.2 0 2.2 0 80; filter: drop-shadow(0 0 3px #ff4fb4); }
+@keyframes lxGira { to { transform: rotate(360deg); } }
+.lx-arco { position: absolute; z-index: 1; right: -18px; bottom: -14px; width: 58%; max-width: 240px; pointer-events: none; overflow: visible; opacity: .8; }
+.lx-arco path { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 0 5; }
+.lx-arco .lx-arco2 { stroke: rgba(255, 120, 210, .45); stroke-dasharray: 0 7; }
+.lx-arco circle { fill: #fff; filter: drop-shadow(0 0 4px #ff4fb4); }
+
+/* ---------- Entreno en curso (rojo anaranjado) ---------- */
+html body:not(#_):not(#__) #vistaInicio .vidrio.v-activa { --g1: 255, 70, 30; --g2: 255, 150, 60; padding: 20px 20px 16px; }
+html body:not(#_):not(#__) #vistaInicio .v-activa .activa-kicker { color: #ffb199; text-shadow: none; font: 600 .78rem -apple-system, system-ui, sans-serif; letter-spacing: .14em; }
+html body:not(#_):not(#__) #vistaInicio .v-activa .activa-txt { color: rgba(245, 245, 247, .86); font: 400 1rem/1.4 -apple-system, system-ui, sans-serif; }
+
+/* ---------- Frase del día (naranja / rojo) ---------- */
+html body:not(#_):not(#__) #vistaInicio .v-frase { --g1: 255, 88, 36; --g2: 255, 40, 90; margin-top: 0; padding: 18px 18px 22px 22px; }
+html body:not(#_):not(#__) #vistaInicio .v-frase .lx-etq { color: rgba(255, 230, 220, .7); }
+html body:not(#_):not(#__) #vistaInicio .v-frase .frase-liq { margin-top: 14px; }
+html body:not(#_):not(#__) #vistaInicio .v-frase .frase-neon { padding: 0; text-transform: none; animation: none; filter: none; -webkit-text-stroke: 0;
+  font: 600 clamp(22px, 6.6vw, 30px)/1.18 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.025em; color: #f5f5f7; }
+.lx-linea { display: block; height: 4px; margin-top: 18px; width: 62%; border-radius: 2px;
+  background: radial-gradient(circle, rgba(255, 255, 255, .55) 1.2px, transparent 1.6px) 0 50% / 8px 4px repeat-x;
+  -webkit-mask: linear-gradient(90deg, #000, transparent); mask: linear-gradient(90deg, #000, transparent); }
+
+/* ---------- Convertidor (azul marino) ---------- */
+html body:not(#_):not(#__) #vistaInicio .conv { --g1: 40, 80, 255; --g2: 70, 170, 255; margin: 6px 0 22px; padding: 18px 18px 18px 22px; }
+html body:not(#_):not(#__) #vistaInicio .conv .conv-tit { margin: 0; text-align: left; font: 600 1.15rem/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  letter-spacing: -.02em; color: #f5f5f7; background: none; -webkit-text-fill-color: #f5f5f7; -webkit-text-stroke: 0; filter: none; }
+.conv-pantalla { display: flex; align-items: flex-end; gap: 10px; height: 46px; margin: 18px 0 18px; }
+.conv-pantalla .lx-matriz { height: 46px; }
+.conv-unidad { font: 500 1rem/1 -apple-system, system-ui, sans-serif; color: rgba(200, 215, 255, .7); padding-bottom: 4px; }
+html body:not(#_):not(#__) #vistaInicio .conv .conv-campo { border-radius: 999px; background: rgba(0, 0, 0, .5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .08); }
+html body:not(#_):not(#__) #vistaInicio .conv .conv-igual { border-radius: 50%; background: #f5f5f7; color: #0b0b0f; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .8); }
+html body:not(#_):not(#__) #vistaInicio .conv .conv-nota { text-align: left; color: rgba(200, 215, 255, .6); }
+
+/* ---------- Planes personalizados (negro, sin color) ---------- */
+html body:not(#_):not(#__) #vistaInicio .contacto.cp { --g1: 90, 90, 110; --g2: 255, 255, 255; }
+html body:not(#_):not(#__) #vistaInicio .contacto.cp { background: radial-gradient(90% 60% at 50% 0%, rgba(255, 255, 255, .07), transparent 60%), linear-gradient(180deg, #111114, #050506) !important; }
+html body:not(#_):not(#__) #vistaInicio .cp-kicker { color: rgba(235, 235, 245, .62); text-shadow: none; font: 500 .74rem -apple-system, system-ui, sans-serif; letter-spacing: .14em; }
+html body:not(#_):not(#__) #vistaInicio .cp-tit { color: #f5f5f7; background: none; -webkit-text-stroke: 0; filter: none; font-weight: 600; letter-spacing: -.03em; }
+html body:not(#_):not(#__) #vistaInicio .cp-btn { border-radius: 999px; }
+
+/* ---------- Títulos de los 3 cuadros: letra de cristal negra, como «Lude» de la bienvenida ---------- */
+html body:not(#_):not(#__) #inicioTiles .metal-tit {
+  font: 500 clamp(12px, 3.6vw, 16px)/1.2 "Avenir Next", "Avenir", "Futura", "Century Gothic", -apple-system, "SF Pro Display", system-ui, sans-serif; letter-spacing: .005em;
+  color: transparent; -webkit-text-fill-color: transparent; paint-order: normal; animation: none !important; text-shadow: none;
+  background: linear-gradient(180deg, rgba(48, 48, 56, .95) 0%, #050507 42%, #000 62%, rgba(22, 22, 28, .95) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-stroke: .5px rgba(255, 255, 255, .26);
+  filter: drop-shadow(0 -.6px 0 rgba(255, 255, 255, .42)) drop-shadow(0 0 4px rgba(255, 255, 255, .09)) drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, .95));
+}
+
+@media (prefers-reduced-motion: reduce) { .lx-brillo, .lx-aro { animation: none; } }
