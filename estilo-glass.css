@@ -771,3 +771,5 @@ html body:not(#_):not(#__) #vistaInicio .inicio-hero.visible .lx-video { opacity
 /* v158 · detrás del nombre solo queda la animación, completa (sin recortar), centrada en el nombre */
 html body:not(#_):not(#__) #vistaInicio .inicio-hero .lx-video { inset: auto; left: 50%; right: auto; top: var(--lx-vt, 0px); height: var(--lx-vh, 50%); width: auto;
   aspect-ratio: 1280 / 656; translate: -50% 0; object-fit: contain; }
+/* v160 · la animación empieza en el borde de arriba de la pantalla, con el filo superior difuminado */
+html body:not(#_):not(#__) #vistaInicio .inicio-hero .lx-video { -webkit-mask: linear-gradient(transparent, #000 9%); mask: linear-gradient(transparent, #000 9%); }

@@ -65,13 +65,14 @@
     mascara.decoding = 'async';
     mascara.src = 'logo-letras.webp';
 
-    let tapado = 0; // parte del lienzo tapada arriba (encabezado / barra de estado)
+    let tapado = 0, borde = 0; // parte del lienzo tapada arriba (encabezado / barra de estado)
     function medir() {
       const r = lienzo.getBoundingClientRect();
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
       document.body.appendChild(sonda); const seguro = sonda.offsetHeight; sonda.remove();
       let y = 0; for (let n = lienzo; n; n = n.offsetParent) y += n.offsetTop;
-      tapado = Math.max(0, -y) + seguro;
+      borde = Math.max(0, -y); // donde empieza la pantalla
+      tapado = borde + seguro;
       if (!r.width || !r.height) return false;
       dpr = Math.min(2, window.devicePixelRatio || 1);
       W = r.width; H = r.height;
@@ -111,9 +112,9 @@
       centro = { x: W / 2, y: oy + alto / 2, rx: ancho * .68, ry: alto * 1.15 };
       // el video de fondo se ve completo: tan grande como quepa entre lo tapado arriba y el borde de abajo
       if (lienzo.parentElement) {
-        const cabe = Math.max(80, H - 16 - tapado), vh = Math.min(W * 656 / 1280 * 1.35, cabe); // más grande: se recorta un poco de los lados
+        const cabe = Math.max(80, H - 16 - borde), vh = Math.min(W * 656 / 1280 * 1.35, cabe); // más grande: se recorta un poco de los lados
         lienzo.parentElement.style.setProperty('--lx-vh', vh.toFixed(1) + 'px');
-        lienzo.parentElement.style.setProperty('--lx-vt', (tapado + (cabe - vh) / 2).toFixed(1) + 'px');
+        lienzo.parentElement.style.setProperty('--lx-vt', borde.toFixed(1) + 'px'); // empieza justo en el borde de arriba de la pantalla
       }
     }
     let centro = { x: 0, y: 0, rx: 100, ry: 60 };
