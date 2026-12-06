@@ -153,7 +153,7 @@
           });
           p.vx += fx * dt; p.vy += fy * dt; p.x += p.vx * dt; p.y += p.vy * dt;
         }
-        const c = color(p.u * .55 + t * .045 + p.ty / H * .25);
+        const c = [226, 230, 238]; // blanco (la franja de luz lo lleva a blanco puro)
         const luz = Math.max(0, 1 - Math.abs(p.u - barrido) * 6);
         const al = Math.min(1, e * 1.4) * (.55 + p.a * .3 + luz * .45);
         const m = .35 + luz * .65; // la franja de luz los blanquea
