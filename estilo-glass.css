@@ -768,3 +768,6 @@ html body:not(#_):not(#__) #vistaInicio .inicio-hero .lx-video { position: absol
   object-fit: cover; object-position: 50% 50%; transform: rotate(180deg); mix-blend-mode: screen; pointer-events: none; background: transparent;
   opacity: 0; transition: opacity 1.6s ease; }
 html body:not(#_):not(#__) #vistaInicio .inicio-hero.visible .lx-video { opacity: 1; }
+/* v158 · detrás del nombre solo queda la animación, completa (sin recortar), centrada en el nombre */
+html body:not(#_):not(#__) #vistaInicio .inicio-hero .lx-video { inset: auto; left: 50%; right: auto; top: var(--lx-vt, 0px); height: var(--lx-vh, 50%); width: auto;
+  aspect-ratio: 1280 / 656; translate: -50% 0; object-fit: contain; }

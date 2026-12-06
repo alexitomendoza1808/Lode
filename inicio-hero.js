@@ -109,6 +109,12 @@
       }
       if (viejos.length && entrada < 0) puntos.forEach((p) => { p.x = p.sx; p.y = p.sy; });
       centro = { x: W / 2, y: oy + alto / 2, rx: ancho * .68, ry: alto * 1.15 };
+      // el video de fondo se ve completo: tan grande como quepa entre lo tapado arriba y el borde de abajo
+      if (lienzo.parentElement) {
+        const cabe = Math.max(80, H - 16 - tapado), vh = Math.min(W * 656 / 1280, cabe);
+        lienzo.parentElement.style.setProperty('--lx-vh', vh.toFixed(1) + 'px');
+        lienzo.parentElement.style.setProperty('--lx-vt', (tapado + (cabe - vh) / 2).toFixed(1) + 'px');
+      }
     }
     let centro = { x: 0, y: 0, rx: 100, ry: 60 };
     mascara.onload = () => { muestrear(); dibujar(performance.now()); };
@@ -127,44 +133,6 @@
       const dt = Math.min(.05, ultimo ? (ahora - ultimo) / 1000 : 1 / 60); ultimo = ahora;
       ctx.clearRect(0, 0, W, H);
       const visible = te < 0 ? 0 : easeOut(te / 1.2);
-
-      // 1) retícula de puntos con una luz que la recorre
-      const lx = W * (.5 + Math.sin(t * .23) * .38), ly = H * (.42 + Math.cos(t * .17) * .3), lr = Math.max(W, H) * .42;
-      ctx.fillStyle = '#ffffff';
-      for (let k = 0; k < rejilla.length; k += 2) {
-        const x = rejilla[k], y = rejilla[k + 1];
-        const dd = Math.hypot(x - lx, y - ly) / lr;
-        const a = (.05 + Math.max(0, 1 - dd) * .2) * visible * (1 - y / H * .55);
-        if (a < .012) continue;
-        ctx.globalAlpha = a;
-        ctx.fillRect(x - .7, y - .7, 1.4, 1.4);
-      }
-
-      // 2) órbitas punteadas alrededor del nombre
-      if (te >= 0) {
-        const ao = easeOut((te - .5) / 1.6);
-        for (let o = 0; o < 2; o++) {
-          const rx = centro.rx * (o ? 1.22 : 1), ry = centro.ry * (o ? 1.5 : 1.1), giro = (o ? -1 : 1) * t * (o ? .11 : .16) + o * 2.1;
-          const tramo = Math.PI * 2 * (o ? .62 : .78) * ao, n = Math.floor((rx + ry) * tramo / 7);
-          const inc = Math.sin(o ? -.32 : .22);
-          for (let k = 0; k < n; k++) {
-            const ang = giro + (k / n) * tramo;
-            const x = centro.x + Math.cos(ang) * rx, y = centro.y + Math.sin(ang) * ry + Math.cos(ang) * rx * inc * .3;
-            const c = color(ang / (Math.PI * 2) + t * .03);
-            ctx.globalAlpha = (.16 + .3 * (k / n)) * ao;
-            ctx.fillStyle = 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')';
-            ctx.beginPath(); ctx.arc(x, y, .95, 0, 6.2832); ctx.fill();
-          }
-          // satélite brillante al final de cada órbita
-          const angS = giro + tramo, xs = centro.x + Math.cos(angS) * rx, ys = centro.y + Math.sin(angS) * ry + Math.cos(angS) * rx * inc * .3;
-          const cs = color(angS / (Math.PI * 2) + t * .03);
-          const g = ctx.createRadialGradient(xs, ys, 0, xs, ys, 14);
-          g.addColorStop(0, 'rgba(255,255,255,' + (.95 * ao) + ')');
-          g.addColorStop(.25, 'rgba(' + (cs[0] | 0) + ',' + (cs[1] | 0) + ',' + (cs[2] | 0) + ',' + (.55 * ao) + ')');
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(xs, ys, 14, 0, 6.2832); ctx.fill();
-        }
-      }
 
       // 3) el nombre en puntos de luz
       const resorte = 46, freno = 9.5;
