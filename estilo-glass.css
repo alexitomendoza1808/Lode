@@ -740,3 +740,7 @@ html body:not(#_):not(#__) #inicioTiles .metal-tit {
 }
 
 @media (prefers-reduced-motion: reduce) { .lx-brillo, .lx-aro { animation: none; } }
+
+/* v153 · Sin zoom: solo desplazamiento (sin pellizco ni doble toque), y el texto no se agranda solo */
+html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html body { touch-action: pan-x pan-y; }
