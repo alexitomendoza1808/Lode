@@ -8999,6 +8999,7 @@ void main(){
   let epHistoria = false;
   function abrirEditar(enfocar) {
     if (typeof pintarCopia === 'function') pintarCopia();
+    pintarQuitarFoto();   // por si la foto llegó después (copia restaurada, sincronización)
     usoEv('editar_perfil');
     const ep = $('editarPerfil');
     if (ep.hidden) {
@@ -9137,7 +9138,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v150', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v151', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -10088,6 +10089,7 @@ void main(){
     cargarEjPropios();
     recalcPR();
     rellenarPerfil();
+    pintarQuitarFoto();
     const v = validarPerfil(perfil || {});
     metas = v.p ? calcularMetas(v.p) : null;
     pintarMetas();
