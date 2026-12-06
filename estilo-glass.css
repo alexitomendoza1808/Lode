@@ -607,7 +607,7 @@ html body:not(#_):not(#__) #vistaInicio .inicio-hero {
   aspect-ratio: auto; height: min(118vw, 620px); background: #000; isolation: isolate;
   -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent);
 }
-html body:not(#_):not(#__) #vistaInicio .inicio-cuerpo { margin-top: calc(min(118vw, 620px) * -.13); }
+html body:not(#_):not(#__) #vistaInicio .inicio-cuerpo { margin-top: -34px; }
 @media (min-width: 700px) { html body:not(#_):not(#__) #vistaInicio .inicio-hero { height: 620px; } }
 .lx-hero { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
 /* brillos de color difuminados detrás del nombre (magenta, azul, naranja) */
@@ -679,12 +679,7 @@ html body:not(#_):not(#__) #vistaInicio :is(.cp-metal, .cp-rejilla, .conv-metal)
 
 /* ---------- Saludo + perfil (magenta / violeta) ---------- */
 html body:not(#_):not(#__) #vistaInicio .vidrio.v-saludo { --g1: 196, 48, 255; --g2: 255, 47, 160; display: flex; align-items: flex-start; gap: 12px; padding: 22px 22px 20px; min-height: 0; }
-html body:not(#_):not(#__) #vistaInicio .v-saludo .saludo-txt { position: relative; z-index: 2; text-align: left; flex: 1; min-width: 0; }
-html body:not(#_):not(#__) #vistaInicio .v-saludo .saludo-1 { margin: 14px 0 0; font: 400 1.05rem/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-  letter-spacing: -.01em; color: rgba(245, 245, 247, .78); background: none; -webkit-text-stroke: 0; filter: none; }
-html body:not(#_):not(#__) #vistaInicio .v-saludo .saludo-2 { margin: 2px 0 0; font: 600 clamp(30px, 9vw, 40px)/1.04 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
-  letter-spacing: -.03em; color: #f5f5f7; -webkit-text-fill-color: #f5f5f7; -webkit-text-stroke: 0; background: none; filter: none; animation: none; text-align: left; }
-.lx-hora { height: 30px; margin-top: 18px; }
+html body:not(#_):not(#__) #vistaInicio .v-saludo .saludo-txt { position: relative; z-index: 2; text-align: center; flex: 1; min-width: 0; align-self: center; }
 .lx-perfil { position: relative; z-index: 2; flex: none; width: clamp(84px, 24vw, 104px); aspect-ratio: 1; display: grid; place-items: center; }
 html body:not(#_):not(#__) #vistaInicio .lx-perfil .avatar-ini { width: 80%; background: #1b1b22; box-shadow: 0 0 0 3px rgba(0, 0, 0, .6), 0 10px 24px rgba(0, 0, 0, .6); }
 .lx-aro { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: lxGira 40s linear infinite; }
@@ -723,8 +718,7 @@ html body:not(#_):not(#__) #vistaInicio .conv .conv-igual { border-radius: 50%; 
 html body:not(#_):not(#__) #vistaInicio .conv .conv-nota { text-align: left; color: rgba(200, 215, 255, .6); }
 
 /* ---------- Planes personalizados (negro, sin color) ---------- */
-html body:not(#_):not(#__) #vistaInicio .contacto.cp { --g1: 90, 90, 110; --g2: 255, 255, 255; }
-html body:not(#_):not(#__) #vistaInicio .contacto.cp { background: radial-gradient(90% 60% at 50% 0%, rgba(255, 255, 255, .07), transparent 60%), linear-gradient(180deg, #111114, #050506) !important; }
+html body:not(#_):not(#__) #vistaInicio .contacto.cp { --g1: 30, 200, 130; --g2: 47, 140, 255; }
 html body:not(#_):not(#__) #vistaInicio .cp-kicker { color: rgba(235, 235, 245, .62); text-shadow: none; font: 500 .74rem -apple-system, system-ui, sans-serif; letter-spacing: .14em; }
 html body:not(#_):not(#__) #vistaInicio .cp-tit { color: #f5f5f7; background: none; -webkit-text-stroke: 0; filter: none; font-weight: 600; letter-spacing: -.03em; }
 html body:not(#_):not(#__) #vistaInicio .cp-btn { border-radius: 999px; }
@@ -744,3 +738,22 @@ html body:not(#_):not(#__) #inicioTiles .metal-tit {
 /* v153 · Sin zoom: solo desplazamiento (sin pellizco ni doble toque), y el texto no se agranda solo */
 html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html body { touch-action: pan-x pan-y; }
+
+/* ---------- v154 · Inicio: ajustes ---------- */
+/* saludo: foto grande que ocupa todo el lado derecho */
+html body:not(#_):not(#__) #vistaInicio .vidrio.v-saludo { align-items: center; padding: 14px 14px 14px 18px; gap: 8px; }
+html body:not(#_):not(#__) #vistaInicio .lx-perfil { width: min(44%, 176px); }
+html body:not(#_):not(#__) #vistaInicio .lx-perfil .avatar-ini { width: 86%; }
+html body:not(#_):not(#__) #vistaInicio .lx-arco { display: none; }
+/* frase sin encabezado */
+html body:not(#_):not(#__) #vistaInicio .v-frase { padding: 22px 20px 20px 22px; }
+html body:not(#_):not(#__) #vistaInicio .v-frase .frase-liq { margin-top: 0; }
+/* números de los 3 cuadros en matriz de puntos (como el convertidor) */
+html body:not(#_):not(#__) #inicioTiles .metal-val b.mz { display: block; height: clamp(30px, 10vw, 46px); width: auto; max-width: 84%;
+  background: none; color: inherit; -webkit-text-stroke: 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .85)); }
+html body:not(#_):not(#__) #inicioTiles .metal-val.palabra b.mz { height: clamp(20px, 6.4vw, 30px); }
+html body:not(#_):not(#__) #inicioTiles .metal-val b.mz svg { display: block; height: 100%; width: auto; max-width: 100%; overflow: visible; }
+html body:not(#_):not(#__) #inicioTiles .metal-val small { margin-top: 6px; }
+html body:not(#_):not(#__) #inicioTiles .mz-off { fill: rgba(255, 255, 255, .13); }
+html body:not(#_):not(#__) #vistaInicio .v-saludo .saludo-1 { font-size: clamp(19px, 5.7vw, 30px); white-space: nowrap; }
+html body:not(#_):not(#__) #vistaInicio .hero-acc { top: auto; bottom: 46px; }

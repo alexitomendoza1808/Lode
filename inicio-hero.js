@@ -21,7 +21,13 @@
     '.': ['0', '0', '0', '0', '0', '0', '1'],
     ',': ['0', '0', '0', '0', '0', '1', '1'],
     '-': ['000', '000', '000', '111', '000', '000', '000'],
-    ' ': ['00', '00', '00', '00', '00', '00', '00']
+    ' ': ['00', '00', '00', '00', '00', '00', '00'],
+    'A': ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+    'Y': ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+    'E': ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+    'R': ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+    'H': ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+    'O': ['01110', '10001', '10001', '10001', '10001', '10001', '01110']
   };
   window.LODE_MATRIZ = function (texto) {
     const t = String(texto).split('').filter((c) => GLIFOS[c]);
@@ -58,8 +64,13 @@
     mascara.decoding = 'async';
     mascara.src = 'logo-letras.webp';
 
+    let tapado = 0; // parte del lienzo tapada arriba (encabezado / barra de estado)
     function medir() {
       const r = lienzo.getBoundingClientRect();
+      const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
+      document.body.appendChild(sonda); const seguro = sonda.offsetHeight; sonda.remove();
+      let y = 0; for (let n = lienzo; n; n = n.offsetParent) y += n.offsetTop;
+      tapado = Math.max(0, -y) + seguro;
       if (!r.width || !r.height) return false;
       dpr = Math.min(2, window.devicePixelRatio || 1);
       W = r.width; H = r.height;
@@ -75,8 +86,10 @@
 
     function muestrear() {
       if (!mascara.complete || !mascara.naturalWidth || !W) return;
-      const ancho = Math.min(W * .74, 380), alto = ancho * mascara.naturalHeight / mascara.naturalWidth;
-      const ox = (W - ancho) / 2, oy = H * .4 - alto / 2;
+      // el nombre va centrado en el espacio libre entre lo tapado arriba y el botón de abajo
+      const libre = Math.max(60, H - 108 - tapado), rel = mascara.naturalWidth / mascara.naturalHeight;
+      const ancho = Math.min(W * .74, 380, libre * .62 * rel), alto = ancho / rel;
+      const ox = (W - ancho) / 2, oy = tapado + libre * .5 - alto / 2;
       const paso = Math.max(3.1, ancho / 98);
       const cw = Math.ceil(ancho / paso), ch = Math.ceil(alto / paso);
       const c = document.createElement('canvas'); c.width = cw; c.height = ch;
