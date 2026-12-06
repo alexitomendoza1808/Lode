@@ -1927,6 +1927,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     <section class="panel">
         <div class="perfil-foto">
           <label class="btn-sec" for="fotoPerfil">Cambiar foto</label>
+          <button type="button" class="btn-sec btn-quitar-foto" id="btnQuitarFoto" hidden>Eliminar foto</button>
           <input type="file" id="fotoPerfil" accept="image/*" hidden>
         </div>
         <form id="formUsuario" autocomplete="off" style="margin-top:18px">
@@ -6353,10 +6354,25 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       escribir(K_USUARIO, usuario);
       estado('estadoPerfil', 'Foto actualizada.', 'bien');
       pintarPerfil();
+      pintarQuitarFoto();
     } catch (err) {
       estado('estadoPerfil', 'No se pudo usar esa imagen.', 'mal');
     }
   });
+  // Eliminar la foto actual: vuelve el avatar automático (según el trato) en el perfil, Inicio y el perfil público
+  function pintarQuitarFoto() { $('btnQuitarFoto').hidden = !usuario.foto; }
+  $('btnQuitarFoto').addEventListener('click', async () => {
+    if (!usuario.foto) return;
+    if (!await confirmar('¿Eliminar tu foto de perfil? Se mostrará el avatar automático.', 'Eliminar')) return;
+    delete usuario.foto;
+    escribir(K_USUARIO, usuario);
+    pintarQuitarFoto();
+    pintarPerfil();
+    if (typeof pintarInicio === 'function') pintarInicio();
+    if (pp) sincronizarPerfil(true);
+    estado('estadoPerfil', 'Foto eliminada.', 'bien');
+  });
+  pintarQuitarFoto();
   [['f', 'Femenino'], ['m', 'Masculino'], ['n', 'Neutro']].forEach(([v, t]) => {
     const o = document.createElement('option'); o.value = v; o.textContent = t; $('tratoSel').append(o);
   });
@@ -9121,7 +9137,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v148', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v150', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }

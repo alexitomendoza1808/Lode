@@ -592,3 +592,9 @@ html body .lat-asa svg { position: relative; z-index: 1; color: #fff; opacity: 1
   -webkit-mask: url(logo-letras.webp) 0 0 / 100% 100% no-repeat, url(logo-letras.webp) 0 -1.3px / 100% 100% no-repeat; -webkit-mask-composite: source-out;
   mask: url(logo-letras.webp) 0 0 / 100% 100% no-repeat subtract, url(logo-letras.webp) 0 -1.3px / 100% 100% no-repeat; }
 @media (prefers-reduced-motion: reduce) { .bv-nombre { animation-duration: .9s; } }
+
+/* ---------- v150 · Editar perfil: «Eliminar foto» junto a «Cambiar foto» ---------- */
+.perfil-foto { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+html body:not(#_):not(#__) .perfil-foto .btn-quitar-foto { color: #ff8a8a; }
+.perfil-foto .btn-quitar-foto[hidden] { display: none !important; }
+html body:not(#_):not(#__) .perfil-foto .btn-sec { margin: 0; min-height: 44px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; font-size: .9rem; line-height: 1; vertical-align: middle; }
