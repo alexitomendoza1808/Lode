@@ -51,7 +51,7 @@
   window.LODE_SONIDO = { tocar: tocar, precargar: precargar, pitido: pitido, activo: activo };
 })();
 </script>
-<meta name="theme-color" content="#131312">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1880,6 +1880,10 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   }
   function entrar() {
     if (entrado) return; entrado = true;
+    // En Android el «clic» que sigue al soltar el dedo cae en lo que queda debajo (la barra de pestañas): se ignora un momento
+    var bloquear = function (e) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
+    document.addEventListener('click', bloquear, true);
+    setTimeout(function () { document.removeEventListener('click', bloquear, true); }, 750);
     bv.classList.add('saliendo'); bv.classList.remove('arrastrando');
     if (window.LODE_SONIDO) LODE_SONIDO.tocar(SONIDO, .8);
     try { window.dispatchEvent(new Event('lode-entrando')); } catch (e) { /* nada */ }
@@ -9177,7 +9181,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v155', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v156', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
