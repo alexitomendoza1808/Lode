@@ -2018,6 +2018,8 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     <section class="inicio-hero" aria-label="LODE: registra tus entrenamientos, planifica tu alimentación">
       <!-- Entrada hecha con código (inicio-hero.js): «Lude» en matriz de puntos de luz con órbitas punteadas -->
       <span class="lx-brillo lx-b1" aria-hidden="true"></span><span class="lx-brillo lx-b2" aria-hidden="true"></span><span class="lx-brillo lx-b3" aria-hidden="true"></span>
+      <!-- tu animación líquida, girada 180°, detrás del nombre -->
+      <video id="liqVideo" class="video-auto lx-video" aria-hidden="true" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="liquida-h.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
       <canvas class="lx-hero" id="heroLx" aria-hidden="true"></canvas>
       <div class="hero-acc">
         <button type="button" class="hero-boton lx-pill blanca" id="btnInicioHoy" aria-label="Comenzar rutina de hoy" hidden>Comenzar rutina de hoy</button>
@@ -2055,9 +2057,6 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
         <feDisplacementMap id="fDesp" in="SourceGraphic" in2="ruido" scale="0" xChannelSelector="R" yChannelSelector="G"/>
       </filter></svg>
 
-    <section class="inicio-liquida" aria-hidden="true">
-      <video id="liqVideo" class="video-auto" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="liquida-h.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
-    </section>
     <section class="metal-fila" id="inicioTiles" aria-label="Tu semana"></section>
     <svg class="sr" width="0" height="0" aria-hidden="true" focusable="false"><filter id="fMetal" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
       <feTurbulence id="fMetalTurb" type="fractalNoise" baseFrequency="0.018 0.022" numOctaves="2" seed="7" result="r"/>
@@ -9181,7 +9180,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v156', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v157', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
