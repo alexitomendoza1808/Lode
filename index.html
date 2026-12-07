@@ -1842,6 +1842,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 .tabs button.con-aviso::after{content:'';position:absolute;top:22%;right:26%;width:9px;height:9px;border-radius:50%;background:#ff4d7d;box-shadow:0 0 8px #ff4d7d}
 </style>
 <link rel="stylesheet" href="estilo-glass.css">
+<link rel="stylesheet" href="secciones-lux.css">
 <link rel="stylesheet" href="pulido.css">
 </head>
 <body>
@@ -1853,6 +1854,8 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 <script src="adn-config.js"></script>
 <script src="adn-bienvenida.js"></script>
 <script src="inicio-hero.js"></script>
+<script src="secciones-datos.js"></script>
+<script src="secciones-lux.js"></script>
 <script>
 /* Bienvenida: doble hélice de ADN hecha de partículas (adn-bienvenida.js, parámetros en adn-config.js). Se entra deslizando hacia arriba. */
 (function () {
@@ -2117,6 +2120,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
         </div>
       </div>
 
+      <div data-lx-hero="entreno"></div>
       <section class="hero-entreno" aria-label="Empezar">
         <button type="button" class="btn-anotar" id="btnLibre">Empezar entreno libre</button>
         <p class="nota" style="margin:0">Eliges los ejercicios sobre la marcha. O arranca una de tus rutinas.</p>
@@ -2156,6 +2160,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
         </div>
         <p class="estado" id="estadoRutinas" role="status"></p>
       </section>
+      <div data-lx-resto="entreno"></div>
     </div>
 
     <!-- Sesión en vivo -->
@@ -2372,6 +2377,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 
   <!-- ================= NUTRICIÓN ================= -->
   <div id="vistaNutri" role="tabpanel" aria-labelledby="tabNutri" hidden>
+    <div data-lx-hero="nutricion"></div>
     <div class="nutri-layout">
 
       <section class="panel" aria-labelledby="tituloPerfil">
@@ -2518,6 +2524,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
         </details>
       </div>
     </div>
+    <div data-lx-resto="nutricion"></div>
     <p class="nota" style="margin-top:6px">Las cifras son estimaciones orientativas (fórmula de Mifflin-St Jeor) y no sustituyen la opinión de un médico o nutricionista, sobre todo si tienes alguna condición de salud o eres menor de edad. Al usar la IA se envían a Anthropic tu perfil y lo que escribas.</p>
   </div>
 
@@ -9179,7 +9186,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v163', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v164', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -9982,6 +9989,12 @@ void main(){
 
   /* ---------- Pestañas ---------- */
   const TABS = ['inicio', 'entrenar', 'progreso', 'nutri', 'perfil'];
+  /* Secciones visuales (secciones-lux.js): botón «Ver más» */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.lx-vermas'); if (!b) return;
+    if (b.dataset.lxAccion === 'progreso') mostrarTab('progreso');
+    else { const v = b.closest('[role=tabpanel]'); window.scrollTo({ top: 0, behavior: 'smooth' }); if (v && v.id === 'vistaNutri') setTimeout(() => { const f = document.getElementById('tituloPerfil'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); }
+  });
   const ID_TAB = { inicio: 'tabInicio', entrenar: 'tabEntrenar', progreso: 'tabProgreso', perfil: 'tabPerfil', nutri: 'tabNutri' };
   const ID_VISTA = { inicio: 'vistaInicio', entrenar: 'vistaEntrenar', progreso: 'vistaProgreso', perfil: 'vistaPerfil', nutri: 'vistaNutri' };
   /* ====================================================================
