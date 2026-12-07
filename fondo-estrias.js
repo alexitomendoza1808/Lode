@@ -1,0 +1,152 @@
+/* ==========================================================================
+   LODE · Fondo de vidrio estriado con luz detrás (sustituye al cilindro de cuerdas)
+   - Luces azules (y alguna roja) muy difusas detrás de un vidrio de estrías verticales.
+   - Las luces viven en la PÁGINA, no en la pantalla: al deslizar, las de arriba se quedan
+     atrás y abajo aparecen otras nuevas (cada tramo de página tiene las suyas, siempre distintas).
+   - Al tocar, la luz se aparta del dedo (un hueco suave que se cierra al soltar).
+   - Ligero: las luces se pintan en un lienzo diminuto y el vidrio son unas cuantas copias
+     estiradas de ese lienzo; en reposo se dibuja pocas veces por segundo.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var CFG = {
+    ocultarEn: 'en-inicio',   // clase del body donde no se muestra (Inicio tiene su propia entrada)
+    fondo: '#020308',
+    tramo: 640,               // px de página por cada grupo de luces nuevas
+    parallax: 0.55,           // las luces se mueven a esta fracción del desplazamiento (profundidad)
+    estria: 20,               // ancho de cada estría del vidrio (px)
+    lente: 2.1,               // cuánto «encoge» cada estría lo que hay detrás (refracción)
+    radioDedo: 160,           // px alrededor del dedo de los que se aparta la luz
+    fpsReposo: 16             // en reposo las luces se mueven muy despacio: bastan pocos cuadros
+  };
+
+  var lienzo = document.getElementById('fondoEstrias');
+  if (!lienzo) { lienzo = document.createElement('canvas'); lienzo.id = 'fondoEstrias'; lienzo.className = 'fondo-estrias'; lienzo.setAttribute('aria-hidden', 'true'); document.body.insertBefore(lienzo, document.body.firstChild); }
+  var ctx = lienzo.getContext('2d');
+  document.documentElement.style.backgroundColor = CFG.fondo;
+  var quieto = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
+  var ESC = 6;                                   // las luces se pintan a 1/6 de resolución (ya son difusas)
+  var luz = document.createElement('canvas'), lc = luz.getContext('2d');
+  var W = 0, H = 0, dpr = 1, sombra = null;
+
+  // azar con semilla: cada tramo de página tiene siempre sus propias luces
+  function azar(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  var COLORES = [[38, 70, 255], [70, 110, 255], [150, 175, 255], [24, 40, 190], [205, 215, 255], [255, 52, 64]];
+  var cache = {};
+  function lucesDe(k) {
+    if (cache[k]) return cache[k];
+    var l = [], n = 2 + (azar(k * 3.1) > .55 ? 1 : 0);
+    for (var i = 0; i < n; i++) {
+      var s = k * 17 + i * 5.3, r = azar(s + 4);
+      var col = r < .1 ? COLORES[5] : r < .32 ? COLORES[2] : r < .42 ? COLORES[4] : COLORES[Math.floor(azar(s + 5) * 2) * 3 % 4];
+      l.push({ x: azar(s), y: k * CFG.tramo + azar(s + 1) * CFG.tramo, rx: .45 + azar(s + 2) * .55, ry: .22 + azar(s + 3) * .3,
+        c: col, a: col === COLORES[5] ? .3 : .42 + azar(s + 6) * .28, f: azar(s + 7) * 6.28, inc: (azar(s + 8) - .5) * .9 });
+    }
+    return (cache[k] = l);
+  }
+
+  function medir() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
+    lienzo.style.width = W + 'px'; lienzo.style.height = H + 'px';
+    luz.width = Math.ceil(W / ESC) + 2; luz.height = Math.ceil(H / ESC) + 2;
+    // sombreado de una estría: cantos oscuros y un filo de luz, como vidrio acanalado
+    var F = Math.max(1, Math.round(CFG.estria * dpr)), p = document.createElement('canvas'); p.width = F; p.height = 1;
+    var g = p.getContext('2d'), gr = g.createLinearGradient(0, 0, F, 0);
+    gr.addColorStop(0, 'rgba(0,0,0,.62)'); gr.addColorStop(.16, 'rgba(0,0,0,.18)'); gr.addColorStop(.34, 'rgba(255,255,255,.07)');
+    gr.addColorStop(.42, 'rgba(255,255,255,.015)'); gr.addColorStop(.78, 'rgba(0,0,0,.12)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
+    g.fillStyle = gr; g.fillRect(0, 0, F, 1);
+    sombra = ctx.createPattern(p, 'repeat');
+    pedir(true);
+  }
+
+  // dedos: la luz se aparta de ellos
+  var dedos = {}, fuerza = 0, ultimaToque = 0;
+  function oculto() { return document.hidden || document.body.classList.contains(CFG.ocultarEn); }
+  document.addEventListener('pointerdown', function (e) { dedos[e.pointerId] = { x: e.clientX, y: e.clientY }; ultimaToque = performance.now(); pedir(); }, { passive: true });
+  document.addEventListener('pointermove', function (e) { if (dedos[e.pointerId]) { dedos[e.pointerId].x = e.clientX; dedos[e.pointerId].y = e.clientY; ultimaToque = performance.now(); pedir(); } }, { passive: true });
+  ['pointerup', 'pointercancel'].forEach(function (n) { document.addEventListener(n, function (e) { var d = dedos[e.pointerId]; if (d) { delete dedos[e.pointerId]; soltados.push({ x: d.x, y: d.y }); } pedir(); }, { passive: true }); });
+  var soltados = [], huecos = [];   // huecos: {x, y, s} que se abren al tocar y se cierran solos al soltar
+
+  function dibujar(t) {
+    var sy = window.scrollY * CFG.parallax, seg = t / 1000;
+    // 1) luces (lienzo pequeño)
+    lc.globalCompositeOperation = 'source-over'; lc.fillStyle = CFG.fondo; lc.fillRect(0, 0, luz.width, luz.height);
+    lc.globalCompositeOperation = 'lighter';
+    var k0 = Math.floor((sy - CFG.tramo) / CFG.tramo), k1 = Math.floor((sy + H + CFG.tramo) / CFG.tramo);
+    var activos = []; for (var id in dedos) activos.push(dedos[id]);
+    for (var k = k0; k <= k1; k++) {
+      var ls = lucesDe(k);
+      for (var i = 0; i < ls.length; i++) {
+        var L = ls[i];
+        var x = (L.x + Math.sin(seg * .05 + L.f) * .06) * W, y = L.y - sy + Math.cos(seg * .04 + L.f) * 24;
+        // la luz se hace a un lado del dedo (solo un empujón suave)
+        for (var j = 0; j < huecos.length; j++) {
+          var hq = huecos[j], dx = x - hq.x, dy = y - hq.y, d = Math.sqrt(dx * dx + dy * dy) || 1, q = Math.max(0, 1 - d / (W * .9));
+          x += dx / d * q * 120 * hq.s; y += dy / d * q * 80 * hq.s;
+        }
+        var rx = L.rx * W, ry = L.ry * CFG.tramo;
+        lc.save(); lc.translate(x / ESC, y / ESC); lc.rotate(L.inc); lc.scale(rx / ESC, ry / ESC);
+        var g = lc.createRadialGradient(0, 0, 0, 0, 0, 1), c = L.c;
+        g.addColorStop(0, 'rgba(' + c + ',' + L.a + ')'); g.addColorStop(.45, 'rgba(' + c + ',' + (L.a * .42).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
+        lc.fillStyle = g; lc.fillRect(-1, -1, 2, 2); lc.restore();
+      }
+    }
+    // hueco suave donde está el dedo
+    lc.globalCompositeOperation = 'destination-out';
+    for (j = 0; j < huecos.length; j++) {
+      var h = huecos[j], r = CFG.radioDedo / ESC, hg = lc.createRadialGradient(h.x / ESC, h.y / ESC, 0, h.x / ESC, h.y / ESC, r);
+      hg.addColorStop(0, 'rgba(0,0,0,' + (.92 * h.s).toFixed(3) + ')'); hg.addColorStop(.55, 'rgba(0,0,0,' + (.5 * h.s).toFixed(3) + ')'); hg.addColorStop(1, 'rgba(0,0,0,0)');
+      lc.fillStyle = hg; lc.fillRect(h.x / ESC - r, h.y / ESC - r, r * 2, r * 2);
+    }
+    lc.globalCompositeOperation = 'source-over';
+
+    // 2) vidrio estriado: cada estría muestra, encogida, una franja más ancha de lo que hay detrás
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    var F = CFG.estria, n = Math.ceil(W / F) + 1, sw = F * CFG.lente / ESC;
+    for (i = 0; i < n; i++) {
+      var cx = (i + .5) * F, sx = cx / ESC - sw / 2;
+      sx = Math.max(0, Math.min(luz.width - sw, sx));
+      ctx.drawImage(luz, sx, 0, sw, luz.height - 2, Math.round(i * F * dpr), 0, Math.ceil(F * dpr) + 1, lienzo.height);
+    }
+    ctx.fillStyle = sombra; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+  }
+
+  var raf = 0, ultimo = 0, scrollYPrev = -1;
+  function cuadro(t) {
+    raf = 0;
+    if (oculto()) return;
+    // abrir / cerrar los huecos de los dedos con suavidad
+    var dedosV = []; for (var id in dedos) dedosV.push(dedos[id]);
+    var moviendo = dedosV.length > 0 || soltados.length > 0;
+    huecos = huecos.filter(function (h) { return h.s > .01; });
+    dedosV.forEach(function (d, i) {
+      var h = huecos[i] && huecos[i].vivo ? huecos[i] : null;
+      if (!h) { h = { x: d.x, y: d.y, s: 0, vivo: true }; huecos.splice(i, 0, h); }
+      h.x += (d.x - h.x) * .35; h.y += (d.y - h.y) * .35; h.s += (1 - h.s) * .16;
+    });
+    huecos.forEach(function (h, i) { if (i >= dedosV.length) { h.vivo = false; h.s *= .9; if (h.s > .01) moviendo = true; } });
+    soltados = [];
+    var sc = window.scrollY !== scrollYPrev; scrollYPrev = window.scrollY;
+    var intervalo = (moviendo || sc) ? 0 : 1000 / CFG.fpsReposo;
+    if (t - ultimo >= intervalo - 2 || sc) { ultimo = t; dibujar(quieto.matches ? 0 : t); }
+    if (!quieto.matches || moviendo || sc) raf = requestAnimationFrame(cuadro);
+  }
+  function pedir(ya) { if (ya) ultimo = 0; if (!raf && !oculto()) raf = requestAnimationFrame(cuadro); }
+
+  window.addEventListener('resize', medir);
+  window.addEventListener('scroll', function () { pedir(); }, { passive: true });
+  document.addEventListener('visibilitychange', function () { pedir(true); });
+  new MutationObserver(function () {
+    var o = document.body.classList.contains(CFG.ocultarEn);
+    lienzo.style.visibility = o ? 'hidden' : '';
+    if (!o) pedir(true);
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  if (document.body.classList.contains(CFG.ocultarEn)) lienzo.style.visibility = 'hidden';
+
+  medir();
+  window.LODE_FONDO = { medir: medir };
+})();
