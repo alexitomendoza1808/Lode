@@ -1318,6 +1318,23 @@
   .sesion-acc { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
   .sesion-acc button { font-size: .85rem; padding: 6px 12px; }
   .descartar { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  /* v194 · Ajustes de ejercicio: pestaña plegable con las 4 acciones en 2 × 2 */
+  .vivo-ajustes { margin-top: 18px; }
+  .vivo-ajustes > summary { list-style: none; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 18px; cursor: pointer;
+    border-radius: 999px; font: 600 .95rem/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: .01em; color: #f2f2f6;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03) 50%, rgba(255, 255, 255, .05));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1.5px 0 rgba(255, 255, 255, .4); -webkit-tap-highlight-color: transparent; transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+  .vivo-ajustes > summary::-webkit-details-marker { display: none; }
+  .vivo-ajustes > summary:active { transform: scale(.97); }
+  .va-flecha { position: relative; width: 12px; height: 12px; }
+  .va-flecha::before { content: ''; position: absolute; left: 2px; top: 0; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(45deg); transition: transform .35s cubic-bezier(.3, .8, .3, 1), top .35s; }
+  .vivo-ajustes[open] .va-flecha::before { transform: rotate(225deg); top: 5px; }
+  .va-rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .vivo-ajustes[open] .va-rejilla { animation: prAbre .35s cubic-bezier(.25, .8, .3, 1) both; }
+  html body:not(#_):not(#__):not(#___) .va-rejilla > button { width: 100% !important; min-width: 0 !important; height: 54px !important; min-height: 54px !important; margin: 0 !important;
+    padding: 0 10px !important; font-size: .9rem !important; line-height: 1.1 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html body:not(#_):not(#__):not(#___) .va-rejilla > button:disabled { opacity: .4; }
   .frase { margin: 0 0 20px; padding: 16px 18px; border: 2px solid var(--acid); background: rgba(215,255,61,.06); font-size: 1.12rem; line-height: 1.5; font-weight: 600; }
   .frase::before { content: "“"; display: block; font-family: var(--display); font-size: 2.4rem; line-height: .6; color: var(--acid); margin-bottom: 6px; }
 
@@ -2275,12 +2292,16 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
             <button type="button" class="btn-sec" id="btnVivoAnterior" aria-label="Ejercicio anterior">←</button>
             <button type="button" class="btn-anotar" id="btnVivoSiguiente">Siguiente →</button>
           </div>
-          <div class="descartar">
-            <button type="button" class="btn-sec" id="btnVivoCambiarEj">⇄ Reemplazar este ejercicio</button>
-            <button type="button" class="btn-sec" id="btnVivoSuper">⛓ Superserie con el siguiente</button>
-            <button type="button" class="btn-borrar peq" id="btnVivoQuitarEj">Quitar este ejercicio</button>
-            <button type="button" class="btn-borrar peq" id="btnVivoDescartar">Descartar entreno</button>
-          </div>
+          <!-- v194: las 4 acciones del ejercicio, ocultas en «Ajustes de ejercicio» (2 × 2, mismo tamaño) -->
+          <details class="vivo-ajustes" id="vivoAjustes">
+            <summary><span>Ajustes de ejercicio</span><i class="va-flecha" aria-hidden="true"></i></summary>
+            <div class="va-rejilla">
+              <button type="button" class="btn-sec" id="btnVivoCambiarEj" aria-label="Reemplazar este ejercicio">⇄ Reemplazar</button>
+              <button type="button" class="btn-sec" id="btnVivoSuper">⛓ Superserie</button>
+              <button type="button" class="btn-borrar peq" id="btnVivoQuitarEj" aria-label="Quitar este ejercicio">Quitar ejercicio</button>
+              <button type="button" class="btn-borrar peq" id="btnVivoDescartar">Descartar entreno</button>
+            </div>
+          </details>
         </section>
 
         <div>
@@ -5893,8 +5914,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const m = musculosDe({ nombre: ej.nombre });
     mostrarComo(ej.nombre);
     const g = grupoDe(vivo.idx);
-    $('btnVivoSuper').hidden = vivo.idx >= vivo.ejercicios.length - 1 && !(vivo.idx > 0 && vivo.ejercicios[vivo.idx - 1].unir);
-    $('btnVivoSuper').textContent = ej.unir ? '⛓ Separar de la superserie' : (vivo.idx > 0 && vivo.ejercicios[vivo.idx - 1].unir ? '⛓ Separar del anterior' : '⛓ Superserie con el siguiente');
+    // v194: en la rejilla 2 × 2 no se oculta (descuadraría los botones): se desactiva cuando no hay siguiente
+    $('btnVivoSuper').disabled = vivo.idx >= vivo.ejercicios.length - 1 && !(vivo.idx > 0 && vivo.ejercicios[vivo.idx - 1].unir);
+    $('btnVivoSuper').textContent = ej.unir || (vivo.idx > 0 && vivo.ejercicios[vivo.idx - 1].unir) ? '⛓ Separar' : '⛓ Superserie';
+    $('btnVivoSuper').setAttribute('aria-label', ej.unir ? 'Separar de la superserie' : (vivo.idx > 0 && vivo.ejercicios[vivo.idx - 1].unir ? 'Separar del anterior' : 'Superserie con el siguiente'));
     const ml = $('vivoMusculos');
     ml.textContent = '';
     ml.append(EQ_NOMBRE[vivo.eq]);
@@ -9754,7 +9777,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v193', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v194', tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
