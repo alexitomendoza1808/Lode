@@ -1,0 +1,14 @@
+{
+  "name": "lode-3d",
+  "private": true,
+  "type": "module",
+  "description": "Fuente de la vista 3D de los ejercicios. Se compila a ../ejercicio3d.js (chunk aparte, carga diferida).",
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "postprocessing": "6.39.6",
+    "three": "0.187.0"
+  },
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=esm --minify --target=es2020 --legal-comments=none --outfile=../ejercicio3d.js"
+  }
+}

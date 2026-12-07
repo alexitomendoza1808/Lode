@@ -1,0 +1,530 @@
+// LODE · escena 3D de cada ejercicio (chunk aparte: se carga con import() solo al abrir un ejercicio en vivo).
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
+import { crearCuerpo, posar, agarrar, MID, liberarGeometrias } from './cuerpo.js';
+import { materialPiel, materialShort, crearLinea, crearSombra, liberarSombra } from './materiales.js';
+import { crearMateriales, Barra, Mancuerna, Pila, Cable, DISCO_KG, DISCO_LB, liberarGeos, liberar } from './equipo.js';
+import { CLIPS, fase, duracion } from './ejercicios.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const ROJO = new THREE.Color(0xff3d1c);
+const ESPALDA = new Set(['dorsal', 'trap_sup', 'trap_med', 'romboides', 'delt_post', 'triceps', 'gluteos', 'isquios', 'pantorrillas']);
+
+export function soportado() {
+  try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch (e) { return false; }
+}
+
+export function crearMotor(cont, op = {}) {
+  /* ---------- lienzo único y renderer ---------- */
+  const canvas = document.createElement('canvas');
+  canvas.className = 'e3d-lienzo';
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: true, powerPreference: 'high-performance' });
+  } catch (e) { return null; }
+  renderer.setClearColor(0x121316, 1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  cont.prepend(canvas);
+
+  const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gamaBaja = !!(navigator.deviceMemory && navigator.deviceMemory <= 4);
+  const dprMax = Math.min(window.devicePixelRatio || 1, 2, gamaBaja ? 1.5 : 2);
+  let escalaRes = 1, W = 1, H = 1;
+
+  /* ---------- estudio ---------- */
+  const escena = new THREE.Scene();
+  const FONDO = 0x121316;
+  escena.background = new THREE.Color(FONDO);
+  escena.fog = new THREE.Fog(FONDO, 5.5, 12);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  escena.environment = env;
+  escena.environmentIntensity = 0.32;
+  const luces = () => {
+    const g = new THREE.Group();
+    const key = new THREE.DirectionalLight(0xfff3e8, 1.65); key.position.set(1.4, 4.2, 2.6); g.add(key);
+    const rim = new THREE.DirectionalLight(0x7da6ff, 2.2); rim.position.set(-1.6, 3.2, -3.2); g.add(rim);
+    const rim2 = new THREE.DirectionalLight(0x9cc0ff, 0.9); rim2.position.set(2.4, 2.4, -2.2); g.add(rim2);
+    g.add(new THREE.HemisphereLight(0xa8bcd8, 0x0c0d0f, 0.42));
+    return g;
+  };
+  escena.add(luces());
+  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.96, metalness: 0 }));
+  suelo.rotation.x = -Math.PI / 2;
+  escena.add(suelo);
+  const tapete = new THREE.Mesh(new RoundedBoxGeometry(1.9, 0.014, 2.8, 2, 0.006), new THREE.MeshStandardMaterial({ color: 0x2b2d32, roughness: 0.88, metalness: 0 }));
+  tapete.position.y = 0.007;
+  escena.add(tapete);
+
+  const camara = new THREE.PerspectiveCamera(34, 1, 0.05, 40);
+
+  /* ---------- postprocesado: bloom por umbral (solo brilla lo emisivo) + viñeta + ACES, en una sola pasada ---------- */
+  const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 4 });
+  composer.addPass(new RenderPass(escena, camara));
+  const bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.25, luminanceSmoothing: 0.3, intensity: 1.5, radius: 0.72, levels: 6 });
+  const vineta = () => new VignetteEffect({ offset: 0.32, darkness: 0.62 });
+  const tono = () => new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
+  const pasoBloom = new EffectPass(camara, bloom, vineta(), tono());
+  const pasoSin = new EffectPass(camara, vineta(), tono());
+  pasoSin.enabled = false;
+  composer.addPass(pasoBloom);
+  composer.addPass(pasoSin);
+
+  /* ---------- avatar ---------- */
+  const matPiel = materialPiel(), matShort = materialShort();
+  const cuerpo = crearCuerpo(matPiel, matShort);
+  escena.add(cuerpo.raiz);
+  const mixer = new THREE.AnimationMixer(cuerpo.raiz);
+  const uPiel = matPiel.userData.u;
+  const mats = crearMateriales();
+
+  const lineas = { L: crearLinea(), R: crearLinea() };
+  escena.add(lineas.L, lineas.R);
+  const sombrasPies = [crearSombra(0.09, 0.15, 0.6), crearSombra(0.09, 0.15, 0.6)];
+  sombrasPies.forEach((s) => escena.add(s));
+
+  /* ---------- estado ---------- */
+  let act = null;           // ejercicio actual { cfg, def, T, accion, props, eq, sombras }
+  let carga = null;         // última carga recibida
+  let estilo = { discos: 'negro', etiqueta: true };
+  const clips = new Map();
+  let t0 = performance.now(), raf = 0, visible = true, pausado = false, vivo = true;
+  let pulso = 0;
+
+  /* ---------- clips: la pose de cada fase se hornea en un AnimationClip ---------- */
+  function hornear(nombre, def, T) {
+    const clave = nombre + '|' + [T.con, T.arriba, T.exc, T.abajo].join(',');
+    if (clips.has(clave)) return clips.get(clave);
+    const dur = duracion(T), M = 90;
+    const times = new Float32Array(M + 1);
+    const qs = cuerpo.huesos.map(() => new Float32Array((M + 1) * 4));
+    const hp = new Float32Array((M + 1) * 3);
+    for (let i = 0; i <= M; i++) {
+      const t = (dur * i) / M;
+      posar(cuerpo, def.pose(fase(t, T).p));
+      times[i] = t;
+      cuerpo.huesos.forEach((b, j) => {
+        const a = qs[j], q = b.quaternion;
+        let s = 1;
+        if (i > 0 && a[(i - 1) * 4] * q.x + a[(i - 1) * 4 + 1] * q.y + a[(i - 1) * 4 + 2] * q.z + a[(i - 1) * 4 + 3] * q.w < 0) s = -1;
+        a[i * 4] = q.x * s; a[i * 4 + 1] = q.y * s; a[i * 4 + 2] = q.z * s; a[i * 4 + 3] = q.w * s;
+      });
+      const hip = cuerpo.H.Hips.position;
+      hp[i * 3] = hip.x; hp[i * 3 + 1] = hip.y; hp[i * 3 + 2] = hip.z;
+    }
+    const tracks = cuerpo.huesos.map((b, j) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, qs[j]));
+    tracks.push(new THREE.VectorKeyframeTrack('Hips.position', times, hp));
+    const clip = new THREE.AnimationClip(clave, dur, tracks);
+    clips.set(clave, clip);
+    return clip;
+  }
+
+  /* ---------- equipo ---------- */
+  function crearEquipo(def) {
+    const eq = { tipo: def.equipo };
+    if (def.equipo === 'barra') { eq.obj = new Barra(mats); escena.add(eq.obj.grupo); }
+    else if (def.equipo === 'mancuerna') {
+      eq.obj = new Mancuerna(mats);
+      const mano = cuerpo.H[(def.mano === 'L' ? 'Left' : 'Right') + 'Hand'];
+      eq.obj.grupo.position.set(0, 0.075, 0);
+      mano.add(eq.obj.grupo);
+    } else if (def.equipo === 'pila') {
+      eq.obj = new Pila(mats, def.pila);
+      eq.cable = new Cable(mats, 3);
+      eq.barra = barraJalon();
+      escena.add(eq.obj.grupo, eq.cable.grupo, eq.barra);
+    }
+    return eq;
+  }
+  function barraJalon() {
+    const g = new THREE.Group();
+    const cil = (len, r, mat, x, y, rz = 0) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 16), mat); m.rotation.z = Math.PI / 2 + rz; m.position.set(x, y, 0); g.add(m); return m; };
+    cil(0.96, 0.014, mats.acero, 0, 0);
+    for (const s of [1, -1]) {
+      cil(0.2, 0.014, mats.acero, s * 0.56, -0.025, s * 0.25);
+      cil(0.13, 0.019, mats.tapiz, s * 0.42, 0);
+    }
+    const ojo = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 8, 16), mats.acero); ojo.position.y = 0.03; g.add(ojo);
+    return g;
+  }
+  function quitarEquipo(eq) {
+    if (!eq) return;
+    for (const k of ['obj', 'cable']) if (eq[k]) { eq[k].grupo.removeFromParent(); liberar(eq[k].grupo); if (eq[k].dispose) eq[k].dispose(); }
+    if (eq.barra) { eq.barra.removeFromParent(); liberar(eq.barra); }
+  }
+
+  function aplicarCarga() {
+    if (!act || !carga) return;
+    const eq = act.eq;
+    const anim = !!eq.cargado;
+    if (eq.tipo === 'barra' && carga.tipo === 'barra') {
+      const T = carga.unidad === 'lb' ? DISCO_LB : DISCO_KG;
+      eq.obj.carga.estilo = estilo.discos;
+      eq.obj.poner(carga.discos.filter((k) => T[k]).map((k) => ({ kg: k, d: T[k][0], g: T[k][1], color: T[k][2] })), anim);
+    } else if (eq.tipo === 'mancuerna' && carga.tipo === 'mancuerna') {
+      eq.obj.carga.estilo = 'negro';
+      eq.obj.poner(carga.kg, anim);
+    } else if (eq.tipo === 'pila' && carga.tipo === 'pila') {
+      eq.obj.poner(carga.sel);
+    }
+    eq.cargado = true;
+    etiqueta.textContent = carga.etiqueta || '';
+  }
+
+  /* ---------- DOM: selector de enfoque y etiqueta flotante ---------- */
+  const tira = document.createElement('div'); tira.className = 'e3d-tira';
+  const pista = document.createElement('div'); pista.className = 'e3d-pista';
+  const rotulo = document.createElement('div'); rotulo.className = 'e3d-foco';
+  tira.append(pista, rotulo);
+  const etiqueta = document.createElement('div'); etiqueta.className = 'e3d-etiqueta';
+  const medidor = document.createElement('div'); medidor.className = 'e3d-medidor'; medidor.hidden = localStorage.getItem('lode.fps3d') !== '1';
+  cont.append(tira, etiqueta, medidor);
+  let focos = [], iFoco = 0, fijo = false;
+
+  function pintarTira() {
+    pista.textContent = '';
+    focos.forEach((f, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'e3d-mini';
+      b.style.setProperty('--c', f.c);
+      b.setAttribute('aria-label', 'Enfoque: ' + f.t);
+      const im = document.createElement('img'); im.alt = ''; im.decoding = 'async';
+      if (f.img) im.src = f.img;
+      b.append(im);
+      b.addEventListener('click', () => { if (i === iFoco && fijo) fijo = false; else { fijo = true; ponerFoco(i); } b.classList.toggle('fijo', fijo); });
+      pista.append(b);
+    });
+    tira.hidden = focos.length === 0;
+    ponerFoco(Math.min(iFoco, Math.max(0, focos.length - 1)), true);
+  }
+  function centrarTira() {
+    const b = pista.children[iFoco];
+    if (!b) return;
+    const x = tira.clientWidth / 2 - (b.offsetLeft + b.offsetWidth / 2);
+    pista.style.transform = 'translateX(' + x.toFixed(1) + 'px)';
+  }
+  function ponerFoco(i, inicial) {
+    iFoco = i;
+    const f = focos[i];
+    [...pista.children].forEach((b, k) => b.classList.toggle('activo', k === i));
+    centrarTira();
+    if (!f) return;
+    rotulo.textContent = 'Enfoque · ' + f.t;
+    rotulo.style.setProperty('--c', f.c);
+    rotulo.classList.remove('brillo'); void rotulo.offsetWidth; if (!reducido) rotulo.classList.add('brillo');
+    // crossfade de color: el músculo entra con el color del enfoque y se funde al rojo-naranja
+    const c = new THREE.Color(f.c);
+    for (const m of f.m) { const id = MID[m]; if (id) uPiel.uCol.value[id].copy(c); }
+    if (inicial) for (let id = 1; id < uPiel.uInt.value.length; id++) uPiel.uInt.value[id] = 0;
+  }
+
+  /* ---------- mini-torsos del selector: se pintan con el mismo renderer (cero lienzos extra) ---------- */
+  let busto = null;
+  const pendientes = [];
+  function crearBusto() {
+    const s = new THREE.Scene();
+    s.background = new THREE.Color(0x26272b);
+    s.environment = env; s.environmentIntensity = 0.5;
+    s.add(luces());
+    const mp = materialPiel();
+    const c = crearCuerpo(mp, matShort);
+    s.add(c.raiz);
+    const n = (x, y, z) => V(x, y, z).normalize();
+    posar(c, {
+      pelvis: V(0, 0.98, 0), up: V(0, 1, 0), fwd: V(0, 0, 1), spine: V(0, 1, 0), chest: V(0, 1, 0), head: V(0, 1, 0),
+      mano: { L: { grip: V(0.36, 0.8, 0.02), dir: n(0.25, -1, 0) }, R: { grip: V(-0.36, 0.8, 0.02), dir: n(-0.25, -1, 0) } },
+      codo: { L: n(0.3, 0, -1), R: n(-0.3, 0, -1) },
+      pie: { L: { tobillo: V(0.12, 0.085, 0), dir: n(0.1, 0, 1) }, R: { tobillo: V(-0.12, 0.085, 0), dir: n(-0.1, 0, 1) } },
+      rodilla: { L: V(0, 0, 1), R: V(0, 0, 1) }
+    });
+    const cam = new THREE.PerspectiveCamera(26, 48 / 62, 0.1, 10);
+    busto = { s, mp, c, cam };
+  }
+  function pintarMini(f) {
+    if (!busto) crearBusto();
+    const u = busto.mp.userData.u;
+    for (let id = 0; id < u.uInt.value.length; id++) u.uInt.value[id] = 0;
+    const col = new THREE.Color(f.c);
+    for (const m of f.m) { const id = MID[m]; if (id) { u.uInt.value[id] = 1; u.uCol.value[id].copy(col); } }
+    u.uPulso.value = 0.7;
+    const atras = f.m.some((m) => ESPALDA.has(m));
+    busto.cam.position.set(0, 1.38, atras ? -2.0 : 2.0);
+    busto.cam.lookAt(0, 1.33, 0);
+    const w = 48, h = 62, pr = renderer.getPixelRatio();
+    const tm = renderer.toneMapping;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.setRenderTarget(null);
+    renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true);
+    renderer.render(busto.s, busto.cam);
+    const c2 = document.createElement('canvas');
+    c2.width = Math.round(w * pr); c2.height = Math.round(h * pr);
+    c2.getContext('2d').drawImage(canvas, 0, canvas.height - c2.height, c2.width, c2.height, 0, 0, c2.width, c2.height);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
+    renderer.toneMapping = tm;
+    let url = c2.toDataURL('image/webp', 0.9);
+    if (!url.startsWith('data:image/webp')) url = c2.toDataURL('image/png');
+    return url;
+  }
+  const MINIS = new Map();
+  function miniDe(f) {
+    const k = f.m.join('+') + f.c;
+    if (!MINIS.has(k)) MINIS.set(k, pintarMini(f));
+    return MINIS.get(k);
+  }
+
+  /* ---------- cámara cinematográfica ---------- */
+  const cam = { az: 90, el: 10, dist: 3.5, obj: V(0, 1, 0) };
+  let tomas = [], iToma = 0, desde = null, tToma = 0;
+  const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  function irToma(i) {
+    iToma = i;
+    desde = { az: cam.az, el: cam.el, dist: cam.dist, obj: cam.obj.clone() };
+    tToma = 0;
+  }
+  function actualizarCamara(dt, p) {
+    if (!tomas.length) return;
+    const tm = tomas[iToma];
+    tToma += dt;
+    const TR = reducido ? 2.6 : 1.8;
+    const k = desde ? easeIO(Math.min(1, tToma / TR)) : 1;
+    const az0 = desde ? desde.az : tm.az;
+    let dAz = ((tm.az - az0 + 540) % 360) - 180;
+    cam.az = az0 + dAz * k;
+    cam.el = (desde ? desde.el : tm.el) + (tm.el - (desde ? desde.el : tm.el)) * k;
+    cam.dist = (desde ? desde.dist : tm.dist) + (tm.dist - (desde ? desde.dist : tm.dist)) * k;
+    cam.obj.lerpVectors(desde ? desde.obj : V(...tm.obj), V(...tm.obj), k);
+    if (k >= 1) desde = null;
+    if (tToma > tm.s && tomas.length > 1) {
+      irToma((iToma + 1) % tomas.length);
+      if (!fijo && focos.length > 1) ponerFoco((iFoco + 1) % focos.length);
+    }
+    const aspecto = W / H;
+    const ajuste = Math.max(1, Math.pow(0.98 / aspecto, 0.85));
+    const dolly = reducido ? 1 : 1 - 0.035 * p;
+    const r = cam.dist * ajuste * dolly;
+    const a = THREE.MathUtils.degToRad(cam.az), e = THREE.MathUtils.degToRad(cam.el);
+    camara.position.set(cam.obj.x + r * Math.cos(e) * Math.sin(a), cam.obj.y + r * Math.sin(e), cam.obj.z + r * Math.cos(e) * Math.cos(a));
+    camara.lookAt(cam.obj);
+  }
+
+  /* ---------- calidad adaptativa: bloom → sombras → resolución ---------- */
+  let nivel = 0, acum = 0, cuadros = 0, ultCambio = 0, fpsMedido = 60, msMedio = 16.7, msCPU = 0;
+  function aplicarNivel(n) {
+    nivel = Math.max(0, Math.min(5, n));
+    composer.multisampling = nivel >= 1 ? 0 : 4;
+    bloom.resolution.scale = nivel >= 1 ? 0.35 : 0.5;
+    pasoBloom.enabled = nivel < 2; pasoSin.enabled = nivel >= 2;
+    pasoBloom.renderToScreen = pasoBloom.enabled; pasoSin.renderToScreen = pasoSin.enabled;
+    const sombras = nivel < 3;
+    sombrasPies.forEach((s) => { s.visible = sombras; });
+    if (act && act.sombras) act.sombras.forEach((s) => { s.visible = sombras; });
+    escalaRes = nivel >= 5 ? 0.7 : nivel >= 4 ? 0.85 : 1;
+    redimensionar();
+  }
+  function medir(dt, ahora) {
+    acum += dt; cuadros++;
+    if (acum >= 2) {
+      msMedio = (acum / cuadros) * 1000; fpsMedido = cuadros / acum;
+      acum = 0; cuadros = 0;
+      if (!medidor.hidden) medidor.textContent = fpsMedido.toFixed(0) + ' fps · ' + msMedio.toFixed(1) + ' ms (CPU ' + msCPU.toFixed(1) + ') · nivel ' + nivel + ' · ' + renderer.info.render.calls + ' llamadas · ' + (renderer.info.render.triangles / 1000).toFixed(0) + 'k tri';
+      if (op.calidadFija) return;
+      if (msMedio > 19.5 && nivel < 5) { aplicarNivel(nivel + 1); ultCambio = ahora; }
+      else if (msMedio < 15 && nivel > 0 && ahora - ultCambio > 20000) { aplicarNivel(nivel - 1); ultCambio = ahora; }
+    }
+  }
+
+  /* ---------- tamaño ---------- */
+  function redimensionar() {
+    W = Math.max(1, cont.clientWidth); H = Math.max(1, cont.clientHeight);
+    renderer.setPixelRatio(dprMax * escalaRes);
+    renderer.setSize(W, H, false);
+    composer.setSize(W, H, false);
+    camara.aspect = W / H;
+    camara.updateProjectionMatrix();
+    centrarTira();
+  }
+  const ro = new ResizeObserver(redimensionar);
+  ro.observe(cont);
+  const io = new IntersectionObserver((e) => { visible = e[0].isIntersecting; seguir(); });
+  io.observe(cont);
+  const alVisib = () => seguir();
+  document.addEventListener('visibilitychange', alVisib);
+
+  /* ---------- bucle ---------- */
+  const tmp = V(0, 0, 0), tmp2 = V(0, 0, 0), centro = V(0, 0, 0), vista = V(0, 0, 0);
+  function puntoLinea(hueso, fuera, out) {
+    cuerpo.H[hueso].getWorldPosition(out);
+    vista.subVectors(camara.position, out).normalize();
+    tmp2.subVectors(out, centro); tmp2.addScaledVector(vista, -tmp2.dot(vista));
+    if (tmp2.lengthSq() > 1e-6) out.addScaledVector(tmp2.normalize(), fuera);
+    return out;
+  }
+  function cuadro(ahora) {
+    raf = 0;
+    if (!vivo) return;
+    const dt = Math.min(0.05, (ahora - t0) / 1000);
+    t0 = ahora;
+    const c0 = performance.now();
+    if (act) paso(dt, ahora);
+    composer.render(dt);
+    msCPU += (performance.now() - c0 - msCPU) * 0.05;
+    if (pendientes.length) { const f = pendientes.shift(); f.img = miniDe(f); const b = pista.children[focos.indexOf(f)]; if (b) b.firstChild.src = f.img; }
+    medir(dt, ahora);
+    if (op.alCuadro) op.alCuadro();
+    seguir();
+  }
+  function paso(dt, ahora) {
+    const { def, T, accion } = act;
+    mixer.update(dt);
+    const f = fase(accion.time, T);
+    const p = f.p;
+    // pulso del músculo: sube al contraer y baja al estirar
+    pulso += (p - pulso) * Math.min(1, dt * 10);
+    uPiel.uPulso.value = pulso;
+    const foco = focos[iFoco];
+    const activos = new Set(foco ? foco.m.map((m) => MID[m]) : []);
+    for (let id = 1; id < uPiel.uInt.value.length; id++) {
+      const obj = activos.has(id) ? 1 : 0;
+      uPiel.uInt.value[id] += (obj - uPiel.uInt.value[id]) * Math.min(1, dt * 3.5);
+      if (activos.has(id)) uPiel.uCol.value[id].lerp(ROJO, Math.min(1, dt * 0.9));
+    }
+    cuerpo.raiz.updateMatrixWorld(true);
+    // manos al agarre (IK en vivo) y equipo siguiendo la fase
+    const ag = def.agarres(p);
+    for (const k of ['L', 'R']) if (ag[k]) agarrar(cuerpo, k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo);
+    cuerpo.raiz.updateMatrixWorld(true);
+    const eq = act.eq;
+    if (eq.tipo === 'barra') { eq.obj.grupo.position.copy(def.barra(p).pos); eq.obj.actualizar(dt); eq.obj.grupo.updateMatrixWorld(true); }
+    else if (eq.tipo === 'mancuerna') eq.obj.actualizar(dt);
+    else if (eq.tipo === 'pila') {
+      const b = def.barra(p).pos;
+      eq.barra.position.copy(b);
+      eq.obj.actualizar(def.barraY[0] - b.y);
+      eq.cable.poner([b.clone().add(V(0, 0.035, 0)), def.poleas[0].clone().add(V(0, -0.05, 0)), def.poleas[1].clone().add(V(0, 0.05, 0)), eq.obj.arriba(tmp.clone())]);
+    }
+    // líneas neón: suben en la concéntrica y se apagan al terminar la repetición
+    const alfa = f.etapa === 0 ? Math.min(1, f.k * 1.6) : f.etapa === 1 ? 1 : f.etapa === 2 ? Math.max(0, 1 - f.k * 1.4) : 0;
+    cuerpo.H.Spine1.getWorldPosition(centro);
+    for (const k of ['L', 'R']) {
+      const ln = lineas[k];
+      ln.visible = def.lineas.includes(k) && alfa > 0.01;
+      if (!ln.visible) continue;
+      const lado = k === 'L' ? 'Left' : 'Right';
+      const u = ln.material.uniforms;
+      puntoLinea(lado + 'Arm', 0.06, u.uA.value);
+      puntoLinea(lado + 'ForeArm', 0.055, u.uB.value);
+      puntoLinea(lado + 'Hand', 0.05, u.uC.value);
+      u.uAlfa.value = alfa * (reducido ? 0.7 : 1);
+      u.uTiempo.value = ahora / 1000;
+    }
+    // sombras de contacto bajo los pies
+    (def.pies || []).forEach(([h], i) => {
+      const s = sombrasPies[i];
+      cuerpo.H[h].getWorldPosition(tmp);
+      s.position.set(tmp.x, 0.016, tmp.z + 0.06);
+      s.material.opacity = 0.6 * Math.max(0, 1 - (tmp.y - 0.08) * 4);
+    });
+    for (let i = (def.pies || []).length; i < sombrasPies.length; i++) sombrasPies[i].material.opacity = 0;
+    actualizarCamara(dt, p);
+    // etiqueta 3D anclada al equipo
+    if (estilo.etiqueta && etiqueta.textContent) {
+      eq.obj.ancla(tmp);
+      tmp.project(camara);
+      const x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H;
+      const dentro = tmp.z < 1 && x > -40 && x < W + 40 && y > 40 && y < H - 10;
+      etiqueta.style.opacity = dentro ? '1' : '0';
+      const ew = etiqueta.offsetWidth || 120;
+      etiqueta.style.transform = 'translate(' + Math.min(W - ew - 22, Math.max(-4, x)).toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    } else etiqueta.style.opacity = '0';
+  }
+  function seguir() {
+    const activo = vivo && visible && !pausado && !document.hidden;
+    if (activo && !raf) { t0 = performance.now(); raf = requestAnimationFrame(cuadro); }
+    else if (!activo && raf) { cancelAnimationFrame(raf); raf = 0; }
+  }
+
+  /* ---------- API ---------- */
+  function ejercicio(cfg) {
+    const def = CLIPS[cfg.clip];
+    if (!def) return false;
+    const T = Object.assign({}, def.tempo, cfg.tempo || {});
+    if (reducido) for (const k in T) T[k] *= 1.5;
+    const clip = hornear(cfg.clip, def, T);
+    const mismo = act && act.cfg.clip === cfg.clip;
+    if (!mismo) {
+      // otro montaje: fundido breve del lienzo y cambio limpio
+      canvas.classList.add('cambio');
+      setTimeout(() => canvas.classList.remove('cambio'), 60);
+      if (act) {
+        quitarEquipo(act.eq);
+        act.props.removeFromParent(); liberar(act.props);
+        act.sombras.forEach((s) => { s.removeFromParent(); s.geometry.dispose(); s.material.dispose(); });
+      }
+      mixer.stopAllAction();
+      const accion = mixer.clipAction(clip);
+      accion.reset().setLoop(THREE.LoopRepeat, Infinity).play();
+      accion.time = (T.con + T.arriba) * 0.5; // arranca arriba: se ve el equipo cargado
+      const props = def.props(mats);
+      escena.add(props);
+      const sombras = (def.sombrasFijas || []).map(([x, , z, rx, rz, o]) => { const s = crearSombra(rx, rz, o); s.position.set(x, 0.015, z); escena.add(s); return s; });
+      act = { cfg, def, T, accion, props, eq: crearEquipo(def), sombras };
+      tomas = cfg.camaras || def.tomas;
+      const t = tomas[0];
+      cam.az = t.az; cam.el = t.el; cam.dist = t.dist; cam.obj.set(...t.obj);
+      iToma = 0; tToma = 0; desde = null;
+    } else {
+      const accion = mixer.clipAction(clip);
+      if (accion !== act.accion) { accion.reset().setLoop(THREE.LoopRepeat, Infinity).play(); accion.crossFadeFrom(act.accion, 0.5, true); act.accion = accion; }
+      act.cfg = cfg; act.T = T;
+    }
+    focos = (cfg.focos || []).map((f) => ({ ...f }));
+    iFoco = 0; fijo = false;
+    pintarTira();
+    focos.forEach((f) => { const k = f.m.join('+') + f.c; if (MINIS.has(k)) f.img = MINIS.get(k); else pendientes.push(f); });
+    pintarTira();
+    aplicarNivel(nivel);
+    aplicarCarga();
+    seguir();
+    return true;
+  }
+
+  return {
+    _dbg: { escena, camara, renderer, cuerpo, composer, get act() { return act; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; } },
+    ejercicio,
+    carga(c) { carga = c; aplicarCarga(); },
+    estilo(e) { estilo = Object.assign(estilo, e); etiqueta.hidden = !estilo.etiqueta; aplicarCarga(); },
+    pausar(b) { pausado = !!b; seguir(); },
+    estado() {
+      if (!act) return null;
+      const eq = act.eq, r = { equipo: eq.tipo, clip: act.cfg.clip, foco: focos[iFoco] && focos[iFoco].t, etiqueta: etiqueta.textContent };
+      if (eq.tipo === 'barra') { const l = eq.obj.carga.lista.filter((v) => !v.sale); r.izq = l.filter((v) => v.lado === 1).sort((a, b) => a.i - b.i).map((v) => v.kg); r.der = l.filter((v) => v.lado === -1).sort((a, b) => a.i - b.i).map((v) => v.kg); }
+      if (eq.tipo === 'mancuerna') r.discosMancuerna = eq.obj.carga.lista.filter((v) => !v.sale).length / 2;
+      if (eq.tipo === 'pila') r.pin = eq.obj.sel;
+      return r;
+    },
+    info() { return { fps: fpsMedido, ms: msMedio, msCPU, nivel, dpr: renderer.getPixelRatio(), llamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }; },
+    nivel: aplicarNivel,
+    medidor(b) { medidor.hidden = !b; },
+    destruir() {
+      vivo = false;
+      if (raf) cancelAnimationFrame(raf);
+      ro.disconnect(); io.disconnect();
+      document.removeEventListener('visibilitychange', alVisib);
+      mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz);
+      if (act) quitarEquipo(act.eq);
+      escena.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); });
+      if (busto) busto.mp.dispose();
+      Object.values(mats).forEach((m) => m.dispose());
+      liberarGeometrias(); liberarGeos(); liberarSombra();
+      env.dispose();
+      composer.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove(); tira.remove(); etiqueta.remove(); medidor.remove();
+      MINIS.clear();
+    }
+  };
+}

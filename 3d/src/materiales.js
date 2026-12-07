@@ -1,0 +1,140 @@
+import * as THREE from 'three';
+
+const N = 22; // 21 músculos + «ninguno»
+
+// Piel satinada gris-blanca: un solo material y una sola pasada.
+// Por músculo: intensidad y color (uniforms), emisivo rojo-naranja con núcleo rosado, estrías y borde fresnel brillante.
+// El rim frío (azulado) y el sheen se calculan aquí mismo, sin luces extra.
+export function materialPiel() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xb4b8bf, roughness: 0.5, metalness: 0, envMapIntensity: 0.55 });
+  const u = {
+    uInt: { value: new Float32Array(N) },
+    uCol: { value: Array.from({ length: N }, () => new THREE.Color(1, 0.3, 0.12)) },
+    uPulso: { value: 0 },
+    uRim: { value: new THREE.Color(0x86aeff) },
+    uRimFuerza: { value: 0.6 }
+  };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float musculo;\nattribute vec2 uvm;\nflat varying float vMus;\nvarying vec2 vUvm;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMus = musculo;\nvUvm = uvm;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+flat varying float vMus;
+varying vec2 vUvm;
+uniform float uInt[${N}];
+uniform vec3 uCol[${N}];
+uniform float uPulso;
+uniform vec3 uRim;
+uniform float uRimFuerza;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{
+  vec3 Vv = normalize(vViewPosition);
+  float ndv = clamp(dot(normal, Vv), 0., 1.);
+  float fr = pow(1. - ndv, 3.);
+  float arriba = clamp(normal.y * .5 + .55, 0., 1.);
+  totalEmissiveRadiance += uRim * fr * uRimFuerza * (.25 + .75 * arriba);
+  int i = int(vMus + .5);
+  if (i > 0) {
+    float k = uInt[i];
+    if (k > .001) {
+      vec3 c = uCol[i];
+      float rim = pow(1. - ndv, 2.);
+      float f = .5 + .5 * sin(vUvm.x * 6.2831 * 18. + sin(vUvm.y * 8.) * 1.6);
+      f = smoothstep(.62, 1., f) * smoothstep(.02, .3, vUvm.y) * smoothstep(.98, .7, vUvm.y);
+      float pul = .55 + .45 * uPulso;
+      vec3 nucleo = mix(c, vec3(1., .5, .78), .5);
+      vec3 e = c * .95 + nucleo * f * 1.1 + vec3(1., .72, .92) * rim * 2.4;
+      totalEmissiveRadiance += e * k * pul * 2.2;
+      diffuseColor.rgb = mix(diffuseColor.rgb, c * .3, k * .75);
+    }
+  }
+}`);
+  };
+  m.customProgramCacheKey = () => 'lode-piel-v1';
+  m.userData.u = u;
+  return m;
+}
+
+export function materialShort() {
+  const m = new THREE.MeshStandardMaterial({ color: 0x0d0d0f, roughness: 0.82, metalness: 0, envMapIntensity: 0.3 });
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ float ndv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += vec3(.45, .6, 1.) * pow(1. - ndv, 4.) * .18; }`);
+  };
+  m.customProgramCacheKey = () => 'lode-short-v1';
+  return m;
+}
+
+// Línea neón: cinta que se orienta a la cámara y sigue una curva por tres puntos (hombro, codo, mano).
+// Toda la geometría se calcula en el vertex shader: cada frame solo cambian tres uniforms (nada se reconstruye).
+export function crearLinea(color = 0x39ff88, segs = 40) {
+  const n = (segs + 1) * 2;
+  const t = new Float32Array(n), sd = new Float32Array(n), pos = new Float32Array(n * 3), idx = [];
+  for (let i = 0; i <= segs; i++) {
+    t[i * 2] = t[i * 2 + 1] = i / segs;
+    sd[i * 2] = -1; sd[i * 2 + 1] = 1;
+    if (i < segs) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aT', new THREE.BufferAttribute(t, 1));
+  g.setAttribute('aS', new THREE.BufferAttribute(sd, 1));
+  g.setIndex(idx);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() },
+      uAncho: { value: 0.011 }, uAlfa: { value: 0 }, uTiempo: { value: 0 }, uColor: { value: new THREE.Color(color) } },
+    vertexShader: `
+uniform vec3 uA, uB, uC; uniform float uAncho;
+attribute float aT; attribute float aS;
+varying float vT; varying float vS;
+vec3 bez(float t) { vec3 k = 2. * uB - .5 * (uA + uC); float it = 1. - t; return it * it * uA + 2. * it * t * k + t * t * uC; }
+void main() {
+  vec3 p = bez(aT);
+  vec3 tg = bez(min(aT + .01, 1.)) - bez(max(aT - .01, 0.));
+  vec4 mv = modelViewMatrix * vec4(p, 1.);
+  vec3 tv = normalize((modelViewMatrix * vec4(tg, 0.)).xyz + 1e-5);
+  vec3 lado = normalize(cross(tv, normalize(-mv.xyz)));
+  mv.xyz += lado * aS * uAncho;
+  vT = aT; vS = aS;
+  gl_Position = projectionMatrix * mv;
+}`,
+    fragmentShader: `
+uniform float uAlfa; uniform float uTiempo; uniform vec3 uColor;
+varying float vT; varying float vS;
+void main() {
+  float borde = 1. - abs(vS);
+  float nucleo = pow(borde, 7.);
+  float extremos = smoothstep(0., .1, vT) * smoothstep(1., .88, vT);
+  float flujo = .65 + .35 * sin(vT * 14. - uTiempo * 5.);
+  vec3 c = uColor * (pow(borde, 1.6) * 1.6 + nucleo * 3.) * flujo * extremos * uAlfa;
+  gl_FragColor = vec4(c, 1.);
+}`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false
+  });
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 5;
+  return mesh;
+}
+
+// Sombra de contacto barata: una mancha radial suave (una textura de 64 px compartida)
+let texSombra = null;
+export function crearSombra(rx, rz, opacidad = 0.55) {
+  if (!texSombra) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.45, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    texSombra = new THREE.CanvasTexture(c);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texSombra, transparent: true, depthWrite: false, opacity: opacidad, color: 0x000000 }));
+  m.rotation.x = -Math.PI / 2;
+  m.scale.set(rx * 2, rz * 2, 1);
+  m.renderOrder = 1;
+  return m;
+}
+export function liberarSombra() { if (texSombra) { texSombra.dispose(); texSombra = null; } }
