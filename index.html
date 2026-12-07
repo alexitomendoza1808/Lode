@@ -7153,9 +7153,10 @@ void main(){
     // animación cuadro a cuadro (no depende de transiciones CSS de clip-path, que Safari ignora con variables)
     const llenar = () => {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) { barras.forEach(([b, f]) => b.style.setProperty('--p', f.toFixed(4))); return; }
-      const t0 = performance.now(), DUR = 1500, ease = (t) => 1 - Math.pow(1 - t, 4);
+      const t0 = performance.now(), DUR = 1500, ease = (t) => 1 - Math.pow(1 - t, 4), gen = cm._gen = (cm._gen || 0) + 1;
       barras.forEach(([b]) => b.style.setProperty('--p', '0'));
       const paso = (ahora) => {
+        if (gen !== cm._gen) return;   // se salió del apartado o volvió a empezar
         let vivo = false;
         barras.forEach(([b, f], j) => {
           const t = Math.min(1, Math.max(0, (ahora - t0 - j * 45 - 120) / DUR));
@@ -7168,7 +7169,12 @@ void main(){
     };
     if (cm._io) cm._io.disconnect();
     if ('IntersectionObserver' in window) {
-      cm._io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { cm._io.disconnect(); requestAnimationFrame(() => requestAnimationFrame(llenar)); } }, { threshold: 0.15 });
+      // se vuelven a llenar cada vez que el apartado regresa a la pantalla (al bajar y subir o al volver a la pestaña)
+      let lleno = false;
+      cm._io = new IntersectionObserver((e) => {
+        if (e[0].isIntersecting) { if (!lleno) { lleno = true; requestAnimationFrame(() => requestAnimationFrame(llenar)); } }
+        else if (lleno) { lleno = false; cm._gen = (cm._gen || 0) + 1; barras.forEach(([b]) => b.style.setProperty('--p', '0')); }
+      }, { threshold: 0.15 });
       cm._io.observe(cm);
     } else llenar();
 
@@ -9261,7 +9267,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v170', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v171', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }

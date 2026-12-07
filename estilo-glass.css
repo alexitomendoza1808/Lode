@@ -821,3 +821,20 @@ html body:not(#_):not(#__) .tabs::after { background: linear-gradient(180deg, rg
 html body:not(#_):not(#__) #vistaInicio .v-frase, html body:not(#_):not(#__) #vistaInicio .v-frase * {
   animation: none !important; transition: none !important; }
 html body:not(#_):not(#__) #vistaInicio .v-frase .frase-liq, html body:not(#_):not(#__) #vistaInicio .v-frase .frase-neon { filter: none !important; opacity: 1 !important; transform: none !important; }
+
+/* ---------- v171 · Frecuencia por músculo: tubo de vidrio transparente y relleno de luz azul → rojo (más días = más rojo) ---------- */
+html body:not(#_):not(#__) #chartMusculos .barra-mus {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .11) 0%, rgba(255, 255, 255, .025) 48%, rgba(255, 255, 255, .015) 70%, rgba(255, 255, 255, .07) 100%);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1.5px 0 rgba(255, 255, 255, .42), inset 0 -1px 0 rgba(255, 255, 255, .1), 0 6px 16px -8px rgba(0, 0, 0, .5);
+}
+html body:not(#_):not(#__) #chartMusculos .barra-mus::before { background: linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 70%); }
+html body:not(#_):not(#__) #chartMusculos .barra-mus i {
+  background: linear-gradient(90deg, #1838ff 0%, #2f6bff 30%, #7a5cff 58%, #e0357a 82%, #ff2d3d 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), inset 0 1.5px 0 rgba(255, 255, 255, .55), inset 0 -3px 6px rgba(0, 0, 0, .22); }
+html body:not(#_):not(#__) #chartMusculos .barra-mus i::before { background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .06) 70%, transparent); }
+html body:not(#_):not(#__) #chartMusculos .barra-mus i::after { opacity: .65; }
+html body:not(#_):not(#__) #chartMusculos .barra-mus b { filter: drop-shadow(0 0 6px rgba(70, 110, 255, .55)) drop-shadow(0 0 14px rgba(255, 45, 61, .18)); }
+html body:not(#_):not(#__) #chartMusculos .barra-mus i .txt { color: #fff; -webkit-text-stroke: 0; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+html body:not(#_):not(#__) #chartMusculos .barra-mus > .txt { color: rgba(255, 255, 255, .9); }
+html body:not(#_):not(#__) #chartMusculos .barra-mus .ref { background: rgba(255, 255, 255, .85); box-shadow: 0 0 6px rgba(255, 255, 255, .7); }

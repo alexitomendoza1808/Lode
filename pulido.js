@@ -33,8 +33,13 @@
   }
 
   /* --- Entrada al mostrar una pestaña --- */
+  // v171: cada bloque vuelve a aparecer (y sus números a contar) cada vez que regresa a la pantalla, no solo la primera
   var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (en) {
-    en.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); aparecer(e.target, 0); } });
+    en.forEach(function (e) {
+      var el = e.target;
+      if (!e.isIntersecting) { if (el.offsetParent) el._lodeFuera = true; return; }
+      if (el._lodeFuera && !sinMovimiento()) { el._lodeFuera = false; aparecer(el, 0); contarEn(el); }
+    });
   }, { rootMargin: '0px 0px -8% 0px' }) : null;
 
   function entrarVista(vista) {
@@ -42,8 +47,9 @@
     var alto = window.innerHeight || 800, n = 0;
     bloques(vista).forEach(function (el) {
       var r = el.getBoundingClientRect();
-      if (r.top < alto) { if (n < 8) aparecer(el, n++ * 55); }
-      else if (io) io.observe(el);
+      if (r.top < alto && r.bottom > 0) { el._lodeFuera = false; if (n < 8) aparecer(el, n++ * 55); }
+      else el._lodeFuera = true;
+      if (io) io.observe(el);
     });
     contarEn(vista);
   }

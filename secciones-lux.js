@@ -230,9 +230,11 @@
   }
   const obs = 'IntersectionObserver' in window ? new IntersectionObserver((ents) => {
     ents.forEach((en) => {
-      if (!en.isIntersecting) return;
-      const el = en.target; obs.unobserve(el);
+      const el = en.target;
+      // v171: al salir de la pantalla se reinicia, así la animación vuelve a salir cada vez que regresas
+      if (!en.isIntersecting) { if (el.offsetParent && el.classList.contains('lx-visto')) { el.classList.remove('lx-visto'); el.querySelectorAll('[data-lx-cuenta]').forEach((b) => { b.textContent = '0'; }); } return; }
       if (el.dataset.lxPerezoso) perezoso(el);
+      if (el.classList.contains('lx-visto')) return;
       el.classList.add('lx-visto');
       el.querySelectorAll('[data-lx-cuenta]').forEach(contar);
     });
