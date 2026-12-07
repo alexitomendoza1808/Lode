@@ -61,7 +61,7 @@
     if (!lienzo || !lienzo.getContext) return null;
     const ctx = lienzo.getContext('2d');
     const reducido = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let W = 0, H = 0, dpr = 1, puntos = [], rejilla = [], raf = 0, activo = false, t0 = 0, entrada = -1, ultimo = 0, vivo = true;
+    let W = 0, H = 0, dpr = 1, puntos = [], raf = 0, activo = false, t0 = 0, entrada = -1, ultimo = 0, vivo = true;
     const dedos = new Map();
     const mascara = new Image();
     mascara.decoding = 'async';
@@ -80,14 +80,12 @@
       W = r.width; H = r.height;
       lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      // retícula de fondo
-      rejilla = [];
-      const s = 15;
-      for (let y = s / 2; y < H; y += s) for (let x = s / 2; x < W; x += s) rejilla.push(x, y);
       muestrear();
       return true;
     }
 
+    let mapa = new Map(), formado = null, fx0 = 0, fx1 = 1, fy0 = 0, fy1 = 1, activos = new Set(), FR = 60;
+    const desvanece = (y) => y <= fy0 ? 1 : 1 - Math.min(1, (y - fy0) / (fy1 - fy0)) * .42; // difuminado suave de abajo hacia arriba
     function muestrear() {
       if (!mascara.complete || !mascara.naturalWidth || !W) return;
       // el nombre va centrado en el espacio libre entre lo tapado arriba y el botón de abajo
@@ -99,18 +97,22 @@
       const c = document.createElement('canvas'); c.width = cw; c.height = ch;
       const x2 = c.getContext('2d'); x2.drawImage(mascara, 0, 0, cw, ch);
       const d = x2.getImageData(0, 0, cw, ch).data;
-      const viejos = puntos;
-      puntos = [];
+      puntos = []; mapa = new Map(); activos = new Set();
+      fx0 = ox; fx1 = ox + ancho; fy0 = oy + alto * .4; fy1 = oy + alto;
       for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
         const a = d[(j * cw + i) * 4 + 3] / 255;
-        if (a < .42) continue;
+        if (a < .24) continue; // umbral más bajo: trazo un poco más grueso
         const tx = ox + i * paso + paso / 2, ty = oy + j * paso + paso / 2;
         // cada punto sale de un lugar al azar alrededor y llega con un retraso según su posición
         const ang = azar(i, j, 1) * Math.PI * 2, dist = (.22 + azar(i, j, 2) * .45) * Math.max(W, H);
-        puntos.push({ tx, ty, x: tx, y: ty, vx: 0, vy: 0, a, sx: tx + Math.cos(ang) * dist, sy: ty + Math.sin(ang) * dist * .7,
-          d: (i / cw) * .4 + azar(i, j, 3) * .3, r: paso * (.56 + a * .1), u: i / cw, h: 0, k: .5 });
+        const p = { tx, ty, x: tx, y: ty, vx: 0, vy: 0, a: Math.max(a, .55), sx: tx + Math.cos(ang) * dist, sy: ty + Math.sin(ang) * dist * .7,
+          d: (i / cw) * .4 + azar(i, j, 3) * .3, r: paso * (.6 + Math.min(1, a) * .1), u: i / cw, h: 0, k: .5, f: 0, vuela: (i + j * 2) % 3 === 0 };
+        p.f = desvanece(ty); p.base = .62 + p.a * .25;
+        const key = Math.floor(tx / FR) + ',' + Math.floor(ty / FR);
+        (mapa.get(key) || mapa.set(key, []).get(key)).push(puntos.length);
+        puntos.push(p);
       }
-      if (viejos.length && entrada < 0) puntos.forEach((p) => { p.x = p.sx; p.y = p.sy; });
+      hornear(alto);
       centro = { x: W / 2, y: oy + alto / 2, rx: ancho * .68, ry: alto * 1.15 };
       // el video de fondo se ve completo: tan grande como quepa entre lo tapado arriba y el borde de abajo
       if (lienzo.parentElement) {
@@ -118,6 +120,34 @@
         lienzo.parentElement.style.setProperty('--lx-vh', vh.toFixed(1) + 'px');
         lienzo.parentElement.style.setProperty('--lx-vt', borde.toFixed(1) + 'px'); // empieza justo en el borde de arriba de la pantalla
       }
+    }
+    // el nombre ya formado se pinta una sola vez en una imagen: en reposo solo se copia (rápido y sin tirones)
+    function hornear(alto) {
+      formado = document.createElement('canvas'); formado.width = lienzo.width; formado.height = lienzo.height;
+      const g = formado.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.fillStyle = '#f4f6fb';
+      const NIV = 10, cubos = []; for (let n = 0; n <= NIV; n++) cubos.push([]);
+      puntos.forEach((p) => cubos[Math.min(NIV, Math.round(p.base * NIV))].push(p));
+      for (let n = 1; n <= NIV; n++) {
+        const c = cubos[n]; if (!c.length) continue;
+        g.globalAlpha = n / NIV; g.beginPath();
+        for (let k = 0; k < c.length; k++) { const p = c[k]; g.moveTo(p.tx + p.r, p.ty); g.arc(p.tx, p.ty, p.r, 0, 6.2832); }
+        g.fill();
+      }
+      // difuminado de abajo hacia arriba, continuo (sin escalones)
+      const fd = g.createLinearGradient(0, fy0, 0, fy1);
+      fd.addColorStop(0, 'rgba(0,0,0,1)'); fd.addColorStop(1, 'rgba(0,0,0,.58)');
+      g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.fillStyle = fd; g.fillRect(0, 0, W, fy1 + 20);
+      g.globalCompositeOperation = 'source-over';
+      // velo difuso abajo: una copia pequeña ampliada (desenfocada) que se funde hacia arriba
+      const q = document.createElement('canvas'); q.width = Math.max(1, formado.width >> 3); q.height = Math.max(1, formado.height >> 3);
+      q.getContext('2d').drawImage(formado, 0, 0, q.width, q.height);
+      const v = document.createElement('canvas'); v.width = formado.width; v.height = formado.height;
+      const vg = v.getContext('2d'); vg.imageSmoothingEnabled = true; vg.drawImage(q, 0, 0, v.width, v.height);
+      const m = vg.createLinearGradient(0, fy0 * dpr, 0, fy1 * dpr + 4 * dpr);
+      m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(0,0,0,.5)');
+      vg.globalCompositeOperation = 'destination-in'; vg.fillStyle = m; vg.fillRect(0, 0, v.width, v.height);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(v, 0, 0);
     }
     let centro = { x: 0, y: 0, rx: 100, ry: 60 };
     mascara.onload = () => { muestrear(); dibujar(performance.now()); };
@@ -129,65 +159,115 @@
       arrancar();
     }
 
+    // copia una franja de la imagen formada en «aux», recortada con un degradado horizontal
+    const aux = document.createElement('canvas'), ax = aux.getContext('2d');
+    function mezclar(x0, x1, gr) {
+      if (aux.width !== lienzo.width || aux.height !== lienzo.height) { aux.width = lienzo.width; aux.height = lienzo.height; }
+      ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalCompositeOperation = 'source-over'; ax.clearRect(0, 0, aux.width, aux.height);
+      x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(W, Math.ceil(x1)); if (x1 <= x0) return;
+      ax.drawImage(formado, x0 * dpr, 0, (x1 - x0) * dpr, aux.height, x0 * dpr, 0, (x1 - x0) * dpr, aux.height);
+      ax.setTransform(dpr, 0, 0, dpr, 0, 0); ax.globalCompositeOperation = 'destination-in'; ax.fillStyle = gr; ax.fillRect(x0, 0, x1 - x0, H);
+    }
+    const FIN = 2.6; // segundos que dura la formación
     function dibujar(ahora) {
       if (!W && !medir()) return;
+      if (!formado) return;
       const t = (ahora - t0) / 1000;
       const te = entrada < 0 ? -1 : (ahora - entrada) / 1000; // tiempo desde que se entró a la app
       const dt = Math.min(.05, ultimo ? (ahora - ultimo) / 1000 : 1 / 60); ultimo = ahora;
       ctx.clearRect(0, 0, W, H);
-      const visible = te < 0 ? 0 : easeOut(te / 1.2);
-
-      // el nombre en puntos de luz (blancos); solo los que están cerca del dedo toman color azul y rojo
-      const resorte = 46, freno = 9.5, R = 54, R2 = R * R;
-      const barrido = ((t * .16) % 1.6) - .3; // franja de luz que cruza las letras
-      const fs = []; dedos.forEach((f) => fs.push(f));
-      const NIV = 8, cubos = []; for (let n = 0; n <= NIV; n++) cubos.push([]);
-      const calientes = [];
-      const enfria = Math.exp(-dt * 1.8);
-      if (te >= 0) for (let k = 0; k < puntos.length; k++) {
-        const p = puntos[k];
-        const e = suave((te - .1 - p.d) / 1.7);
-        let cerca = 0;
-        if (e < 1) { // llegando
-          p.x = p.sx + (p.tx - p.sx) * e; p.y = p.sy + (p.ty - p.sy) * e + Math.sin(e * Math.PI) * -18 * (1 - p.u);
-          p.vx = 0; p.vy = 0;
-        } else { // en su lugar: resorte + dedos
-          let fx = (p.tx - p.x) * resorte - p.vx * freno, fy = (p.ty - p.y) * resorte - p.vy * freno;
-          for (let n = 0; n < fs.length; n++) {
-            const dx = p.x - fs[n].x, dy = p.y - fs[n].y, d2 = dx * dx + dy * dy;
-            if (d2 < R2 && d2 > .01) {
-              const d = Math.sqrt(d2), q = 1 - d / R;
-              fx += dx / d * q * q * 26000; fy += dy / d * q * q * 26000;
-              if (q > cerca) { cerca = q; p.k = .5 + .5 * Math.sin(Math.atan2(dy, dx) + t * 2.4); } // rojo de un lado, azul del otro, girando
-            }
-          }
-          p.vx += fx * dt; p.vy += fy * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-        }
-        // el color depende de cuánto se movió el punto por el dedo; al volver a su lugar se apaga solo
-        const mov = e < 1 ? 0 : Math.min(1, Math.max(cerca * 1.5, Math.hypot(p.x - p.tx, p.y - p.ty) / 12));
-        p.h = mov > p.h * enfria ? mov : p.h * enfria;
-        const luz = Math.max(0, 1 - Math.abs(p.u - barrido) * 6);
-        p.al = Math.min(1, e * 1.4) * (.6 + p.a * .25 + luz * .4);
-        p.rr = p.r * (1 + luz * .15) * (e < 1 ? 1.6 - e * .6 : 1);
-        if (p.al < .02) continue;
-        if (p.h > .04) calientes.push(p);
-        else cubos[Math.min(NIV, Math.round(p.al * NIV))].push(p);
-      }
-      // blancos: un solo trazo por nivel de brillo (rápido aunque sean miles de puntos)
+      if (te < 0) return;
       ctx.fillStyle = '#f4f6fb';
-      for (let n = 1; n <= NIV; n++) {
-        const c = cubos[n]; if (!c.length) continue;
-        ctx.globalAlpha = n / NIV; ctx.beginPath();
-        for (let k = 0; k < c.length; k++) { const p = c[k]; ctx.moveTo(p.x + p.rr, p.y); ctx.arc(p.x, p.y, p.rr, 0, 6.2832); }
-        ctx.fill();
+
+      if (te < FIN) {
+        // 1) el nombre aparece de izquierda a derecha conforme llegan los puntos (máscara con degradado: sin franjas)
+        const gr = ctx.createLinearGradient(fx0, 0, fx1, 0);
+        for (let n = 0; n <= 16; n++) {
+          const u = n / 16, al = suave((te - .1 - (u * .4 + .2)) / 1.7), v = Math.max(0, Math.min(1, (al - .55) / .45));
+          gr.addColorStop(u, 'rgba(0,0,0,' + (v * v * (3 - 2 * v)).toFixed(3) + ')');
+        }
+        mezclar(fx0 - 4, fx1 + 4, gr, 1);
+        ctx.drawImage(aux, 0, 0, W, H);
+        // 2) una parte de los puntos vuela a su lugar y se funde al llegar
+        const NIV = 6, cubos = []; for (let n = 0; n <= NIV; n++) cubos.push([]);
+        for (let k = 0; k < puntos.length; k++) {
+          const p = puntos[k]; if (!p.vuela) continue;
+          const e = suave((te - .1 - p.d) / 1.7);
+          if (e >= .995) continue;
+          const llega = Math.max(0, (e - .7) / .3);
+          const al = Math.min(1, e * 1.6) * (1 - llega * llega) * .95 * p.f;
+          if (al < .03) continue;
+          p.x = p.sx + (p.tx - p.sx) * e; p.y = p.sy + (p.ty - p.sy) * e + Math.sin(e * Math.PI) * -18 * (1 - p.u);
+          p.rr = p.r * (1.9 - e * .9);
+          cubos[Math.min(NIV, Math.round(al * NIV))].push(p);
+        }
+        for (let n = 1; n <= NIV; n++) {
+          const c = cubos[n]; if (!c.length) continue;
+          ctx.globalAlpha = n / NIV; ctx.beginPath();
+          for (let k = 0; k < c.length; k++) { const p = c[k]; ctx.moveTo(p.x + p.rr, p.y); ctx.arc(p.x, p.y, p.rr, 0, 6.2832); }
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        return;
       }
+
+      // ---------- en reposo: la imagen ya formada + franja de luz + solo los puntos que mueve el dedo ----------
+      ctx.globalAlpha = 1; ctx.drawImage(formado, 0, 0, W, H);
+      const barrido = ((t * .16) % 1.6) - .3; // franja de luz que cruza las letras
+      if (barrido > -.2 && barrido < 1.2) {
+        const cx = fx0 + barrido * (fx1 - fx0), an = (fx1 - fx0) / 6;
+        const gr = ctx.createLinearGradient(cx - an, 0, cx + an, 0);
+        gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, 'rgba(0,0,0,.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        mezclar(cx - an, cx + an, gr, 1);
+        ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(aux, 0, 0, W, H);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      }
+
+      // los dedos despiertan solo a los puntos cercanos
+      const resorte = 46, freno = 9.5, R = 54, R2 = R * R;
+      const fs = []; dedos.forEach((f) => fs.push(f));
+      fs.forEach((f) => {
+        const ci = Math.floor(f.x / FR), cj = Math.floor(f.y / FR);
+        for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) {
+          const l = mapa.get(a + ',' + b); if (l) for (let k = 0; k < l.length; k++) if (!activos.has(l[k])) { const p = puntos[l[k]]; p.x = p.tx; p.y = p.ty; p.vx = p.vy = 0; activos.add(l[k]); }
+        }
+      });
+      if (!activos.size) return;
+      const enfria = Math.exp(-dt * 1.8), quietos = [], blancos = [], calientes = [];
+      activos.forEach((idx) => {
+        const p = puntos[idx];
+        let fx = (p.tx - p.x) * resorte - p.vx * freno, fy = (p.ty - p.y) * resorte - p.vy * freno, cerca = 0;
+        for (let n = 0; n < fs.length; n++) {
+          const dx = p.x - fs[n].x, dy = p.y - fs[n].y, d2 = dx * dx + dy * dy;
+          if (d2 < R2 && d2 > .01) {
+            const d = Math.sqrt(d2), q = 1 - d / R;
+            fx += dx / d * q * q * 26000; fy += dy / d * q * q * 26000;
+            if (q > cerca) { cerca = q; p.k = .5 + .5 * Math.sin(Math.atan2(dy, dx) + t * 2.4); } // rojo de un lado, azul del otro, girando
+          }
+        }
+        p.vx += fx * dt; p.vy += fy * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        const desp = Math.hypot(p.x - p.tx, p.y - p.ty);
+        const mov = Math.min(1, Math.max(cerca * 1.5, desp / 12));
+        p.h = mov > p.h * enfria ? mov : p.h * enfria;
+        if (!cerca && desp < .08 && Math.abs(p.vx) + Math.abs(p.vy) < 2 && p.h < .03) { p.x = p.tx; p.y = p.ty; p.vx = p.vy = 0; p.h = 0; quietos.push(idx); return; }
+        if (p.h > .04) calientes.push(p); else blancos.push(p);
+      });
+      quietos.forEach((i) => activos.delete(i));
+      if (!blancos.length && !calientes.length) return;
+      // se borra su lugar en la imagen y se pintan donde están ahora
+      ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1; ctx.beginPath();
+      blancos.concat(calientes).forEach((p) => { const r = p.r * 1.35; ctx.moveTo(p.tx + r, p.ty); ctx.arc(p.tx, p.ty, r, 0, 6.2832); });
+      ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#f4f6fb'; ctx.beginPath();
+      blancos.forEach((p) => { ctx.moveTo(p.x + p.r, p.y); ctx.arc(p.x, p.y, p.r, 0, 6.2832); });
+      ctx.globalAlpha = .85; ctx.fill();
       // los que toca el dedo: azul y rojo mezclados, que se desvanecen a blanco
       for (let k = 0; k < calientes.length; k++) {
         const p = calientes[k], h = p.h, m = p.k;
         const cr = 255 * m + 40 * (1 - m), cg = 46 * m + 110 * (1 - m), cb = 70 * m + 255 * (1 - m);
-        ctx.globalAlpha = Math.min(1, p.al + h * .3);
+        ctx.globalAlpha = Math.min(1, p.base + h * .3);
         ctx.fillStyle = 'rgb(' + ((244 + (cr - 244) * h) | 0) + ',' + ((246 + (cg - 246) * h) | 0) + ',' + ((251 + (cb - 251) * h) | 0) + ')';
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.rr * (1 + h * .35), 0, 6.2832); ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + h * .35), 0, 6.2832); ctx.fill();
       }
       ctx.globalAlpha = 1;
     }

@@ -2271,7 +2271,6 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     <p class="estado" id="estadoCopia" role="status"></p>
 
     <div class="seis-fondo">
-      <video id="seisVideo" class="seis-video" muted autoplay playsinline webkit-playsinline loop preload="metadata" poster="seis.jpg" aria-hidden="true" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
       <section class="marcadores seis" id="progTiles" aria-label="Resumen del periodo"></section>
     </div>
 
@@ -8656,7 +8655,7 @@ void main(){
   document.addEventListener('visibilitychange', pieActualizar);
 
   /* Fondos en video (Frecuencia por músculo y los 6 recuadros del resumen): se cargan y reproducen solo cuando están a la vista */
-  [['frecVideo', 'frec'], ['seisVideo', 'seis']].forEach(([id, base]) => {
+  [['frecVideo', 'frec']].forEach(([id, base]) => {
     const v = $(id); if (!v) return;
     let cargado = false, aLaVista = false;
     const cargar = () => {
@@ -8709,7 +8708,78 @@ void main(){
     Promise.all([carga(mascaraSrc), carga(posterSrc)]).then(([m, p]) => { mk = m; po = p; if (!mk) { v.classList.remove('con-lienzo'); cv.remove(); return; } if (!conVideo) pintar(po); else cuadro(); });
     if ('ResizeObserver' in window) new ResizeObserver(() => { if (ultima) pintar(ultima); }).observe(caja);
   }
-  videoRecortado($('seisVideo'), 'seis-mascara2.png', 'seis.jpg');
+  /* v165 · 6 recuadros del resumen: hechos con código (sin video). Bolas de luz que se mueven al azar detrás de un vidrio mate.
+     Las luces se pintan en un lienzo pequeño y se amplían: el propio escalado las difumina (efecto esmerilado) sin costo extra. */
+  function seisLuces(caja) {
+    if (!caja) return;
+    const cv = document.createElement('canvas'); cv.className = 'seis-lienzo'; cv.setAttribute('aria-hidden', 'true'); caja.prepend(cv);
+    const ctx = cv.getContext('2d'), bajo = document.createElement('canvas'), bc = bajo.getContext('2d');
+    const W0 = 712, H0 = 984, CAJAS = [[12, 12], [367, 12], [12, 339], [367, 339], [12, 668], [367, 668]], CW = 335, CH = 307, RAD = 30, ESC = 8;
+    bajo.width = Math.ceil(W0 / ESC); bajo.height = Math.ceil(H0 / ESC);
+    const reducido = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let semilla = 7; const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+    const TONOS = [[214, 232, 255], [150, 196, 255], [96, 150, 240], [235, 242, 255], [120, 170, 255]];
+    const bolas = Array.from({ length: 10 }, (_, i) => ({ x: azar() * W0, y: azar() * H0, r: 110 + azar() * 170, a: azar() * 6.283, v: 26 + azar() * 34,
+      f: azar() * 100, b: .5 + azar() * .5, c: TONOS[i % TONOS.length] }));
+    let w = 0, h = 0, s = 1, visible = false, raf = 0, prev = 0;
+    const medir = () => {
+      const r = caja.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+      const nw = Math.round(r.width * d), nh = Math.round(r.height * d);
+      if (nw > 0 && nh > 0 && (nw !== w || nh !== h)) { w = cv.width = nw; h = cv.height = nh; s = w / W0; }
+    };
+    const caminoCaja = (x, y) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x * s, y * s, CW * s, CH * s, RAD * s); else ctx.rect(x * s, y * s, CW * s, CH * s); };
+    function mover(dt, t) {
+      bolas.forEach((b) => {
+        b.a += Math.sin(t * .00031 + b.f) * .9 * dt + Math.sin(t * .00113 + b.f * 2) * .5 * dt;   // rumbo que cambia al azar, suave
+        const cx = W0 / 2 - b.x, cy = H0 / 2 - b.y;                                               // si se alejan, vuelven hacia el centro
+        if (cx * cx + cy * cy > 520 * 520) { const o = Math.atan2(cy, cx); let d = o - b.a; d = Math.atan2(Math.sin(d), Math.cos(d)); b.a += d * Math.min(1, dt * 1.2); }
+        b.x += Math.cos(b.a) * b.v * dt; b.y += Math.sin(b.a) * b.v * dt;
+      });
+    }
+    function pintar(t) {
+      medir(); if (!w) return;
+      const g0 = bc.createLinearGradient(0, 0, 0, bajo.height);
+      g0.addColorStop(0, '#0b1424'); g0.addColorStop(1, '#04070d');
+      bc.globalCompositeOperation = 'source-over'; bc.fillStyle = g0; bc.fillRect(0, 0, bajo.width, bajo.height);
+      bc.globalCompositeOperation = 'lighter';
+      bolas.forEach((b) => {
+        const x = b.x / ESC, y = b.y / ESC, r = b.r / ESC, k = b.b * (.82 + .18 * Math.sin(t * .0009 + b.f));
+        const g = bc.createRadialGradient(x, y, 0, x, y, r), [R, G, B] = b.c;
+        g.addColorStop(0, 'rgba(' + R + ',' + G + ',' + B + ',' + (.9 * k).toFixed(3) + ')');
+        g.addColorStop(.35, 'rgba(' + R + ',' + G + ',' + B + ',' + (.34 * k).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(' + R + ',' + G + ',' + B + ',0)');
+        bc.fillStyle = g; bc.fillRect(x - r, y - r, r * 2, r * 2);
+      });
+      ctx.clearRect(0, 0, w, h);
+      ctx.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+      CAJAS.forEach(([x, y]) => {
+        ctx.save(); caminoCaja(x, y); ctx.clip();
+        ctx.drawImage(bajo, 0, 0, w, h);
+        // vidrio mate: velo claro arriba, sombra suave abajo
+        const v = ctx.createLinearGradient(0, y * s, 0, (y + CH) * s);
+        v.addColorStop(0, 'rgba(255,255,255,.07)'); v.addColorStop(.45, 'rgba(255,255,255,.015)'); v.addColorStop(1, 'rgba(0,0,0,.22)');
+        ctx.fillStyle = v; ctx.fillRect(x * s, y * s, CW * s, CH * s);
+        // canto del cristal: luz arriba, tenue abajo
+        const e = ctx.createLinearGradient(0, y * s, 0, (y + CH) * s);
+        e.addColorStop(0, 'rgba(235,244,255,.75)'); e.addColorStop(.25, 'rgba(200,220,255,.22)'); e.addColorStop(.8, 'rgba(200,220,255,.12)'); e.addColorStop(1, 'rgba(220,235,255,.4)');
+        ctx.lineWidth = 3.2 * s; ctx.strokeStyle = e; caminoCaja(x, y); ctx.stroke();
+        ctx.lineWidth = 9 * s; ctx.strokeStyle = 'rgba(255,255,255,.035)'; caminoCaja(x, y); ctx.stroke();
+        ctx.restore();
+      });
+    }
+    function bucle(t) {
+      raf = 0; if (!visible || document.hidden) return;
+      const dt = prev ? Math.min(.1, (t - prev) / 1000) : 0;
+      if (dt === 0 || dt >= 1 / 32) { prev = t; mover(dt, t); pintar(t); }   // ~30 cuadros por segundo: de sobra y ahorra batería
+      raf = requestAnimationFrame(bucle);
+    }
+    const seguir = () => { if (reducido) { pintar(0); return; } if (visible && !document.hidden && !raf) { prev = 0; raf = requestAnimationFrame(bucle); } };
+    if ('IntersectionObserver' in window) new IntersectionObserver((e) => { visible = e[0].isIntersecting; seguir(); }, { rootMargin: '120px 0px' }).observe(caja);
+    else { visible = true; seguir(); }
+    document.addEventListener('visibilitychange', seguir);
+    if ('ResizeObserver' in window) new ResizeObserver(() => { if (w || caja.offsetWidth) pintar(performance.now()); }).observe(caja);
+  }
+  seisLuces(document.querySelector('#vistaProgreso .seis-fondo'));
 
   /* ---------- Botones de cristal: se hunden, rebotan y su luz reacciona al tocar la pantalla ---------- */
   document.querySelectorAll('.g-btn').forEach((b) => {
@@ -8789,6 +8859,7 @@ void main(){
   const fraseLiq = $('fraseLiq'), fDesp = document.getElementById('fDesp'), fTurb = document.getElementById('fTurb');
   let liq = 0, liqObjetivo = 0, liqAnim = false, liqFase = 0, liqUltimo = 0;
   function liquidoEn(x, y) {
+    return;   // v165: la frase se queda siempre igual, sin efecto líquido
     const r = fraseLiq.getBoundingClientRect();
     const dentro = x >= r.left - 10 && x <= r.right + 10 && y >= r.top - 20 && y <= r.bottom + 20;
     if (!dentro) return;
@@ -9186,7 +9257,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v164', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v165', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -10005,7 +10076,8 @@ void main(){
   const GORRO = { n: 77, cols: 9, w: 252, h: 338, fps: 24, izq: 5, tope: 111, ancho: 233 };   // medidas del gorro ya puesto (último cuadro)
   function esNavidad(d) { d = d || new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); }
   let gorroImg = null, gorroHueco = null, gorroRaf = 0, gorroCirc = null;
-  function gorroSanta() {
+  function gorroSanta() {   // v165: gorro navideño retirado; solo limpia si quedaba alguno
+    document.querySelectorAll('.gorro-santa').forEach((c) => c.remove()); return;
     const av = $('avatar'), tarj = av && av.closest('.pf-tarjeta');
     document.body.classList.toggle('navidad', esNavidad());
     let cv = tarj && tarj.querySelector('.gorro-santa');

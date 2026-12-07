@@ -7,8 +7,10 @@ window.LODE_ADN_CONFIG = {
     base: '#1d4dff',       // azul eléctrico de las hebras iluminadas
     brillo: '#8fe6ff',     // brillos especulares (azul claro / cian)
     lejano: '#dbe8ff',     // extremo lejano desenfocado (azul muy claro, casi blanco)
-    polvo: '#7d9cff',      // partículas de polvo flotando
-    suelta: '#a9ecff'      // brillo de las partículas dispersas al tocar
+    polvo: '#b7a6ff',      // partículas de polvo flotando
+    rojo: '#ff2d3d',       // rojo de la segunda hebra (se combina con el azul en los peldaños)
+    sombraRoja: '#3a0612', // zonas en sombra de la parte roja
+    suelta: '#ffffff'      // las partículas que mueve el dedo se vuelven blancas
   },
 
   // Giro de la hélice sobre su propio eje (radianes por segundo; el signo cambia el sentido)

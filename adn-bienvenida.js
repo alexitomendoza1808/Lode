@@ -30,8 +30,9 @@
       let px, py, pz, nx, ny, nz, tipo;
       const phi = rnd() * Math.PI * 2, cphi = Math.cos(phi), sphi = Math.sin(phi);
       if (rnd() < pHebra) {
-        tipo = 0;
-        const j = rnd() < 0.5 ? 0 : 1, y = H.desde + rnd() * largo, th = y * k + j * Math.PI;
+        const j = rnd() < 0.5 ? 0 : 1;
+        tipo = j; // color: hebra 0 azul, hebra 1 roja
+        const y = H.desde + rnd() * largo, th = y * k + j * Math.PI;
         const c = Math.cos(th), s = Math.sin(th);
         const T = norm([-R * s * k, 1, R * c * k]), N1 = [c, 0, s], N2 = norm(cruz(T, N1));
         const [r, dr] = cuenta(y * vel + j * Lb * 0.5, rh);
@@ -39,11 +40,11 @@
         px = R * c + r * rx; py = y + r * ry; pz = R * s + r * rz;
         const n = norm([rx - dr * T[0], ry - dr * T[1], rz - dr * T[2]]); nx = n[0]; ny = n[1]; nz = n[2];
       } else {
-        tipo = 1;
         const m = Math.floor(rnd() * nPel), y = H.desde + (m + 0.5) * H.paso / H.peldanosPorVuelta, th = y * k;
         const c = Math.cos(th), s = Math.sin(th);
         const D = [-c, 0, -s], E1 = [0, 1, 0], E2 = cruz(D, E1);
         const u = (rnd() * 2 - 1) * 0.9 * R;   // a lo largo del peldaño, de una hebra a la otra
+        tipo = Math.min(1, Math.max(0, 0.5 - u / (1.8 * R) * 1.6)); // el peldaño pasa de azul a rojo
         const [r0, dr] = cuenta(u + 50, rp);
         const r = r0 * (1 - 0.18 * Math.exp(-u * u * 60));   // ligera unión en el centro (los dos pares de bases)
         const rx = cphi * E1[0] + sphi * E2[0], ry = cphi * E1[1] + sphi * E2[1], rz = cphi * E1[2] + sphi * E2[2];
@@ -97,7 +98,7 @@ precision mediump float; out vec4 o; void main(){ o = vec4(0.); }`;
   const VS_DIBUJO = COMUN + `
 in vec3 aPos; in vec3 aNor; in vec4 aExt; in vec4 aEst;
 uniform float uPase, uFoc, uZf, uApert, uTam, uEsc, uDpr, uMaxPx, uKd, uBanda;
-uniform vec3 uSombra, uBase, uBrillo, uLejano, uSuelta;
+uniform vec3 uSombra, uBase, uBrillo, uLejano, uSuelta, uRojo, uRojoSombra;
 out vec3 vCol; out float vA;
 void fuera(){ gl_Position = vec4(2.,2.,2.,1.); gl_PointSize = 0.; vA = 0.; vCol = vec3(0.); }
 void main(){
@@ -121,7 +122,8 @@ void main(){
   // luz: desde arriba y un poco de frente; brillo especular en el borde superior, sombras profundas
   vec3 L = normalize(vec3(-.25, 1., .55)), V = normalize(-pc), Hh = normalize(L + V);
   float dif = max(dot(n, L), 0.), esp = pow(max(dot(n, Hh), 0.), 16.), borde = pow(1. - max(dot(n, V), 0.), 2.5);
-  vec3 c = mix(uSombra*.32, uBase, smoothstep(.0, .95, dif))*(.4 + .75*dif);
+  vec3 base = mix(uBase, uRojo, aExt.y), sombra = mix(uSombra, uRojoSombra, aExt.y); // azul y rojo combinados
+  vec3 c = mix(sombra*.32, base, smoothstep(.0, .95, dif))*(.4 + .75*dif);
   c += uBrillo*(esp*.85 + borde*dif*.3);
   c *= .94 + .12*aExt.w;                               // grano
   float lej = smoothstep(uZf*1.2, uZf*2.5, z), cer = smoothstep(uZf*.78, uZf*.3, z);
@@ -129,7 +131,7 @@ void main(){
   c *= 1. - .8*cer;
   float lejos = smoothstep(uZf*2.6, uZf*4.2, z);
   c *= 1. - .85*lejos; a *= 1. - .6*lejos;
-  c = mix(c, uSuelta*(.8 + .5*aExt.w), g*.5) + uBase*g*.25;   // sueltas: polvo azul que brilla
+  c = mix(c, uSuelta*(.85 + .3*aExt.w), smoothstep(0., .6, g)*.95);   // solo las que mueve el dedo se vuelven blancas
   s *= 1. - .45*g;
   vec4 cl = uProj*vec4(pc, 1.);
   cl.xy += vec2(off.x, -off.y)*2./uVP*cl.w;
@@ -301,6 +303,7 @@ void main(){
       gl.uniform1f(U.uMaxPx, CFG.enfoque.maxPx); gl.uniform1f(U.uKd, 3.5); gl.uniform1f(U.uBanda, CFG.enfoque.zonaNitida);
       gl.uniform3fv(U.uSombra, col.sombra); gl.uniform3fv(U.uBase, col.base); gl.uniform3fv(U.uBrillo, col.brillo);
       gl.uniform3fv(U.uLejano, col.lejano); gl.uniform3fv(U.uSuelta, col.suelta);
+      gl.uniform3fv(U.uRojo, col.rojo || col.base); gl.uniform3fv(U.uRojoSombra, col.sombraRoja || col.sombra);
       gl.bindVertexArray(vaos[cur]); gl.drawArrays(gl.POINTS, 0, N);
     }
     function cuadro(ahora) {
