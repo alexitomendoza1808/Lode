@@ -905,6 +905,9 @@
   .wrap > footer { margin: 0; padding: 0; }
   /* el contenido de cada pestaña queda por encima del video de las ondas */
   .wrap > [role="tabpanel"], .wrap > footer, .wrap > header { position: relative; z-index: 1; }
+  .inicio-pie { position: relative; z-index: 0; width: 100vw; margin-left: calc(50% - 50vw); aspect-ratio: 720 / 1044; margin-top: calc(-100vw * 1044 / 720 * .58);
+    margin-bottom: calc(-24px - 86px - env(safe-area-inset-bottom)); background: #000; overflow: hidden; }
+  .inicio-pie video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   /* Videos decorativos: nunca se muestran los controles ni el botón de play del sistema */
   video { pointer-events: none; }
   video::-webkit-media-controls, video::-webkit-media-controls-panel, video::-webkit-media-controls-overlay-play-button,
@@ -916,6 +919,11 @@
   @media (min-width: 700px) { .inicio-liquida { width: 540px; margin-left: auto; margin-right: auto; } }
   /* el último apartado queda justo encima de las ondas azules (sin franja negra en medio) */
   .inicio-cuerpo > .contacto { position: relative; z-index: 2; }
+  /* el video tapa del todo el fondo de luces: negro opaco que solo se funde arriba, detrás del último apartado,
+     así sobre las ondas no se ven los brillos rojos y azules */
+  .inicio-pie { background: #000; -webkit-mask: linear-gradient(transparent 6%, #000 34%); mask: linear-gradient(transparent 6%, #000 34%); pointer-events: none; }
+  @media (min-width: 621px) { .inicio-pie { margin-bottom: calc(-60px - 86px - env(safe-area-inset-bottom)); } }
+  @media (min-width: 700px) { .inicio-pie { width: 540px; margin-left: auto; margin-right: auto; margin-top: calc(-540px * 1044 / 720 * .58); } }
   .inicio-hero {
     position: relative; width: 100vw; margin-left: calc(50% - 50vw); margin-top: -54px;
     aspect-ratio: 3 / 4; background: #000; overflow: hidden;
@@ -2545,6 +2553,9 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   <!-- Ondas azules: al final de todas las pestañas, justo debajo del último apartado -->
   <!-- Fondo: vidrio estriado con luz detrás, debajo de las ondas del pie y del contenido. Ver fondo-estrias.js -->
   <canvas id="fondoEstrias" class="fondo-estrias" aria-hidden="true"></canvas>
+  <section class="inicio-pie" aria-hidden="true">
+    <video id="pieVideo" class="video-auto" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="pie.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
+  </section>
 </div>
 
 <!-- Hoja del catálogo de ejercicios -->
@@ -8967,16 +8978,16 @@ void main(){
   window.addEventListener('resize', () => requestAnimationFrame(ajustarHero));
   document.addEventListener('visibilitychange', heroActualizar);
 
-  /* Videos de Inicio: solo se reproducen cuando están a la vista */
-  const liqV = $('liqVideo'), coachV = $('coachVideo');
-  [[liqV, 'liquida-h'], [coachV, 'coach']].forEach(([v, base]) => {
+  /* Video de abajo: solo se reproduce cuando está a la vista */
+  const pieV = $('pieVideo'), liqV = $('liqVideo'), coachV = $('coachVideo');
+  [[pieV, 'pie'], [liqV, 'liquida-h'], [coachV, 'coach']].forEach(([v, base]) => {
     v.src = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? base + '-hevc.mp4' : base + '.mp4';
     v.addEventListener('error', () => { if (v.src.indexOf('hevc') > -1) v.src = base + '.mp4'; }, { once: true });
   });
   // el navegador lo reproduce cuando está a la vista y lo pausa fuera de ella (o en otras pestañas)
   function pieActualizar() {
-    [liqV, coachV].forEach((v) => {
-      if (document.hidden || $('vistaInicio').hidden) { if (!v.paused) v.pause(); return; }
+    [pieV, liqV, coachV].forEach((v) => {
+      if (document.hidden || (v !== pieV && $('vistaInicio').hidden)) { if (!v.paused) v.pause(); return; }
       const r = v.getBoundingClientRect();
       if (v.paused && r.top < window.innerHeight && r.bottom > 0) { const q = v.play(); if (q && q.catch) q.catch(() => {}); }
     });
@@ -9590,7 +9601,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v177', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v178', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
