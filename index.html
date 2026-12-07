@@ -3790,10 +3790,11 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     const top = el('div', null, 'metas-top');
     top.append(el('span', fmt0.format(metas.kcal), 'meta-big'), el('span', 'kcal al día', 'meta-unidad'));
     c.append(top, el('p', 'Metabolismo basal ' + fmt0.format(metas.bmr) + ' kcal · gasto total estimado ' + fmt0.format(metas.tdee) + ' kcal', 'metas-sub'));
-    const k = metas.kcal;
-    [['Proteína', metas.prot, 4, 'prot'], ['Carbohidratos', metas.carb, 4, 'carb'], ['Grasas', metas.gras, 9, 'gras']].forEach(([n, g, f, cl]) => {
+    const k = metas.kcal, t = totalesHoy();
+    // la barra se llena solo con lo que has anotado hoy (vacía si no has comido nada); el texto sigue mostrando tu meta
+    [['Proteína', metas.prot, 4, 'prot', t.p], ['Carbohidratos', metas.carb, 4, 'carb', t.c], ['Grasas', metas.gras, 9, 'gras', t.g]].forEach(([n, g, f, cl, comido]) => {
       const fl = el('div', null, 'macro-fila');
-      fl.append(el('span', n, 'nom'), barra(((g * f) / k) * 100, cl), el('span', fmt0.format(g) + ' g · ' + Math.round((g * f / k) * 100) + '%', 'val'));
+      fl.append(el('span', n, 'nom'), barra(g > 0 ? (comido / g) * 100 : 0, cl), el('span', fmt0.format(g) + ' g · ' + Math.round((g * f / k) * 100) + '%', 'val'));
       c.append(fl);
     });
     if (metas.aviso) c.append(el('p', metas.aviso, 'estado'));
@@ -3807,6 +3808,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   function pintarHoy() {
     const c = $('hoyResumen');
     c.textContent = '';
+    pintarMetas();   // las barras de «Tus metas diarias» también reflejan lo comido hoy
     const t = totalesHoy();
     c.append(fila('Calorías', t.kcal, metas ? metas.kcal : 0, 'kcal'));
     c.append(fila('Proteína', t.p, metas ? metas.prot : 0, 'g', 'prot'));
@@ -9257,7 +9259,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v165', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v166', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
