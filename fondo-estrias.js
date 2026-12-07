@@ -17,6 +17,9 @@
     estria: 20,               // ancho de cada estría del vidrio (px)
     lente: 2.1,               // cuánto «encoge» cada estría lo que hay detrás (refracción)
     radioDedo: 160,           // px alrededor del dedo de los que se aparta la luz
+    brilloAbajo: .62,         // intensidad de los brillos en la parte negra (sin estrías)
+    fundeDesde: .32,          // el vidrio estriado empieza a difuminarse a esta fracción de la primera pantalla…
+    fundeHasta: .72,          // …y desaparece aquí (abajo queda negro liso con brillos)
     fpsReposo: 16             // en reposo las luces se mueven muy despacio: bastan pocos cuadros
   };
 
@@ -28,7 +31,7 @@
 
   var ESC = 6;                                   // las luces se pintan a 1/6 de resolución (ya son difusas)
   var luz = document.createElement('canvas'), lc = luz.getContext('2d');
-  var W = 0, H = 0, dpr = 1, sombra = null;
+  var W = 0, H = 0, dpr = 1;
 
   // azar con semilla: cada tramo de página tiene siempre sus propias luces
   function azar(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
@@ -39,7 +42,8 @@
     var l = [], n = 2 + (azar(k * 3.1) > .55 ? 1 : 0);
     for (var i = 0; i < n; i++) {
       var s = k * 17 + i * 5.3, r = azar(s + 4);
-      var col = r < .1 ? COLORES[5] : r < .32 ? COLORES[2] : r < .42 ? COLORES[4] : COLORES[Math.floor(azar(s + 5) * 2) * 3 % 4];
+      var rojo = k >= 2 ? .3 : .1;   // más abajo (fondo negro liso) hay más brillos rojos junto a los azules
+      var col = r < rojo ? COLORES[5] : r < .32 ? COLORES[2] : r < .42 ? COLORES[4] : COLORES[Math.floor(azar(s + 5) * 2) * 3 % 4];
       l.push({ x: azar(s), y: k * CFG.tramo + azar(s + 1) * CFG.tramo, rx: .45 + azar(s + 2) * .55, ry: .22 + azar(s + 3) * .3,
         c: col, a: col === COLORES[5] ? .3 : .42 + azar(s + 6) * .28, f: azar(s + 7) * 6.28, inc: (azar(s + 8) - .5) * .9 });
     }
@@ -58,7 +62,17 @@
     gr.addColorStop(0, 'rgba(0,0,0,.62)'); gr.addColorStop(.16, 'rgba(0,0,0,.18)'); gr.addColorStop(.34, 'rgba(255,255,255,.07)');
     gr.addColorStop(.42, 'rgba(255,255,255,.015)'); gr.addColorStop(.78, 'rgba(0,0,0,.12)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
     g.fillStyle = gr; g.fillRect(0, 0, F, 1);
-    sombra = ctx.createPattern(p, 'repeat');
+    sombraE = ec.createPattern(p, 'repeat');
+    // grano: puntos claros y oscuros al azar, muy tenues
+    // (capa fija encima del lienzo: no se vuelve a pintar en cada cuadro)
+    if (!grano) {
+      var gt = document.createElement('canvas'); gt.width = gt.height = 160; var gx = gt.getContext('2d'), im = gx.createImageData(160, 160);
+      for (var q = 0; q < im.data.length; q += 4) { var v = Math.random(); im.data[q] = im.data[q + 1] = im.data[q + 2] = v > .5 ? 255 : 0; im.data[q + 3] = Math.random() * 13; }
+      gx.putImageData(im, 0, 0);
+      grano = document.createElement('div'); grano.className = 'fondo-grano'; grano.setAttribute('aria-hidden', 'true');
+      grano.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;background:url(' + gt.toDataURL() + ') 0 0 / 160px 160px repeat';
+      lienzo.after(grano); grano.style.visibility = lienzo.style.visibility;
+    }
     pedir(true);
   }
 
@@ -103,17 +117,32 @@
     }
     lc.globalCompositeOperation = 'source-over';
 
-    // 2) vidrio estriado: cada estría muestra, encogida, una franja más ancha de lo que hay detrás
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // 2) abajo: negro liso con los brillos difusos moviéndose detrás (sin estrías)
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.imageSmoothingEnabled = true;
-    var F = CFG.estria, n = Math.ceil(W / F) + 1, sw = F * CFG.lente / ESC;
-    for (i = 0; i < n; i++) {
-      var cx = (i + .5) * F, sx = cx / ESC - sw / 2;
-      sx = Math.max(0, Math.min(luz.width - sw, sx));
-      ctx.drawImage(luz, sx, 0, sw, luz.height - 2, Math.round(i * F * dpr), 0, Math.ceil(F * dpr) + 1, lienzo.height);
+    ctx.fillStyle = CFG.fondo; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    ctx.globalAlpha = CFG.brilloAbajo; ctx.drawImage(luz, 0, 0, luz.width - 2, luz.height - 2, 0, 0, lienzo.width, lienzo.height); ctx.globalAlpha = 1;
+
+    // 3) arriba (la pantalla con la que entras a cada pestaña): el vidrio estriado, que se difumina a media pantalla
+    var y0 = (H * CFG.fundeDesde - window.scrollY) * dpr, y1 = (H * CFG.fundeHasta - window.scrollY) * dpr;
+    if (y1 > 0) {
+      var F = CFG.estria, n = Math.ceil(W / F) + 1, sw = F * CFG.lente / ESC, alto = Math.min(lienzo.height, Math.ceil(y1));
+      if (estr.width !== lienzo.width || estr.height !== lienzo.height) { estr.width = lienzo.width; estr.height = lienzo.height; }
+      ec.globalCompositeOperation = 'source-over'; ec.clearRect(0, 0, estr.width, alto); ec.imageSmoothingEnabled = true;
+      // cada estría muestra, encogida, una franja más ancha de lo que hay detrás
+      for (i = 0; i < n; i++) {
+        var cx = (i + .5) * F, sx = cx / ESC - sw / 2;
+        sx = Math.max(0, Math.min(luz.width - sw, sx));
+        ec.drawImage(luz, sx, 0, sw, (luz.height - 2) * alto / lienzo.height, Math.round(i * F * dpr), 0, Math.ceil(F * dpr) + 1, alto);
+      }
+      ec.fillStyle = sombraE; ec.fillRect(0, 0, estr.width, alto);
+      var m = ec.createLinearGradient(0, y0, 0, y1);
+      m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(.5, 'rgba(0,0,0,.55)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+      ec.globalCompositeOperation = 'destination-in'; ec.fillStyle = m; ec.fillRect(0, 0, estr.width, alto);
+      ctx.drawImage(estr, 0, 0, estr.width, alto, 0, 0, estr.width, alto);
     }
-    ctx.fillStyle = sombra; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
   }
+  var estr = document.createElement('canvas'), ec = estr.getContext('2d'), sombraE = null, grano = null;
 
   var raf = 0, ultimo = 0, scrollYPrev = -1;
   function cuadro(t) {
@@ -142,10 +171,10 @@
   document.addEventListener('visibilitychange', function () { pedir(true); });
   new MutationObserver(function () {
     var o = document.body.classList.contains(CFG.ocultarEn);
-    lienzo.style.visibility = o ? 'hidden' : '';
+    lienzo.style.visibility = o ? 'hidden' : ''; if (grano) grano.style.visibility = lienzo.style.visibility;
     if (!o) pedir(true);
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  if (document.body.classList.contains(CFG.ocultarEn)) lienzo.style.visibility = 'hidden';
+  if (document.body.classList.contains(CFG.ocultarEn)) { lienzo.style.visibility = 'hidden'; if (grano) grano.style.visibility = 'hidden'; }
 
   medir();
   window.LODE_FONDO = { medir: medir };
