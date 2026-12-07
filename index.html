@@ -317,9 +317,27 @@
   .btn-borrar:focus-visible, .btn-anotar:focus-visible, .btn-sec:focus-visible, .stepper button:focus-visible { outline: 3px solid var(--chalk); outline-offset: 2px; }
 
   /* Animaciones de los discos / mancuernas / placas */
-  .plate { transform-box: fill-box; transform-origin: center; }
-  .anim .plate { animation: encajar .45s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(var(--i) * 70ms + 80ms); }
-  @keyframes encajar { from { opacity: 0; transform: scaleY(.2) translateX(var(--dx)); } to { opacity: 1; transform: none; } }
+  .plate, .clip, .placa, .pin { transform-box: fill-box; transform-origin: center; }
+  /* los discos entran deslizándose por la manga desde fuera y se asientan; los que se quitan salen por el mismo camino */
+  .anim .plate, .plate.entra { animation: deslizar .62s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i) * 70ms + 40ms); }
+  @keyframes deslizar { from { opacity: 0; transform: translateX(var(--dx)); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+  .plate.sale { animation: salirDisco .4s cubic-bezier(.5, 0, .9, .5) both; animation-delay: calc(var(--i) * 40ms); pointer-events: none; }
+  @keyframes salirDisco { to { opacity: 0; transform: translateX(var(--dx)); } }
+  .anim .clip, .clip.entra { animation: cierre .42s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(var(--i) * 70ms + 160ms); }
+  @keyframes cierre { from { opacity: 0; transform: translateX(var(--dx)) scaleY(.7); } to { opacity: 1; transform: none; } }
+  .plate.crece { animation: crecer .45s cubic-bezier(.2, 1.5, .4, 1) both; }
+  @keyframes crecer { from { opacity: .5; transform: scale(.82); } to { opacity: 1; transform: none; } }
+  .plate.gira { animation: girar .6s cubic-bezier(.2, 1.2, .4, 1) both; }
+  @keyframes girar { from { opacity: 0; transform: rotate(-110deg) scale(.7); } to { opacity: 1; transform: none; } }
+  /* pila de placas: las que se eligen suben, las que se sueltan bajan, y el pasador entra por el lado */
+  .placa.mueve { animation: placaMueve .5s cubic-bezier(.2, 1.25, .4, 1) both; animation-delay: calc(var(--i) * 30ms); }
+  @keyframes placaMueve { from { transform: translateY(var(--dy)); } to { transform: none; } }
+  .pin.entra { animation: pinEntra .45s cubic-bezier(.2, 1.3, .4, 1) both .12s; }
+  @keyframes pinEntra { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+  /* barra vacía: un destello recorre el acero */
+  .destello { animation: destello 3.2s cubic-bezier(.45, 0, .2, 1) infinite .6s; }
+  @keyframes destello { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translateX(460px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .plate, .clip, .placa, .pin, .destello { animation: none !important; } }
   .plate { transition: transform .5s cubic-bezier(.5, 0, .9, .4), opacity .45s ease; transition-delay: calc(var(--i) * 40ms); }
   .reg.fuera .plate.l { transform: translateX(-160px) rotate(-8deg); opacity: 0; }
   .reg.fuera .plate.r { transform: translateX(160px) rotate(8deg); opacity: 0; }
@@ -3162,14 +3180,35 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     return e;
   }
   function limpiar(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+  // Degradados y texturas comunes del equipo (acero, cromo, sombreado de los discos, moleteado de la barra…)
   function acero(svg) {
+    const u = svg.dataset.u || 'x';
     const defs = svgEl('defs', {}, svg);
-    const id = 'acero' + svg.dataset.u;
-    const g = svgEl('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-    svgEl('stop', { offset: '0', 'stop-color': '#e4e6e8' }, g);
-    svgEl('stop', { offset: '.5', 'stop-color': '#9a9fa6' }, g);
-    svgEl('stop', { offset: '1', 'stop-color': '#55595e' }, g);
-    return 'url(#' + id + ')';
+    const lin = (n, stops, x2, y2) => {
+      const g = svgEl('linearGradient', { id: n + u, x1: 0, y1: 0, x2: x2 || 0, y2: y2 == null ? 1 : y2 }, defs);
+      stops.forEach(([o, c, op]) => svgEl('stop', { offset: o, 'stop-color': c, 'stop-opacity': op == null ? 1 : op }, g));
+      return 'url(#' + n + u + ')';
+    };
+    const d = svg._d = {
+      acero: lin('acero', [[0, '#f7f8fa'], [0.28, '#d3d7dc'], [0.62, '#8b9199'], [1, '#43474e']]),
+      cromoV: lin('cromoV', [[0, '#4b4f56'], [0.35, '#f2f4f6'], [0.6, '#a2a8b0'], [1, '#3c4046']], 1, 0),
+      canto: lin('canto', [[0, '#000', 0.5], [0.22, '#fff', 0.3], [0.48, '#fff', 0.04], [0.8, '#000', 0.15], [1, '#000', 0.55]], 1, 0),
+      luz: lin('luz', [[0, '#fff', 0.26], [0.18, '#fff', 0.06], [0.75, '#000', 0], [1, '#000', 0.4]]),
+      oscuro: lin('oscuro', [[0, '#5b5f66'], [0.45, '#2b2d32'], [1, '#141518']]),
+      verde: lin('verde', [[0, '#8dfbc4'], [0.45, '#2ee08a'], [1, '#128a54']]),
+      gris: lin('gris', [[0, '#5d6067'], [0.5, '#3b3d43'], [1, '#26282c']]),
+      cabeza: lin('cabeza', [[0, '#62666e'], [0.35, '#34373d'], [1, '#141518']], 1, 0),
+      destello: lin('destello', [[0, '#fff', 0], [0.5, '#fff', 0.75], [1, '#fff', 0]], 1, 0)
+    };
+    const so = svgEl('radialGradient', { id: 'sombra' + u, cx: 0.5, cy: 0.5, r: 0.5 }, defs);
+    svgEl('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0.55 }, so);
+    svgEl('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0 }, so);
+    d.sombra = 'url(#sombra' + u + ')';
+    const mol = svgEl('pattern', { id: 'mol' + u, width: 2.6, height: 2.6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    svgEl('rect', { width: 2.6, height: 2.6, fill: '#6f747b' }, mol);
+    svgEl('rect', { width: 1.2, height: 2.6, fill: '#3d4046' }, mol);
+    d.mol = 'url(#mol' + u + ')';
+    return d.acero;
   }
   function texto(svg, x, y, contenido, attrs) {
     const t = svgEl('text', Object.assign({ x, y, 'text-anchor': 'middle' }, attrs), svg);
@@ -3191,75 +3230,125 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     return { lista, resto: Math.max(0, resto) };
   }
 
-  function dibujarBarra(svg, peso, smith) {
-    limpiar(svg);
-    const fondo = acero(svg);
-    if (smith) { // rieles guía y travesaño de la máquina Smith
-      svgEl('rect', { x: 120, y: 0, width: 160, height: 5, fill: MARCO }, svg);
-      [141, 253].forEach((x) => svgEl('rect', { x, y: 0, width: 6, height: 110, fill: MARCO }, svg));
-    }
-    svgEl('rect', { x: 12, y: 51, width: 376, height: 8, fill: fondo }, svg);
-    svgEl('rect', { x: 150, y: 49, width: 100, height: 12, fill: '#3b3d40' }, svg);
-    for (let x = 152; x < 250; x += 4) {
-      svgEl('line', { x1: x, y1: 49, x2: x, y2: 61, stroke: '#6d7075', 'stroke-width': 1 }, svg);
-    }
-    svgEl('rect', { x: 10, y: 45, width: 125, height: 20, fill: fondo, rx: 1 }, svg);
-    svgEl('rect', { x: 265, y: 45, width: 125, height: 20, fill: fondo, rx: 1 }, svg);
-    svgEl('rect', { x: 135, y: 38, width: 6, height: 34, fill: '#2a2b2d', rx: 1 }, svg);
-    svgEl('rect', { x: 259, y: 38, width: 6, height: 34, fill: '#2a2b2d', rx: 1 }, svg);
-    if (smith) [138, 250].forEach((x) => svgEl('rect', { x, y: 40, width: 12, height: 8, rx: 2, fill: ACIDO, stroke: NEGRO }, svg));
-
-    const { lista, resto } = discosPorLado(peso, smith);
+  // posición (x, ancho) de cada disco del lado izquierdo; el derecho es su reflejo
+  function posDiscos(lista) {
     const hueco = 1.2, espacioMax = 112;
     const sumaW = lista.reduce((s, d) => s + d.w + hueco, 0);
     const k = sumaW > espacioMax ? espacioMax / sumaW : 1;
     let cursor = 135;
-    lista.forEach((d, i) => {
-      const w = d.w * k;
-      cursor -= w;
-      [['l', cursor, '-1'], ['r', 400 - cursor - w, '1']].forEach(([lado, x, dir]) => {
-        const g = svgEl('g', { class: 'plate ' + lado, style: '--i:' + i + ';--dx:' + (dir * 30) + 'px' }, svg);
-        svgEl('rect', { x, y: 55 - d.h / 2, width: w, height: d.h, rx: Math.min(3, w / 2), fill: d.color, stroke: 'rgba(0,0,0,.55)', 'stroke-width': 1 }, g);
-        svgEl('rect', { x: x + w * 0.22, y: 55 - d.h / 2 + 4, width: Math.max(1, w * 0.18), height: d.h - 8, rx: 1, fill: 'rgba(255,255,255,.28)' }, g);
-      });
-      cursor -= hueco * k;
-    });
-    if (lista.length) {
-      svgEl('rect', { x: cursor - 6, y: 40, width: 6, height: 30, fill: ACIDO, stroke: '#111', 'stroke-width': 1, rx: 1 }, svg);
-      svgEl('rect', { x: 400 - cursor, y: 40, width: 6, height: 30, fill: ACIDO, stroke: '#111', 'stroke-width': 1, rx: 1 }, svg);
+    const pos = lista.map((d) => { const w = d.w * k; cursor -= w; const p = { d, x: cursor, w }; cursor -= hueco * k; return p; });
+    return { pos, fin: cursor };
+  }
+  // disco visto de canto: su color, sombreado de cilindro, luz arriba y el buje
+  function discoCanto(g, x, w, d) {
+    const D = g.ownerSVGElement._d;
+    const y = 55 - d.h / 2, rx = Math.min(2.6, w / 2);
+    svgEl('rect', { x, y, width: w, height: d.h, rx, fill: d.color }, g);
+    svgEl('rect', { x, y, width: w, height: d.h, rx, fill: D.canto }, g);
+    svgEl('rect', { x, y, width: w, height: d.h, rx, fill: D.luz }, g);
+    if (w > 4) svgEl('rect', { x: x + 0.8, y: 46.5, width: w - 1.6, height: 17, rx: 1, fill: 'rgba(0,0,0,.2)' }, g);
+    svgEl('rect', { x: x + 0.4, y: y + 0.4, width: Math.max(0.5, w - 0.8), height: d.h - 0.8, rx, fill: 'none', stroke: 'rgba(0,0,0,.65)', 'stroke-width': 0.8 }, g);
+  }
+  function dibujarBarra(svg, peso, smith) {
+    limpiar(svg);
+    acero(svg);
+    const D = svg._d;
+    const anim = !!svg.closest('.anim');
+    const prev = svg._prev && svg._prev.lista; // discos que ya estaban puestos: solo se animan los que cambian
+    svgEl('ellipse', { cx: 200, cy: 104, rx: 196, ry: 4, fill: D.sombra }, svg);
+    if (smith) { // rieles guía y travesaño de la máquina Smith
+      svgEl('rect', { x: 118, y: 0, width: 164, height: 5, rx: 1.5, fill: D.oscuro }, svg);
+      [141, 253].forEach((x) => svgEl('rect', { x, y: 0, width: 6, height: 110, fill: D.cromoV, opacity: 0.6 }, svg));
     }
+    // barra: eje con moleteado en el agarre, mangas cromadas y topes
+    svgEl('rect', { x: 140, y: 52, width: 120, height: 6, fill: D.acero }, svg);
+    svgEl('rect', { x: 152, y: 52, width: 96, height: 6, fill: D.mol, opacity: 0.9 }, svg);
+    svgEl('rect', { x: 152, y: 52, width: 96, height: 6, fill: D.luz }, svg);
+    [[10, 135], [265, 390]].forEach(([a, b]) => {
+      svgEl('rect', { x: a, y: 46.5, width: b - a, height: 17, rx: 2.5, fill: D.acero }, svg);
+      svgEl('rect', { x: a + 3, y: 49, width: b - a - 6, height: 1.1, rx: 0.5, fill: 'rgba(255,255,255,.7)' }, svg);
+      svgEl('rect', { x: a < 100 ? a : b - 3, y: 46.5, width: 3, height: 17, rx: 1.2, fill: 'rgba(0,0,0,.35)' }, svg);
+    });
+    [135, 259].forEach((x) => {
+      svgEl('rect', { x, y: 40, width: 6, height: 30, rx: 1.5, fill: D.oscuro, stroke: '#0d0e10', 'stroke-width': 0.6 }, svg);
+      svgEl('rect', { x: x + 1, y: 41.5, width: 1.2, height: 27, fill: 'rgba(255,255,255,.25)' }, svg);
+    });
+    if (smith) [138, 250].forEach((x) => svgEl('rect', { x, y: 40, width: 12, height: 8, rx: 2, fill: ACIDO, stroke: NEGRO }, svg));
+
+    const { lista, resto } = discosPorLado(peso, smith);
+    let cp = lista.length; // cuántos discos, desde dentro, siguen igual que antes
+    if (prev && !anim) { cp = 0; while (cp < lista.length && cp < prev.length && lista[cp].kg === prev[cp].kg) cp++; }
+    if (anim) cp = 0;
+    const L = posDiscos(lista);
+    // los discos que se quitan salen deslizándose por la manga
+    if (prev && !anim) posDiscos(prev).pos.forEach((p, i) => {
+      if (i < cp) return;
+      [[p.x, -1], [400 - p.x - p.w, 1]].forEach(([x, dir]) => discoCanto(svgEl('g', { class: 'plate sale', style: '--i:' + (prev.length - 1 - i) + ';--dx:' + dir * 90 + 'px' }, svg), x, p.w, p.d));
+    });
+    L.pos.forEach((p, i) => {
+      [[p.x, -1, 'l'], [400 - p.x - p.w, 1, 'r']].forEach(([x, dir, lado]) => {
+        const g = svgEl('g', { class: 'plate ' + lado + (i >= cp ? ' entra' : ''), style: '--i:' + Math.max(0, i - cp) + ';--dx:' + dir * 90 + 'px' }, svg);
+        discoCanto(g, x, p.w, p.d);
+      });
+    });
+    if (lista.length) { // cierres de muelle después del último disco
+      const cambia = anim || (prev && (cp < lista.length || prev.length !== lista.length));
+      [[L.fin - 6, -1], [400 - L.fin, 1]].forEach(([x, dir]) => {
+        const g = svgEl('g', { class: 'clip' + (cambia ? ' entra' : ''), style: '--i:' + Math.max(0, lista.length - cp) + ';--dx:' + dir * 40 + 'px' }, svg);
+        svgEl('rect', { x, y: 43, width: 6, height: 24, rx: 1.6, fill: D.acero, stroke: '#16171a', 'stroke-width': 0.6 }, g);
+        svgEl('rect', { x: x + 1.5, y: 45, width: 1, height: 20, fill: 'rgba(255,255,255,.6)' }, g);
+        svgEl('rect', { x: x + (dir < 0 ? -1.5 : 5.5), y: 38, width: 2, height: 7, rx: 1, fill: ACIDO }, g);
+      });
+    } else { // barra vacía: un destello recorre el acero de punta a punta
+      const cid = 'vacia' + (svg.dataset.u || 'x');
+      const cl = svgEl('clipPath', { id: cid }, svg);
+      svgEl('rect', { x: 10, y: 46.5, width: 125, height: 17, rx: 2.5 }, cl);
+      svgEl('rect', { x: 265, y: 46.5, width: 125, height: 17, rx: 2.5 }, cl);
+      svgEl('rect', { x: 135, y: 52, width: 130, height: 6 }, cl);
+      const g = svgEl('g', { 'clip-path': 'url(#' + cid + ')' }, svg);
+      svgEl('rect', { class: 'destello', x: -50, y: 40, width: 50, height: 30, fill: D.destello }, g);
+    }
+    svg._prev = { lista };
     return { lista, resto };
   }
 
   /* --- Par de mancuernas: el peso anotado es el TOTAL de las dos; cada una pesa la mitad --- */
   function dibujarMancuernas(svg, peso) {
     limpiar(svg);
-    const fondo = acero(svg);
+    acero(svg);
+    const D = svg._d;
     const kg = Math.max(0, peso) / 2;
+    const cambia = svg._prev && svg._prev.kg != null && svg._prev.kg !== kg;
     const hh = Math.min(94, 34 + Math.min(kg, 50) * 1.2);
     const hw = 15 + Math.min(kg, 50) * 0.28;
     const mitad = 40;
     [[105, 'l', '-1'], [295, 'r', '1']].forEach(([cx, lado, dir]) => {
-      svgEl('rect', { x: cx - mitad - 2, y: 51, width: mitad * 2 + 4, height: 8, fill: fondo, rx: 2 }, svg);
-      svgEl('rect', { x: cx - 20, y: 49.5, width: 40, height: 11, fill: '#3b3d40' }, svg);
-      for (let x = cx - 18; x <= cx + 18; x += 3.5) {
-        svgEl('line', { x1: x, y1: 49.5, x2: x, y2: 60.5, stroke: '#707378', 'stroke-width': 1 }, svg);
-      }
-      texto(svg, cx, 38, fmt.format(kg) + ' kg', { fill: ACIDO, 'font-size': 11, style: ESTILO_MONO, 'font-weight': 700 });
+      svgEl('ellipse', { cx, cy: 104, rx: mitad + hw + 6, ry: 3.5, fill: D.sombra }, svg);
+      // mango moleteado
+      svgEl('rect', { x: cx - mitad - 2, y: 51, width: mitad * 2 + 4, height: 8, rx: 2, fill: D.acero }, svg);
+      svgEl('rect', { x: cx - 20, y: 51, width: 40, height: 8, fill: D.mol }, svg);
+      svgEl('rect', { x: cx - 20, y: 51, width: 40, height: 8, fill: D.luz }, svg);
+      // lo que pesa cada una
+      const txt = fmt.format(kg) + ' kg', tw = 12 + txt.length * 6.4;
+      svgEl('rect', { x: cx - tw / 2, y: 24, width: tw, height: 16, rx: 8, fill: 'rgba(46,224,138,.1)', stroke: 'rgba(46,224,138,.4)', 'stroke-width': 0.7 }, svg);
+      texto(svg, cx, 35.5, txt, { fill: ACIDO, 'font-size': 10.5, style: ESTILO_MONO, 'font-weight': 700 });
       [cx - mitad - hw, cx + mitad].forEach((x, j) => {
-        const g = svgEl('g', { class: 'plate ' + lado, style: '--i:' + j + ';--dx:' + (dir * 30) + 'px' }, svg);
+        const g = svgEl('g', { class: 'plate ' + lado + (cambia ? ' crece' : ''), style: '--i:' + j + ';--dx:' + (dir * 30) + 'px' }, svg);
         const y = 55 - hh / 2, b = Math.min(10, hh * 0.18);
         const pts = [[x, y + b], [x + hw * 0.5, y], [x + hw, y + b], [x + hw, y + hh - b], [x + hw * 0.5, y + hh], [x, y + hh - b]]
           .map((p) => p.join(',')).join(' ');
-        svgEl('polygon', { points: pts, fill: OSCURO, stroke: NEGRO, 'stroke-width': 1.2, 'stroke-linejoin': 'round' }, g);
-        svgEl('rect', { x: x + hw * 0.18, y: y + b + 2, width: Math.max(1.5, hw * 0.16), height: hh - 2 * b - 4, rx: 1, fill: 'rgba(255,255,255,.2)' }, g);
-        svgEl('rect', { x: x + hw * 0.62, y: y + b + 6, width: 2, height: hh - 2 * b - 12, fill: ACIDO, opacity: .85 }, g);
+        svgEl('polygon', { points: pts, fill: D.cabeza, stroke: '#08090a', 'stroke-width': 1.1, 'stroke-linejoin': 'round' }, g);
+        svgEl('polygon', { points: pts, fill: D.luz }, g);
+        svgEl('rect', { x: j ? x - 3 : x + hw, y: 46, width: 3, height: 18, rx: 1, fill: D.acero, stroke: '#16171a', 'stroke-width': 0.5 }, g);
+        svgEl('rect', { x: x + hw * 0.18, y: y + b + 2, width: Math.max(1.5, hw * 0.12), height: hh - 2 * b - 4, rx: 1, fill: 'rgba(255,255,255,.16)' }, g);
+        svgEl('rect', { x: x + hw * 0.6, y: y + b + 6, width: 1.6, height: hh - 2 * b - 12, rx: 0.8, fill: ACIDO, opacity: 0.8 }, g);
       });
     });
+    svg._prev = { kg };
     return { kg };
   }
 
-  /* --- Pila de placas común a poleas y máquinas --- */
+  /* --- Pila de placas común a poleas y máquinas: al cambiar el peso, las placas elegidas suben y el pasador entra --- */
   const PLACAS = 11;
   function placasPila(peso) {
     if (!(peso > 0)) return { k: 0, kgPlaca: 5 };
@@ -3267,33 +3356,51 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     return { k: Math.min(PLACAS, Math.max(1, Math.round(peso / kgPlaca))), kgPlaca };
   }
   function pila(svg, peso, sx) {
+    const D = svg._d;
     const { k, kgPlaca } = placasPila(peso);
+    const anim = !!svg.closest('.anim');
+    const prev = svg._prev && svg._prev.k != null ? svg._prev.k : null;
+    svg._prev = { k };
     const sw = 54, pitch = 7, h = 5.5, base = 108, lift = 7;
-    svgEl('rect', { x: sx - 7, y: 14, width: 3, height: 96, fill: MARCO }, svg);
-    svgEl('rect', { x: sx + sw + 4, y: 14, width: 3, height: 96, fill: MARCO }, svg);
-    svgEl('line', { x1: sx + 12, y1: 14, x2: sx + 12, y2: 110, stroke: '#6d7075', 'stroke-width': 2 }, svg);
-    svgEl('line', { x1: sx + sw - 12, y1: 14, x2: sx + sw - 12, y2: 110, stroke: '#6d7075', 'stroke-width': 2 }, svg);
+    svgEl('ellipse', { cx: sx + sw / 2, cy: 110, rx: 46, ry: 2.6, fill: D.sombra }, svg);
+    svgEl('rect', { x: sx - 8, y: 10, width: 4, height: 100, rx: 1, fill: D.oscuro }, svg);
+    svgEl('rect', { x: sx + sw + 4, y: 10, width: 4, height: 100, rx: 1, fill: D.oscuro }, svg);
+    svgEl('rect', { x: sx - 8, y: 107.5, width: sw + 16, height: 3, rx: 1, fill: D.oscuro }, svg);
+    [sx + 12, sx + sw - 12].forEach((x) => svgEl('rect', { x: x - 1.3, y: 12, width: 2.6, height: 96, fill: D.cromoV }, svg));
+    const elegida = (i, kk) => i >= PLACAS - kk;
     let yTope = 0, yPasador = null;
     for (let i = 0; i < PLACAS; i++) {
-      const alzada = i >= PLACAS - k;
+      const alzada = elegida(i, k);
       const y = base - (i + 1) * pitch + (pitch - h) - (alzada ? lift : 0);
       if (i === PLACAS - 1) yTope = y;
       if (alzada && i === PLACAS - k) yPasador = y + h / 2;
-      const attrs = alzada ? { class: 'plate ' + (i % 2 ? 'r' : 'l'), style: '--i:' + (PLACAS - 1 - i) + ';--dx:-24px' } : {};
-      const g = svgEl('g', attrs, svg);
-      svgEl('rect', { x: sx, y, width: sw, height: h, rx: 1, fill: alzada ? ACIDO : '#4b4c51', stroke: NEGRO, 'stroke-width': 0.8 }, g);
-      svgEl('rect', { x: sx + 3, y: y + 1, width: sw - 6, height: 1, fill: 'rgba(255,255,255,.35)' }, g);
+      let cls = 'placa';
+      if (anim) { if (alzada) cls += ' mueve'; }
+      else if (prev != null && elegida(i, prev) !== alzada) cls += ' mueve';
+      const g = svgEl('g', { class: cls, style: '--i:' + (PLACAS - 1 - i) + ';--dy:' + (alzada ? lift : -lift) + 'px' }, svg);
+      svgEl('rect', { x: sx, y, width: sw, height: h, rx: 1.2, fill: alzada ? D.verde : D.gris, stroke: '#08090a', 'stroke-width': 0.7 }, g);
+      svgEl('rect', { x: sx + 3, y: y + 0.9, width: sw - 6, height: 0.9, rx: 0.4, fill: alzada ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.26)' }, g);
+      svgEl('circle', { cx: sx + sw / 2, cy: y + h / 2, r: 1.1, fill: alzada ? '#0d5a37' : '#121316' }, g);
     }
-    if (yPasador != null) {
-      svgEl('rect', { x: sx + sw - 4, y: yPasador - 1.5, width: 18, height: 3, fill: '#f1efe6', stroke: NEGRO, 'stroke-width': 0.6 }, svg);
-      svgEl('circle', { cx: sx + sw + 15, cy: yPasador, r: 3.2, fill: '#ff5a47', stroke: NEGRO, 'stroke-width': 0.8 }, svg);
+    if (yPasador != null) { // pasador: entra por el lado hasta la última placa elegida
+      const g = svgEl('g', { class: 'pin' + (anim || (prev != null && prev !== k) ? ' entra' : '') }, svg);
+      svgEl('rect', { x: sx + sw / 2, y: yPasador - 1.4, width: sw / 2 + 14, height: 2.8, rx: 1.4, fill: D.acero, stroke: '#111', 'stroke-width': 0.5 }, g);
+      svgEl('circle', { cx: sx + sw + 15, cy: yPasador, r: 3.8, fill: '#ff4a3d', stroke: '#2a0805', 'stroke-width': 0.8 }, g);
+      svgEl('circle', { cx: sx + sw + 13.8, cy: yPasador - 1.3, r: 1.1, fill: 'rgba(255,255,255,.65)' }, g);
     }
     return { k, kgPlaca, cx: sx + sw / 2, yTope };
   }
-  function cable(svg, d) { svgEl('path', { d, fill: 'none', stroke: '#c8cbd0', 'stroke-width': 1.6 }, svg); }
-  function roldana(svg, x, y, fondo) {
-    svgEl('circle', { cx: x, cy: y, r: 6, fill: '#2a2b2d', stroke: fondo, 'stroke-width': 2 }, svg);
-    svgEl('circle', { cx: x, cy: y, r: 1.6, fill: '#c8cbd0' }, svg);
+  function cable(svg, d) {
+    svgEl('path', { d, fill: 'none', stroke: '#0b0c0e', 'stroke-width': 2.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+    svgEl('path', { d, fill: 'none', stroke: '#d5d9de', 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+  }
+  function roldana(svg, x, y) {
+    svgEl('circle', { cx: x, cy: y, r: 6.5, fill: '#1b1c20', stroke: '#8f959d', 'stroke-width': 1.6 }, svg);
+    [0, 60, 120].forEach((a) => {
+      const r = a * Math.PI / 180, c = Math.cos(r) * 4.3, s = Math.sin(r) * 4.3;
+      svgEl('line', { x1: x - c, y1: y - s, x2: x + c, y2: y + s, stroke: '#4a4e55', 'stroke-width': 1 }, svg);
+    });
+    svgEl('circle', { cx: x, cy: y, r: 1.8, fill: '#d5d9de' }, svg);
   }
   function rotuloPeso(svg, x, peso, titulo) {
     texto(svg, x, 64, fmt.format(peso) + ' kg', { fill: ACIDO, 'font-size': 24, style: ESTILO_DISPLAY });
@@ -3426,21 +3533,29 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   function dibujarDisco(svg, peso) {
     limpiar(svg);
     acero(svg);
+    const D = svg._d;
     const kg = Math.max(0, peso);
     const COLORES = [[25, '#d62828'], [20, '#1f5fd6'], [15, '#e8b90c'], [10, '#1ea153'], [5, '#e9e9e4'], [2.5, '#2b2b2b'], [0, '#a7adb5']];
     const color = (COLORES.find(([k]) => kg >= k) || COLORES[COLORES.length - 1])[1];
     const r = 16 + Math.min(kg, 25) * 1.45;
-    const g = svgEl('g', { class: 'plate r', style: '--i:0;--dx:0px' }, svg);
-    svgEl('circle', { cx: 200, cy: 55, r, fill: color, stroke: NEGRO, 'stroke-width': 1.5 }, g);
-    svgEl('circle', { cx: 200, cy: 55, r: r * .72, fill: 'none', stroke: 'rgba(0,0,0,.25)', 'stroke-width': 2 }, g);
-    svgEl('circle', { cx: 200, cy: 55, r: 5, fill: '#111', stroke: '#777', 'stroke-width': 1 }, g);
-    texto(svg, 200, 55 + r * .45, kg > 0 ? fmt.format(kg) : '', { fill: kg >= 5 && kg < 10 ? '#111' : '#fff', 'font-size': Math.max(9, r * .32), style: ESTILO_MONO, 'font-weight': 700 });
+    const cambia = svg._prev && svg._prev.kg != null && svg._prev.kg !== kg;
+    svg._prev = { kg };
+    svgEl('ellipse', { cx: 200, cy: Math.min(106, 55 + r + 2), rx: r * 0.9, ry: 3, fill: D.sombra }, svg);
+    const g = svgEl('g', { class: 'plate r' + (cambia ? ' gira' : ''), style: '--i:0;--dx:0px' }, svg);
+    svgEl('circle', { cx: 200, cy: 55, r, fill: color, stroke: '#07080a', 'stroke-width': 1.2 }, g);
+    svgEl('circle', { cx: 200, cy: 55, r: r - 2.6, fill: 'none', stroke: 'rgba(255,255,255,.2)', 'stroke-width': 1 }, g);
+    svgEl('circle', { cx: 200, cy: 55, r: r * 0.68, fill: 'rgba(0,0,0,.14)', stroke: 'rgba(0,0,0,.28)', 'stroke-width': 1.2 }, g);
+    svgEl('path', { d: 'M' + (200 - r * 0.8) + ' ' + (55 - r * 0.24) + ' A' + (r * 0.83) + ' ' + (r * 0.83) + ' 0 0 1 ' + (200 - r * 0.24) + ' ' + (55 - r * 0.8), fill: 'none', stroke: 'rgba(255,255,255,.38)', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, g);
+    svgEl('circle', { cx: 200, cy: 55, r: 7, fill: D.acero, stroke: '#111', 'stroke-width': 0.8 }, g);
+    svgEl('circle', { cx: 200, cy: 55, r: 3.4, fill: '#0b0c0e' }, g);
+    texto(g, 200, 55 + r * 0.5, kg > 0 ? fmt.format(kg) : '', { fill: kg >= 5 && kg < 10 ? '#111' : '#fff', 'font-size': Math.max(9, r * 0.3), style: ESTILO_MONO, 'font-weight': 700 });
     texto(svg, 334, 62, kg > 0 ? fmt.format(kg) + ' kg' : 'Sin peso', { fill: ACIDO, 'font-size': 22, style: ESTILO_DISPLAY });
     texto(svg, 334, 76, 'UN SOLO DISCO', { fill: '#8d8a7f', 'font-size': 7.5, style: ESTILO_MONO + ';letter-spacing:.18em' });
     return {};
   }
   function dibujar(svg, equipo, peso) {
     const p = Number.isFinite(peso) && peso >= 0 ? peso : 0;
+    if (svg._eq !== normEq(equipo)) { svg._eq = normEq(equipo); svg._prev = null; } // otro equipo: nada que comparar
     switch (normEq(equipo)) {
       case 'smith': return dibujarBarra(svg, p, true);
       case 'mancuernas': return dibujarMancuernas(svg, p);
@@ -5659,7 +5774,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     void vp.offsetWidth;
     vp.classList.add('anim');
     clearTimeout(vp._t);
-    vp._t = setTimeout(() => vp.classList.remove('anim'), 1100);
+    vp._t = setTimeout(() => vp.classList.remove('anim'), 1700);
     actualizarSvgVivo();
   }
 
@@ -7699,7 +7814,7 @@ void main(){
      posición inicial a la final (o se muestran ambas si se reduce el movimiento).
      ==================================================================== */
   const FRENTE = { h: [100, 20], t: [[100, 30], [100, 70]], l1: [[100, 70], [94, 90], [92, 110]], l2: [[100, 70], [106, 90], [108, 110]] };
-  const frente = (a1, a2, extra) => Object.assign({ h: FRENTE.h, L: [FRENTE.t, FRENTE.l1, FRENTE.l2, a1, a2], w: [a1[a1.length - 1], a2[a2.length - 1]] }, extra || {});
+  const frente = (a1, a2, extra) => Object.assign({ f: 1, h: FRENTE.h, L: [FRENTE.t, FRENTE.l1, FRENTE.l2, a1, a2], w: [a1[a1.length - 1], a2[a2.length - 1]] }, extra || {});
   const POSES = {
     banca: { props: [['r', 30, 78, 112, 7], ['r', 40, 85, 4, 27], ['r', 132, 85, 4, 27]],
       S: { h: [30, 68], L: [[[40, 72], [104, 72]], [[104, 72], [128, 74], [132, 110]], [[46, 72], [60, 86], [52, 58]]], w: [[52, 58]] },
@@ -7709,7 +7824,7 @@ void main(){
       S: { h: [47, 37], L: [[[56, 46], [104, 74]], [[104, 74], [130, 74], [134, 110]], [[60, 49], [80, 60], [72, 38]]], w: [[72, 38]] },
       E: { h: [47, 37], L: [[[56, 46], [104, 74]], [[104, 74], [130, 74], [134, 110]], [[60, 49], [70, 30], [80, 13]]], w: [[80, 13]] } },
     aperturas_inclinadas: { props: [['r', 96, 80, 46, 7], ['b', 100, 82, 46, 50], ['r', 100, 87, 4, 25], ['r', 134, 87, 4, 25], ['r', 62, 64, 4, 48]],
-      S: { h: [47, 37], L: [[[56, 46], [104, 74]], [[104, 74], [130, 74], [134, 110]], [[60, 49], [74, 50], [88, 58]]], w: [[88, 58]] },
+      S: { h: [47, 37], L: [[[56, 46], [104, 74]], [[104, 74], [130, 74], [134, 110]], [[60, 49], [68, 57], [72, 62]]], w: [[72, 62]] },
       E: { h: [47, 37], L: [[[56, 46], [104, 74]], [[104, 74], [130, 74], [134, 110]], [[60, 49], [72, 32], [78, 16]]], w: [[78, 16]] } },
     curl_inclinado: { props: [['r', 96, 80, 46, 7], ['b', 100, 82, 46, 50], ['r', 100, 87, 4, 25], ['r', 134, 87, 4, 25], ['r', 62, 64, 4, 48]],
       S: { h: [47, 37], L: [[[56, 46], [104, 74]], [[104, 74], [130, 74], [134, 110]], [[60, 49], [58, 72], [56, 96]]], w: [[56, 96]] },
@@ -7723,52 +7838,62 @@ void main(){
       S: { h: [50, 85], L: [[[60, 82], [110, 62]], [[110, 62], [136, 58], [148, 70]], [[64, 80], [76, 94], [70, 70]]], w: [[70, 70]] },
       E: { h: [50, 85], L: [[[60, 82], [110, 62]], [[110, 62], [136, 58], [148, 70]], [[64, 80], [58, 62], [50, 42]]], w: [[50, 42]] } },
     aperturas_declinadas: { props: [['b', 116, 70, 50, 96], ['r', 60, 96, 4, 16], ['r', 108, 76, 4, 36], ['r', 140, 72, 14, 6], ['r', 145, 78, 4, 34]],
-      S: { h: [50, 85], L: [[[60, 82], [110, 62]], [[110, 62], [136, 58], [148, 70]], [[64, 80], [80, 80], [94, 88]]], w: [[94, 88]] },
+      S: { h: [50, 85], L: [[[60, 82], [110, 62]], [[110, 62], [136, 58], [148, 70]], [[64, 80], [70, 88], [73, 92]]], w: [[73, 92]] },
       E: { h: [50, 85], L: [[[60, 82], [110, 62]], [[110, 62], [136, 58], [148, 70]], [[64, 80], [58, 62], [52, 46]]], w: [[52, 46]] } },
-    aperturas: { S: frente([[100, 32], [80, 36], [62, 40]], [[100, 32], [120, 36], [138, 40]]),
+    aperturas: { polea: { a: [[12, 8], [188, 8]], props: [['r', 4, 0, 6, 112], ['r', 190, 0, 6, 112]] },
+                 S: frente([[100, 32], [80, 36], [62, 40]], [[100, 32], [120, 36], [138, 40]]),
                  E: frente([[100, 32], [90, 44], [98, 50]], [[100, 32], [110, 44], [102, 50]]) },
-    flexion: { S: { h: [40, 86], L: [[[50, 90], [110, 96]], [[110, 96], [135, 100], [160, 106]], [[54, 90], [68, 96], [54, 108]]] },
-               E: { h: [40, 58], L: [[[50, 64], [110, 84]], [[110, 84], [135, 95], [160, 106]], [[54, 66], [54, 88], [54, 108]]] } },
+    // flexión: el cuerpo forma una línea recta de los hombros a los pies; abajo el pecho casi toca el suelo
+    flexion: {
+      S: { h: [51, 94], L: [[[62, 98], [98, 101]], [[98, 101], [122, 104], [146, 106]], [[64, 99], [80, 92], [66, 108]]] },
+      E: { h: [52, 68], L: [[[62, 72], [95, 86]], [[95, 86], [121, 96], [146, 106]], [[64, 73], [65, 90], [66, 108]]] } },
+    // fondos: los hombros bajan hasta la altura de los codos (nunca por debajo de las barras) y suben con los brazos estirados
     fondos: { props: [['l', 70, 60, 130, 60], ['r', 72, 60, 4, 52], ['r', 124, 60, 4, 52]],
-      S: { h: [100, 56], L: [[[100, 66], [104, 96]], [[104, 96], [92, 106], [80, 102]], [[100, 68], [84, 60], [100, 60]]] },
-      E: { h: [100, 24], L: [[[100, 34], [104, 64]], [[104, 64], [92, 78], [80, 74]], [[100, 36], [100, 48], [100, 60]]] } },
-    press_vertical: { S: frente([[100, 32], [84, 40], [82, 24]], [[100, 32], [116, 40], [118, 24]]),
+      S: { h: [100, 36], L: [[[100, 46], [104, 76]], [[104, 76], [92, 90], [80, 86]], [[100, 48], [88, 54], [100, 60]]] },
+      E: { h: [100, 22], L: [[[100, 32], [104, 62]], [[104, 62], [92, 76], [80, 72]], [[100, 34], [100, 47], [100, 60]]] } },
+    press_vertical: { perfil: 1,
+                      S: frente([[100, 32], [84, 40], [82, 24]], [[100, 32], [116, 40], [118, 24]]),
                       E: frente([[100, 32], [92, 16], [90, 2]], [[100, 32], [108, 16], [110, 2]]) },
-    elev_lateral: { S: frente([[100, 32], [96, 50], [96, 66]], [[100, 32], [104, 50], [104, 66]]),
+    elev_lateral: { polea: { a: [[12, 106], [188, 106]] },
+                    S: frente([[100, 32], [96, 50], [96, 66]], [[100, 32], [104, 50], [104, 66]]),
                     E: frente([[100, 32], [80, 32], [62, 32]], [[100, 32], [120, 32], [138, 32]]) },
-    // jalón a una mano: un solo agarre desde la polea alta; el otro brazo descansa sobre el muslo
-    jalon_unilateral: { props: [['r', 112, 0, 20, 4]],
-      S: frente([[100, 32], [92, 50], [94, 68]], [[100, 32], [114, 18], [122, 4]], { w: [[122, 4]] }),
-      E: frente([[100, 32], [92, 50], [94, 68]], [[100, 32], [122, 46], [122, 30]], { w: [[122, 30]] }) },
-    // pullover en polea alta: de pie e inclinado, brazos casi rectos que bajan en arco desde la polea hasta los muslos
-    pullover_polea: { props: [['r', 166, 0, 8, 112], ['r', 156, 4, 14, 8]],
+    // jalón a una mano, sentado: un solo agarre desde la polea alta; el otro brazo descansa sobre el muslo
+    jalon_unilateral: { props: [['r', 80, 74, 40, 6], ['r', 98, 80, 4, 32], ['r', 84, 68, 10, 5], ['r', 106, 68, 10, 5]], polea: { a: [[124, -2]], fija: 1 },
+      S: { f: 1, h: [100, 30], L: [[[100, 40], [100, 72]], [[100, 72], [92, 78], [90, 110]], [[100, 72], [108, 78], [110, 110]], [[100, 42], [90, 56], [92, 72]], [[100, 42], [114, 24], [122, 8]]], w: [[122, 8]] },
+      E: { f: 1, h: [100, 30], L: [[[100, 40], [100, 72]], [[100, 72], [92, 78], [90, 110]], [[100, 72], [108, 78], [110, 110]], [[100, 42], [90, 56], [92, 72]], [[100, 42], [118, 56], [118, 40]]], w: [[118, 40]] } },
+    // pullover en polea: de pie e inclinado, brazos casi rectos que bajan en arco desde la polea hasta los muslos
+    pullover_polea: { props: [['r', 166, 0, 8, 112], ['r', 156, 4, 14, 8]], polea: { a: [[158, 8]], fija: 1 },
       S: { h: [120, 28], L: [[[114, 38], [100, 72]], [[100, 72], [98, 92], [96, 110]], [[100, 72], [106, 92], [110, 110]], [[114, 40], [130, 26], [146, 12]]], w: [[146, 12]] },
       E: { h: [120, 28], L: [[[114, 38], [100, 72]], [[100, 72], [98, 92], [96, 110]], [[100, 72], [106, 92], [110, 110]], [[114, 40], [118, 58], [118, 76]]], w: [[118, 76]] } },
-    jalon: { props: [['l', 60, 2, 140, 2]],
-      S: frente([[100, 32], [86, 18], [76, 4]], [[100, 32], [114, 18], [124, 4]]),
-      E: frente([[100, 32], [82, 42], [80, 26]], [[100, 32], [118, 42], [120, 26]]) },
-    encogimiento: { S: frente([[100, 34], [94, 52], [94, 70]], [[100, 34], [106, 52], [106, 70]]),
+    // jalón al pecho sentado (vista de frente): la barra baja hasta la parte alta del pecho con los codos hacia abajo
+    jalon: { props: [['r', 80, 74, 40, 6], ['r', 98, 80, 4, 32], ['r', 84, 68, 10, 5], ['r', 106, 68, 10, 5]], polea: { a: [[100, -2]], fija: 1, barra: 16 },
+      S: { f: 1, h: [100, 30], L: [[[100, 40], [100, 72]], [[100, 72], [92, 78], [90, 110]], [[100, 72], [108, 78], [110, 110]], [[100, 42], [86, 22], [78, 6]], [[100, 42], [114, 22], [122, 6]]], w: [[78, 6], [122, 6]] },
+      E: { f: 1, h: [100, 30], L: [[[100, 40], [100, 72]], [[100, 72], [92, 78], [90, 110]], [[100, 72], [108, 78], [110, 110]], [[100, 42], [82, 58], [80, 42]], [[100, 42], [118, 58], [120, 42]]], w: [[80, 42], [120, 42]] } },
+    encogimiento: { polea: { a: [[100, 112]] },
+                    S: frente([[100, 34], [94, 52], [94, 70]], [[100, 34], [106, 52], [106, 70]]),
                     E: Object.assign(frente([[100, 28], [94, 46], [94, 64]], [[100, 28], [106, 46], [106, 64]]), { h: [100, 16] }) },
-    // remo sentado en polea baja (triángulo, barra o maneral): sentado, pies en la plataforma, se jala hacia el abdomen
-    // face pull: de pie y derecho frente a la polea a la altura de la cara; jala la cuerda hacia la cara con los codos altos y abiertos
-    face_pull: { props: [['r', 168, 0, 8, 112], ['r', 158, 22, 14, 8]],
+    // face pull: de pie frente a la polea a la altura de la cara; jala la cuerda hacia la cara con los codos altos y abiertos
+    face_pull: { props: [['r', 168, 0, 8, 112], ['r', 158, 22, 14, 8]], polea: { a: [[160, 26]], fija: 1 },
       S: { h: [102, 18], L: [[[100, 30], [100, 68]], [[100, 68], [96, 90], [92, 110]], [[100, 68], [108, 90], [112, 110]], [[100, 32], [120, 30], [140, 27]]], w: [[140, 27]] },
       E: { h: [102, 18], L: [[[100, 30], [100, 68]], [[100, 68], [96, 90], [92, 110]], [[100, 68], [108, 90], [112, 110]], [[100, 32], [88, 24], [116, 21]]], w: [[116, 21]] } },
-    remo_polea: { props: [['r', 68, 82, 44, 6], ['r', 86, 88, 4, 24], ['r', 150, 72, 5, 40], ['r', 160, 58, 10, 10]],
+    // remo sentado en polea baja: sentado, pies en la plataforma; se jala hacia el abdomen con la espalda recta
+    remo_polea: { props: [['r', 68, 82, 44, 6], ['r', 86, 88, 4, 24], ['r', 150, 72, 5, 40], ['r', 160, 58, 10, 10]], polea: { a: [[162, 63]], fija: 1 },
       S: { h: [102, 36], L: [[[99, 45], [90, 82]], [[90, 82], [120, 68], [148, 82]], [[99, 47], [122, 56], [145, 63]]], w: [[145, 63]] },
-      E: { h: [84, 32], L: [[[86, 42], [90, 82]], [[90, 82], [120, 68], [148, 82]], [[86, 44], [70, 62], [96, 66]]], w: [[96, 66]] } },
+      E: { h: [88, 32], L: [[[88, 42], [90, 82]], [[90, 82], [120, 68], [148, 82]], [[88, 44], [72, 60], [98, 64]]], w: [[98, 64]] } },
     remo: { S: { h: [56, 40], L: [[[64, 46], [110, 60]], [[110, 60], [106, 86], [110, 110]], [[68, 48], [68, 70], [68, 90]]], w: [[68, 90]] },
             E: { h: [56, 40], L: [[[64, 46], [110, 60]], [[110, 60], [106, 86], [110, 110]], [[68, 48], [86, 60], [82, 72]]], w: [[82, 72]] } },
-    curl: { S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [102, 50], [104, 68]]], w: [[104, 68]] },
+    curl: { polea: { a: [[150, 106]], props: [['r', 152, 8, 6, 104]] },
+            S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [102, 50], [104, 68]]], w: [[104, 68]] },
             E: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [102, 50], [114, 36]]], w: [[114, 36]] } },
-    // tríceps por encima de la cabeza: codos arriba junto a la cabeza, el antebrazo baja detrás de la nuca y se estira hacia arriba y adelante
-    triceps_cabeza_polea: { props: [['r', 18, 4, 6, 108], ['l', 24, 100, 96, 38]], S: { h: [126, 42], L: [[[114, 52], [92, 84]], [[92, 84], [106, 97], [104, 110]], [[114, 54], [116, 25], [98, 37]]], w: [[98, 37]] }, E: { h: [126, 42], L: [[[114, 52], [92, 84]], [[92, 84], [106, 97], [104, 110]], [[114, 54], [116, 25], [119, 3]]], w: [[119, 3]] } },
+    // tríceps por encima de la cabeza: de espaldas a la polea baja, el antebrazo baja detrás de la nuca y se estira hacia arriba y adelante
+    triceps_cabeza_polea: { props: [['r', 18, 4, 6, 108]], polea: { a: [[26, 98]], fija: 1 }, S: { h: [126, 42], L: [[[114, 52], [92, 84]], [[92, 84], [106, 97], [104, 110]], [[114, 54], [116, 25], [98, 37]]], w: [[98, 37]] }, E: { h: [126, 42], L: [[[114, 52], [92, 84]], [[92, 84], [106, 97], [104, 110]], [[114, 54], [116, 25], [119, 3]]], w: [[119, 3]] } },
     triceps_cabeza: { S: { h: [126, 42], L: [[[114, 52], [92, 84]], [[92, 84], [106, 97], [104, 110]], [[114, 54], [116, 25], [98, 37]]], w: [[98, 37]] }, E: { h: [126, 42], L: [[[114, 52], [92, 84]], [[92, 84], [106, 97], [104, 110]], [[114, 54], [116, 25], [119, 3]]], w: [[119, 3]] } },
-    triceps: { props: [['l', 118, 0, 118, 6]],
+    // extensión de tríceps en polea alta: el codo queda fijo pegado al costado y solo se mueve el antebrazo
+    triceps: { props: [['r', 108, 0, 34, 4]], polea: { a: [[124, 2]], fija: 1 },
       S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [104, 50], [118, 42]]], w: [[118, 42]] },
       E: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [104, 50], [106, 70]]], w: [[106, 70]] } },
-    sentadilla: { S: { h: [100, 12], L: [[[100, 22], [100, 58]], [[100, 58], [102, 84], [100, 110]], [[100, 24], [92, 30], [100, 22]]], w: [[100, 22]] },
-                  E: { h: [112, 44], L: [[[110, 54], [92, 80]], [[92, 80], [118, 88], [102, 110]], [[110, 56], [102, 62], [110, 54]]], w: [[110, 54]] } },
+    sentadilla: { discoAtras: 1, S: { h: [100, 12], L: [[[100, 22], [100, 58]], [[100, 58], [102, 84], [100, 110]], [[100, 24], [92, 30], [100, 22]]], w: [[96, 24]] },
+                  E: { h: [112, 44], L: [[[110, 54], [92, 80]], [[92, 80], [118, 88], [102, 110]], [[110, 56], [102, 62], [110, 54]]], w: [[106, 52]] } },
     zancada: { S: { h: [100, 18], L: [[[100, 28], [100, 62]], [[100, 62], [104, 86], [104, 110]], [[100, 62], [96, 86], [96, 110]], [[100, 30], [100, 48], [100, 66]]], w: [[100, 66]] },
                E: { h: [100, 44], L: [[[100, 54], [100, 84]], [[100, 84], [122, 86], [124, 110]], [[100, 84], [84, 100], [70, 108]], [[100, 56], [100, 74], [100, 92]]], w: [[100, 92]] } },
     bisagra: { S: { h: [70, 44], L: [[[78, 50], [112, 62]], [[112, 62], [106, 86], [110, 110]], [[80, 52], [82, 72], [84, 92]]], w: [[84, 92]] },
@@ -7776,22 +7901,23 @@ void main(){
     hip_thrust: { props: [['r', 14, 56, 30, 10], ['r', 18, 66, 4, 46]],
       S: { h: [26, 48], L: [[[36, 56], [86, 80]], [[86, 80], [116, 76], [122, 110]], [[40, 58], [60, 70], [84, 78]]], w: [[86, 78]] },
       E: { h: [26, 48], L: [[[36, 56], [94, 54]], [[94, 54], [118, 62], [122, 110]], [[40, 58], [66, 56], [92, 52]]], w: [[94, 52]] } },
-    prensa: { props: [['r', 38, 74, 46, 8], ['l', 40, 74, 26, 36]],
-      S: { h: [32, 30], L: [[[40, 38], [78, 74]], [[78, 74], [100, 50], [124, 62]], [[44, 42], [60, 60], [76, 70]]], w: [[126, 62]] },
-      E: { h: [32, 30], L: [[[40, 38], [78, 74]], [[78, 74], [112, 58], [146, 46]], [[44, 42], [60, 60], [76, 70]]], w: [[148, 46]] } },
-    ext_pierna: { props: [['r', 76, 70, 40, 8], ['r', 92, 78, 6, 34]],
+    prensa: { props: [['r', 38, 74, 46, 8], ['l', 40, 74, 26, 36]], plataforma: -36,
+      S: { h: [32, 30], L: [[[40, 38], [78, 74]], [[78, 74], [100, 50], [124, 62]], [[44, 42], [60, 60], [76, 70]]], w: [[127, 61]] },
+      E: { h: [32, 30], L: [[[40, 38], [78, 74]], [[78, 74], [112, 58], [146, 46]], [[44, 42], [60, 60], [76, 70]]], w: [[149, 45]] } },
+    ext_pierna: { props: [['r', 76, 70, 40, 8], ['r', 92, 78, 6, 34], ['r', 72, 30, 6, 44]], palanca: [124, 72],
       S: { h: [96, 22], L: [[[96, 32], [96, 70]], [[96, 70], [124, 70], [124, 100]], [[96, 34], [100, 52], [104, 70]]], w: [[124, 100]] },
       E: { h: [96, 22], L: [[[96, 32], [96, 70]], [[96, 70], [124, 70], [152, 64]], [[96, 34], [100, 52], [104, 70]]], w: [[152, 64]] } },
-    curl_pierna: { props: [['r', 36, 64, 112, 7], ['r', 50, 71, 4, 41], ['r', 132, 71, 4, 41]],
-      S: { h: [40, 56], L: [[[50, 60], [110, 60]], [[110, 60], [138, 60], [166, 60]], [[54, 60], [48, 70], [40, 64]]], w: [[166, 58]] },
-      E: { h: [40, 56], L: [[[50, 60], [110, 60]], [[110, 60], [138, 60], [136, 32]], [[54, 60], [48, 70], [40, 64]]], w: [[136, 32]] } },
+    curl_pierna: { props: [['r', 36, 64, 112, 7], ['r', 50, 71, 4, 41], ['r', 132, 71, 4, 41]], palanca: [138, 64],
+      S: { h: [40, 56], L: [[[50, 60], [110, 60]], [[110, 60], [138, 60], [166, 60]], [[54, 60], [48, 70], [40, 64]]], w: [[166, 56]] },
+      E: { h: [40, 56], L: [[[50, 60], [110, 60]], [[110, 60], [138, 60], [136, 32]], [[54, 60], [48, 70], [40, 64]]], w: [[140, 32]] } },
     pantorrilla: { props: [['r', 86, 106, 30, 6]],
       S: { h: [100, 20], L: [[[100, 30], [100, 66]], [[100, 66], [100, 88], [98, 106], [110, 106]], [[100, 32], [100, 50], [100, 68]]] },
       E: { h: [100, 12], L: [[[100, 22], [100, 58]], [[100, 58], [100, 80], [104, 98], [110, 106]], [[100, 24], [100, 42], [100, 60]]] } },
     crunch: { S: { h: [50, 98], L: [[[60, 100], [110, 102]], [[110, 102], [128, 84], [146, 104]], [[62, 100], [54, 92], [48, 96]]] },
               E: { h: [64, 78], L: [[[72, 86], [110, 102]], [[110, 102], [128, 84], [146, 104]], [[74, 86], [64, 78], [60, 80]]] } },
-    plancha: { S: { h: [48, 80], L: [[[56, 84], [112, 92]], [[112, 92], [136, 98], [160, 104]], [[58, 86], [58, 104], [72, 104]]] },
-               E: { h: [48, 78], L: [[[56, 82], [112, 90]], [[112, 90], [136, 97], [160, 104]], [[58, 84], [58, 104], [72, 104]]] } },
+    plancha: {
+      S: { h: [51, 87], L: [[[62, 90], [97, 97]], [[97, 97], [122, 101], [146, 106]], [[62, 91], [62, 106], [78, 106]]] },
+      E: { h: [51, 85], L: [[[62, 88], [97, 95]], [[97, 95], [122, 100], [146, 106]], [[62, 89], [62, 106], [78, 106]]] } },
     // ---- Poses específicas: cada una imita cómo se hace de verdad el ejercicio ----
     pullover_mancuerna: { props: [['r', 30, 78, 112, 7], ['r', 40, 85, 4, 27], ['r', 132, 85, 4, 27]],
       S: { h: [30, 68], L: [[[40, 72], [104, 72]], [[104, 72], [128, 74], [132, 110]], [[46, 72], [28, 64], [10, 60]]], w: [[10, 60]] },
@@ -7802,7 +7928,7 @@ void main(){
     hiperextension: { props: [['b', 94, 70, 112, 84], ['r', 118, 84, 4, 28], ['r', 138, 98, 12, 6]],
       S: { h: [72, 102], L: [[[100, 66], [120, 86], [140, 102]], [[100, 66], [80, 94]], [[82, 92], [90, 84], [88, 80]]] },
       E: { h: [66, 34], L: [[[100, 66], [120, 86], [140, 102]], [[100, 66], [74, 42]], [[76, 44], [86, 50], [90, 44]]] } },
-    crunch_polea: { props: [['r', 14, 0, 8, 112], ['r', 20, 6, 12, 8]],
+    crunch_polea: { props: [['r', 14, 0, 8, 112], ['r', 20, 6, 12, 8]], polea: { a: [[26, 10]], fija: 1 },
       S: { h: [122, 36], L: [[[82, 110], [106, 110], [106, 80]], [[106, 80], [118, 46]], [[118, 48], [112, 38], [118, 32]]], w: [[118, 32]] },
       E: { h: [140, 80], L: [[[82, 110], [106, 110], [106, 80]], [[106, 80], [132, 70]], [[132, 70], [128, 62], [138, 70]]], w: [[138, 70]] } },
     colgado_piernas: { props: [['l', 70, 4, 130, 4]],
@@ -7811,13 +7937,13 @@ void main(){
     elev_piernas_suelo: { props: [['r', 30, 78, 112, 7], ['r', 40, 85, 4, 27], ['r', 132, 85, 4, 27]],
       S: { h: [30, 68], L: [[[40, 72], [100, 72]], [[44, 72], [36, 82], [30, 84]], [[100, 72], [124, 72], [148, 72]]] },
       E: { h: [30, 68], L: [[[40, 72], [100, 72]], [[44, 72], [36, 82], [30, 84]], [[100, 72], [102, 48], [104, 24]]] } },
-    rueda: {
+    rueda: { carga: 'rueda',
       S: { h: [106, 70], L: [[[48, 110], [70, 110], [76, 82]], [[76, 82], [98, 74]], [[98, 76], [100, 90], [100, 104]]], w: [[100, 104]] },
       E: { h: [132, 92], L: [[[48, 110], [70, 110], [86, 98]], [[86, 98], [124, 96]], [[124, 98], [140, 100], [156, 104]]], w: [[156, 104]] } },
     russian: {
       S: { h: [96, 38], L: [[[100, 86], [97, 48]], [[100, 86], [88, 78], [84, 96]], [[100, 86], [112, 78], [116, 96]], [[97, 52], [84, 62], [78, 74]], [[97, 52], [92, 66], [78, 74]]], w: [[78, 74]] },
       E: { h: [104, 38], L: [[[100, 86], [103, 48]], [[100, 86], [88, 78], [84, 96]], [[100, 86], [112, 78], [116, 96]], [[103, 52], [108, 66], [122, 74]], [[103, 52], [116, 62], [122, 74]]], w: [[122, 74]] } },
-    lenador: { props: [['r', 172, 0, 8, 112], ['r', 162, 4, 12, 8]],
+    lenador: { props: [['r', 172, 0, 8, 112], ['r', 162, 4, 12, 8]], polea: { a: [[164, 8]], fija: 1 },
       S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [90, 90], [84, 110]], [[100, 68], [110, 90], [116, 110]], [[100, 32], [116, 20], [132, 8]], [[100, 32], [114, 22], [131, 9]]], w: [[132, 8]] },
       E: { h: [98, 20], L: [[[100, 30], [100, 68]], [[100, 68], [90, 90], [84, 110]], [[100, 68], [110, 90], [116, 110]], [[100, 32], [86, 48], [72, 64]], [[100, 32], [88, 50], [73, 63]]], w: [[72, 64]] } },
     crunch_inverso: {
@@ -7826,10 +7952,10 @@ void main(){
     curl_predicador: { props: [['r', 72, 82, 24, 6], ['r', 82, 88, 4, 24], ['b', 94, 54, 112, 70], ['r', 108, 70, 4, 42]],
       S: { h: [88, 32], L: [[[86, 42], [84, 80]], [[84, 80], [106, 82], [108, 110]], [[88, 44], [106, 60], [124, 76]]], w: [[124, 76]] },
       E: { h: [88, 32], L: [[[86, 42], [84, 80]], [[84, 80], [106, 82], [108, 110]], [[88, 44], [106, 60], [104, 40]]], w: [[104, 40]] } },
-    curl_polea_alta: { props: [['r', 8, 0, 6, 112], ['r', 186, 0, 6, 112]],
-      S: { h: [100, 20], L: [[[100, 30], [100, 70]], [[100, 70], [94, 90], [92, 110]], [[100, 70], [106, 90], [108, 110]], [[100, 32], [80, 30], [60, 28]], [[100, 32], [120, 30], [140, 28]]], w: [[60, 28], [140, 28]] },
-      E: { h: [100, 20], L: [[[100, 30], [100, 70]], [[100, 70], [94, 90], [92, 110]], [[100, 70], [106, 90], [108, 110]], [[100, 32], [80, 30], [86, 14]], [[100, 32], [120, 30], [114, 14]]], w: [[86, 14], [114, 14]] } },
-    curl_muneca: { props: [['r', 70, 82, 30, 6], ['r', 82, 88, 4, 24]],
+    curl_polea_alta: { props: [['r', 8, 0, 6, 112], ['r', 186, 0, 6, 112]], polea: { a: [[14, 26], [186, 26]], fija: 1 },
+      S: { f: 1, h: [100, 20], L: [[[100, 30], [100, 70]], [[100, 70], [94, 90], [92, 110]], [[100, 70], [106, 90], [108, 110]], [[100, 32], [80, 30], [60, 28]], [[100, 32], [120, 30], [140, 28]]], w: [[60, 28], [140, 28]] },
+      E: { f: 1, h: [100, 20], L: [[[100, 30], [100, 70]], [[100, 70], [94, 90], [92, 110]], [[100, 70], [106, 90], [108, 110]], [[100, 32], [80, 30], [86, 14]], [[100, 32], [120, 30], [114, 14]]], w: [[86, 14], [114, 14]] } },
+    curl_muneca: { props: [['r', 70, 82, 30, 6], ['r', 82, 88, 4, 24]], polea: { a: [[150, 106]], props: [['r', 152, 8, 6, 104]] },
       S: { h: [100, 38], L: [[[84, 80], [94, 46]], [[84, 80], [112, 80], [112, 110]], [[94, 48], [94, 74], [118, 74], [124, 84]]], w: [[124, 84]] },
       E: { h: [100, 38], L: [[[84, 80], [94, 46]], [[84, 80], [112, 80], [112, 110]], [[94, 48], [94, 74], [118, 74], [126, 66]]], w: [[126, 66]] } },
     curl_arana: { props: [['r', 96, 80, 46, 7], ['b', 100, 82, 46, 50], ['r', 100, 87, 4, 25], ['r', 134, 87, 4, 25], ['r', 62, 64, 4, 48]],
@@ -7838,24 +7964,25 @@ void main(){
     curl_concentrado: { props: [['r', 70, 80, 30, 6], ['r', 82, 86, 4, 26]],
       S: { h: [110, 40], L: [[[84, 78], [104, 48]], [[84, 78], [110, 80], [112, 110]], [[104, 50], [108, 76], [110, 98]]], w: [[110, 98]] },
       E: { h: [110, 40], L: [[[84, 78], [104, 48]], [[84, 78], [110, 80], [112, 110]], [[104, 50], [108, 76], [100, 58]]], w: [[100, 58]] } },
-    curl_femoral_sentado: { props: [['r', 66, 82, 40, 6], ['r', 84, 88, 4, 24], ['r', 62, 40, 6, 48]],
-      S: { h: [76, 32], L: [[[80, 80], [76, 42]], [[76, 46], [84, 62], [92, 74]], [[80, 80], [106, 80], [132, 80]]], w: [[134, 84]] },
-      E: { h: [76, 32], L: [[[80, 80], [76, 42]], [[76, 46], [84, 62], [92, 74]], [[80, 80], [106, 80], [98, 104]]], w: [[100, 106]] } },
+    curl_femoral_sentado: { props: [['r', 66, 82, 40, 6], ['r', 84, 88, 4, 24], ['r', 62, 40, 6, 48]], palanca: [106, 82],
+      S: { h: [76, 32], L: [[[80, 80], [76, 42]], [[76, 46], [84, 62], [92, 74]], [[80, 80], [106, 80], [132, 80]]], w: [[134, 85]] },
+      E: { h: [76, 32], L: [[[80, 80], [76, 42]], [[76, 46], [84, 62], [92, 74]], [[80, 80], [106, 80], [98, 104]]], w: [[102, 106]] } },
     curl_femoral_pie: { props: [['r', 124, 24, 8, 88]],
       S: { h: [102, 20], L: [[[100, 30], [100, 68]], [[100, 68], [102, 90], [102, 110]], [[100, 34], [112, 44], [124, 40]], [[100, 68], [106, 90], [106, 108]]], w: [[106, 108]] },
       E: { h: [102, 20], L: [[[100, 30], [100, 68]], [[100, 68], [102, 90], [102, 110]], [[100, 34], [112, 44], [124, 40]], [[100, 68], [106, 90], [86, 82]]], w: [[86, 82]] } },
     nordico: { props: [['r', 66, 102, 12, 8]],
       S: { h: [100, 32], L: [[[76, 110], [100, 110], [100, 76]], [[100, 76], [100, 42]], [[100, 46], [108, 56], [104, 60]]] },
       E: { h: [158, 60], L: [[[76, 110], [100, 110], [126, 88]], [[126, 88], [152, 66]], [[150, 68], [160, 82], [166, 98]]] } },
-    elev_frontal: {
+    elev_frontal: { polea: { a: [[66, 106]], props: [['r', 58, 8, 6, 104]] },
       S: { h: [102, 20], L: [[[100, 30], [100, 68]], [[100, 68], [98, 90], [98, 110]], [[100, 68], [104, 90], [104, 110]], [[100, 32], [102, 50], [104, 68]]], w: [[104, 68]] },
       E: { h: [102, 20], L: [[[100, 30], [100, 68]], [[100, 68], [98, 90], [98, 110]], [[100, 68], [104, 90], [104, 110]], [[100, 32], [120, 32], [140, 32]]], w: [[140, 32]] } },
+    // pájaros: inclinado con la espalda casi paralela al suelo; los brazos se abren hacia los lados hasta la altura de los hombros
     pajaros: {
       S: { h: [142, 44], L: [[[100, 64], [132, 50]], [[100, 64], [104, 86], [100, 110]], [[100, 64], [96, 86], [94, 110]], [[130, 52], [131, 70], [132, 88]]], w: [[132, 88]] },
-      E: { h: [142, 44], L: [[[100, 64], [132, 50]], [[100, 64], [104, 86], [100, 110]], [[100, 64], [96, 86], [94, 110]], [[130, 52], [126, 36], [120, 20]]], w: [[120, 20]] } },
+      E: { h: [142, 44], L: [[[100, 64], [132, 50]], [[100, 64], [104, 86], [100, 110]], [[100, 64], [96, 86], [94, 110]], [[130, 52], [136, 58], [141, 61]]], w: [[141, 61]] } },
     aperturas_inversas: { S: frente([[100, 32], [90, 44], [98, 50]], [[100, 32], [110, 44], [102, 50]]),
                           E: frente([[100, 32], [80, 36], [62, 40]], [[100, 32], [120, 36], [138, 40]]) },
-    aperturas_bajas: { props: [['r', 8, 98, 10, 10], ['r', 182, 98, 10, 10]],
+    aperturas_bajas: { props: [['r', 8, 98, 10, 10], ['r', 182, 98, 10, 10]], polea: { a: [[13, 103], [187, 103]], fija: 1 },
       S: frente([[100, 32], [84, 50], [72, 68]], [[100, 32], [116, 50], [128, 68]]),
       E: frente([[100, 32], [90, 44], [98, 38]], [[100, 32], [110, 44], [102, 38]]) },
     granjero: {
@@ -7873,28 +8000,28 @@ void main(){
     plancha_lateral: {
       S: { h: [58, 78], L: [[[66, 84], [106, 96], [150, 108]], [[66, 84], [64, 106], [80, 106]], [[68, 82], [80, 70], [88, 58]]] },
       E: { h: [58, 78], L: [[[66, 84], [106, 90], [150, 108]], [[66, 84], [64, 106], [80, 106]], [[68, 82], [80, 70], [88, 58]]] } },
-    pallof: { props: [['r', 20, 0, 8, 112], ['r', 26, 42, 12, 8]],
+    pallof: { props: [['r', 20, 0, 8, 112], ['r', 26, 42, 12, 8]], polea: { a: [[36, 46]], fija: 1 },
       S: { h: [102, 20], L: [[[100, 30], [100, 68]], [[100, 68], [92, 90], [88, 110]], [[100, 68], [110, 90], [114, 110]], [[100, 32], [96, 48], [110, 46]]], w: [[110, 46]] },
       E: { h: [102, 20], L: [[[100, 30], [100, 68]], [[100, 68], [92, 90], [88, 110]], [[100, 68], [110, 90], [114, 110]], [[100, 32], [120, 40], [140, 46]]], w: [[140, 46]] } },
     dead_bug: {
       S: { h: [40, 98], L: [[[48, 102], [96, 102]], [[52, 102], [52, 82], [52, 62]], [[96, 102], [96, 80], [118, 80]]] },
       E: { h: [40, 98], L: [[[48, 102], [96, 102]], [[52, 102], [34, 98], [16, 94]], [[96, 102], [120, 98], [146, 96]]] } },
-    prensa_pantorrilla: { props: [['r', 38, 74, 46, 8], ['l', 40, 74, 26, 36]],
-      S: { h: [32, 30], L: [[[40, 38], [78, 74]], [[78, 74], [110, 60], [140, 48], [146, 40]], [[44, 42], [60, 60], [76, 70]]], w: [[148, 40]] },
+    prensa_pantorrilla: { props: [['r', 38, 74, 46, 8], ['l', 40, 74, 26, 36]], plataforma: -36,
+      S: { h: [32, 30], L: [[[40, 38], [78, 74]], [[78, 74], [110, 60], [140, 48], [146, 40]], [[44, 42], [60, 60], [76, 70]]], w: [[148, 41]] },
       E: { h: [32, 30], L: [[[40, 38], [78, 74]], [[78, 74], [110, 60], [140, 48], [152, 46]], [[44, 42], [60, 60], [76, 70]]], w: [[154, 46]] } },
     remo_invertido: { props: [['l', 72, 62, 124, 62], ['r', 70, 62, 4, 50], ['r', 122, 62, 4, 50]],
       S: { h: [86, 86], L: [[[96, 88], [130, 98], [162, 108]], [[96, 88], [96, 75], [96, 62]]], w: [[96, 62]] },
       E: { h: [86, 68], L: [[[96, 70], [130, 88], [162, 108]], [[96, 72], [82, 74], [96, 62]]], w: [[96, 62]] } },
-    remo_menton: {
+    remo_menton: { polea: { a: [[100, 112]] },
       S: frente([[100, 32], [94, 50], [96, 68]], [[100, 32], [106, 50], [104, 68]], { w: [[96, 68], [104, 68]] }),
       E: frente([[100, 32], [80, 24], [94, 30]], [[100, 32], [120, 24], [106, 30]], { w: [[94, 30], [106, 30]] }) },
-    thruster: {
+    thruster: { discoAtras: 1,
       S: { h: [112, 44], L: [[[110, 54], [92, 80]], [[92, 80], [118, 88], [102, 110]], [[110, 56], [102, 62], [110, 54]]], w: [[110, 54]] },
       E: { h: [100, 22], L: [[[100, 32], [100, 64]], [[100, 64], [102, 88], [102, 110]], [[100, 34], [101, 20], [102, 8]]], w: [[102, 8]] } },
     press_frances: { props: [['r', 30, 78, 112, 7], ['r', 40, 85, 4, 27], ['r', 132, 85, 4, 27]],
       S: { h: [30, 68], L: [[[40, 72], [104, 72]], [[104, 72], [128, 74], [132, 110]], [[46, 72], [45, 50], [46, 30]]], w: [[46, 30]] },
       E: { h: [30, 68], L: [[[40, 72], [104, 72]], [[104, 72], [128, 74], [132, 110]], [[46, 72], [44, 50], [28, 58]]], w: [[28, 58]] } },
-    patada_triceps: {
+    patada_triceps: { polea: { a: [[30, 104]], props: [['r', 22, 8, 6, 104]] },
       S: { h: [56, 40], L: [[[64, 46], [110, 60]], [[110, 60], [106, 86], [110, 110]], [[68, 48], [88, 54], [88, 74]]], w: [[88, 74]] },
       E: { h: [56, 40], L: [[[64, 46], [110, 60]], [[110, 60], [106, 86], [110, 110]], [[68, 48], [88, 54], [108, 58]]], w: [[108, 58]] } },
     fondos_banco: { props: [['r', 40, 72, 30, 6], ['r', 44, 78, 4, 34]],
@@ -7903,38 +8030,80 @@ void main(){
     puente: {
       S: { h: [30, 100], L: [[[40, 104], [84, 104]], [[44, 104], [60, 108], [76, 108]], [[84, 104], [104, 84], [116, 108]]] },
       E: { h: [30, 100], L: [[[40, 104], [84, 84]], [[44, 104], [60, 108], [76, 108]], [[84, 84], [106, 82], [116, 108]]] } },
-    patada_gluteo: { props: [['r', 144, 10, 6, 102]],
+    patada_gluteo: { props: [['r', 144, 10, 6, 102]], polea: { a: [[147, 106]] },
       S: { h: [120, 26], L: [[[114, 36], [96, 66]], [[96, 66], [100, 88], [100, 110]], [[114, 38], [128, 44], [142, 40]], [[96, 66], [98, 88], [94, 106]]], w: [[94, 106]] },
       E: { h: [120, 26], L: [[[114, 36], [96, 66]], [[96, 66], [100, 88], [100, 110]], [[114, 38], [128, 44], [142, 40]], [[96, 66], [76, 78], [56, 88]]], w: [[56, 88]] } },
     abduccion: { props: [['r', 78, 68, 44, 8], ['r', 98, 76, 4, 36]],
       S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 32], [86, 50], [82, 66]], [[100, 32], [114, 50], [118, 66]], [[100, 68], [94, 76], [94, 104]], [[100, 68], [106, 76], [106, 104]]], w: [[90, 78], [110, 78]] },
       E: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 32], [86, 50], [82, 66]], [[100, 32], [114, 50], [118, 66]], [[100, 68], [78, 74], [76, 104]], [[100, 68], [122, 74], [124, 104]]], w: [[74, 76], [126, 76]] } },
-    abduccion_polea: { props: [['r', 62, 10, 6, 102], ['r', 8, 100, 10, 10]],
+    abduccion_polea: { props: [['r', 62, 10, 6, 102], ['r', 8, 100, 10, 10]], polea: { a: [[13, 105]], fija: 1 },
       S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 32], [84, 40], [70, 44]], [[100, 32], [110, 46], [104, 60]], [[100, 68], [94, 90], [92, 110]], [[100, 68], [106, 90], [108, 108]]], w: [[108, 108]] },
       E: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 32], [84, 40], [70, 44]], [[100, 32], [110, 46], [104, 60]], [[100, 68], [94, 90], [92, 110]], [[100, 68], [124, 84], [144, 98]]], w: [[144, 98]] } },
-    rodillo: {
+    rodillo: { carga: 'rodillo',
       S: { h: [102, 20], L: [[[100, 30], [100, 68]], [[100, 68], [98, 90], [98, 110]], [[100, 68], [104, 90], [104, 110]], [[100, 32], [120, 32], [140, 32], [146, 28]]], w: [[143, 64]] },
       E: { h: [102, 20], L: [[[100, 30], [100, 68]], [[100, 68], [98, 90], [98, 110]], [[100, 68], [104, 90], [104, 110]], [[100, 32], [120, 32], [140, 32], [146, 37]]], w: [[143, 46]] } },
-    elev_y: { S: frente([[100, 32], [94, 50], [94, 66]], [[100, 32], [106, 50], [106, 66]]),
-              E: frente([[100, 32], [87, 20], [76, 9]], [[100, 32], [113, 20], [124, 9]]) },
+    elev_y: { perfil: 1, S: frente([[100, 32], [94, 50], [94, 66]], [[100, 32], [106, 50], [106, 66]]),
+              E: frente([[100, 32], [88, 20], [78, 10]], [[100, 32], [112, 20], [122, 10]]) },
     swing: {
       S: { h: [70, 44], L: [[[78, 50], [112, 62]], [[112, 62], [106, 86], [110, 110]], [[80, 52], [92, 72], [102, 90]]], w: [[103, 93]] },
       E: { h: [104, 18], L: [[[104, 28], [106, 64]], [[106, 64], [106, 88], [108, 110]], [[104, 30], [124, 32], [144, 34]]], w: [[146, 35]] } },
-    cargada: {
+    cargada: { discoAtras: 1,
       S: { h: [70, 44], L: [[[78, 50], [112, 62]], [[112, 62], [106, 86], [110, 110]], [[80, 52], [82, 72], [84, 92]]], w: [[84, 92]] },
       E: { h: [104, 18], L: [[[104, 28], [106, 64]], [[106, 64], [106, 88], [108, 110]], [[104, 30], [118, 38], [110, 28]]], w: [[110, 28]] } },
     aduccion: { props: [['r', 78, 68, 44, 8], ['r', 98, 76, 4, 36]],
       S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 32], [86, 50], [82, 66]], [[100, 32], [114, 50], [118, 66]], [[100, 68], [78, 74], [76, 104]], [[100, 68], [122, 74], [124, 104]]], w: [[86, 76], [114, 76]] },
       E: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 32], [86, 50], [82, 66]], [[100, 32], [114, 50], [118, 66]], [[100, 68], [94, 76], [94, 104]], [[100, 68], [106, 76], [106, 104]]], w: [[98, 78], [102, 78]] } },
-    aduccion_polea: { props: [['r', 62, 10, 6, 102], ['r', 182, 100, 10, 10]],
-      S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 32], [84, 40], [70, 44]], [[100, 32], [110, 46], [104, 60]], [[100, 68], [94, 90], [92, 110]], [[100, 68], [124, 84], [144, 98]]], w: [[144, 98]] },
-      E: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 32], [84, 40], [70, 44]], [[100, 32], [110, 46], [104, 60]], [[100, 68], [94, 90], [92, 110]], [[100, 68], [100, 90], [90, 108]]], w: [[90, 108]] } },
+    aduccion_polea: { props: [['r', 132, 10, 6, 102], ['r', 182, 100, 10, 10]], polea: { a: [[187, 105]], fija: 1 },
+      S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 32], [116, 40], [130, 44]], [[100, 32], [90, 46], [96, 60]], [[100, 68], [94, 90], [92, 110]], [[100, 68], [124, 84], [144, 98]]], w: [[144, 98]] },
+      E: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 32], [116, 40], [130, 44]], [[100, 32], [90, 46], [96, 60]], [[100, 68], [94, 90], [92, 110]], [[100, 68], [100, 90], [90, 108]]], w: [[90, 108]] } },
+    // burpee: de pie con un salto, agachado con las manos en el suelo y plancha (tres posiciones)
     burpee: {
       S: { h: [100, 16], L: [[[100, 26], [100, 62]], [[100, 62], [102, 86], [102, 108]], [[100, 28], [110, 16], [118, 6]]] },
-      E: { h: [40, 86], L: [[[50, 90], [110, 96]], [[110, 96], [135, 100], [160, 106]], [[54, 90], [56, 100], [54, 108]]] } },
+      M: { h: [62, 64], L: [[[72, 70], [104, 84]], [[104, 84], [84, 94], [98, 108]], [[72, 72], [70, 90], [68, 108]]] },
+      E: { h: [52, 68], L: [[[62, 72], [95, 86]], [[95, 86], [121, 96], [146, 106]], [[64, 73], [65, 90], [66, 108]]] } },
     sissy: { props: [['r', 128, 20, 6, 92]],
       S: { h: [100, 16], L: [[[100, 26], [100, 62]], [[100, 62], [104, 86], [104, 110]], [[100, 28], [114, 38], [128, 40]]] },
       E: { h: [80, 40], L: [[[86, 50], [100, 84]], [[100, 84], [126, 94], [108, 110]], [[86, 52], [108, 46], [128, 40]]] } },
+    aperturas_planas: { props: [['r', 30, 78, 112, 7], ['r', 40, 85, 4, 27], ['r', 132, 85, 4, 27]],
+      S: { h: [30, 68], L: [[[40, 72], [104, 72]], [[104, 72], [128, 74], [132, 110]], [[46, 72], [54, 79], [58, 83]]], w: [[58, 83]] },
+      E: { h: [30, 68], L: [[[40, 72], [104, 72]], [[104, 72], [128, 74], [132, 110]], [[46, 72], [48, 50], [50, 30]]], w: [[50, 30]] } },
+    // remo con mancuerna a una mano: rodilla y mano libre apoyadas en el banco, el codo sube pegado al cuerpo
+    remo_mancuerna: { props: [['r', 52, 76, 92, 6], ['r', 60, 82, 4, 30], ['r', 132, 82, 4, 30]],
+      S: { h: [50, 46], L: [[[62, 54], [112, 56]], [[112, 56], [118, 76], [138, 76]], [[112, 56], [104, 84], [106, 110]], [[62, 56], [61, 66], [60, 76]], [[64, 56], [66, 75], [68, 94]]], w: [[68, 94]] },
+      E: { h: [50, 46], L: [[[62, 54], [112, 56]], [[112, 56], [118, 76], [138, 76]], [[112, 56], [104, 84], [106, 110]], [[62, 56], [61, 66], [60, 76]], [[64, 56], [84, 47], [80, 66]]], w: [[80, 66]] } },
+    // sentadilla goblet: la mancuerna se sostiene vertical contra el pecho
+    goblet: {
+      S: { h: [100, 12], L: [[[100, 22], [100, 58]], [[100, 58], [102, 84], [100, 110]], [[100, 24], [104, 40], [108, 32]]], w: [[109, 33]] },
+      E: { h: [112, 44], L: [[[110, 54], [92, 80]], [[92, 80], [118, 88], [102, 110]], [[110, 56], [113, 71], [118, 62]]], w: [[119, 63]] } },
+    zancada_barra: { discoAtras: 1,
+      S: { h: [100, 18], L: [[[100, 28], [100, 62]], [[100, 62], [104, 86], [104, 110]], [[100, 62], [96, 86], [96, 110]], [[100, 30], [94, 38], [100, 26]]], w: [[100, 27]] },
+      E: { h: [100, 44], L: [[[100, 54], [100, 84]], [[100, 84], [122, 86], [124, 110]], [[100, 84], [84, 100], [70, 108]], [[100, 56], [94, 64], [100, 52]]], w: [[100, 53]] } },
+    // búlgara: el pie de atrás apoyado en un banco; baja la cadera en vertical hasta que la rodilla de atrás casi toca el suelo
+    bulgara: { props: [['r', 62, 88, 30, 6], ['r', 74, 94, 4, 18]],
+      S: { h: [100, 16], L: [[[100, 26], [100, 60]], [[100, 60], [100, 84], [77, 88]], [[100, 60], [110, 85], [112, 110]], [[100, 28], [100, 46], [100, 64]]], w: [[100, 64]] },
+      E: { h: [104, 38], L: [[[104, 48], [100, 82]], [[100, 82], [97, 105], [77, 88]], [[100, 82], [124, 86], [124, 110]], [[104, 50], [103, 68], [102, 86]]], w: [[102, 86]] } },
+    bulgara_barra: { discoAtras: 1, props: [['r', 62, 88, 30, 6], ['r', 74, 94, 4, 18]],
+      S: { h: [100, 16], L: [[[100, 26], [100, 60]], [[100, 60], [100, 84], [77, 88]], [[100, 60], [110, 85], [112, 110]], [[100, 28], [94, 36], [100, 24]]], w: [[100, 25]] },
+      E: { h: [104, 38], L: [[[104, 48], [100, 82]], [[100, 82], [97, 105], [77, 88]], [[100, 82], [124, 86], [124, 110]], [[104, 50], [97, 57], [103, 46]]], w: [[104, 47]] } },
+    // step up: sube al cajón empujando con la pierna de delante hasta quedar de pie encima
+    step_up: { props: [['r', 108, 98, 34, 14]],
+      S: { h: [102, 22], L: [[[94, 64], [100, 32]], [[94, 64], [94, 87], [94, 110]], [[94, 64], [116, 76], [120, 98]], [[100, 34], [98, 52], [97, 70]]], w: [[97, 70]] },
+      E: { h: [118, 12], L: [[[118, 52], [118, 22]], [[118, 52], [110, 74], [102, 92]], [[118, 52], [119, 75], [120, 98]], [[118, 24], [118, 42], [118, 60]]], w: [[118, 60]] } },
+    // peso muerto convencional: la barra sale del suelo pegada a las piernas hasta bloquear cadera y rodillas
+    peso_muerto: {
+      S: { h: [86, 51], L: [[[96, 58], [128, 74]], [[128, 74], [106, 90], [110, 110]], [[98, 60], [100, 80], [102, 100]]], w: [[102, 100]] },
+      E: { h: [104, 18], L: [[[104, 28], [108, 64]], [[108, 64], [106, 88], [110, 110]], [[104, 30], [105, 48], [106, 66]]], w: [[106, 66]] } },
+    // rack pull: el recorrido empieza a la altura de la rodilla (barra apoyada en soportes)
+    rack_pull: { props: [['r', 80, 92, 20, 20]],
+      S: { h: [76, 36], L: [[[84, 44], [116, 62]], [[116, 62], [104, 86], [110, 110]], [[86, 46], [88, 64], [90, 82]]], w: [[90, 82]] },
+      E: { h: [104, 18], L: [[[104, 28], [108, 64]], [[108, 64], [106, 88], [110, 110]], [[104, 30], [105, 48], [106, 66]]], w: [[106, 66]] } },
+    // buenos días: la barra va sobre la espalda alta y la cadera se lleva atrás con las rodillas casi rectas
+    buenos_dias: { discoAtras: 1,
+      S: { h: [104, 18], L: [[[104, 28], [106, 64]], [[106, 64], [106, 88], [108, 110]], [[104, 30], [97, 40], [106, 29]]], w: [[107, 28]] },
+      E: { h: [70, 44], L: [[[78, 50], [112, 62]], [[112, 62], [106, 86], [110, 110]], [[80, 52], [90, 58], [84, 46]]], w: [[84, 45]] } },
+    pull_through: { props: [['r', 188, 8, 6, 104]], polea: { a: [[186, 104]], fija: 1 },
+      S: { h: [70, 44], L: [[[78, 50], [112, 62]], [[112, 62], [106, 86], [110, 110]], [[80, 52], [86, 72], [96, 90]]], w: [[96, 90]] },
+      E: { h: [104, 18], L: [[[104, 28], [106, 64]], [[106, 64], [106, 88], [108, 110]], [[104, 30], [104, 50], [104, 68]]], w: [[104, 68]] } },
     generico: { S: { h: [100, 20], L: [[[100, 30], [100, 68]], [[100, 68], [100, 90], [100, 110]], [[100, 32], [102, 50], [104, 68]]] },
                 E: { h: [100, 18], L: [[[100, 28], [100, 66]], [[100, 66], [100, 89], [100, 110]], [[100, 30], [104, 48], [108, 64]]] } }
   };
@@ -7974,6 +8143,16 @@ void main(){
     [/remo al menton|remo alto|upright row/, 'remo_menton'],
     [/remo en maquina/, 'remo_polea'],
     [/thruster/, 'thruster'],
+    [/goblet|sumo con mancuerna/, 'goblet'],
+    [/(bulgara|zancada bulgara).*(smith|barra)/, 'bulgara_barra'],
+    [/bulgara/, 'bulgara'],
+    [/step ?up|subida al (cajon|banco)/, 'step_up'],
+    [/(zancada|estocada)s?.*(smith|barra)/, 'zancada_barra'],
+    [/buenos dias|good ?morning/, 'buenos_dias'],
+    [/rack pull|peso muerto (desde|en) (bloques|rack)/, 'rack_pull'],
+    [/pull ?through/, 'pull_through'],
+    [/peso muerto (rumano|piernas rigidas|stiff)|rumano|stiff/, 'bisagra'],
+    [/peso muerto|deadlift/, 'peso_muerto'],
     [/press frances|rompecraneos|skull ?crusher/, 'press_frances'],
     [/patada de triceps|kickback de triceps/, 'patada_triceps'],
     [/fondos en banco|bench dip/, 'fondos_banco'],
@@ -7991,8 +8170,10 @@ void main(){
     [/sissy/, 'sissy'],
     [/apertura.*inclinad/, 'aperturas_inclinadas'],
     [/apertura.*declinad/, 'aperturas_declinadas'],
+    [/^aperturas?( planas?)? con mancuernas?/, 'aperturas_planas'],
     [/curl inclinado/, 'curl_inclinado'],
     [/remo.*banco inclinado/, 'remo_inclinado'],
+    [/remo con mancuerna|remo (a una mano|unilateral con mancuerna)/, 'remo_mancuerna'],
     [/(press|banca).*inclinad/, 'banca_inclinada'],
     [/(press|banca).*declinad/, 'banca_declinada'],
     [/pec deck inverso|pajaros|elevaciones? (laterales|frontales)/, 'elev_lateral'],
@@ -8033,26 +8214,37 @@ void main(){
     return (m && (PATRON_MUSCULO[m.p] || PATRON_MUSCULO[grupoLegado(m.p)])) || 'generico';
   }
   /* Figura con volumen: extremidades redondeadas y sombreadas (piernas más gruesas que los brazos, la del fondo más oscura),
-     pesas metálicas, sombra en el piso y movimiento que gira sobre las articulaciones (cada hueso conserva su largo). */
+     el equipo real de cada ejercicio (barra con discos, mancuernas, cable de polea, almohadilla o plataforma de máquina),
+     la trayectoria del movimiento marcada en el fondo y un movimiento que gira sobre las articulaciones (cada hueso conserva su largo). */
   const COMO_ANIM = new WeakMap();
   let comoId = 0;
+  function equipoComo(nombre) {
+    if (/kettlebell|pesa rusa/.test(normalizar(nombre))) return 'kettlebell';
+    return normEq(detectarEquipo(nombre));
+  }
   function dibujarComo(svg, nombre) {
     limpiar(svg);
     const P = POSES[patronDe(nombre)];
+    const eq = equipoComo(nombre);
     const id = 'c' + (++comoId);
     const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     const lerp = (a, b, t) => a + (b - a) * t;
-    // --- Definiciones: degradados de cuerpo, metal, sombra y un brillo suave
+    const f2 = (v) => v.toFixed(2);
+    const fijar = (e, o) => { for (const k in o) e.setAttribute(k, typeof o[k] === 'number' ? f2(o[k]) : o[k]); };
+    // --- Definiciones: degradados de cuerpo, metal, discos, sombra y un brillo suave
     const defs = svgEl('defs', {}, svg);
     const grad = (gid, stops, attrs) => {
       const g = svgEl(attrs && attrs.r ? 'radialGradient' : 'linearGradient', Object.assign({ id: id + gid }, attrs || { x1: 0, y1: 0, x2: 0, y2: 1 }), defs);
       stops.forEach(([o, c, op]) => svgEl('stop', { offset: o, 'stop-color': c, 'stop-opacity': op == null ? 1 : op }, g));
     };
+    const url = (gid) => 'url(#' + id + gid + ')';
     grad('cu', [[0, '#e6fff1'], [0.42, '#45f2a0'], [1, '#14a866']], { x1: 0, y1: 0, x2: 0, y2: 120, gradientUnits: 'userSpaceOnUse' });
     grad('le', [[0, '#7fe0b0'], [0.45, '#1f9e64'], [1, '#0b5a39']], { x1: 0, y1: 0, x2: 0, y2: 120, gradientUnits: 'userSpaceOnUse' });
     grad('ca', [[0, '#ffffff'], [0.35, '#bfffe0'], [1, '#22c47a']], { cx: 0.35, cy: 0.3, r: 0.75 });
-    grad('me', [[0, '#ffffff'], [0.4, '#c9ced6'], [1, '#5d636c']], { cx: 0.35, cy: 0.3, r: 0.8 });
-    grad('mt', [[0, '#62666e'], [1, '#2a2c31']]);
+    grad('mt', [[0, '#5c6068'], [1, '#26282d']]);
+    grad('cr', [[0, '#ffffff'], [0.45, '#b9bfc7'], [1, '#585e66']]);
+    grad('pl', [[0, '#3a3d44'], [0.7, '#1b1d22'], [1, '#0d0e11']], { cx: 0.38, cy: 0.32, r: 0.8 });
+    grad('hx', [[0, '#55595f'], [1, '#1c1e22']]);
     grad('so', [[0, '#000', 0.55], [1, '#000', 0]], { cx: 0.5, cy: 0.5, r: 0.5 });
     grad('fo', [[0, '#16201b'], [1, '#0b0c0c']], { cx: 0.5, cy: 0.35, r: 0.75 });
     const fl = svgEl('filter', { id: id + 'gl', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
@@ -8061,17 +8253,53 @@ void main(){
     svgEl('feComposite', { in2: 'b', operator: 'in', result: 'g' }, fl);
     const mg = svgEl('feMerge', {}, fl); svgEl('feMergeNode', { in: 'g' }, mg); svgEl('feMergeNode', { in: 'SourceGraphic' }, mg);
     // --- Escenario
-    svgEl('rect', { x: 0, y: 0, width: 200, height: 120, fill: 'url(#' + id + 'fo)' }, svg);
+    svgEl('rect', { x: 0, y: 0, width: 200, height: 120, fill: url('fo') }, svg);
     svgEl('rect', { x: 0, y: 112, width: 200, height: 8, fill: '#0a0b0b' }, svg);
     svgEl('line', { x1: 0, y1: 112, x2: 200, y2: 112, stroke: '#2c302e', 'stroke-width': 1 }, svg);
-    const sombra = svgEl('ellipse', { cx: 100, cy: 112.5, rx: 30, ry: 3.2, fill: 'url(#' + id + 'so)' }, svg);
-    (P.props || []).forEach((p) => {
-      if (p[0] === 'r') svgEl('rect', { x: p[1], y: p[2], width: p[3], height: p[4], rx: Math.min(3, p[3] / 2, p[4] / 2), fill: 'url(#' + id + 'mt)', stroke: '#15171a', 'stroke-width': 0.8 }, svg);
-      else if (p[0] === 'b') svgEl('line', { x1: p[1], y1: p[2], x2: p[3], y2: p[4], stroke: '#3d4148', 'stroke-width': 8, 'stroke-linecap': 'round' }, svg);
+    const sombra = svgEl('ellipse', { cx: 100, cy: 112.5, rx: 30, ry: 3.2, fill: url('so') }, svg);
+    const S = P.S, E = P.E, M = P.M, W = S.w || [];
+    const esPolea = /^polea/.test(eq);
+    const pol = P.polea && (P.polea.fija || esPolea) ? P.polea : null;
+    const dibProp = (p) => {
+      if (p[0] === 'r') {
+        svgEl('rect', { x: p[1], y: p[2], width: p[3], height: p[4], rx: Math.min(3, p[3] / 2, p[4] / 2), fill: url('mt'), stroke: '#15171a', 'stroke-width': 0.8 }, svg);
+        if (p[3] > p[4] && p[3] > 12) svgEl('line', { x1: p[1] + 2, y1: p[2] + 0.9, x2: p[1] + p[3] - 2, y2: p[2] + 0.9, stroke: 'rgba(255,255,255,.18)', 'stroke-width': 0.8 }, svg);
+      } else if (p[0] === 'b') svgEl('line', { x1: p[1], y1: p[2], x2: p[3], y2: p[4], stroke: '#3d4148', 'stroke-width': 8, 'stroke-linecap': 'round' }, svg);
       else svgEl('line', { x1: p[1], y1: p[2], x2: p[3], y2: p[4], stroke: '#a7adb6', 'stroke-width': 3, 'stroke-linecap': 'round' }, svg);
-    });
+    };
+    (P.props || []).forEach(dibProp);
+    if (pol) (pol.props || []).forEach(dibProp);
+    // --- Cómo se dibuja la carga según el equipo
+    const enPar = W.length === 2 && Math.abs(W[0][1] - W[1][1]) < 8 && Math.abs(W[0][0] - W[1][0]) > 6;
+    const unCable = pol && pol.a.length === 1 && W.length === 2;
+    let modo = 'nada';
+    if (W.length) {
+      if (pol || esPolea) modo = unCable ? 'mango' : 'agarre';
+      else if (eq === 'barra' || eq === 'smith') modo = enPar ? 'barraF' : 'disco';
+      else if (eq === 'mancuernas') modo = P.perfil && enPar ? 'mancF' : 'manc';
+      else if (eq === 'disco') modo = 'discoS';
+      else if (eq === 'kettlebell') modo = 'kb';
+      else if (eq === 'corporal') modo = 'nada';
+      else modo = P.plataforma != null ? 'plataforma' : 'almohadilla';
+      if (P.carga) modo = P.carga;
+    }
+    // guías de la máquina Smith (la barra solo sube y baja por ellas)
+    if (eq === 'smith' && W.length) {
+      const xs = modo === 'barraF' ? [100 - 52, 100 + 52] : [(W[0][0] + E.w[0][0]) / 2];
+      if (modo === 'barraF' || Math.abs(W[0][0] - E.w[0][0]) < 16) xs.forEach((x) => svgEl('rect', { x: x - 1.6, y: 0, width: 3.2, height: 112, fill: '#2a2d33', stroke: '#15171a', 'stroke-width': 0.5 }, svg));
+    }
+    // carril del trineo de la prensa
+    if (modo === 'plataforma') {
+      const a = P.plataforma * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
+      svgEl('line', { x1: f2(W[0][0] - dx * 4), y1: f2(W[0][1] - dy * 4), x2: f2(E.w[0][0] + dx * 22), y2: f2(E.w[0][1] + dy * 22), stroke: '#2a2d33', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+    }
+    const atras = svgEl('g', {}, svg); // cables y palancas: detrás de la figura
+    const cables = pol ? pol.a.map(() => svgEl('line', { stroke: '#d5d9de', 'stroke-width': 1.05, 'stroke-linecap': 'round', opacity: 0.85 }, atras)) : [];
+    const palanca = modo === 'almohadilla' && P.palanca ? svgEl('line', { stroke: '#7c828b', 'stroke-width': 3.2, 'stroke-linecap': 'round' }, atras) : null;
+    const rastro = svgEl('path', { fill: 'none', stroke: '#2ee08a', 'stroke-width': 1.2, 'stroke-linecap': 'round', 'stroke-dasharray': '0.1 3.4', opacity: 0.55 }, svg);
+    const marcas = [0, 1].map((k) => svgEl('circle', { r: k ? 1.9 : 1.5, fill: k ? '#2ee08a' : 'none', stroke: '#2ee08a', 'stroke-width': 0.8, opacity: k ? 0.7 : 0.5 }, svg));
     // --- Esqueleto: tronco, brazos y piernas (para dar a cada parte su grosor)
-    const S = P.S, E = P.E, nL = S.L.length;
+    const nL = S.L.length;
     let torso = -1, mejor = 18;
     S.L.forEach((L, i) => { if (L.length === 2 && dist(L[0], L[1]) > 24) { const d = Math.min(dist(L[0], S.h), dist(L[1], S.h)); if (d < mejor) { mejor = d; torso = i; } } });
     let hombro = null, cadera = null;
@@ -8096,31 +8324,93 @@ void main(){
       const simetrico = dx.some((d) => d < -4) && dx.some((d) => d > 4) && Math.abs(S.L[ids[0]][0][0] - 100) < 3;
       if (!simetrico) ids.slice(0, -1).forEach((i) => { lejos[i] = true; });
     });
-    const fig = svgEl('g', { filter: 'url(#' + id + 'gl)' }, svg);
+    const fig = svgEl('g', { filter: url('gl') }, svg);
     const capaLejos = svgEl('g', {}, fig), capaCerca = svgEl('g', {}, fig);
     const segs = S.L.map((L, i) => L.slice(1).map((_, j) => {
       const w = (ANCHO[tipo[i]][j] || ANCHO[tipo[i]][ANCHO[tipo[i]].length - 1]);
-      return svgEl('line', { 'stroke-width': w, 'stroke-linecap': 'round', stroke: 'url(#' + id + (lejos[i] ? 'le' : 'cu') + ')' }, lejos[i] ? capaLejos : capaCerca);
+      return svgEl('line', { 'stroke-width': w, 'stroke-linecap': 'round', stroke: url(lejos[i] ? 'le' : 'cu') }, lejos[i] ? capaLejos : capaCerca);
     }));
     // orden: tronco y extremidades cercanas encima de las del fondo; brazos cercanos encima del tronco
-    const torsoForma = torso >= 0 ? svgEl('path', { fill: 'url(#' + id + 'cu)', stroke: 'url(#' + id + 'cu)', 'stroke-width': 4, 'stroke-linejoin': 'round' }, capaCerca) : null;
+    const torsoForma = torso >= 0 ? svgEl('path', { fill: url('cu'), stroke: url('cu'), 'stroke-width': 4, 'stroke-linejoin': 'round' }, capaCerca) : null;
     if (torsoForma) { segs[torso].forEach((e) => e.setAttribute('stroke-width', 9)); capaCerca.insertBefore(torsoForma, segs[torso][0].nextSibling); }
     // pies (en vista de perfil) y manos
     const simetricas = S.L.map(() => false);
     ['b', 'p'].forEach((ty) => { const ids = tipo.map((x, i) => (x === ty ? i : -1)).filter((i) => i >= 0); if (ids.length >= 2 && !ids.some((i) => lejos[i])) ids.forEach((i) => { simetricas[i] = true; }); });
-    const pies = S.L.map((L, i) => (tipo[i] === 'p' && !simetricas[i] && L.length >= 3 ? svgEl('line', { 'stroke-width': 5.6, 'stroke-linecap': 'round', stroke: 'url(#' + id + (lejos[i] ? 'le' : 'cu') + ')' }, lejos[i] ? capaLejos : capaCerca) : null));
-    const cuello = hombro ? svgEl('line', { 'stroke-width': 6, 'stroke-linecap': 'round', stroke: 'url(#' + id + 'cu)' }, capaCerca) : null;
-    const cabeza = svgEl('circle', { r: 8.6, fill: 'url(#' + id + 'ca)', stroke: '#0f7a4b', 'stroke-width': 0.8 }, capaCerca);
+    const pies = S.L.map((L, i) => (tipo[i] === 'p' && !simetricas[i] && L.length >= 3 ? svgEl('line', { 'stroke-width': 5.6, 'stroke-linecap': 'round', stroke: url(lejos[i] ? 'le' : 'cu') }, lejos[i] ? capaLejos : capaCerca) : null));
+    const cuello = hombro ? svgEl('line', { 'stroke-width': 6, 'stroke-linecap': 'round', stroke: url('cu') }, capaCerca) : null;
+    const cabeza = svgEl('circle', { r: 8.6, fill: url('ca'), stroke: '#0f7a4b', 'stroke-width': 0.8 }, capaCerca);
     segs.forEach((arr, i) => { if (tipo[i] === 'b' && !lejos[i]) arr.forEach((e) => capaCerca.appendChild(e)); });
     const conPesa = new Set();
-    (S.w || []).forEach((w) => { S.L.forEach((L, i) => { if (dist(L[L.length - 1], w) < 9) conPesa.add(i); }); });
-    const manos = S.L.map((L, i) => (tipo[i] === 'b' && !conPesa.has(i) ? svgEl('circle', { r: 3.4, fill: 'url(#' + id + (lejos[i] ? 'le' : 'cu') + ')' }, lejos[i] ? capaLejos : capaCerca) : null));
-    const pesas = (S.w || []).map(() => {
-      const g = svgEl('g', {}, fig);
-      svgEl('circle', { r: 6.2, fill: 'url(#' + id + 'me)', stroke: '#16181b', 'stroke-width': 1 }, g);
-      svgEl('circle', { r: 2.2, fill: '#2b2e33' }, g);
+    W.forEach((w) => { S.L.forEach((L, i) => { if (dist(L[L.length - 1], w) < 9) conPesa.add(i); }); });
+    const manos = S.L.map((L, i) => (tipo[i] === 'b' && (!conPesa.has(i) || modo === 'nada' || modo === 'agarre' || modo === 'mango' || modo === 'barraF') ? svgEl('circle', { r: 3.4, fill: url(lejos[i] ? 'le' : 'cu') }, lejos[i] ? capaLejos : capaCerca) : null));
+    // --- La carga (delante de la figura, sin el brillo verde)
+    const carga = svgEl('g', {}, svg), cargaAtras = svgEl('g', {}, atras.parentNode);
+    atras.parentNode.insertBefore(cargaAtras, fig);
+    const disco = (g, r, color) => { // disco visto de frente: goma oscura, aro de color y buje cromado
+      svgEl('circle', { r, fill: url('pl'), stroke: '#08090b', 'stroke-width': 0.8 }, g);
+      svgEl('circle', { r: r - 1.6, fill: 'none', stroke: color, 'stroke-width': 1.5, opacity: 0.95 }, g);
+      svgEl('circle', { r: r * 0.55, fill: 'none', stroke: 'rgba(255,255,255,.07)', 'stroke-width': 1 }, g);
+      svgEl('circle', { r: 2.5, fill: url('cr'), stroke: '#111', 'stroke-width': 0.5 }, g);
+    };
+    const hexa = (r) => [0, 1, 2, 3, 4, 5].map((k) => { const a = Math.PI / 6 + k * Math.PI / 3; return f2(Math.cos(a) * r) + ',' + f2(Math.sin(a) * r); }).join(' ');
+    let barraG = null;
+    const pesas = [];
+    if (modo === 'barraF' || modo === 'mango') { // barra entera (vista de frente) o barra del cable
+      barraG = svgEl('g', {}, carga);
+      if (modo === 'barraF') {
+        svgEl('line', { x1: -70, y1: 0, x2: 70, y2: 0, stroke: '#cfd4da', 'stroke-width': 2.4, 'stroke-linecap': 'round' }, barraG);
+        svgEl('line', { x1: -22, y1: 0, x2: 22, y2: 0, stroke: '#8d939b', 'stroke-width': 2.4, 'stroke-dasharray': '0.8 0.8' }, barraG);
+        [-1, 1].forEach((s) => {
+          svgEl('rect', { x: s > 0 ? 52 : -56, y: -2.6, width: 4, height: 5.2, rx: 1, fill: '#2a2c31' }, barraG);
+          [[57, 4.6, 23, '#2f6bff'], [62, 3.6, 17, '#e0353f']].forEach(([x, w, h, c]) => {
+            const gx = s > 0 ? x : -x - w;
+            svgEl('rect', { x: gx, y: -h / 2, width: w, height: h, rx: 1.2, fill: c, stroke: '#07080a', 'stroke-width': 0.6 }, barraG);
+            svgEl('rect', { x: gx + w * 0.25, y: -h / 2 + 1.5, width: w * 0.22, height: h - 3, fill: 'rgba(255,255,255,.3)' }, barraG);
+          });
+        });
+      } else {
+        barraG._mango = svgEl('line', { stroke: '#cfd4da', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, barraG);
+      }
+    } else if (modo !== 'nada') {
+      W.forEach(() => {
+        const g = svgEl('g', {}, (modo === 'disco' && P.discoAtras) || modo === 'rodillo' ? cargaAtras : carga);
+        if (modo === 'disco') disco(g, 9.5, '#2f6bff');
+        else if (modo === 'discoS') disco(g, 8.5, '#e0353f');
+        else if (modo === 'manc') {
+          svgEl('polygon', { points: hexa(6.4), fill: url('hx'), stroke: '#0c0d0f', 'stroke-width': 0.8 }, g);
+          svgEl('circle', { r: 2.6, fill: url('cr'), stroke: '#111', 'stroke-width': 0.4 }, g);
+        } else if (modo === 'mancF') {
+          svgEl('line', { x1: -6, y1: 0, x2: 6, y2: 0, stroke: '#cfd4da', 'stroke-width': 2 }, g);
+          [-1, 1].forEach((s) => svgEl('rect', { x: s > 0 ? 4.5 : -8.5, y: -5.5, width: 4, height: 11, rx: 1.4, fill: url('hx'), stroke: '#0c0d0f', 'stroke-width': 0.6 }, g));
+        } else if (modo === 'kb') {
+          svgEl('path', { d: 'M-4 5 C-5 -1 5 -1 4 5', fill: 'none', stroke: url('hx'), 'stroke-width': 2.2 }, g);
+          svgEl('circle', { cx: 0, cy: 9, r: 6.4, fill: url('hx'), stroke: '#0c0d0f', 'stroke-width': 0.8 }, g);
+          svgEl('ellipse', { cx: -2, cy: 7, rx: 2, ry: 1.2, fill: 'rgba(255,255,255,.18)' }, g);
+        } else if (modo === 'rueda') {
+          svgEl('circle', { r: 6.6, fill: '#15171b', stroke: '#3a3e45', 'stroke-width': 2.2 }, g);
+          svgEl('circle', { r: 2.2, fill: url('cr') }, g);
+          svgEl('line', { x1: -8, y1: 0, x2: 8, y2: 0, stroke: '#cfd4da', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, g);
+        } else if (modo === 'rodillo') {
+          g._cuerda = svgEl('line', { stroke: '#d9d2c2', 'stroke-width': 0.9 }, cargaAtras);
+          disco(g, 5.6, '#e0353f');
+        } else if (modo === 'agarre') {
+          svgEl('circle', { r: 2.9, fill: 'none', stroke: url('cr'), 'stroke-width': 1.5 }, g);
+        } else if (modo === 'plataforma') {
+          svgEl('rect', { x: 0.5, y: -16, width: 5, height: 32, rx: 1.6, fill: '#5d636c', stroke: '#0c0d0f', 'stroke-width': 0.7 }, g);
+          svgEl('line', { x1: 1.6, y1: -13, x2: 1.6, y2: 13, stroke: 'rgba(255,255,255,.22)', 'stroke-width': 0.8 }, g);
+        } else { // almohadilla de máquina
+          svgEl('circle', { r: 4.8, fill: '#25272c', stroke: url('cr'), 'stroke-width': 1 }, g);
+          svgEl('circle', { r: 1.3, fill: '#8a9098' }, g);
+        }
+        pesas.push(g);
+      });
+    }
+    const roldanas = pol ? pol.a.map((a) => {
+      const g = svgEl('g', { transform: 'translate(' + a[0] + ' ' + a[1] + ')' }, svg);
+      svgEl('circle', { r: 3.4, fill: '#1a1c20', stroke: url('cr'), 'stroke-width': 1.2 }, g);
+      svgEl('circle', { r: 0.9, fill: '#c8cbd0' }, g);
       return g;
-    });
+    }) : [];
     // --- Movimiento: cada hueso gira desde su articulación y conserva su largo
     const ang = (v) => Math.atan2(v[1], v[0]);
     const giro = (a0, a1, t) => { let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a0 + d * t; };
@@ -8133,73 +8423,117 @@ void main(){
       }
       return out;
     };
-    const anclaDe = (pt, pose) => { // ¿el punto sale del hombro o de la cadera?
-      if (hombro && dist(pt, pose.L[hombro[0]][hombro[1]]) < 8) return hombro;
-      if (cadera && dist(pt, pose.L[cadera[0]][cadera[1]]) < 8) return cadera;
+    const anclaDe = (pt) => { // ¿el punto sale del hombro o de la cadera?
+      if (hombro && dist(pt, S.L[hombro[0]][hombro[1]]) < 8) return hombro;
+      if (cadera && dist(pt, S.L[cadera[0]][cadera[1]]) < 8) return cadera;
       return null;
     };
-    const pesaDe = (S.w || []).map((w) => { // la pesa va pegada a la mano más cercana
+    const pesaDe = W.map((w) => { // la pesa va pegada a la mano más cercana
       let m = null, md = 9;
       S.L.forEach((L, i) => { const d = dist(L[L.length - 1], w); if (d < md) { md = d; m = i; } });
       return m;
     });
-    const pose = (t) => {
+    const entre = (A, B, t) => { // pose intermedia entre dos posiciones clave
       const L = new Array(nL);
-      if (torso >= 0) L[torso] = cadena([lerp(S.L[torso][0][0], E.L[torso][0][0], t), lerp(S.L[torso][0][1], E.L[torso][0][1], t)], S.L[torso], E.L[torso], t);
+      if (torso >= 0) L[torso] = cadena([lerp(A.L[torso][0][0], B.L[torso][0][0], t), lerp(A.L[torso][0][1], B.L[torso][0][1], t)], A.L[torso], B.L[torso], t);
       for (let i = 0; i < nL; i++) {
         if (i === torso) continue;
-        const A = S.L[i], B = E.L[i] || A;
-        const an = anclaDe(A[0], S);
+        const a = A.L[i], b = B.L[i] || a;
+        const an = anclaDe(S.L[i][0]);
         let base;
-        if (an && L[an[0]]) { const pa = L[an[0]][an[1]], oa = S.L[an[0]][an[1]], ob = E.L[an[0]][an[1]];
-          base = [pa[0] + lerp(A[0][0] - oa[0], B[0][0] - ob[0], t), pa[1] + lerp(A[0][1] - oa[1], B[0][1] - ob[1], t)]; }
-        else base = [lerp(A[0][0], B[0][0], t), lerp(A[0][1], B[0][1], t)];
-        L[i] = cadena(base, A, B, t);
+        if (an && L[an[0]]) { const pa = L[an[0]][an[1]], oa = A.L[an[0]][an[1]], ob = B.L[an[0]][an[1]];
+          base = [pa[0] + lerp(a[0][0] - oa[0], b[0][0] - ob[0], t), pa[1] + lerp(a[0][1] - oa[1], b[0][1] - ob[1], t)]; }
+        else base = [lerp(a[0][0], b[0][0], t), lerp(a[0][1], b[0][1], t)];
+        L[i] = cadena(base, a, b, t);
       }
-      let h = [lerp(S.h[0], E.h[0], t), lerp(S.h[1], E.h[1], t)];
+      let h = [lerp(A.h[0], B.h[0], t), lerp(A.h[1], B.h[1], t)];
       if (hombro) { // la cabeza acompaña al hombro (gira con el tronco)
-        const ps = S.L[hombro[0]][hombro[1]], pe = E.L[hombro[0]][hombro[1]];
-        h = cadena(L[hombro[0]][hombro[1]], [ps, S.h], [pe, E.h], t)[1];
+        const ps = A.L[hombro[0]][hombro[1]], pe = B.L[hombro[0]][hombro[1]];
+        h = cadena(L[hombro[0]][hombro[1]], [ps, A.h], [pe, B.h], t)[1];
       }
-      const w = (S.w || []).map((ws, k) => {
-        const we = (E.w && E.w[k]) || ws, m = pesaDe[k];
+      const w = W.map((ws0, k) => {
+        const ws = (A.w && A.w[k]) || ws0, we = (B.w && B.w[k]) || ws, m = pesaDe[k];
         if (m == null) return [lerp(ws[0], we[0], t), lerp(ws[1], we[1], t)];
-        const fa = S.L[m][S.L[m].length - 1], fb = (E.L[m] || S.L[m])[S.L[m].length - 1], p = L[m][L[m].length - 1];
+        const fa = A.L[m][A.L[m].length - 1], fb = (B.L[m] || A.L[m])[A.L[m].length - 1], p = L[m][L[m].length - 1];
         return [p[0] + lerp(ws[0] - fa[0], we[0] - fb[0], t), p[1] + lerp(ws[1] - fa[1], we[1] - fb[1], t)];
       });
       return { L, h, w };
+    };
+    // con posición intermedia (M) el recorrido pasa por ella: S → M → E
+    const pose = (t) => (!M ? entre(S, E, t) : t < 0.5 ? entre(S, M, t * 2) : entre(M, E, t * 2 - 1));
+    // --- Trayectoria: el punto que más se mueve (la carga, o la mano / pie que trabaja)
+    const q0 = pose(0), q1 = pose(1);
+    let punto;
+    if (W.length) punto = (q) => (W.length === 2 ? [(q.w[0][0] + q.w[1][0]) / 2, (q.w[0][1] + q.w[1][1]) / 2] : q.w[0]);
+    else {
+      let mi = 0, md = -1;
+      q0.L.forEach((L, i) => { const d = dist(L[L.length - 1], q1.L[i][L.length - 1]); if (d > md) { md = d; mi = i; } });
+      const dh = dist(q0.h, q1.h);
+      punto = dh > 18 || dh > md ? (q) => q.h : (q) => q.L[mi][q.L[mi].length - 1];
+    }
+    const ruta = [];
+    for (let k = 0; k <= 28; k++) ruta.push(punto(pose(k / 28)));
+    if (dist(ruta[0], ruta[ruta.length - 1]) > 5 || ruta.some((p) => dist(p, ruta[0]) > 8)) {
+      rastro.setAttribute('d', 'M' + ruta.map((p) => f2(p[0]) + ' ' + f2(p[1])).join('L'));
+      fijar(marcas[0], { cx: ruta[0][0], cy: ruta[0][1] }); fijar(marcas[1], { cx: ruta[ruta.length - 1][0], cy: ruta[ruta.length - 1][1] });
+    } else { rastro.remove(); marcas.forEach((m) => m.remove()); }
+    // --- Pintar un instante del movimiento
+    const destinos = (q) => { // a dónde llega cada cable
+      if (!pol) return [];
+      if (unCable) return [[(q.w[0][0] + q.w[1][0]) / 2, (q.w[0][1] + q.w[1][1]) / 2]];
+      const ws = q.w.slice().sort((a, b) => a[0] - b[0]);
+      const as = pol.a.map((a, i) => [a, i]).sort((x, y) => x[0][0] - y[0][0]);
+      const out = [];
+      as.forEach(([, i], k) => { out[i] = ws[Math.min(k, ws.length - 1)]; });
+      return out;
     };
     const pintar = (t) => {
       const q = pose(t);
       let minx = 200, maxx = 0;
       q.L.forEach((pts, i) => pts.slice(1).forEach((p2, j) => {
-        const p1 = pts[j], e = segs[i][j];
-        e.setAttribute('x1', p1[0].toFixed(2)); e.setAttribute('y1', p1[1].toFixed(2)); e.setAttribute('x2', p2[0].toFixed(2)); e.setAttribute('y2', p2[1].toFixed(2));
+        const p1 = pts[j];
+        fijar(segs[i][j], { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] });
         minx = Math.min(minx, p1[0], p2[0]); maxx = Math.max(maxx, p1[0], p2[0]);
       }));
       if (torsoForma) { // tronco: hombros más anchos que la cintura
         const T = q.L[torso], a = T[hombro[1]], c = T[cadera[1]];
         const ux = c[0] - a[0], uy = c[1] - a[1], l = Math.hypot(ux, uy) || 1, nx = -uy / l, ny = ux / l;
         const P4 = [[a[0] + nx * 7.4, a[1] + ny * 7.4], [c[0] + nx * 5.6, c[1] + ny * 5.6], [c[0] - nx * 5.6, c[1] - ny * 5.6], [a[0] - nx * 7.4, a[1] - ny * 7.4]];
-        torsoForma.setAttribute('d', 'M' + P4.map((p) => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + 'Z');
+        torsoForma.setAttribute('d', 'M' + P4.map((p) => f2(p[0]) + ' ' + f2(p[1])).join('L') + 'Z');
       }
       pies.forEach((f, i) => { if (!f) return; const L = q.L[i], k = L[L.length - 1], r = L[L.length - 2];
         const dx = k[0] - r[0], dy = k[1] - r[1], l = Math.hypot(dx, dy) || 1; let fx = -dy / l, fy = dx / l; if (fx < 0) { fx = -fx; fy = -fy; }
-        f.setAttribute('x1', k[0].toFixed(2)); f.setAttribute('y1', k[1].toFixed(2)); f.setAttribute('x2', (k[0] + fx * 6.5).toFixed(2)); f.setAttribute('y2', (k[1] + fy * 6.5).toFixed(2)); });
-      manos.forEach((m, i) => { if (!m) return; const L = q.L[i], k = L[L.length - 1]; m.setAttribute('cx', k[0].toFixed(2)); m.setAttribute('cy', k[1].toFixed(2)); });
-      cabeza.setAttribute('cx', q.h[0].toFixed(2)); cabeza.setAttribute('cy', q.h[1].toFixed(2));
-      if (cuello) { const sh = q.L[hombro[0]][hombro[1]]; cuello.setAttribute('x1', sh[0].toFixed(2)); cuello.setAttribute('y1', sh[1].toFixed(2));
-        cuello.setAttribute('x2', lerp(sh[0], q.h[0], 0.7).toFixed(2)); cuello.setAttribute('y2', lerp(sh[1], q.h[1], 0.7).toFixed(2)); }
-      q.w.forEach((p, k) => pesas[k].setAttribute('transform', 'translate(' + p[0].toFixed(2) + ' ' + p[1].toFixed(2) + ')'));
-      sombra.setAttribute('cx', ((minx + maxx) / 2).toFixed(1)); sombra.setAttribute('rx', Math.max(16, (maxx - minx) / 2 + 8).toFixed(1));
+        fijar(f, { x1: k[0], y1: k[1], x2: k[0] + fx * 6.5, y2: k[1] + fy * 6.5 }); });
+      manos.forEach((m, i) => { if (!m) return; const L = q.L[i], k = L[L.length - 1]; fijar(m, { cx: k[0], cy: k[1] }); });
+      fijar(cabeza, { cx: q.h[0], cy: q.h[1] });
+      if (cuello) { const sh = q.L[hombro[0]][hombro[1]]; fijar(cuello, { x1: sh[0], y1: sh[1], x2: lerp(sh[0], q.h[0], 0.7), y2: lerp(sh[1], q.h[1], 0.7) }); }
+      // carga
+      if (barraG) {
+        const a = q.w[0], b = q.w[1], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        if (modo === 'barraF') barraG.setAttribute('transform', 'translate(' + f2(mx) + ' ' + f2(my) + ') rotate(' + f2(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) + ')');
+        else { const ex = (pol.barra || 4) / (dist(a, b) || 1), dx = (b[0] - a[0]) * ex, dy = (b[1] - a[1]) * ex;
+          fijar(barraG._mango, { x1: a[0] - dx, y1: a[1] - dy, x2: b[0] + dx, y2: b[1] + dy }); }
+      }
+      q.w.forEach((p, k) => { if (!pesas[k]) return;
+        let tr = 'translate(' + f2(p[0]) + ' ' + f2(p[1]) + ')';
+        if (modo === 'plataforma') tr += ' rotate(' + P.plataforma + ')';
+        pesas[k].setAttribute('transform', tr);
+        if (pesas[k]._cuerda) { const m = q.L[pesaDe[k] != null ? pesaDe[k] : q.L.length - 1], h = m[m.length - 1]; fijar(pesas[k]._cuerda, { x1: h[0], y1: h[1], x2: p[0], y2: p[1] - 5 }); } });
+      if (palanca) fijar(palanca, { x1: P.palanca[0], y1: P.palanca[1], x2: q.w[0][0], y2: q.w[0][1] });
+      const ds = destinos(q);
+      cables.forEach((c, i) => { const a = pol.a[i], d = ds[i]; if (d) fijar(c, { x1: a[0], y1: a[1], x2: d[0], y2: d[1] }); });
+      fijar(sombra, { cx: (minx + maxx) / 2, rx: Math.max(16, (maxx - minx) / 2 + 8) });
     };
+    if (palanca) svgEl('circle', { cx: P.palanca[0], cy: P.palanca[1], r: 2.6, fill: '#1a1c20', stroke: url('cr'), 'stroke-width': 1 }, svg);
+    roldanas.forEach((r) => svg.appendChild(r));
     // ritmo: pausa corta abajo, sube con aceleración suave, pausa arriba y baja controlado
-    const CICLO = 3200;
+    const CICLO = M ? 4200 : 3200;
     const suave = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
     const fase = (ms) => { const u = (ms % CICLO) / CICLO; if (u < 0.1) return 0; if (u < 0.46) return suave((u - 0.1) / 0.36); if (u < 0.56) return 1; return 1 - suave((u - 0.56) / 0.44); };
     pintar(0);
     const estado = { visible: true, t0: performance.now() };
     COMO_ANIM.set(svg, estado);
+    svg._pintar = pintar; svg._parar = () => COMO_ANIM.delete(svg);
     if (!svg._comoIO && 'IntersectionObserver' in window) {
       svg._comoIO = new IntersectionObserver((en) => { const st = COMO_ANIM.get(svg); if (st) st.visible = en[0].isIntersecting; });
       svg._comoIO.observe(svg);
@@ -9267,7 +9601,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v175', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v176', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
