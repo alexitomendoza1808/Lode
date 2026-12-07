@@ -386,9 +386,12 @@ async function usoGuardar(req, env) {
   const ahora = Date.now();
   const plat = ['ios', 'android', 'escritorio', 'otro'].includes(d.plat) ? d.plat : 'otro';
   const dias = d.dias && typeof d.dias === 'object' ? Object.keys(d.dias).filter((k) => DIA_RE.test(k)).slice(-10) : [];
-  const ops = [env.DB.prepare('INSERT INTO uso_disp (id, primero, ultimo, plataforma, instalada, version, tz) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
-    'ON CONFLICT(id) DO UPDATE SET ultimo = excluded.ultimo, plataforma = excluded.plataforma, instalada = MAX(instalada, excluded.instalada), version = excluded.version, tz = excluded.tz')
-    .bind(d.id, ahora, ahora, plat, d.inst ? 1 : 0, texto(d.v, 12), texto(d.tz, 40))];
+  // modelo: código de Android (SM-S931B, Pixel 9…) o «iphone:402x874@3» (el iPhone no dice su modelo); so: versión del sistema
+  const mod = /^[\w .:@+()\/-]{1,40}$/.test(d.mod || '') ? d.mod : null, so = /^[\w .]{1,20}$/.test(d.so || '') ? d.so : null;
+  const ops = [env.DB.prepare('INSERT INTO uso_disp (id, primero, ultimo, plataforma, instalada, version, tz, modelo, so) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+    'ON CONFLICT(id) DO UPDATE SET ultimo = excluded.ultimo, plataforma = excluded.plataforma, instalada = MAX(instalada, excluded.instalada), version = excluded.version, tz = excluded.tz, ' +
+    'modelo = COALESCE(excluded.modelo, modelo), so = COALESCE(excluded.so, so)')
+    .bind(d.id, ahora, ahora, plat, d.inst ? 1 : 0, texto(d.v, 12), texto(d.tz, 40), mod, so)];
   for (const k of dias) {
     const x = d.dias[k] || {};
     const prev = await env.DB.prepare('SELECT aperturas, segundos, ev, horas FROM uso_dia WHERE id = ? AND dia = ?').bind(d.id, k).first();

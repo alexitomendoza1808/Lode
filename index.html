@@ -9570,6 +9570,26 @@ void main(){
     const ua = navigator.userAgent;
     const plat = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /android/i.test(ua) ? 'android' : /mobile/i.test(ua) ? 'otro' : 'escritorio';
     const inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    // v182: modelo del teléfono. Android (Chrome) da el código exacto (p. ej. SM-S931B); el iPhone no lo dice nunca,
+    // así que se manda el tamaño de pantalla y la densidad, y el panel lo traduce a los modelos que lo tienen.
+    let modelo = '', so = '';
+    try {
+      if (plat === 'ios') {
+        const w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
+        modelo = (/ipad/i.test(ua) || navigator.platform === 'MacIntel' ? 'ipad:' : 'iphone:') + w + 'x' + h + '@' + Math.round(window.devicePixelRatio || 1);
+        const v = ua.match(/Version\/(\d+(?:\.\d+)?)/) || ua.match(/OS (\d+)_(\d+)/);
+        so = v ? 'iOS ' + (v[2] ? v[1] + '.' + v[2] : v[1]) : '';
+      } else if (plat === 'android') {
+        const m = ua.match(/Android ([\d.]+);\s*([^;)]+?)(?:\sBuild\/[^;)]*)?\)/);
+        if (m) { so = 'Android ' + m[1]; if (m[2] !== 'K') modelo = m[2].trim(); }
+      }
+    } catch (e) { /* sin modelo */ }
+    const modeloListo = (plat === 'android' && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues)
+      ? navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((x) => {
+          if (x.model) modelo = x.model;
+          if (x.platformVersion) so = 'Android ' + x.platformVersion.split('.')[0];
+        }).catch(() => {})
+      : Promise.resolve();
     let desde = document.hidden ? 0 : Date.now(), oculto = 0, ultEnvio = 0;
     const abrir = () => usoMod((d) => { d.a++; d.h[new Date().getHours()]++; });
     const sumar = () => {
@@ -9582,7 +9602,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v181', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v182', tz, mod: modelo.slice(0, 40), so: so.slice(0, 20), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -9595,7 +9615,7 @@ void main(){
     });
     window.addEventListener('pagehide', () => { sumar(); enviar(); });
     setInterval(() => { if (!document.hidden) { sumar(); if (Date.now() - ultEnvio > 5 * 60000) enviar(); } }, 60000);
-    setTimeout(enviar, 8000);
+    modeloListo.then(() => setTimeout(enviar, 8000));
     const sw = $('usoActivo');
     if (sw) {
       sw.checked = localStorage.getItem(USO_K.no) !== '1';
@@ -9624,6 +9644,43 @@ void main(){
   };
   const NOMBRES_TAB = { inicio: 'Inicio', entrenar: 'Entrenar', progreso: 'Progreso', nutri: 'Nutrición', perfil: 'Perfil' };
   const NOMBRES_PLAT = { ios: 'iPhone / iPad', android: 'Android', escritorio: 'Computadora', otro: 'Otro' };
+  /* v182: nombre del modelo. iPhone: por tamaño de pantalla en puntos y densidad (Apple no deja saber más;
+     con «Zoom de pantalla» activado el iPhone se hace pasar por uno más pequeño). Android: código del fabricante. */
+  const IPHONES = {
+    '320x568@2': 'iPhone SE (1.ª) / 5s', '375x667@2': 'iPhone SE (2.ª/3.ª) / 8 / 7 / 6s', '414x736@3': 'iPhone 8 Plus / 7 Plus',
+    '375x812@3': 'iPhone 13 mini / 12 mini / 11 Pro / XS / X', '414x896@2': 'iPhone 11 / XR', '414x896@3': 'iPhone 11 Pro Max / XS Max',
+    '390x844@3': 'iPhone 16e / 14 / 13 / 13 Pro / 12 / 12 Pro', '428x926@3': 'iPhone 14 Plus / 13 Pro Max / 12 Pro Max',
+    '393x852@3': 'iPhone 16 / 15 / 15 Pro / 14 Pro', '430x932@3': 'iPhone 16 Plus / 15 Plus / 15 Pro Max / 14 Pro Max',
+    '402x874@3': 'iPhone 17 / 17 Pro / 16 Pro', '440x956@3': 'iPhone 17 Pro Max / 16 Pro Max', '420x912@3': 'iPhone Air'
+  };
+  const SAMSUNG = [   // [prefijo del código, nombre]: el más largo primero
+    ['SM-S94', 'Galaxy S26'], ['SM-S93', 'Galaxy S25'], ['SM-S92', 'Galaxy S24'], ['SM-S91', 'Galaxy S23'], ['SM-S90', 'Galaxy S22'], ['SM-G99', 'Galaxy S21'], ['SM-G98', 'Galaxy S20'],
+    ['SM-S721', 'Galaxy S24 FE'], ['SM-S711', 'Galaxy S23 FE'], ['SM-G990', 'Galaxy S21 FE'],
+    ['SM-F966', 'Galaxy Z Fold7'], ['SM-F956', 'Galaxy Z Fold6'], ['SM-F946', 'Galaxy Z Fold5'], ['SM-F936', 'Galaxy Z Fold4'], ['SM-F9', 'Galaxy Z Fold'],
+    ['SM-F766', 'Galaxy Z Flip7'], ['SM-F761', 'Galaxy Z Flip7 FE'], ['SM-F741', 'Galaxy Z Flip6'], ['SM-F731', 'Galaxy Z Flip5'], ['SM-F721', 'Galaxy Z Flip4'], ['SM-F7', 'Galaxy Z Flip'],
+    ['SM-G97', 'Galaxy S10'], ['SM-G96', 'Galaxy S9'], ['SM-G95', 'Galaxy S8'],
+    ['SM-A56', 'Galaxy A56'], ['SM-A55', 'Galaxy A55'], ['SM-A54', 'Galaxy A54'], ['SM-A53', 'Galaxy A53'], ['SM-A36', 'Galaxy A36'], ['SM-A35', 'Galaxy A35'], ['SM-A34', 'Galaxy A34'],
+    ['SM-A26', 'Galaxy A26'], ['SM-A25', 'Galaxy A25'], ['SM-A24', 'Galaxy A24'], ['SM-A16', 'Galaxy A16'], ['SM-A15', 'Galaxy A15'], ['SM-A14', 'Galaxy A14'],
+    ['SM-A06', 'Galaxy A06'], ['SM-A05', 'Galaxy A05'], ['SM-M', 'Galaxy M'], ['SM-X', 'Galaxy Tab'], ['SM-T', 'Galaxy Tab']
+  ];
+  const SUFIJO_S = { '1': '', '6': '+', '8': ' Ultra' };   // SM-S931 = S25, SM-S936 = S25+, SM-S938 = S25 Ultra
+  function nombreModelo(d) {
+    const m = String(d.modelo || '').trim();
+    if (!m) return NOMBRES_PLAT[d.plataforma] || 'Otro';
+    const ios = m.match(/^(iphone|ipad):(\d+x\d+@\d)$/);
+    if (ios) return ios[1] === 'ipad' ? 'iPad' : (IPHONES[ios[2]] || 'iPhone (' + ios[2].replace('@', ' @') + 'x)');
+    const sm = m.toUpperCase().match(/^SM-[A-Z]\d*/);
+    if (sm) {
+      const f = SAMSUNG.find(([p]) => m.toUpperCase().startsWith(p));
+      if (f) {
+        let n = f[1];
+        if (/^SM-S9[0-4]\d/.test(m.toUpperCase()) && !/FE/.test(n)) n += SUFIJO_S[m[6]] != null ? SUFIJO_S[m[6]] : '';
+        return 'Samsung ' + n + ' (' + m + ')';
+      }
+      return 'Samsung ' + m;
+    }
+    return /pixel/i.test(m) ? 'Google ' + m : m;
+  }
   const fmtN = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
   const minTxt = (seg) => seg >= 3600 ? fmtN.format(seg / 3600) + ' h' : Math.round(seg / 60) + ' min';
   const diaCorto = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'short' }); };
@@ -9776,7 +9833,7 @@ void main(){
     disp.map((d) => Object.assign({ d }, porId[d.id] || { a: 0, s: 0, dias: 0, ev: {} })).sort((a, b) => b.s - a.s || b.d.ultimo - a.d.ultimo).slice(0, 200).forEach((x) => {
       const fav = Object.keys(x.ev).sort((a, b) => x.ev[b] - x.ev[a])[0];
       const tr = document.createElement('tr');
-      [(NOMBRES_PLAT[x.d.plataforma] || 'Otro') + ' · ' + x.d.id.slice(0, 5) + (x.d.instalada ? ' · app' : ''), String(x.dias), fmtN.format(x.a), minTxt(x.s), fav ? (NOMBRES_EV[fav] || fav) : '—', fechaRel(x.d.ultimo)]
+      [nombreModelo(x.d) + (x.d.so ? ' · ' + x.d.so : '') + ' · ' + x.d.id.slice(0, 5) + (x.d.instalada ? ' · app' : ''), String(x.dias), fmtN.format(x.a), minTxt(x.s), fav ? (NOMBRES_EV[fav] || fav) : '—', fechaRel(x.d.ultimo)]
         .forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.append(td); });
       tbody.append(tr);
     });
