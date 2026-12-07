@@ -1282,11 +1282,8 @@
     -webkit-text-stroke: .5px rgba(255, 255, 255, .5); filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .8)); }
   /* Nombre: solo el contorno, en cristal líquido iridiscente que fluye */
   .saludo-2 { margin: 2px 0 0; font: 800 clamp(28px, 8.4vw, 44px)/1.05 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; letter-spacing: .01em; overflow-wrap: anywhere;
-    -webkit-text-fill-color: #09090c; -webkit-text-stroke: 1.8px transparent;
-    background: linear-gradient(100deg, #ffffff 0%, #c9d6e8 14%, #6f7b8c 24%, #ffffff 34%, #9fdcff 46%, #f4f4f8 56%, #7d7d88 68%, #ffd9d2 80%, #ffffff 90%, #c9d6e8 100%) 0 0 / 220% 100%;
-    -webkit-background-clip: text; background-clip: text;
-    filter: drop-shadow(0 0 1px rgba(255, 255, 255, .55)) drop-shadow(0 0 7px rgba(150, 205, 255, .35)) drop-shadow(0 2px 3px rgba(0, 0, 0, .9));
-    animation: nombreLiquido 7s ease-in-out infinite alternate; }
+    color: transparent; -webkit-text-fill-color: transparent; -webkit-text-stroke: 1.5px #fff; background: none;   /* v183: por dentro transparente, solo el contorno blanco */
+    filter: drop-shadow(0 0 1px rgba(255, 255, 255, .55)) drop-shadow(0 0 7px rgba(150, 205, 255, .35)); }
   @keyframes nombreLiquido { from { background-position: 0% 0; } to { background-position: 100% 0; } }
   .saludo-2:empty { display: none; }
   .avatar-ini { flex: none; width: clamp(76px, 22vw, 104px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #4a4a4c;
@@ -1728,7 +1725,7 @@ body.en-editar .tabs{display:none!important}
 #vistaPerfil .panel.pf-libre::before{display:none!important}
 #vistaPerfil .pf-libre h2.pf-titulo{text-align:center;visibility:hidden} /* sin letras visibles: conserva el espacio para no tapar el logo; sigue nombrando la sección */
 /* --- Rango: barra de luz que recorre el nombre del rango --- */
-#vistaPerfil .rango-card{--rc2:color-mix(in srgb,var(--rango,#9a9a8f) 72%,#fff);background:#030304!important;border:1px solid rgba(255,255,255,.07)!important;box-shadow:0 18px 40px rgba(0,0,0,.6)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:16px 0 14px!important;overflow:hidden;position:relative;isolation:isolate}
+#vistaPerfil .rango-card{--rc2:color-mix(in srgb,var(--rango,#9a9a8f) 72%,#fff);border-radius:24px!important;background:linear-gradient(180deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.035) 38%,rgba(255,255,255,.015) 70%,rgba(255,255,255,.05) 100%)!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.14),0 18px 40px -18px rgba(0,0,0,.55)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:16px 0 14px!important;overflow:hidden;position:relative;isolation:isolate}
 #vistaPerfil .rango-card::before{display:none!important}
 .rg-cab{display:flex;justify-content:space-between;align-items:center;padding:0 16px}
 .rg-cab .rango-etq{display:flex;align-items:center;gap:8px}
@@ -9602,7 +9599,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v182', tz, mod: modelo.slice(0, 40), so: so.slice(0, 20), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v183', tz, mod: modelo.slice(0, 40), so: so.slice(0, 20), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
