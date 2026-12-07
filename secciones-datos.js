@@ -3,12 +3,52 @@
    reemplazando window.LODE_SECCIONES.entreno.stats (o cualquier parte) y llamando a LODE_SECCION.refrescar('entreno'). */
 window.LODE_SECCIONES = {
   // Gráficas (Progreso): solo el título gigante y la media rueda animada
-  graficas: { palabra: 'GRÁFICAS' },
+  graficas: {
+    palabra: 'GRÁFICAS',
+    nav: [['datos', 'lxGrid'], ['análisis', 'lxFases'], ['progreso', 'lxStats']],
+    hueco: ['periodoChips'],   // dentro del recuadro de cristal: 7 días · 30 días · 90 días · Todo
+    grid: {
+      etiqueta: 'Lo que se mide',
+      titulo: 'Todo tu entreno convertido en datos',
+      tiles: ['Días', 'Series', 'Volumen', 'Récords', 'Racha', 'Músculos', 'Ejercicios', 'Frecuencia', 'Fuerza', 'Constancia']
+    },
+    fases: {
+      etiqueta: 'Cómo se analiza',
+      titulo: 'De cada serie a una tendencia clara',
+      lado: 'Elige el periodo y las gráficas se recalculan con tus registros.',
+      tarjetas: [
+        { icono: 'pesa', titulo: 'Registras', texto: 'Cada serie que anotas guarda peso, repeticiones y fecha.' },
+        { icono: 'calendario', titulo: 'Se agrupa', texto: 'Tus entrenos se ordenan por día, semana y grupo muscular.' },
+        { icono: 'macros', titulo: 'Se compara', texto: 'Ves qué músculos entrenas más y cuáles se quedan atrás.' },
+        { icono: 'check', titulo: 'Resultado', texto: 'Sabes exactamente dónde mejorar en tu próxima rutina.' }
+      ]
+    },
+    stats: {
+      etiqueta: 'Progreso',
+      titulo: ['Lo que mides', 'es lo que mejoras'],
+      pildora: 'Progreso',
+      de: 52, a: 100, sufijo: ' kg',
+      descripcion: 'en press de banca en 6 meses',
+      delta: '+48 kg', deltaTexto: 'más en tu mejor marca',
+      metricas: [
+        { n: 96, texto: 'entrenos analizados' },
+        { n: 2140, texto: 'series registradas' },
+        { n: 21, texto: 'músculos medidos' }
+      ],
+      destacado: {
+        tags: ['Tu semana', 'volumen', 'récords', 'frecuencia'],
+        etiqueta: 'Récords',
+        numero: 12,
+        texto: 'marcas personales superadas en los últimos 3 meses.',
+        boton: 'Ver más', accion: ''
+      }
+    }
+  },
 
   entreno: {
     palabra: 'ENTRENO',
     nav: [['grupos', 'lxGrid'], ['fases', 'lxFases'], ['progreso', 'lxStats']],
-    frase: { texto: 'Cada serie suma.', fuerte: 'Hoy te haces más fuerte.' },
+    hueco: ['btnLibre'],   // dentro del recuadro de cristal: «Empezar entreno libre»
     grid: {
       etiqueta: 'Grupos musculares',
       titulo: 'Entrena cada parte de tu cuerpo',
@@ -50,7 +90,7 @@ window.LODE_SECCIONES = {
   nutricion: {
     palabra: 'NUTRICIÓN',
     nav: [['macros', 'lxGrid'], ['plan', 'lxFases'], ['progreso', 'lxStats']],
-    frase: { texto: 'Lo que comes construye', fuerte: 'lo que levantas.' },
+    hueco: ['perfilResumen'],   // dentro del recuadro de cristal: años, kg, cm y «Editar mi perfil»
     grid: {
       etiqueta: 'Macros y comidas',
       titulo: 'Todo lo que comes, en un solo lugar',

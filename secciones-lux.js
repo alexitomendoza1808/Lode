@@ -168,7 +168,8 @@
       (d.nav ? '<nav class="lx-nav" aria-label="Secciones">' + d.nav.map((n) => '<a href="#' + n[1] + '-' + c + '" class="lx-pildora">' + esc(n[0]) + '</a>').join('') + '</nav>' : '') +
       '<h2 class="lx-gigante" aria-label="' + esc(d.palabra) + '"><span class="lx-gig-in" aria-hidden="true">' + letras + '</span></h2>' +
       '<div class="lx-obj lx-liq" data-lx-perezoso="liquido"></div>' +
-      (d.frase ? '<p class="lx-frase2 lx-vidrio2">' + esc(d.frase.texto) + ' <b>' + esc(d.frase.fuerte) + '</b></p>' : '') +
+      (d.hueco ? '<div class="lx-frase2 lx-vidrio2 lx-hueco"></div>' :
+        d.frase ? '<p class="lx-frase2 lx-vidrio2">' + esc(d.frase.texto) + ' <b>' + esc(d.frase.fuerte) + '</b></p>' : '') +
       '</section>';
   }
   function htmlResto(c, d, solo) {
@@ -256,7 +257,14 @@
 
   function pintar(c) {
     const d = window.LODE_SECCIONES && LODE_SECCIONES[c]; if (!d) return;
-    document.querySelectorAll('[data-lx-hero="' + c + '"]').forEach((h) => { h.innerHTML = htmlHero(c, d); vigilar(h); ajustarGigante(h); });
+    document.querySelectorAll('[data-lx-hero="' + c + '"]').forEach((h) => {
+      // v181: el recuadro de cristal guarda controles reales de la app (se mueven, no se copian: siguen funcionando igual)
+      const antes = h.querySelector('.lx-hueco'), guardados = antes ? [...antes.childNodes] : null;
+      h.innerHTML = htmlHero(c, d);
+      const hueco = h.querySelector('.lx-hueco');
+      if (hueco) (guardados || (d.hueco || []).map((id) => document.getElementById(id)).filter(Boolean)).forEach((n) => hueco.append(n));
+      vigilar(h); ajustarGigante(h);
+    });
     // v168: los bloques ya no van en la pestaña; se abren en un recuadro flotante desde las píldoras
     document.querySelectorAll('[data-lx-resto="' + c + '"]').forEach((r) => { r.innerHTML = ''; });
   }
