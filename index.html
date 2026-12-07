@@ -5327,6 +5327,66 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     ]
   };
   const NOMBRE_OBJ = { fuerza: 'fuerza', hipertrofia: 'masa muscular', resistencia: 'resistencia' };
+  /* v191 · Ejercicios equivalentes: mismo músculo principal y mismo tipo (compuesto / aislamiento).
+     Al cargar la rutina recomendada cada ejercicio se cambia al azar por uno de su grupo; las repeticiones se ajustan
+     al rango ideal del ejercicio elegido. En fuerza, el básico con el que abre cada día no cambia. */
+  const EQUIVALENTES = [
+    ['Press de banca', 'Press de banca con mancuernas', 'Press de pecho en máquina', 'Press de banca en Smith'],
+    ['Press inclinado con mancuernas', 'Press de banca inclinado', 'Press inclinado en Smith', 'Press inclinado en máquina'],
+    ['Fondos en paralelas', 'Press declinado con mancuernas', 'Press de banca declinado'],
+    ['Cruce de poleas', 'Pec deck', 'Aperturas con mancuernas', 'Aperturas en máquina'],
+    ['Press de hombros con mancuernas', 'Press Arnold', 'Press de hombros en máquina'],
+    ['Elevaciones laterales con mancuernas', 'Elevaciones laterales en polea', 'Elevaciones laterales en máquina'],
+    ['Face pull con cuerda', 'Pec deck inverso', 'Pájaros con mancuernas'],
+    ['Extensión de tríceps con cuerda', 'Extensión de tríceps en polea', 'Extensión de tríceps con barra en polea', 'Extensión de tríceps en máquina'],
+    ['Extensión de tríceps tras nuca en polea', 'Extensión de tríceps tras nuca con mancuerna', 'Press francés con mancuernas', 'Press francés'],
+    ['Jalón al pecho', 'Jalón al pecho agarre cerrado', 'Jalón al pecho agarre supino', 'Dominadas asistidas'],
+    ['Remo con barra', 'Remo Pendlay', 'Remo en T'],
+    ['Remo en polea baja', 'Remo en máquina', 'Remo en polea baja agarre abierto', 'Remo con mancuernas en banco inclinado'],
+    ['Remo con mancuerna', 'Remo unilateral en polea baja', 'Remo en polea baja (triángulo)'],
+    ['Pullover en polea alta', 'Jalón con brazos rectos'],
+    ['Encogimientos con mancuernas', 'Encogimientos con barra', 'Encogimientos en máquina', 'Encogimientos en Smith'],
+    ['Curl inclinado con mancuernas', 'Curl de bíceps con mancuernas', 'Curl con barra Z', 'Curl predicador con barra', 'Curl en polea', 'Curl de bíceps con barra', 'Curl predicador en máquina'],
+    ['Sentadilla', 'Sentadilla en Smith', 'Sentadilla hack', 'Sentadilla pendular'],
+    ['Prensa de piernas', 'Prensa inclinada', 'Sentadilla hack', 'Sentadilla pendular'],
+    ['Sentadilla goblet', 'Sentadilla en Smith', 'Prensa de piernas'],
+    ['Peso muerto rumano', 'Peso muerto rumano con mancuernas', 'Peso muerto piernas rígidas', 'Peso muerto rumano en Smith'],
+    ['Extensión de cuádriceps', 'Extensión de pierna a una pierna'],
+    ['Curl femoral sentado', 'Curl femoral tumbado', 'Curl femoral', 'Curl femoral de pie'],
+    ['Elevación de pantorrillas de pie', 'Elevación de pantorrillas en prensa', 'Elevación de pantorrillas en Smith', 'Elevación de pantorrillas con mancuernas'],
+    ['Hip thrust', 'Hip thrust en Smith', 'Hip thrust en máquina'],
+    ['Sentadilla búlgara con mancuernas', 'Zancadas con mancuernas', 'Zancadas caminando', 'Step up con mancuernas'],
+    ['Aducción de cadera en máquina', 'Aducción de cadera en polea'],
+    ['Abducción de cadera en máquina', 'Abducción de cadera en polea'],
+    ['Kettlebell swing', 'Pull through en polea'],
+    ['Crunch en polea', 'Crunch en máquina', 'Abdominal en polea'],
+    ['Elevación de piernas colgado', 'Elevación de piernas en banco', 'Crunch inverso'],
+    ['Pallof press', 'Leñador en polea']
+  ];
+  const al = (a) => a[Math.floor(Math.random() * a.length)];
+  function variarRutinas(base, obj) {
+    const todos = (ds) => ds.flatMap((d) => d[2].map((e) => e[0]));
+    const cubre = (ds) => { const c = new Set(); todos(ds).forEach((n) => { const m = musculosDe({ nombre: n }); if (m) { c.add(m.p); m.s.forEach((k) => c.add(k)); } }); return ORDEN_MUSCULOS.every((k) => c.has(k)); };
+    for (let intento = 0; intento < 40; intento++) {
+      const ds = base.map(([nombre, dia, ejs]) => {
+        const usados = new Set();
+        const nuevos = ejs.map(([n, s, r], i) => {
+          let elegido = n;
+          const g = EQUIVALENTES.find((x) => x.includes(n));
+          if (g && !(obj === 'fuerza' && i === 0)) {
+            const libres = g.filter((x) => !usados.has(normalizar(x)) && !ejs.some((e, j) => j !== i && normalizar(e[0]) === normalizar(x)));
+            if (libres.length) elegido = al(libres);
+          }
+          usados.add(normalizar(elegido));
+          const x = rangoDeEj(elegido, obj), paso = x.paso || 1;
+          return [elegido, s, Math.min(x.max, Math.max(x.min, Math.round(r / paso) * paso))];
+        });
+        return [nombre, dia, nuevos];
+      });
+      if (cubre(ds) && ds.every((d) => !revisarRutina(d[2].map(([n, s, r]) => ({ nombre: n, series: s, reps: r }))).length)) return ds;
+    }
+    return base;   // si no sale una combinación que pase la revisión, la rutina base (que sí la pasa)
+  }
   const ejemplosObj = () => EJEMPLOS[RANGOS[ajustes.objetivo] ? ajustes.objetivo : 'hipertrofia'];
   function textoBtnEjemplos() {
     const b = $('btnEjemplos'); if (b) b.textContent = 'Cargar la rutina recomendada de ' + NOMBRE_OBJ[ajustes.objetivo] + ' (' + ejemplosObj().length + ' días)';
@@ -5555,7 +5615,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
   $('btnEjemplos').addEventListener('click', () => {
     let nuevas = 0;
-    const lista = ejemplosObj();
+    const lista = variarRutinas(ejemplosObj(), RANGOS[ajustes.objetivo] ? ajustes.objetivo : 'hipertrofia');
     lista.forEach(([nombre, dia, ejs]) => {
       if (rutinas.length >= MAX_RUTINAS) return;
       if (rutinas.some((r) => normalizar(r.nombre) === normalizar(nombre))) return;
@@ -9694,7 +9754,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v190', tz, mod: modelo.slice(0, 40), so: so.slice(0, 20), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v191', tz, mod: modelo.slice(0, 40), so: so.slice(0, 20), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
