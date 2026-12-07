@@ -53,6 +53,8 @@
     t = ((t % 1) + 1) % 1; const p = t * (PALETA.length - 1), i = Math.floor(p), f = p - i, a = PALETA[i], b = PALETA[i + 1];
     return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
   }
+  const azar = (i, j, n) => { const v = Math.sin(i * 127.1 + j * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const suave = (x) => { x = Math.min(1, Math.max(0, x)); return 1 - Math.pow(1 - x, 5); }; // frena muy suave al final
   const easeOut = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 4);
 
   function crear(lienzo) {
@@ -104,9 +106,9 @@
         if (a < .42) continue;
         const tx = ox + i * paso + paso / 2, ty = oy + j * paso + paso / 2;
         // cada punto sale de un lugar al azar alrededor y llega con un retraso según su posición
-        const ang = Math.random() * Math.PI * 2, dist = (.35 + Math.random() * .75) * Math.max(W, H);
+        const ang = azar(i, j, 1) * Math.PI * 2, dist = (.22 + azar(i, j, 2) * .45) * Math.max(W, H);
         puntos.push({ tx, ty, x: tx, y: ty, vx: 0, vy: 0, a, sx: tx + Math.cos(ang) * dist, sy: ty + Math.sin(ang) * dist * .7,
-          d: (i / cw) * .55 + Math.random() * .35, r: paso * (.56 + a * .1), u: i / cw, h: 0, k: .5 });
+          d: (i / cw) * .4 + azar(i, j, 3) * .3, r: paso * (.56 + a * .1), u: i / cw, h: 0, k: .5 });
       }
       if (viejos.length && entrada < 0) puntos.forEach((p) => { p.x = p.sx; p.y = p.sy; });
       centro = { x: W / 2, y: oy + alto / 2, rx: ancho * .68, ry: alto * 1.15 };
@@ -121,7 +123,7 @@
     mascara.onload = () => { muestrear(); dibujar(performance.now()); };
 
     function entrar() {
-      entrada = performance.now();
+      entrada = performance.now() + (reducido ? 0 : 450); // empieza cuando la bienvenida ya casi salió: así se ve toda la formación sin tirones
       if (!W) medir();
       if (reducido) entrada -= 10000;
       arrancar();
@@ -144,7 +146,7 @@
       const enfria = Math.exp(-dt * 1.8);
       if (te >= 0) for (let k = 0; k < puntos.length; k++) {
         const p = puntos[k];
-        const e = easeOut((te - .15 - p.d) / 1.25);
+        const e = suave((te - .1 - p.d) / 1.7);
         let cerca = 0;
         if (e < 1) { // llegando
           p.x = p.sx + (p.tx - p.sx) * e; p.y = p.sy + (p.ty - p.sy) * e + Math.sin(e * Math.PI) * -18 * (1 - p.u);
@@ -206,12 +208,14 @@
     zona.addEventListener('pointerdown', abajo, { passive: true });
     zona.addEventListener('pointermove', mover, { passive: true });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => zona.addEventListener(n, arriba, { passive: true }));
-    const alCambiar = () => { if (medir()) dibujar(performance.now()); };
+    let tam = '';
+    const alCambiar = () => { const r = lienzo.getBoundingClientRect(), t2 = Math.round(r.width) + 'x' + Math.round(r.height); if (t2 === tam) return; tam = t2; if (medir()) dibujar(performance.now()); };
     window.addEventListener('resize', alCambiar);
     t0 = performance.now();
 
     return {
       entrar,
+      ajustar: alCambiar,
       activo(si) { activo = !!si; if (activo) { if (!W) medir(); arrancar(); } else if (raf) { cancelAnimationFrame(raf); raf = 0; } },
       destruir() { vivo = false; if (raf) cancelAnimationFrame(raf); window.removeEventListener('resize', alCambiar); }
     };
