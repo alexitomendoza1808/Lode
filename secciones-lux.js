@@ -46,6 +46,107 @@
     calendario: 'M14 22h20v20H14z M40 22h20v20H40z M66 22h20v20H66z M14 48h20v20H14z M40 48h20v20H40z M66 48h20v20H66z M14 74h20v12H14z M40 74h20v12H40z',
     bloques: 'M12 58 L44 40 L76 58 L44 76 Z M44 76 L76 58 L76 70 L44 88 Z M12 58 L44 76 L44 88 L12 70 Z M40 24 L72 8 L94 22 L62 38 Z M62 38 L94 22 L94 34 L62 50 Z'
   };
+
+  /* ---------- Media rueda líquida (réplica con código del video de la entrada): un cuerpo oscuro y brillante que se deforma
+     despacio, con luz roja y azul que recorre su canto y brillos de color por dentro ---------- */
+  function liquido(cv) {
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    let W = 0, H = 0, d = 1, visible = false, raf = 0, prev = 0, t = Math.random() * 40;
+    const N = 132, px = new Float32Array(N + 1), py = new Float32Array(N + 1), ang = new Float32Array(N + 1);
+    const medir = () => {
+      const r = cv.getBoundingClientRect(); d = Math.min(2, window.devicePixelRatio || 1);
+      const nw = Math.round(r.width * d), nh = Math.round(r.height * d);
+      if (nw && nh && (nw !== cv.width || nh !== cv.height)) { cv.width = nw; cv.height = nh; }
+      W = cv.width; H = cv.height;
+    };
+    const ROJO = [255, 58, 44], AZUL = [52, 112, 255];
+    function contorno() {
+      const cx = W / 2 + Math.sin(t * .23) * W * .02, base = H * 1.0, Rx = W * .43, Ry = H * .84, giro = Math.sin(t * .17) * .06;
+      for (let i = 0; i <= N; i++) {
+        const th = Math.PI + (i / N) * Math.PI; // de izquierda (abajo) a derecha pasando por arriba
+        const c = Math.cos(th), sn = Math.sin(th);
+        const ex = Math.sign(c) * Math.pow(Math.abs(c), .62), ey = -Math.pow(Math.abs(sn), .62);   // casi un cuadrado redondeado
+        const k = 1 + .055 * Math.sin(2 * th + t * .5) + .04 * Math.sin(3 * th - t * .71 + 1.3) + .025 * Math.sin(5 * th + t * .93);
+        let x = ex * Rx * k, y = ey * Ry * k * (1 + .06 * Math.sin(t * .31 + th));
+        const xr = x * Math.cos(giro) - y * Math.sin(giro), yr = x * Math.sin(giro) + y * Math.cos(giro);
+        px[i] = cx + xr; py[i] = base + yr; ang[i] = i / N;
+      }
+      return { cx, base, Rx, Ry };
+    }
+    function camino() {
+      ctx.beginPath(); ctx.moveTo(px[0], H + 4); ctx.lineTo(px[0], py[0]);
+      for (let i = 1; i <= N; i++) ctx.lineTo(px[i], py[i]);
+      ctx.lineTo(px[N], H + 4); ctx.closePath();
+    }
+    const brillo = (u) => { // luces que recorren el canto
+      let b = .16;
+      const p1 = .5 + .42 * Math.sin(t * .37), p2 = .5 + .45 * Math.sin(t * .29 + 2.1), p3 = (t * .045) % 1;
+      [[p1, 1.35], [p2, 1.1], [p3, .9]].forEach(([p, f]) => { const x = 1 - Math.min(1, Math.abs(u - p) * 4.2); if (x > 0) b += f * x * x * x; });
+      return Math.min(1.5, b);
+    };
+    function pintar() {
+      medir(); if (!W) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, W, H);
+      const g = contorno();
+      // cuerpo oscuro y brillante
+      camino();
+      const cuerpo = ctx.createLinearGradient(0, g.base - g.Ry, 0, H);
+      cuerpo.addColorStop(0, 'rgba(40,24,26,.95)'); cuerpo.addColorStop(.3, 'rgba(9,8,12,.94)'); cuerpo.addColorStop(1, 'rgba(3,3,6,.9)');
+      ctx.fillStyle = cuerpo; ctx.fill();
+      // brillos de color por dentro (rojo y azul que se mueven despacio)
+      ctx.save(); camino(); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+      const manchas = [
+        [g.cx + g.Rx * (-.5 + .25 * Math.sin(t * .21)), g.base - g.Ry * (.42 + .12 * Math.sin(t * .33)), g.Rx * .34, AZUL, .46, .62],
+        [g.cx + g.Rx * (.62 + .18 * Math.sin(t * .17 + 2.4)), g.base - g.Ry * (.5 + .15 * Math.cos(t * .27)), g.Rx * .3, ROJO, .5, .55],
+        [g.cx + g.Rx * .3 * Math.cos(t * .13 + 1), g.base - g.Ry * .78, g.Rx * .5, ROJO, .16, 1.4]
+      ];
+      manchas.forEach(([x, y, r, c, a, sx]) => {   // brillos alargados, como reflejos dentro del vidrio
+        ctx.save(); ctx.translate(x, y); ctx.scale(sx, 1.25 / Math.max(.6, sx));
+        const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+        rg.addColorStop(0, 'rgba(' + c + ',' + a + ')'); rg.addColorStop(.45, 'rgba(' + c + ',' + (a * .4) + ')'); rg.addColorStop(1, 'rgba(' + c + ',0)');
+        ctx.fillStyle = rg; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore();
+      });
+      // reflejo interior: un segundo canto más tenue, un poco hacia dentro
+      ctx.lineCap = 'round'; ctx.lineWidth = 1.2 * d;
+      for (let i = 1; i <= N; i++) {
+        const u = ang[i], b = brillo(1 - u) * .35; if (b < .08) continue;
+        const m = .5 + .5 * Math.sin(u * 5 - t * .4), c = m > .5 ? ROJO : AZUL;
+        ctx.strokeStyle = 'rgba(' + c + ',' + (b * .7).toFixed(3) + ')'; ctx.beginPath();
+        ctx.moveTo(g.cx + (px[i - 1] - g.cx) * .9, g.base + (py[i - 1] - g.base) * .9 + 6 * d); ctx.lineTo(g.cx + (px[i] - g.cx) * .9, g.base + (py[i] - g.base) * .9 + 6 * d); ctx.stroke();
+      }
+      ctx.restore();
+      // canto iluminado: halo ancho, línea de color y núcleo blanco donde hay más luz
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (let i = 1; i <= N; i++) {
+        const u = ang[i], b = brillo(u);
+        const m = .5 + .5 * Math.sin(u * 3.1 + t * .35), r = ROJO[0] * m + AZUL[0] * (1 - m), gg = ROJO[1] * m + AZUL[1] * (1 - m), bb = ROJO[2] * m + AZUL[2] * (1 - m);
+        const col = (r | 0) + ',' + (gg | 0) + ',' + (bb | 0);
+        ctx.beginPath(); ctx.moveTo(px[i - 1], py[i - 1]); ctx.lineTo(px[i], py[i]);
+        ctx.lineWidth = 11 * d; ctx.strokeStyle = 'rgba(' + col + ',' + (b * .16).toFixed(3) + ')'; ctx.stroke();
+        ctx.lineWidth = 2.8 * d; ctx.strokeStyle = 'rgba(' + col + ',' + Math.min(1, b * .85).toFixed(3) + ')'; ctx.stroke();
+        if (b > .5) { ctx.lineWidth = 1.2 * d; ctx.strokeStyle = 'rgba(255,236,220,' + Math.min(1, (b - .5) * 1.2).toFixed(3) + ')'; ctx.stroke(); }
+      }
+      // se funde hacia abajo
+      ctx.globalCompositeOperation = 'destination-out';
+      const f = ctx.createLinearGradient(0, g.base - g.Ry * .35, 0, H);
+      f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)');
+      ctx.fillStyle = f; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    function bucle(ahora) {
+      raf = 0; if (!visible || document.hidden) return;
+      const dt = prev ? Math.min(.1, (ahora - prev) / 1000) : 0;
+      if (!prev || dt >= 1 / 32) { prev = ahora; t += dt; pintar(); }   // ~30 cuadros por segundo
+      raf = requestAnimationFrame(bucle);
+    }
+    const seguir = () => { if (reducido) { pintar(); return; } if (visible && !document.hidden && !raf) { prev = 0; raf = requestAnimationFrame(bucle); } };
+    if ('IntersectionObserver' in window) new IntersectionObserver((e) => { visible = e[0].isIntersecting; seguir(); }, { rootMargin: '60px 0px' }).observe(cv);
+    else { visible = true; seguir(); }
+    document.addEventListener('visibilitychange', seguir);
+    pintar();
+  }
+
   function icono3d(forma, clase) {
     const id = 'lxi' + (++nId), d = FORMAS[forma] || FORMAS.check;
     let capas = '';
@@ -63,12 +164,11 @@
   /* ---------- Plantillas ---------- */
   function htmlHero(c, d) {
     const letras = Array.from(d.palabra).map((l, i) => '<span style="--i:' + i + '">' + esc(l) + '</span>').join('');
-    return '<section class="lx-s lx-hero2" aria-label="' + esc(d.palabra) + '">' +
-      '<div class="lx-rayas" aria-hidden="true"></div><div class="lx-reticula" aria-hidden="true"></div>' +
-      '<nav class="lx-nav" aria-label="Secciones">' + d.nav.map((n) => '<a href="#' + n[1] + '-' + c + '" class="lx-pildora">' + esc(n[0]) + '</a>').join('') + '</nav>' +
+    return '<section class="lx-s lx-hero2' + (d.nav ? '' : ' lx-solo') + '" aria-label="' + esc(d.palabra) + '">' +
+      (d.nav ? '<nav class="lx-nav" aria-label="Secciones">' + d.nav.map((n) => '<a href="#' + n[1] + '-' + c + '" class="lx-pildora">' + esc(n[0]) + '</a>').join('') + '</nav>' : '') +
       '<h2 class="lx-gigante" aria-label="' + esc(d.palabra) + '"><span class="lx-gig-in" aria-hidden="true">' + letras + '</span></h2>' +
-      '<div class="lx-obj" data-lx-perezoso="arco"></div>' +
-      '<p class="lx-frase2 lx-vidrio2">' + esc(d.frase.texto) + ' <b>' + esc(d.frase.fuerte) + '</b></p>' +
+      '<div class="lx-obj lx-liq" data-lx-perezoso="liquido"></div>' +
+      (d.frase ? '<p class="lx-frase2 lx-vidrio2">' + esc(d.frase.texto) + ' <b>' + esc(d.frase.fuerte) + '</b></p>' : '') +
       '</section>';
   }
   function htmlResto(c, d) {
@@ -123,6 +223,7 @@
   }
   function perezoso(el) { // los objetos «3D» se crean solo cuando están por verse
     const q = el.dataset.lxPerezoso; delete el.dataset.lxPerezoso;
+    if (q === 'liquido') { const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); el.append(cv); liquido(cv); return; }
     el.innerHTML = q === 'arco' ? arco() : icono3d(q, q === 'bloques' ? 'lx-bloques3d' : 'lx-ico3d');
   }
   const obs = 'IntersectionObserver' in window ? new IntersectionObserver((ents) => {
@@ -155,7 +256,7 @@
     document.querySelectorAll('[data-lx-resto="' + c + '"]').forEach((r) => { r.innerHTML = htmlResto(c, d); vigilar(r); });
   }
   function iniciar() {
-    ['entreno', 'nutricion'].forEach(pintar);
+    ['entreno', 'nutricion', 'graficas'].forEach(pintar);
     window.addEventListener('resize', () => ajustarGigante(document));
     // al mostrarse la pestaña (estaba oculta) se ajusta la palabra
     if ('ResizeObserver' in window) { const ro = new ResizeObserver(() => ajustarGigante(document)); document.querySelectorAll('[data-lx-hero]').forEach((h) => ro.observe(h)); }

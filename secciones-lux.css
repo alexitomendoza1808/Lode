@@ -155,3 +155,13 @@
   .lx-gig-in span, .lx-rev, .lx-hero2 .lx-frase2 { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
   .lx-barra i { transform: none; transition: none; }
 }
+
+/* ---------- v167 · Encabezado sin fondo propio (se ve lo de atrás) y media rueda líquida hecha con código ---------- */
+.lx-hero2 { background: transparent !important; }
+.lx-obj.lx-liq { width: 94%; margin: -11% auto 0; aspect-ratio: 400 / 250; }
+.lx-obj.lx-liq canvas { display: block; width: 100%; height: 100%; }
+.lx-hero2 .lx-liq canvas { opacity: 0; transition: opacity 1.4s ease .3s; }
+.lx-hero2.lx-visto .lx-liq canvas { opacity: 1; }
+.lx-hero2 .lx-liq + .lx-frase2 { margin-top: -10% !important; }
+@media (prefers-reduced-motion: reduce) { .lx-hero2 .lx-liq canvas { opacity: 1; transition: none; } }
+.lx-hero2.lx-solo .lx-liq { margin-top: -3%; }

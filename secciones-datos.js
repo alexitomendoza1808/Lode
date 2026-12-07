@@ -2,6 +2,9 @@
    Cambia aquí los textos y números; más adelante se pueden conectar a datos reales
    reemplazando window.LODE_SECCIONES.entreno.stats (o cualquier parte) y llamando a LODE_SECCION.refrescar('entreno'). */
 window.LODE_SECCIONES = {
+  // Gráficas (Progreso): solo el título gigante y la media rueda animada
+  graficas: { palabra: 'GRÁFICAS' },
+
   entreno: {
     palabra: 'ENTRENO',
     nav: [['grupos', 'lxGrid'], ['fases', 'lxFases'], ['progreso', 'lxStats']],
