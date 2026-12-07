@@ -495,13 +495,7 @@
   .barra-mus { --h: 34px; --p: 0; position: relative; height: var(--h); border-radius: 999px; background: #170632; container-type: inline-size;
     border: 1px solid #000; box-shadow: 0 0 12px rgba(214, 80, 255, .45), inset 0 1px 4px rgba(0, 0, 0, .75); }
   /* nombre del músculo al centro: blanco sobre el riel vacío y con contorno negro sobre el relleno */
-  /* Fondo de Frecuencia por músculo: video de cristal azul en bucle, con un velo para que las barras se lean */
   #vistaProgreso .frec-caja { background: #03050c; }
-  .frec-caja > .frec-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; }
-  .frec-caja > .frec-velo { position: absolute; inset: 0; z-index: 0; pointer-events: none;
-    background: linear-gradient(180deg, rgba(3, 5, 12, .62), rgba(3, 5, 12, .28) 28%, rgba(3, 5, 12, .3) 72%, rgba(3, 5, 12, .66)),
-      radial-gradient(120% 60% at 50% 50%, transparent 40%, rgba(0, 0, 0, .35)); }
-  .frec-caja > :not(.frec-video, .frec-velo) { position: relative; z-index: 1; }
   /* Títulos de Mapa corporal y Frecuencia: palabra principal en negro con halo de luz y la segunda solo en contorno blanco */
   #vistaProgreso :is(.caja, .mapa-cab) > h3.frec-tit { display: grid; justify-items: center; gap: 6px; margin: 2px 0 18px; text-align: center; text-transform: uppercase;
     font-family: 'Archivo Ancha', 'Arial Black', Impact, sans-serif; font-weight: 900; font-stretch: 125%; letter-spacing: .02em; line-height: 1; }
@@ -2298,8 +2292,6 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
       </section>
 
       <section class="caja frec-caja" aria-labelledby="tMusculos">
-        <video id="frecVideo" class="frec-video" muted autoplay playsinline webkit-playsinline loop preload="metadata" poster="frec.jpg" aria-hidden="true" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
-        <div class="frec-velo" aria-hidden="true"></div>
         <h3 id="tMusculos" class="frec-tit" aria-label="Frecuencia por músculo"><span class="ft-1" aria-hidden="true">Frecuencia</span><span class="ft-2" aria-hidden="true">por músculo</span></h3>
         <div id="chartMusculos"></div>
       </section>
@@ -8995,24 +8987,6 @@ void main(){
   }, { passive: true }));
   document.addEventListener('visibilitychange', pieActualizar);
 
-  /* Fondos en video (Frecuencia por músculo y los 6 recuadros del resumen): se cargan y reproducen solo cuando están a la vista */
-  [['frecVideo', 'frec']].forEach(([id, base]) => {
-    const v = $(id); if (!v) return;
-    let cargado = false, aLaVista = false;
-    const cargar = () => {
-      if (cargado) return; cargado = true;
-      v.src = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? base + '-hevc.mp4' : base + '.mp4';
-      v.addEventListener('error', () => { if (v.src.indexOf('hevc') > -1) v.src = base + '.mp4'; }, { once: true });
-    };
-    const actualizar = () => {
-      if (aLaVista && !document.hidden) { cargar(); if (v.paused) { const q = v.play(); if (q && q.catch) q.catch(() => {}); } }
-      else if (!v.paused) v.pause();
-    };
-    if ('IntersectionObserver' in window) new IntersectionObserver((e) => { aLaVista = e[0].isIntersecting; actualizar(); }, { rootMargin: '200px 0px' }).observe(v);
-    else { aLaVista = true; actualizar(); }
-    document.addEventListener('visibilitychange', actualizar);
-    ['touchstart', 'pointerdown'].forEach((t) => document.addEventListener(t, () => { if (aLaVista && v.paused) actualizar(); }, { passive: true }));
-  });
 
   /* 6 recuadros del resumen: el video (y su póster) se pintan en un lienzo y se recortan con la máscara de los recuadros.
      Así desaparece el negro de entre los recuadros también en iPhone (Safari no aplica máscaras CSS a un video). */
@@ -9598,7 +9572,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v179', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v180', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
