@@ -841,4 +841,4 @@ html body:not(#_):not(#__) #chartMusculos .barra-mus .ref { background: rgba(255
 
 /* ---------- v174 · Sin el logo «Lode» arriba de las pestañas (Inicio ya no lo tenía) ---------- */
 html body:not(#_):not(#__) .wrap > header.top { display: none !important; }
-html body:not(#_):not(#__):not(.en-inicio) .wrap > [role="tabpanel"]:not([hidden]) { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); }
+/* el contenido empieza justo donde estaba el logo (el body ya deja libre la zona de la hora y la batería) */

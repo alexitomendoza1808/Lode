@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var CFG = {
-    ocultarEn: 'en-inicio',   // clase del body donde no se muestra (Inicio tiene su propia entrada)
+    sinEstriasEn: 'en-inicio', // en Inicio solo los brillos: arriba ya está el video de la entrada
     fondo: '#020308',
     tramo: 640,               // px de página por cada grupo de luces nuevas
     parallax: 0.55,           // las luces se mueven a esta fracción del desplazamiento (profundidad)
@@ -35,17 +35,18 @@
 
   // azar con semilla: cada tramo de página tiene siempre sus propias luces
   function azar(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
-  var COLORES = [[38, 70, 255], [70, 110, 255], [150, 175, 255], [24, 40, 190], [205, 215, 255], [255, 52, 64]];
+  // solo azul eléctrico y rojo LODE (sin los azules pálidos que se veían verdosos)
+  var COLORES = [[30, 64, 255], [58, 100, 255], [255, 40, 56]];
   var cache = {};
   function lucesDe(k) {
     if (cache[k]) return cache[k];
     var l = [], n = 2 + (azar(k * 3.1) > .55 ? 1 : 0);
     for (var i = 0; i < n; i++) {
       var s = k * 17 + i * 5.3, r = azar(s + 4);
-      var rojo = k >= 2 ? .3 : .1;   // más abajo (fondo negro liso) hay más brillos rojos junto a los azules
-      var col = (k >= 2 && i === k % 2) || r < rojo ? COLORES[5] : r < .32 ? COLORES[2] : r < .42 ? COLORES[4] : COLORES[Math.floor(azar(s + 5) * 2) * 3 % 4];
+      var esRojo = (k >= 1 && i === k % 2) || r < .22;   // en la parte negra hay un brillo rojo en cada tramo
+      var col = esRojo ? COLORES[2] : COLORES[Math.floor(azar(s + 5) * 2)];
       l.push({ x: azar(s), y: k * CFG.tramo + azar(s + 1) * CFG.tramo, rx: .45 + azar(s + 2) * .55, ry: .22 + azar(s + 3) * .3,
-        c: col, a: col === COLORES[5] ? .3 : .42 + azar(s + 6) * .28, f: azar(s + 7) * 6.28, inc: (azar(s + 8) - .5) * .9 });
+        c: col, a: esRojo ? .62 : .42 + azar(s + 6) * .28, f: azar(s + 7) * 6.28, inc: (azar(s + 8) - .5) * .9 });
     }
     return (cache[k] = l);
   }
@@ -69,7 +70,7 @@
 
   // dedos: la luz se aparta de ellos
   var dedos = {}, fuerza = 0, ultimaToque = 0;
-  function oculto() { return document.hidden || document.body.classList.contains(CFG.ocultarEn); }
+  function oculto() { return document.hidden; }
   document.addEventListener('pointerdown', function (e) { dedos[e.pointerId] = { x: e.clientX, y: e.clientY }; ultimaToque = performance.now(); pedir(); }, { passive: true });
   document.addEventListener('pointermove', function (e) { if (dedos[e.pointerId]) { dedos[e.pointerId].x = e.clientX; dedos[e.pointerId].y = e.clientY; ultimaToque = performance.now(); pedir(); } }, { passive: true });
   ['pointerup', 'pointercancel'].forEach(function (n) { document.addEventListener(n, function (e) { var d = dedos[e.pointerId]; if (d) { delete dedos[e.pointerId]; soltados.push({ x: d.x, y: d.y }); } pedir(); }, { passive: true }); });
@@ -118,7 +119,7 @@
 
     // 3) arriba (la pantalla con la que entras a cada pestaña): el vidrio estriado, que se difumina a media pantalla
     var y0 = (H * CFG.fundeDesde - window.scrollY) * dpr, y1 = (H * CFG.fundeHasta - window.scrollY) * dpr;
-    if (y1 > 0) {
+    if (y1 > 0 && !document.body.classList.contains(CFG.sinEstriasEn)) {
       var F = CFG.estria, n = Math.ceil(W / F) + 1, sw = F * CFG.lente / ESC, alto = Math.min(lienzo.height, Math.ceil(y1));
       if (estr.width !== lienzo.width || estr.height !== lienzo.height) { estr.width = lienzo.width; estr.height = lienzo.height; }
       ec.globalCompositeOperation = 'source-over'; ec.clearRect(0, 0, estr.width, alto); ec.imageSmoothingEnabled = true;
@@ -162,12 +163,7 @@
   window.addEventListener('resize', medir);
   window.addEventListener('scroll', function () { pedir(); }, { passive: true });
   document.addEventListener('visibilitychange', function () { pedir(true); });
-  new MutationObserver(function () {
-    var o = document.body.classList.contains(CFG.ocultarEn);
-    lienzo.style.visibility = o ? 'hidden' : ''; if (grano) grano.style.visibility = lienzo.style.visibility;
-    if (!o) pedir(true);
-  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  if (document.body.classList.contains(CFG.ocultarEn)) { lienzo.style.visibility = 'hidden'; if (grano) grano.style.visibility = 'hidden'; }
+  new MutationObserver(function () { pedir(true); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   medir();
   window.LODE_FONDO = { medir: medir };
