@@ -9260,7 +9260,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v167', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v168', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -10067,7 +10067,7 @@ void main(){
   document.addEventListener('click', (e) => {
     const b = e.target.closest('.lx-vermas'); if (!b) return;
     if (b.dataset.lxAccion === 'progreso') mostrarTab('progreso');
-    else { const v = b.closest('[role=tabpanel]'); window.scrollTo({ top: 0, behavior: 'smooth' }); if (v && v.id === 'vistaNutri') setTimeout(() => { const f = document.getElementById('tituloPerfil'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); }
+    else { window.scrollTo({ top: 0, behavior: 'smooth' }); if (b.dataset.lxSec === 'nutricion') setTimeout(() => { const f = document.getElementById('tituloPerfil'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); }
   });
   const ID_TAB = { inicio: 'tabInicio', entrenar: 'tabEntrenar', progreso: 'tabProgreso', perfil: 'tabPerfil', nutri: 'tabNutri' };
   const ID_VISTA = { inicio: 'vistaInicio', entrenar: 'vistaEntrenar', progreso: 'vistaProgreso', perfil: 'vistaPerfil', nutri: 'vistaNutri' };

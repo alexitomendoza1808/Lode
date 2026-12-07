@@ -171,26 +171,26 @@
       (d.frase ? '<p class="lx-frase2 lx-vidrio2">' + esc(d.frase.texto) + ' <b>' + esc(d.frase.fuerte) + '</b></p>' : '') +
       '</section>';
   }
-  function htmlResto(c, d) {
+  function htmlResto(c, d, solo) {
     const g = d.grid, f = d.fases, s = d.stats, x = s.destacado;
     const max = Math.max(s.de, s.a) || 1;
-    return '' +
+    const partes = {
       // B) cuadrícula
-      '<section class="lx-s lx-bloque lx-grid-b" id="lxGrid-' + c + '">' +
+      lxGrid: '<section class="lx-s lx-bloque lx-grid-b" id="lxGrid-' + c + '">' +
         '<div class="lx-rayas suave" aria-hidden="true"></div>' +
         '<div class="lx-cen">' + ETQ(g.etiqueta) + '<h3 class="lx-tit2 lx-rev">' + esc(g.titulo) + '</h3></div>' +
         '<div class="lx-tiles">' + g.tiles.map((t, i) => '<div class="lx-tile lx-rev" style="--i:' + i + '">' + esc(t) + '</div>').join('') + '</div>' +
-      '</section>' +
+      '</section>',
       // C) 4 tarjetas escalonadas
-      '<section class="lx-s lx-bloque lx-fases" id="lxFases-' + c + '">' +
+      lxFases: '<section class="lx-s lx-bloque lx-fases" id="lxFases-' + c + '">' +
         '<div class="lx-fases-cab">' + ETQ(f.etiqueta) + '<h3 class="lx-tit2 lx-rev">' + esc(f.titulo) + '</h3><p class="lx-lado lx-rev">' + esc(f.lado) + '</p></div>' +
         '<div class="lx-tarjetas">' + f.tarjetas.map((t, i) =>
           '<article class="lx-tarj lx-rev' + (i === f.tarjetas.length - 1 ? ' destacada' : '') + '" style="--i:' + i + '">' +
           '<div class="lx-tarj-ico" data-lx-perezoso="' + esc(t.icono) + '"></div>' +
           '<h4>' + esc(t.titulo) + '</h4><p>' + esc(t.texto) + '</p></article>').join('') + '</div>' +
-      '</section>' +
+      '</section>',
       // D) estadísticas
-      '<section class="lx-s lx-stats" id="lxStats-' + c + '">' +
+      lxStats: '<section class="lx-s lx-stats" id="lxStats-' + c + '">' +
         '<div class="lx-st-izq lx-rev">' + ETQ(s.etiqueta) +
           '<h3 class="lx-tit2 escalon"><span>' + esc(s.titulo[0]) + '</span><span>' + esc(s.titulo[1]) + '</span></h3>' +
           '<p class="lx-pildora fina">' + esc(s.pildora) + '</p>' +
@@ -210,7 +210,9 @@
           '<div class="lx-st-obj" data-lx-perezoso="bloques"></div>' +
           '<button type="button" class="lx-pildora roja lx-vermas" data-lx-accion="' + esc(x.accion || '') + '" data-lx-sec="' + c + '">' + esc(x.boton) + '</button>' +
         '</div>' +
-      '</section>';
+      '</section>'
+    };
+    return solo ? partes[solo] || '' : partes.lxGrid + partes.lxFases + partes.lxStats;
   }
 
   /* ---------- Animaciones: aparecer al hacer scroll, contadores y barras ---------- */
@@ -253,8 +255,42 @@
   function pintar(c) {
     const d = window.LODE_SECCIONES && LODE_SECCIONES[c]; if (!d) return;
     document.querySelectorAll('[data-lx-hero="' + c + '"]').forEach((h) => { h.innerHTML = htmlHero(c, d); vigilar(h); ajustarGigante(h); });
-    document.querySelectorAll('[data-lx-resto="' + c + '"]').forEach((r) => { r.innerHTML = htmlResto(c, d); vigilar(r); });
+    // v168: los bloques ya no van en la pestaña; se abren en un recuadro flotante desde las píldoras
+    document.querySelectorAll('[data-lx-resto="' + c + '"]').forEach((r) => { r.innerHTML = ''; });
   }
+
+  /* ---------- v168 · Recuadro flotante (cristal líquido, sin animación) con el bloque de cada píldora ---------- */
+  let modal = null, volverA = null;
+  function cerrarModal() {
+    if (!modal || modal.hidden) return;
+    modal.hidden = true; modal.querySelector('.lx-modal-cont').innerHTML = '';
+    document.documentElement.classList.remove('lx-modal-abierto');
+    if (volverA && volverA.focus) volverA.focus({ preventScroll: true });
+  }
+  function abrirModal(c, bloque, origen) {
+    const d = window.LODE_SECCIONES && LODE_SECCIONES[c]; if (!d) return;
+    if (!modal) {
+      modal = document.createElement('div'); modal.className = 'lx-modal'; modal.hidden = true;
+      modal.innerHTML = '<div class="lx-modal-caja" role="dialog" aria-modal="true"><button type="button" class="lx-modal-x" aria-label="Cerrar">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>' +
+        '<div class="lx-modal-cont"></div></div>';
+      document.body.append(modal);
+      modal.addEventListener('click', (e) => { if (e.target === modal || e.target.closest('.lx-modal-x')) cerrarModal(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarModal(); });
+    }
+    const cont = modal.querySelector('.lx-modal-cont');
+    cont.innerHTML = htmlResto(c, d, bloque);
+    const nombre = origen ? origen.textContent.trim() : '';
+    modal.querySelector('.lx-modal-caja').setAttribute('aria-label', nombre ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : d.palabra);
+    // todo visible al instante: sin aparecer, sin contadores animados
+    cont.querySelectorAll('[data-lx-perezoso]').forEach(perezoso);
+    cont.querySelectorAll('.lx-rev, .lx-stats, .lx-s').forEach((el) => el.classList.add('lx-visto'));
+    cont.querySelectorAll('[data-lx-cuenta]').forEach((b) => { b.textContent = fmt.format(+b.dataset.lxCuenta || 0) + (b.dataset.lxSuf || ''); });
+    volverA = origen; modal.hidden = false; cont.scrollTop = 0;
+    document.documentElement.classList.add('lx-modal-abierto');
+    modal.querySelector('.lx-modal-x').focus({ preventScroll: true });
+  }
+
   function iniciar() {
     ['entreno', 'nutricion', 'graficas'].forEach(pintar);
     window.addEventListener('resize', () => ajustarGigante(document));
@@ -263,9 +299,11 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ajustarGigante(document));
     // navegación de píldoras: desplazamiento suave a cada bloque
     document.addEventListener('click', (e) => {
+      if (e.target.closest('.lx-modal .lx-vermas')) { cerrarModal(); return; }
       const a = e.target.closest('.lx-nav a'); if (!a) return;
-      const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
-      e.preventDefault(); t.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
+      e.preventDefault();
+      const h = a.getAttribute('href').slice(1), k = h.lastIndexOf('-');
+      abrirModal(h.slice(k + 1), h.slice(0, k), a);
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
