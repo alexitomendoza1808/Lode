@@ -1198,11 +1198,9 @@
     -webkit-text-stroke: .5px rgba(255, 255, 255, .5); filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .8)); }
   .cp-txt { margin: 10px auto 26px; max-width: 34ch; text-align: center; font: 400 .92rem/1.45 -apple-system, system-ui, sans-serif; color: #a9a9b4; }
   /* Recuadro del coach: tu fondo animado (cristal con esferas de luz); el cristal del video coincide con el borde del recuadro */
-  .cp > .cp-coach:not(.cp-metal):not(.cp-rejilla) { z-index: auto; } /* sin capa propia: el video se funde con el negro de la tarjeta */
+  .cp > .cp-coach:not(.cp-metal):not(.cp-rejilla) { z-index: auto; }
   .cp-coach { display: flex; align-items: center; gap: 14px; padding: 12px 20px; aspect-ratio: 981 / 340; margin-bottom: 24px; }
-  .cp-coach > :not(.cp-coach-v) { position: relative; z-index: 1; }
-  .cp-coach-v { position: absolute; z-index: 0; left: -8.77%; top: -26.47%; width: 117.43%; height: 160%; max-width: none; object-fit: fill; pointer-events: none;
-    mix-blend-mode: screen; background: transparent; }
+  .cp-coach > * { position: relative; z-index: 1; }
   .cp-avatar { position: relative; flex: none; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center;
     background: radial-gradient(circle at 35% 28%, #ffffff, #b9b9c4 28%, #5b5b66 62%, #1b1b20 100%);
     box-shadow: inset 0 2px 3px rgba(255, 255, 255, .7), inset 0 -4px 8px rgba(0, 0, 0, .55), 0 4px 12px rgba(0, 0, 0, .6); }
@@ -2100,7 +2098,6 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
       <h3 id="tituloPlanes" class="cp-tit">Planes personalizados</h3>
       <p class="cp-txt">¿Quieres una rutina que maximice tus objetivos o un plan de alimentación personalizado basado en tus datos personales? Escríbeme y lo diseñamos juntos en base a tu nivel.</p>
       <div class="cp-coach">
-        <video id="coachVideo" class="video-auto cp-coach-v" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="coach.jpg" aria-hidden="true" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
         <div class="cp-avatar" aria-hidden="true"><span>AM</span></div>
         <div class="cp-datos">
           <p class="cp-nombre">Alejandro Mendoza</p>
@@ -8979,14 +8976,14 @@ void main(){
   document.addEventListener('visibilitychange', heroActualizar);
 
   /* Video de abajo: solo se reproduce cuando está a la vista */
-  const pieV = $('pieVideo'), liqV = $('liqVideo'), coachV = $('coachVideo');
-  [[pieV, 'pie'], [liqV, 'liquida-h'], [coachV, 'coach']].forEach(([v, base]) => {
+  const pieV = $('pieVideo'), liqV = $('liqVideo');
+  [[pieV, 'pie'], [liqV, 'liquida-h']].forEach(([v, base]) => {
     v.src = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? base + '-hevc.mp4' : base + '.mp4';
     v.addEventListener('error', () => { if (v.src.indexOf('hevc') > -1) v.src = base + '.mp4'; }, { once: true });
   });
   // el navegador lo reproduce cuando está a la vista y lo pausa fuera de ella (o en otras pestañas)
   function pieActualizar() {
-    [pieV, liqV, coachV].forEach((v) => {
+    [pieV, liqV].forEach((v) => {
       if (document.hidden || (v !== pieV && $('vistaInicio').hidden)) { if (!v.paused) v.pause(); return; }
       const r = v.getBoundingClientRect();
       if (v.paused && r.top < window.innerHeight && r.bottom > 0) { const q = v.play(); if (q && q.catch) q.catch(() => {}); }
@@ -9601,7 +9598,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v178', tz, dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v179', tz, dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
