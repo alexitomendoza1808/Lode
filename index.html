@@ -827,6 +827,7 @@
 
   /* ---------- Inicio de Entrenar ---------- */
   .hero-entreno { display: grid; gap: 10px; margin-bottom: 22px; }
+  .hero-entreno:not(:has(*)) { display: none; }   /* v186: el botón vive en el recuadro de cristal y ya no hay nota */
   .hero-entreno .btn-anotar { font-size: 1.6rem; padding: 16px; }
   .banner { border: 2px solid var(--acid); background: rgba(215,255,61,.07); padding: 14px; margin-bottom: 18px; }
   .banner p { margin: 0 0 10px; line-height: 1.45; }
@@ -2141,7 +2142,6 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
       <section class="hero-entreno" aria-label="Empezar">
         <!-- «Empezar entreno libre» se coloca dentro del recuadro de cristal del encabezado (secciones-lux.js) -->
         <button type="button" class="btn-anotar" id="btnLibre">Empezar entreno libre</button>
-        <p class="nota" style="margin:0">Eliges los ejercicios sobre la marcha. O arranca una de tus rutinas.</p>
       </section>
 
       <section class="panel" id="panelRutina" aria-labelledby="tituloRutina" hidden>
@@ -9599,7 +9599,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v185', tz, mod: modelo.slice(0, 40), so: so.slice(0, 20), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v186', tz, mod: modelo.slice(0, 40), so: so.slice(0, 20), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
