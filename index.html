@@ -9754,7 +9754,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v192', tz, mod: modelo.slice(0, 40), so: so.slice(0, 20), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v193', tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -9782,10 +9782,28 @@ void main(){
   const esCreador = () => !!(pp && pp.usuario === CREADOR && pp.codigo);
   function revisarAdmin() {
     const si = esCreador();
+    if (si && typeof rutinaDelCreador === 'function') rutinaDelCreador();
     $('latAdmin').hidden = !si;
     LAT.extra = si ? 70 : 0;
   }
   revisarAdmin();
+  /* v193 · Rutina personal de Alejandro: se añade UNA sola vez y solo en el teléfono del creador (perfil @alejandro_mendoza
+     con su código, que solo existe en su dispositivo). Si la borra, no vuelve a aparecer. */
+  function rutinaDelCreador() {
+    const K = 'lode.rutina-creador-lunes';
+    if (!esCreador() || localStorage.getItem(K) === '1') return;
+    const nombre = 'Lunes · Pecho, hombros, tríceps y trapecio';
+    if (!rutinas.some((r) => normalizar(r.nombre) === normalizar(nombre)) && rutinas.length < MAX_RUTINAS) {
+      const ejs = [['Press plano con barra (libre)', 3, 8], ['Press inclinado con mancuernas', 3, 10], ['Aperturas con mancuernas', 2, 15], ['Press militar con mancuernas', 2, 10],
+        ['Elevaciones laterales con mancuernas', 3, 15], ['Extensión de tríceps en polea', 3, 12], ['Extensión de tríceps por encima de la cabeza con polea', 2, 10], ['Encogimiento de hombros en polea baja (barra)', 2, 12]];
+      const lunesLibre = !rutinas.some((r) => (r.dias || []).includes(1));
+      rutinas.push({ id: idNuevo(), nombre, ejercicios: ejs.map(([n, se, re]) => ({ nombre: n, equipo: 'auto', series: se, reps: re, unir: false })), dias: lunesLibre ? [1] : [] });
+      guardarRutinas();
+      renderRutinas();
+    }
+    try { localStorage.setItem(K, '1'); } catch (e) { /* nada */ }
+  }
+  rutinaDelCreador();
   $('latAsa').addEventListener('click', revisarAdmin, true);
   let admDias = 30;
   const NOMBRES_EV = {
@@ -9993,7 +10011,7 @@ void main(){
     disp.map((d) => Object.assign({ d }, porId[d.id] || { a: 0, s: 0, dias: 0, ev: {} })).sort((a, b) => b.s - a.s || b.d.ultimo - a.d.ultimo).slice(0, 200).forEach((x) => {
       const fav = Object.keys(x.ev).sort((a, b) => x.ev[b] - x.ev[a])[0];
       const tr = document.createElement('tr');
-      [nombreModelo(x.d) + (x.d.so ? ' · ' + x.d.so : '') + ' · ' + x.d.id.slice(0, 5) + (x.d.instalada ? ' · app' : ''), String(x.dias), fmtN.format(x.a), minTxt(x.s), fav ? (NOMBRES_EV[fav] || fav) : '—', fechaRel(x.d.ultimo)]
+      [nombreModelo(x.d) + ' · ' + x.d.id.slice(0, 5) + (x.d.instalada ? ' · app' : ''), String(x.dias), fmtN.format(x.a), minTxt(x.s), fav ? (NOMBRES_EV[fav] || fav) : '—', fechaRel(x.d.ultimo)]
         .forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.append(td); });
       tbody.append(tr);
     });
