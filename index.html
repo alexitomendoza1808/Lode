@@ -725,7 +725,6 @@
   .serie-num { font-family: var(--display); font-size: 1.3rem; color: var(--acid); text-align: center; }
   .serie-fila input { padding: 9px 6px; font-size: 1rem; }
   .serie-fila button { min-width: 84px; }
-  .vivo-ultima { margin-bottom: 14px; }
   .ultima-txt { font-family: var(--mono); font-size: .86rem; line-height: 1.6; margin: 4px 0 0; }
   .avatar { width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--acid); overflow: hidden; display: grid; place-items: center; background: var(--panel-2); font-family: var(--display); font-size: 3rem; color: var(--acid); margin: 0 auto 6px; }
   .avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -2274,10 +2273,6 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
           <div class="vista-previa">
             <svg id="svgVivo" viewBox="0 0 400 110" role="img" aria-label="Equipo cargado con el peso de la serie"></svg>
             <p id="textoVivo"></p>
-          </div>
-          <div class="vivo-ultima">
-            <span class="etiqueta">Última vez</span>
-            <div id="vivoUltima"></div>
           </div>
           <div class="serie-cab" aria-hidden="true"><span>#</span><span>Reps</span><span id="lblVPeso">Kg</span><span></span></div>
           <div id="vivoFilas"></div>
@@ -5860,14 +5855,16 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const ej = vivo.ejercicios[i];
     const eq = eqDeEj(ej);
     const ult = ultimaSesionDe(ej.nombre, vivo.sesion);
-    const last = ultimaEfectiva(ult);
-    const sg = sugerirSiguiente(eq, last, ajustes.objetivo, ej.nombre);
     const u = unidadDe(ej.nombre);
     const filas = hechasDe(i).sort((a, b) => a.fecha - b.fecha).map((r) => ({ reps: r.reps, peso: aUnidad(r.peso, u), rec: r, tipo: r.tipo || '' }));
-    const usaSg = sg && sg.tipo !== 'baja';   // v187: bajar peso solo se sugiere en el aviso; no se precarga
-    const pesoBase = aUnidad(usaSg ? sg.peso : last ? last.peso : (eq === 'corporal' ? 0 : ''), u);
-    const repsBase = usaSg ? sg.reps : last ? last.reps : ej.reps;
-    while (filas.length < ej.series) filas.push({ reps: repsBase, peso: pesoBase, rec: null });
+    /* v195: cada serie nueva viene con el peso y las repeticiones de esa misma serie la última vez, en el mismo orden
+       (serie 1 con la serie 1, serie 2 con la 2…; sin calentamientos). Si ahora hay más series, repiten la última.
+       Sin historial: las repeticiones de la rutina y el peso vacío. El usuario lo cambia cuando quiera. */
+    const pasadas = ult ? ult.series.filter((x) => x.tipo !== 'w') : [];
+    while (filas.length < ej.series) {
+      const ant = pasadas[Math.min(filas.filter((f) => f.tipo !== 'w').length, pasadas.length - 1)];
+      filas.push(ant ? { reps: ant.reps, peso: aUnidad(ant.peso, u), rec: null } : { reps: ej.reps, peso: eq === 'corporal' ? 0 : '', rec: null });
+    }
     vivo.filas[i] = filas;
     return filas;
   }
@@ -5932,10 +5929,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('uniLb').setAttribute('aria-pressed', String(uni === 'lb'));
 
     const ult = ultimaSesionDe(ej.nombre, vivo.sesion);
-    const caja = $('vivoUltima');
-    caja.textContent = '';
-    if (ult) caja.append(el('p', fechaCorta(ult.fecha) + ' · ' + ult.series.map((s) => (s.tipo === 'w' ? 'C ' : '') + s.reps + '×' + fmt.format(aUnidad(s.peso, uni))).join('  ·  ') + ' ' + uni, 'ultima-txt'));
-    else caja.append(el('p', 'Primera vez que haces este ejercicio: lo que anotes será tu referencia.', 'nota'));
+    // v195: sin el texto «Última vez»: esas series ya vienen puestas en las filas (ver prepararFilas)
 
     prepararFilas(vivo.idx);
     errorVivo('');
@@ -9777,7 +9771,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v194', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v195', tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
