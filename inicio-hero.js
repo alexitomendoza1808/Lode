@@ -92,7 +92,7 @@
       const libre = Math.max(60, H - 108 - tapado), rel = mascara.naturalWidth / mascara.naturalHeight;
       const ancho = Math.min(W * .74, 380, libre * .62 * rel), alto = ancho / rel;
       const ox = (W - ancho) / 2, oy = tapado + libre * .5 - alto / 2;
-      const paso = Math.max(3.1, ancho / 98);
+      const paso = Math.max(1.1, ancho / 250); // puntos muy finos y muy juntos: casi no se nota que es una matriz
       const cw = Math.ceil(ancho / paso), ch = Math.ceil(alto / paso);
       const c = document.createElement('canvas'); c.width = cw; c.height = ch;
       const x2 = c.getContext('2d'); x2.drawImage(mascara, 0, 0, cw, ch);
@@ -106,7 +106,7 @@
         // cada punto sale de un lugar al azar alrededor y llega con un retraso según su posición
         const ang = Math.random() * Math.PI * 2, dist = (.35 + Math.random() * .75) * Math.max(W, H);
         puntos.push({ tx, ty, x: tx, y: ty, vx: 0, vy: 0, a, sx: tx + Math.cos(ang) * dist, sy: ty + Math.sin(ang) * dist * .7,
-          d: (i / cw) * .55 + Math.random() * .35, r: paso * (.3 + a * .14), u: i / cw });
+          d: (i / cw) * .55 + Math.random() * .35, r: paso * (.56 + a * .1), u: i / cw, h: 0, k: .5 });
       }
       if (viejos.length && entrada < 0) puntos.forEach((p) => { p.x = p.sx; p.y = p.sy; });
       centro = { x: W / 2, y: oy + alto / 2, rx: ancho * .68, ry: alto * 1.15 };
@@ -135,31 +135,57 @@
       ctx.clearRect(0, 0, W, H);
       const visible = te < 0 ? 0 : easeOut(te / 1.2);
 
-      // 3) el nombre en puntos de luz
-      const resorte = 46, freno = 9.5;
+      // el nombre en puntos de luz (blancos); solo los que están cerca del dedo toman color azul y rojo
+      const resorte = 46, freno = 9.5, R = 54, R2 = R * R;
       const barrido = ((t * .16) % 1.6) - .3; // franja de luz que cruza las letras
-      for (let k = 0; k < puntos.length; k++) {
+      const fs = []; dedos.forEach((f) => fs.push(f));
+      const NIV = 8, cubos = []; for (let n = 0; n <= NIV; n++) cubos.push([]);
+      const calientes = [];
+      const enfria = Math.exp(-dt * 1.8);
+      if (te >= 0) for (let k = 0; k < puntos.length; k++) {
         const p = puntos[k];
-        if (te < 0) continue;
         const e = easeOut((te - .15 - p.d) / 1.25);
+        let cerca = 0;
         if (e < 1) { // llegando
           p.x = p.sx + (p.tx - p.sx) * e; p.y = p.sy + (p.ty - p.sy) * e + Math.sin(e * Math.PI) * -18 * (1 - p.u);
           p.vx = 0; p.vy = 0;
         } else { // en su lugar: resorte + dedos
           let fx = (p.tx - p.x) * resorte - p.vx * freno, fy = (p.ty - p.y) * resorte - p.vy * freno;
-          dedos.forEach((f) => {
-            const dx = p.x - f.x, dy = p.y - f.y, d2 = dx * dx + dy * dy, R = 70;
-            if (d2 < R * R && d2 > .01) { const d = Math.sqrt(d2), q = (1 - d / R); fx += dx / d * q * q * 26000; fy += dy / d * q * q * 26000; }
-          });
+          for (let n = 0; n < fs.length; n++) {
+            const dx = p.x - fs[n].x, dy = p.y - fs[n].y, d2 = dx * dx + dy * dy;
+            if (d2 < R2 && d2 > .01) {
+              const d = Math.sqrt(d2), q = 1 - d / R;
+              fx += dx / d * q * q * 26000; fy += dy / d * q * q * 26000;
+              if (q > cerca) { cerca = q; p.k = .5 + .5 * Math.sin(Math.atan2(dy, dx) + t * 2.4); } // rojo de un lado, azul del otro, girando
+            }
+          }
           p.vx += fx * dt; p.vy += fy * dt; p.x += p.vx * dt; p.y += p.vy * dt;
         }
-        const c = [226, 230, 238]; // blanco (la franja de luz lo lleva a blanco puro)
+        // el color depende de cuánto se movió el punto por el dedo; al volver a su lugar se apaga solo
+        const mov = e < 1 ? 0 : Math.min(1, Math.max(cerca * 1.5, Math.hypot(p.x - p.tx, p.y - p.ty) / 12));
+        p.h = mov > p.h * enfria ? mov : p.h * enfria;
         const luz = Math.max(0, 1 - Math.abs(p.u - barrido) * 6);
-        const al = Math.min(1, e * 1.4) * (.55 + p.a * .3 + luz * .45);
-        const m = .35 + luz * .65; // la franja de luz los blanquea
-        ctx.globalAlpha = al;
-        ctx.fillStyle = 'rgb(' + ((c[0] + (255 - c[0]) * m * .8) | 0) + ',' + ((c[1] + (255 - c[1]) * m * .8) | 0) + ',' + ((c[2] + (255 - c[2]) * m * .8) | 0) + ')';
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + luz * .35) * (e < 1 ? 1.5 - e * .5 : 1), 0, 6.2832); ctx.fill();
+        p.al = Math.min(1, e * 1.4) * (.6 + p.a * .25 + luz * .4);
+        p.rr = p.r * (1 + luz * .15) * (e < 1 ? 1.6 - e * .6 : 1);
+        if (p.al < .02) continue;
+        if (p.h > .04) calientes.push(p);
+        else cubos[Math.min(NIV, Math.round(p.al * NIV))].push(p);
+      }
+      // blancos: un solo trazo por nivel de brillo (rápido aunque sean miles de puntos)
+      ctx.fillStyle = '#f4f6fb';
+      for (let n = 1; n <= NIV; n++) {
+        const c = cubos[n]; if (!c.length) continue;
+        ctx.globalAlpha = n / NIV; ctx.beginPath();
+        for (let k = 0; k < c.length; k++) { const p = c[k]; ctx.moveTo(p.x + p.rr, p.y); ctx.arc(p.x, p.y, p.rr, 0, 6.2832); }
+        ctx.fill();
+      }
+      // los que toca el dedo: azul y rojo mezclados, que se desvanecen a blanco
+      for (let k = 0; k < calientes.length; k++) {
+        const p = calientes[k], h = p.h, m = p.k;
+        const cr = 255 * m + 40 * (1 - m), cg = 46 * m + 110 * (1 - m), cb = 70 * m + 255 * (1 - m);
+        ctx.globalAlpha = Math.min(1, p.al + h * .3);
+        ctx.fillStyle = 'rgb(' + ((244 + (cr - 244) * h) | 0) + ',' + ((246 + (cg - 246) * h) | 0) + ',' + ((251 + (cb - 251) * h) | 0) + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.rr * (1 + h * .35), 0, 6.2832); ctx.fill();
       }
       ctx.globalAlpha = 1;
     }
