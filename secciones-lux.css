@@ -164,7 +164,7 @@
 .lx-hero2.lx-visto .lx-liq canvas { opacity: 1; }
 .lx-hero2 .lx-liq + .lx-frase2 { margin-top: -10% !important; }
 @media (prefers-reduced-motion: reduce) { .lx-hero2 .lx-liq canvas { opacity: 1; transition: none; } }
-.lx-hero2.lx-solo .lx-liq { margin-top: -3%; }
+.lx-hero2.lx-solo { padding-top: 44px; }   /* mismo lugar que en Entreno: espacio de las píldoras */
 
 /* ---------- v168 · Recuadro flotante de las píldoras (grupos, fases, progreso / macros, plan, progreso) ---------- */
 .lx-modal { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom));
@@ -188,3 +188,4 @@ html.lx-modal-abierto, html.lx-modal-abierto body { overflow: hidden; }
 .lx-modal *, .lx-modal *::before, .lx-modal *::after { animation: none !important; transition: none !important; }
 .lx-modal :is(.lx-tarj, .lx-st-izq, .lx-st-der, .lx-tile) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .lx-modal .lx-rev { opacity: 1 !important; transform: none !important; }
+.lx-hero2.lx-solo .lx-liq { margin-top: -17%; }   /* la tilde de «GRÁFICAS» hace la palabra más alta: se compensa */
