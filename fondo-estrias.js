@@ -20,7 +20,7 @@
     brilloAbajo: .62,         // intensidad de los brillos en la parte negra (sin estrías)
     fundeDesde: .32,          // el vidrio estriado empieza a difuminarse a esta fracción de la primera pantalla…
     fundeHasta: .72,          // …y desaparece aquí (abajo queda negro liso con brillos)
-    fpsReposo: 16             // en reposo las luces se mueven muy despacio: bastan pocos cuadros
+    fpsReposo: 24             // en reposo las luces se mueven muy despacio: bastan pocos cuadros
   };
 
   var lienzo = document.getElementById('fondoEstrias');
@@ -43,7 +43,7 @@
     for (var i = 0; i < n; i++) {
       var s = k * 17 + i * 5.3, r = azar(s + 4);
       var rojo = k >= 2 ? .3 : .1;   // más abajo (fondo negro liso) hay más brillos rojos junto a los azules
-      var col = r < rojo ? COLORES[5] : r < .32 ? COLORES[2] : r < .42 ? COLORES[4] : COLORES[Math.floor(azar(s + 5) * 2) * 3 % 4];
+      var col = (k >= 2 && i === k % 2) || r < rojo ? COLORES[5] : r < .32 ? COLORES[2] : r < .42 ? COLORES[4] : COLORES[Math.floor(azar(s + 5) * 2) * 3 % 4];
       l.push({ x: azar(s), y: k * CFG.tramo + azar(s + 1) * CFG.tramo, rx: .45 + azar(s + 2) * .55, ry: .22 + azar(s + 3) * .3,
         c: col, a: col === COLORES[5] ? .3 : .42 + azar(s + 6) * .28, f: azar(s + 7) * 6.28, inc: (azar(s + 8) - .5) * .9 });
     }
@@ -63,16 +63,7 @@
     gr.addColorStop(.42, 'rgba(255,255,255,.015)'); gr.addColorStop(.78, 'rgba(0,0,0,.12)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
     g.fillStyle = gr; g.fillRect(0, 0, F, 1);
     sombraE = ec.createPattern(p, 'repeat');
-    // grano: puntos claros y oscuros al azar, muy tenues
-    // (capa fija encima del lienzo: no se vuelve a pintar en cada cuadro)
-    if (!grano) {
-      var gt = document.createElement('canvas'); gt.width = gt.height = 160; var gx = gt.getContext('2d'), im = gx.createImageData(160, 160);
-      for (var q = 0; q < im.data.length; q += 4) { var v = Math.random(); im.data[q] = im.data[q + 1] = im.data[q + 2] = v > .5 ? 255 : 0; im.data[q + 3] = Math.random() * 13; }
-      gx.putImageData(im, 0, 0);
-      grano = document.createElement('div'); grano.className = 'fondo-grano'; grano.setAttribute('aria-hidden', 'true');
-      grano.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;background:url(' + gt.toDataURL() + ') 0 0 / 160px 160px repeat';
-      lienzo.after(grano); grano.style.visibility = lienzo.style.visibility;
-    }
+
     pedir(true);
   }
 
@@ -95,16 +86,18 @@
       var ls = lucesDe(k);
       for (var i = 0; i < ls.length; i++) {
         var L = ls[i];
-        var x = (L.x + Math.sin(seg * .05 + L.f) * .06) * W, y = L.y - sy + Math.cos(seg * .04 + L.f) * 24;
+        // cada luz flota a su ritmo: va y viene de lado, sube y baja, y respira (crece y se apaga un poco)
+        var vel = .16 + (L.f % 1) * .12, x = (L.x + Math.sin(seg * vel + L.f) * .16 + Math.sin(seg * vel * 2.3 + L.f * 3) * .04) * W, y = L.y - sy + Math.cos(seg * vel * .8 + L.f) * 80;
+        var resp = 1 + Math.sin(seg * vel * 1.7 + L.f * 2) * .14;
         // la luz se hace a un lado del dedo (solo un empujón suave)
         for (var j = 0; j < huecos.length; j++) {
           var hq = huecos[j], dx = x - hq.x, dy = y - hq.y, d = Math.sqrt(dx * dx + dy * dy) || 1, q = Math.max(0, 1 - d / (W * .9));
           x += dx / d * q * 120 * hq.s; y += dy / d * q * 80 * hq.s;
         }
-        var rx = L.rx * W, ry = L.ry * CFG.tramo;
-        lc.save(); lc.translate(x / ESC, y / ESC); lc.rotate(L.inc); lc.scale(rx / ESC, ry / ESC);
+        var rx = L.rx * W * resp, ry = L.ry * CFG.tramo * resp, ang = L.inc + Math.sin(seg * vel * .6 + L.f) * .35;
+        lc.save(); lc.translate(x / ESC, y / ESC); lc.rotate(ang); lc.scale(rx / ESC, ry / ESC);
         var g = lc.createRadialGradient(0, 0, 0, 0, 0, 1), c = L.c;
-        g.addColorStop(0, 'rgba(' + c + ',' + L.a + ')'); g.addColorStop(.45, 'rgba(' + c + ',' + (L.a * .42).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
+        var al = L.a * (.8 + .2 * resp / 1.14); g.addColorStop(0, 'rgba(' + c + ',' + al.toFixed(3) + ')'); g.addColorStop(.45, 'rgba(' + c + ',' + (al * .42).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
         lc.fillStyle = g; lc.fillRect(-1, -1, 2, 2); lc.restore();
       }
     }
