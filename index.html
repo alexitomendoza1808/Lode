@@ -9754,7 +9754,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v191', tz, mod: modelo.slice(0, 40), so: so.slice(0, 20), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v192', tz, mod: modelo.slice(0, 40), so: so.slice(0, 20), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -9820,7 +9820,15 @@ void main(){
     const m = String(d.modelo || '').trim();
     if (!m) return NOMBRES_PLAT[d.plataforma] || 'Otro';
     const ios = m.match(/^(iphone|ipad):(\d+x\d+@\d)$/);
-    if (ios) return ios[1] === 'ipad' ? 'iPad' : (IPHONES[ios[2]] || 'iPhone (' + ios[2].replace('@', ' @') + 'x)');
+    if (ios) {
+      if (ios[1] === 'ipad') return 'iPad';
+      if (IPHONES[ios[2]]) return IPHONES[ios[2]];
+      // v192: un iPhone real siempre tiene densidad 2x o 3x. Con 1x no es la app abierta en un teléfono:
+      // suele ser la vista previa de un enlace (WhatsApp, iMessage…) o un navegador dentro de otra app.
+      const pts = ios[2].split('@')[0], parecido = IPHONES[pts + '@3'] || IPHONES[pts + '@2'];
+      if (ios[2].endsWith('@1')) return 'Vista previa de enlace o navegador de otra app' + (parecido ? ' (pantalla de ' + parecido + ')' : '');
+      return parecido || 'iPhone (' + ios[2].replace('@', ' @') + 'x)';
+    }
     const sm = m.toUpperCase().match(/^SM-[A-Z]\d*/);
     if (sm) {
       const f = SAMSUNG.find(([p]) => m.toUpperCase().startsWith(p));
