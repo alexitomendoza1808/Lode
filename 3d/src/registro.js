@@ -8,6 +8,7 @@ import './familias/pecho.js';
 import './familias/espalda.js';
 import './familias/hombros.js';
 import './familias/brazos.js';
+import './familias/abdomen.js';
 
 export const GRUPOS = ['piernas', 'pecho', 'espalda', 'hombros', 'brazos', 'abdomen'];
 const L = {
@@ -175,7 +176,8 @@ const L = {
     ['Face pulls en polea (cuerda)', 'PA', 'facePull', 25],
     ['Face pull en polea alta (cuerda)', 'PA', 'facePull', 25],
     ['Remo al mentón', 'B', 'remoMenton', 40],
-    ['Remo al mentón en polea', 'PB', 'remoMentonPolea', 30]
+    ['Remo al mentón en polea', 'PB', 'remoMentonPolea', 30],
+    ['Elevaciones en Y con mancuernas', 'M', 'elevacionesY', 10]
   ],
   brazos: [
     // bíceps
@@ -223,7 +225,26 @@ const L = {
     ['Fondos en máquina', 'MQ', 'fondosMaquina', 50],
     ['Flexiones diamante', 'C', 'flexionesDiamante', 0]
   ],
-  abdomen: []
+  abdomen: [
+    ['Crunch', 'C', 'crunch', 0],
+    ['Crunch en polea', 'PA', 'crunchPolea', 30],
+    ['Abdominal en polea', 'PA', 'crunchPolea', 30],
+    ['Crunch en máquina', 'MQ', 'crunchMaquina', 35],
+    ['Plancha', 'C', 'plancha', 0],
+    ['Plancha lateral', 'C', 'planchaLateral', 0],
+    ['Elevación de piernas colgado', 'C', 'elevacionPiernasColgado', 0],
+    ['Elevación de piernas en banco', 'C', 'elevacionPiernasBanco', 0],
+    ['Rueda abdominal', 'C', 'ruedaAbdominal', 0],
+    ['Russian twist', 'C', 'russianTwist', 0],
+    ['Leñador en polea', 'PA', 'lenador', 20],
+    ['Pallof press', 'PB', 'pallof', 15],
+    ['Abdominales bicicleta', 'C', 'bicicleta', 0],
+    ['Dead bug', 'C', 'deadBug', 0],
+    ['Crunch con peso', 'D', 'crunchDisco', 10],
+    ['Russian twist con peso', 'D', 'russianTwistDisco', 5],
+    ['Crunch inverso', 'C', 'crunchInverso', 0],
+    ['Crunch oblicuo', 'C', 'crunchOblicuo', 0]
+  ]
 };
 
 // color del brillo de cada músculo (los mismos tonos que el selector de la app)
