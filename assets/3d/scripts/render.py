@@ -1,4 +1,4 @@
-import bpy, sys, math, os
+import bpy, sys, math, os, json
 sys.path.insert(0,'/opt/work/scripts')
 from common import *
 from mathutils import Vector
@@ -24,7 +24,7 @@ bpy.ops.mesh.primitive_plane_add(size=30,location=(0,0,0)); fl=bpy.context.objec
 m=bpy.data.materials.new('Suelo'); m.use_nodes=True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0.55,0.57,0.6,1); fl.data.materials.append(m)
 rodmat=bpy.data.materials.new('Barra'); rodmat.use_nodes=True; b=rodmat.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(0.75,0.75,0.78,1); b.inputs['Metallic'].default_value=1; b.inputs['Roughness'].default_value=0.3
 cam=bpy.data.objects.new('Cam',bpy.data.cameras.new('Cam')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.type='ORTHO'
-VIEW={'Remo inclinado':-70,'Triceps':-55,'Push Up':-75,'plancha':-75,'Crunch circle':-70,'Lifting Object':-55,'PickingUp':-55,'Sumo Pull':-55}
+VIEW={'Remo inclinado':-70,'Triceps':-140,'Push Up':-75,'plancha':-75,'Crunch circle':-70,'Lifting Object':-55,'PickingUp':-55,'Sumo Pull':-55}
 PROPS={'Press de hombros':'rod','Remo inclinado':'rod','Dominada':'bar'}
 rod=None
 def mkrod(length, radius):
@@ -41,7 +41,13 @@ for name in clips:
     lo=Vector((min(p.x for p in pts),min(p.y for p in pts),min(min(p.z for p in pts),0)))
     hi=Vector((max(p.x for p in pts),max(p.y for p in pts),max(p.z for p in pts)))
     prop=PROPS.get(name); objs=[]
-    if prop=='bar':
+    BARS=json.load(open('/opt/work/bars.json')) if os.path.exists('/opt/work/bars.json') else {}
+    bd=BARS.get(name)
+    if bd and bd.get('fixed'):
+        a,b=Vector(bd['fixed'][0]),Vector(bd['fixed'][1]); r=mkrod((b-a).length,0.0145); r.location=(a+b)/2; objs.append(r); hi.z=max(hi.z,a.z+0.1); prop='fixed'
+    elif bd:
+        r=mkrod(1.5,0.0145); objs.append(r); prop='grip'
+    elif prop=='bar':
         sc.frame_set(s); z=(wpos(av,'LeftHand',True).z+wpos(av,'RightHand',True).z)/2 if False else (wpos(av,'LeftHand').z+0.05)
         y=(wpos(av,'LeftHand').y+wpos(av,'RightHand').y)/2
         r=mkrod(1.4,0.016); r.location=(0,y,z); objs.append(r); hi.z=max(hi.z,z+0.1)
@@ -53,6 +59,9 @@ for name in clips:
     cam.location=c+dirv*8; cam.rotation_euler=(-dirv).to_track_quat('-Z','Y').to_euler(); cam.data.ortho_scale=size
     for i,f in enumerate(frames):
         sc.frame_set(f)
+        if prop=='grip':
+            g=bd['grips'][f-s]; gl,gr=Vector(g['Left']),Vector(g['Right']); objs[0].location=(gl+gr)/2
+            objs[0].rotation_euler=(gl-gr).normalized().to_track_quat('Z','Y').to_euler()
         if prop=='rod':
             lh=av.matrix_world@av.pose.bones['mixamorig:LeftHand'].head; rh=av.matrix_world@av.pose.bones['mixamorig:RightHand'].head
             lm=av.matrix_world@av.pose.bones['mixamorig:LeftHandMiddle1'].head; rm=av.matrix_world@av.pose.bones['mixamorig:RightHandMiddle1'].head
