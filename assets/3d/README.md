@@ -47,3 +47,11 @@ y `_SHORT` (distancia con signo al borde del short; > 0 = tela). Huesos extra `G
 para anclar barras y mancuernas. Se genera con `scripts/avatar.py` (decimado, máscaras, anclajes) y `scripts/export2.py`;
 `scripts/vismus.py` pinta el mapa de músculos para revisarlo. Material en `3d/src/materiales.js` (`materialPielAvatar`),
 cargador en `3d/src/avatar.js`. Vista previa: `3d/preview/` (esbuild del arnés + `node grabar.js <carpeta> <salida> <cuadros> <fps>`).
+
+### v2 (más musculoso, piel lisa)
+
+`scripts/todo.sh` rehace todo: `esculpir.py` (mismo esqueleto y animaciones; infla cada músculo con forma de vientre,
+angosta la cintura, abre los dorsales, quita el casco y cose una cabeza lisa de maniquí, limpia bultos del traje) →
+`avatar.py` (reduce a 34k triángulos, máscaras, agarres) → `hornear.py` (mapa normal 2048 horneado desde una versión
+subdividida con la anatomía realzada; ya no usa el mapa normal del traje) → `export2.py` → gltf-transform (meshopt + WebP).
+Parámetros por variables de entorno: ESC=1.3 SUAVE=12 POST=15 ITZ=30 REALCE=2 LIM=0.004 IT=60 JAULA=0.02 RAYO=0.04.

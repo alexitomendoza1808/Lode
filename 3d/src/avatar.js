@@ -12,7 +12,8 @@ export async function cargarAvatar(url) {
   raiz.traverse((o) => {
     if (o.isSkinnedMesh) {
       const viejo = o.material;
-      const m = materialPielAvatar(u, viejo.normalMap);
+      // GLTFLoader invierte normalScale.y cuando no hay tangentes en el archivo: se respeta ese signo
+      const m = materialPielAvatar(u, viejo.normalMap, Math.sign(viejo.normalScale ? viejo.normalScale.y : 1) || 1);
       viejo.dispose();
       o.material = m; o.frustumCulled = false;
       mallas.push(o); mats.push(m);

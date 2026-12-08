@@ -147,16 +147,16 @@ export function uniformsPiel() {
     uInt: { value: new Float32Array(N) },
     uCol: { value: Array.from({ length: N }, () => new THREE.Color(1, 0.3, 0.12)) },
     uPulso: { value: 0 },
-    uRim: { value: new THREE.Color(0x86aeff) },
-    uRimFuerza: { value: 0.55 },
+    uRim: { value: new THREE.Color(0xc8d4ee) },
+    uRimFuerza: { value: 0.35 },
     uShort: { value: new THREE.Color(0x0b0b0d) }
   };
 }
-export function materialPielAvatar(u, normalMap) {
+export function materialPielAvatar(u, normalMap, signoY = 1) {
   const m = new THREE.MeshPhysicalMaterial({
-    color: 0xc9ccd1, roughness: 0.46, metalness: 0, envMapIntensity: 0.5,
-    sheen: 0.55, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xdfe6f2),
-    normalMap: normalMap || null, normalScale: new THREE.Vector2(0.85, 0.85)
+    color: 0xd3d5d8, roughness: 0.42, metalness: 0, envMapIntensity: 0.55,
+    sheen: 0.35, sheenRoughness: 0.45, sheenColor: new THREE.Color(0xf0f0f0),
+    normalMap: normalMap || null, normalScale: new THREE.Vector2(1.8, 1.8 * signoY)
   });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
