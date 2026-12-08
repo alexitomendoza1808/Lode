@@ -335,10 +335,16 @@ SPECS.remoPoleaUnilateral = Object.assign(remoPolea({ unilateral: true }), { lin
 SPECS.remoMaquina = conPila({
   musculos: [['dorsal', 'romboides'], ['trap_med', 'delt_post'], ['biceps']], tempo: { con: 1, arriba: 0.4, exc: 1.6, abajo: 0.3 },
   cuerpo(p, M) { return { pelvis: sentado(M, 0.48), pitch: 6, curva: -2, cabeza: -2, esc: { L: [0, lerp(0.03, -0.02, suave(p))], R: [0, lerp(0.03, -0.02, suave(p))] } }; },
-  manos(p, A) {
-    const q = suave(p);
-    const dB = V(0.12, -0.2, 1).lerp(V(0.3, -0.6, -0.65), q), dA = V(0.02, -0.05, 1).lerp(V(-0.05, -0.2, 1), q);
-    return brazosP(this, A, dB, dA, V(-1, 0, 0), { cierre: 1 });
+  // ronda 3 (regla de remos): agarre neutro, las manos terminan a los lados del abdomen (a la altura del ombligo/costillas bajas), codos atrás pegados
+  manos(p, A, M) {
+    M = M || this.M;
+    const q = suave(p), r = {};
+    for (const [k, sg] of [['L', 1], ['R', -1]]) {
+      const ini = sinBloquear(A, k, A.hombro[k].clone().add(n(0, -0.2, 1).multiplyScalar(M.alc(170)))); ini.x = sg * 0.2;
+      const fin = ombligo(A, 0.12, 0.2); fin.x = sg * 0.24;
+      r[k] = brazoHacia(this, A, k, caminoRemo(ini, fin, q, V(0, 1, 0), 0.03), V(sg * 0.4, -0.4, -1), V(-sg, 0, 0), { cierre: 1 });
+    }
+    return r;
   },
   piernas(p, A, M) { const z = A.caderaM.z + M.muslo * 0.95; return { pie: { L: pie(0.17, z, n(0.1, 0, 1)), R: pie(-0.17, z, n(-0.1, 0, 1)) }, rodilla: { L: n(0.1, 1, 0.5), R: n(-0.1, 1, 0.5) } }; },
   puntoCable(p, A) { return centro(this.manos(p, A)).add(V(0, 0.4, 0.2)); },
@@ -365,17 +371,23 @@ SPECS.remoMaquina = conPila({
 // remo invertido: tumbado bajo una barra, talones en el suelo y el cuerpo recto sube hasta tocar la barra con el pecho
 SPECS.remoInvertido = {
   equipo: { tipo: 'corporal' }, musculos: [['dorsal', 'romboides'], ['biceps'], ['delt_post']], tempo: TEMPO.normal,
-  yB: 1.0,
+  yB: 0.86,
+  // ronda 3 #116: la barra llega a la parte baja del pecho / boca del estómago (no al cuello): el punto del tronco que queda bajo la barra está ~0.22 m por debajo del hombro
   geo(p, M) {
-    const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = 0.1;
-    const yS = lerp(this.yB - Math.sqrt(M.alc(174) ** 2 - 0.01) + 0.08, this.yB - M.frenteZ(M.hombro.y - M.dyPecho) - 0.06, suave(p));
-    const th = Math.asin(Math.min(0.99, (yS - yT) / Lb));
-    return { th, z: -Lb * Math.cos(th), yS };
+    if (!this._g) {
+      const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = 0.1, Lc = Lb - 0.22, grosor = 0.135;
+      const th1 = Math.asin(Math.min(0.99, (this.yB - 0.0145 - grosor - yT) / Lc)), zB = 0.55 - Lc * Math.cos(th1);
+      const hom = (th) => V(0, yT + Lb * Math.sin(th), 0.55 - Lb * Math.cos(th)), dist = (th) => hom(th).distanceTo(V(0, this.yB, zB));
+      let a = 0.02, b = th1; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (dist(m) > Math.sqrt(M.alc(172) ** 2 - 0.125 ** 2) - 0.17) a = m; else b = m; }
+      this._g = { Lb, yT, th0: b, th1, zB, hom };
+    }
+    const G = this._g, th = lerp(G.th0, G.th1, suave(p)), h = G.hom(th);
+    return { th, z: h.z - 0.55, yS: h.y, zB: G.zB };
   },
   cuerpo(p, M) { const g = this.geo(p, M), pitch = -(90 - g.th / RAD) - fi(M); const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch)); return { pelvis: V(0, g.yS - off.y, 0.55 + g.z - off.z), pitch, curva: 0, cabeza: 8 }; },
-  manos(p, A, M) { const g = this.geo(0, M), r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * Math.abs(A.hombro.L.x) * 1.5, this.yB, 0.55 + g.z), n(0, 0.2, -1), n(0, 1, 0), V(s, -1, 0.2)); return r; },
+  manos(p, A, M) { const g = this.geo(0, M), r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * Math.abs(A.hombro.L.x) * 1.5, this.yB, g.zB), n(0, 0.2, -1), n(0, 1, 0), V(s, -1, 0.2)); return r; },
   piernas(p, A, M) { const r = { pie: {}, rodilla: { L: V(0, 1, 0), R: V(0, 1, 0) } }; for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = pieA(V(s * 0.1, 0.1, 0.55), n(s * 0.1, 1, 0.3), n(0, -0.3, 1)); return r; },
-  props(mats, A0, M) { const g = new THREE.Group(); const m = this.geo(0, M); g.add(smith(mats, 0.55 + m.z)); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 1.3, 14), mats.acero); b.rotation.z = Math.PI / 2; b.position.set(0, this.yB, 0.55 + m.z); g.add(b); g.add(esterilla(mats, 0.2)); return g; },
+  props(mats, A0, M) { const g = new THREE.Group(); const m = this.geo(0, M); g.add(smith(mats, m.zB)); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 1.3, 14), mats.acero); b.rotation.z = Math.PI / 2; b.position.set(0, this.yB, m.zB); g.add(b); g.add(esterilla(mats, 0.2)); return g; },
   pies: [], vistas: { lado: { az: 90, el: 10 }, frente: { az: 30, el: 16 }, atras: { az: 210, el: 22 }, arriba: { az: 70, el: 60 } },
   rom: codosROM([140, 180], [35, 110])
 };

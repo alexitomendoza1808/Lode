@@ -62,7 +62,7 @@ function press(o = {}) {
     puntos(A) {
       const sh = A.hombroM, x = this.ancho(A);
       const M = this.M, abajo = o.trasNuca ? A.detras(A.dyHombro + 0.1, 0.03) : o.manc ? V(0, sh.y + M.antebrazo * 0.72, sh.z + 0.05) : A.frente(A.dyHombro + 0.16, 0.06);
-      if (o.smith) { abajo.z = sh.z + 0.16; abajo.y = Math.max(abajo.y, A.cabezaC.y - 0.06); }
+      if (o.smith) { abajo.z = Math.max(sh.z + 0.16, A.cabezaC.z + A.cabezaR + 0.045); } // ronda 3: la guía del Smith pasa por delante de la cara
       const zTop = o.smith ? abajo.z : sh.z - 0.01;
       let yTop = 9;
       for (const [k, s] of [['L', 1], ['R', -1]]) { const mn = mano(V(0, 0, 0), n(0, 1, -0.05), n(0, 0.1, 1), V(1, 0, 0)); yTop = Math.min(yTop, alturaBloqueo(this, k, A.hombro[k], mn, s * (o.manc ? x * 0.75 : x), zTop, 170)); }
@@ -72,8 +72,10 @@ function press(o = {}) {
       const { abajo, arriba } = this.puntos(A), q = suave(p);
       const pos = V(0, lerp(abajo.y, arriba.y, p), lerp(abajo.z, arriba.z, q));
       if (!o.manc && !o.smith) { // la barra rodea la cara (por delante o, tras nuca, por detrás)
-        const c = A.cabezaC, rr = A.cabezaR + 0.035, dy = pos.y - c.y;
-        if (Math.abs(dy) < rr) { const d = Math.sqrt(rr * rr - dy * dy); if (o.trasNuca) pos.z = Math.min(pos.z, c.z - d); else pos.z = Math.max(pos.z, c.z + d); }
+        // ronda 3: holgura continua (círculo alrededor de la cabeza prolongado por su tangente) → sin saltos de la barra al pasar la frente
+        const c = A.cabezaC, rr = A.cabezaR + 0.035, dy = pos.y - c.y, a0 = 0.7 * rr, z0 = Math.sqrt(rr * rr - a0 * a0), m = a0 / z0;
+        const ad = Math.abs(dy), d = ad <= a0 ? Math.sqrt(rr * rr - dy * dy) : z0 - m * (ad - a0);
+        { if (o.trasNuca) pos.z = Math.min(pos.z, c.z - d); else pos.z = Math.max(pos.z, c.z + d); }
       }
       return { pos, eje: V(1, 0, 0) };
     },
@@ -88,7 +90,8 @@ function press(o = {}) {
           continue;
         }
         const xx = o.manc ? s * lerp(Math.abs(A.hombro.L.x) + this.M.brazo * 0.85, x * 0.75, q) : s * x;
-        r[k] = mano(V(xx, b.y, b.z), n(0, 1, -0.05), n(0, 0.1, 1), n(s * 0.8, -1, o.trasNuca ? -0.3 : 0.35));
+        // ronda 3: codos debajo de las muñecas (antebrazo vertical): con mancuernas el codo sale hacia fuera; con barra, abajo y algo adelantado
+        r[k] = mano(V(xx, b.y, b.z), n(0, 1, -0.05), n(0, 0.1, 1), o.manc ? n(s * 1, -0.45, 0.25) : n(s * 0.6, -1, o.trasNuca ? -0.3 : 0.45));
       }
       return r;
     },
