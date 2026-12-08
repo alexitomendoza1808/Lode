@@ -189,10 +189,10 @@ SPECS.pullover = {
   manos(p, A) {
     const q = suave(p);
     // p = 0 brazos estirados detrás de la cabeza (casi en línea con el tronco), p = 1 sobre el pecho
-    const d = V(0.06, lerp(0.95, 0.05, q), lerp(0.25, 1, q)), da = V(-0.1, lerp(1, 0.1, q), lerp(0.15, 1, q));
+    const d = V(-0.12, lerp(0.95, 0.05, q), lerp(0.25, 1, q)), da = V(-0.36, lerp(1, 0.1, q), lerp(0.15, 1, q)); // v208: antebrazos convergen, las dos manos juntas bajo el disco de arriba
     const r = brazosP(this, A, d, da, V(-1, 0, 0), { cierre: 0.75 });
     const m = centro(r), ax = enPecho(A, da.clone().setX(0).normalize());
-    r.G = { grip: m.addScaledVector(ax, -0.075), dir: enPecho(A, V(0, -1, 0)), eje: ax, polo: enPecho(A, V(0, 0, -1)) };
+    r.G = { grip: m.addScaledVector(ax, -0.07), dir: enPecho(A, V(0, -1, 0)), eje: ax, polo: enPecho(A, V(0, 0, -1)) };
     return r;
   },
   piernas(p, A, M) { return piernasPostura(p, A, M, 0); },
@@ -304,9 +304,14 @@ function flexiones(o = {}) {
     geo(p, M) {
       // largo tobillo → hombro con el cuerpo recto; altura del hombro arriba (brazos rectos) y abajo (pecho a 5 cm del suelo)
       const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = yPie + (o.decl ? 0.14 : 0.1);
-      const yTop = M.alc(172) + M.palma + 0.03, yBot = M.frenteZ(M.hombro.y - M.dyPecho) + 0.13;
-      const y = lerp(yBot, yTop, suave(p)), th = Math.asin(Math.min(0.99, (y - yT) / Lb));
-      return { th, zS: Lb * Math.cos(th), y, yT, Lb, zH: Lb * Math.cos(Math.asin(Math.min(0.99, (yBot - yT) / Lb))) + 0.02 };
+      const yBot = M.frenteZ(M.hombro.y - M.dyPecho) + 0.13;
+      const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + 0.02;
+      // v208: arriba el hombro no puede pasar del alcance real del brazo (antes las manos se despegaban del suelo y daban un salto)
+      const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = 0.975 * (M.brazo + M.antebrazo), yW = M.palma + 0.032; // muñeca con la mano plana en el suelo
+      let lo = yBot, hi = yBot + 1;
+      for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2, dz = zDe(mid) - zH; if (Math.hypot(dx, mid - yW, dz) < R) lo = mid; else hi = mid; }
+      const yTop = lo, y = lerp(yBot, yTop, suave(p)), th = Math.asin(Math.min(0.99, (y - yT) / Lb));
+      return { th, zS: Lb * Math.cos(th), y, yT, Lb, zH };
     },
     cuerpo(p, M) {
       const g = this.geo(p, M), pitch = 90 - g.th / RAD - Math.atan2(M.hombro.z - M.cadera.z, M.hombro.y - M.cadera.y) / RAD;
@@ -338,11 +343,11 @@ function fondos(o = {}) {
   return {
     equipo: { tipo: 'corporal' }, musculos: o.triceps ? [['triceps'], ['pecho_inf']] : [['pecho_inf'], ['triceps'], ['delt_ant']], tempo: TEMPO.normal,
     cuerpo(p, M) {
-      const yS = yB + M.palma + lerp(M.alc(o.triceps ? 88 : 80), M.alc(172) - 0.02, suave(p)), pitch = inc;
+      const yS = yB + M.palma + lerp(M.alc(o.triceps ? 80 : 68), M.alc(172) - 0.02, suave(p)), pitch = inc;
       const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch));
       return { pelvis: V(0, yS - off.y, 0.02 - off.z - lerp(0.12, 0.02, suave(p)) * (o.triceps ? 0.3 : 1)), pitch, curva: -2, cabeza: -6 };
     },
-    manos(p, A, M) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * sep, yB, 0.02), V(0, -1, 0.15), V(-s, 0, 0), V(s * 0.3, 0.2, -1)); return r; },
+    manos(p, A, M) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * sep, yB, 0.02), n(s * 0.22, -1, 0.12), n(-s, -0.3, 0), V(s * 0.3, 0.2, -1)); /* v208: muñeca neutra, la mano sigue el antebrazo */ return r; },
     piernas(p, A, M) {
       const r = { pie: {}, rodilla: { L: n(0.05, -0.3, 1), R: n(-0.05, -0.3, 1) } };
       for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r.pie[k] = pieA(h.clone().add(V(-s * 0.03, -M.muslo * 0.85 - M.tibia * 0.3, -M.tibia * 0.85)), n(0, -0.6, -0.5), n(0, 0.5, -0.8)); }
