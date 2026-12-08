@@ -158,7 +158,9 @@ export function brazoFK(sp, A, k, dB, dA, palma, o = {}) {
   const eje = dedos.clone().cross(pal).normalize(), zv = eje.clone().cross(dedos).normalize();
   const grip = muneca.clone().addScaledVector(eje, G.x).addScaledVector(dedos, G.y).addScaledVector(zv, G.z);
   let polo = codo.clone().sub(h.clone().lerp(muneca, 0.5)); const uu = muneca.clone().sub(h).normalize(); polo.addScaledVector(uu, -polo.dot(uu)); // v208: solo la parte perpendicular al brazo
-  if (polo.lengthSq() < 4e-4) polo = (o.polo || enPecho(A, V(0, 0, -1))).clone();
+  // ronda 3: brazo casi recto → se conserva la DIRECCIÓN del codo de la cinemática directa (estable mientras dB/dA varían de forma
+  // continua); solo con el brazo exactamente recto se usa el polo por defecto (antes el cambio era a 2 cm: el codo «saltaba»)
+  if (polo.lengthSq() < 1e-10) polo = (o.polo || enPecho(A, V(0, 0, -1))).clone(); else polo.normalize();
   const m = mano(grip, dedos, pal, polo, o.cierre != null ? o.cierre : 1);
   m.codoP = codo; m.muneca = muneca;
   return m;

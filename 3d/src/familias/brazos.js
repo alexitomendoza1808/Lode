@@ -174,12 +174,12 @@ function predicador(o = {}) {
       const nrm = V(0, Math.cos(ATRIL * RAD), -Math.sin(ATRIL * RAD)).normalize(); // normal del tablero (arriba-atrás)
       // ronda 3 #158–#161: el tablero queda justo debajo del brazo (de la axila al codo), con el codo apoyado cerca de su borde
       const h = A.hombro.L.clone(); h.x = 0;
-      const c = h.addScaledVector(V(0, dBw.y, dBw.z).normalize(), 0.215 * (this.M ? this.M.brazo / 0.29 : 1)).addScaledVector(nrm, -(0.045 + 0.035 + 0.002));
+      const c = h.addScaledVector(V(0, dBw.y, dBw.z).normalize(), (this.M ? this.M.brazo : 0.2) + 0.03).addScaledVector(nrm, -(0.045 + 0.035 + 0.002));
       return { c, nrm };
     },
     props(mats, A0, M) {
       const g = asiento(mats, A0, 0.48, 0.34), { c } = this.atril(A0);
-      const pad = apoyo(caja(mats, 'tapiz', 0.5, 0.07, 0.22, 0, 0, 0, 0.025)); pad.position.copy(c); pad.rotation.x = -ATRIL * RAD; g.add(pad);
+      const pad = apoyo(caja(mats, 'tapiz', 0.5, 0.07, 0.2, 0, 0, 0, 0.025)); pad.position.copy(c); pad.rotation.x = -ATRIL * RAD; g.add(pad);
       g.add(caja(mats, 'marco', 0.08, c.y - 0.12, 0.08, 0, (c.y - 0.12) / 2, c.z + 0.5));
       g.add(caja(mats, 'marco', 0.5, 0.04, 0.4, 0, 0.02, c.z + 0.5));
       g.add(caja(mats, 'marco', 0.06, 0.06, 0.45, 0, c.y - 0.08, c.z + 0.28));
@@ -393,10 +393,10 @@ function nuca(o = {}) {
     },
     manos(p, A) {
       const q = suave(p), g = (B - (180 - lerp(48, 172, q))) * RAD;
-      const dB = V(una ? 0.04 : 0.1, Math.cos(B * RAD), Math.sin(B * RAD)), dA = V(cu ? lerp(-0.02, 0.12, q) : -0.06, Math.cos(g), Math.sin(g));
+      // ronda 3 #183: con la mancuerna, las DOS manos la sujetan juntas (brazos cerrados, codos al frente)
+      const dB = V(una ? -0.42 : 0.1, Math.cos(B * RAD), Math.sin(B * RAD)), dA = V(una ? -0.5 : cu ? lerp(-0.02, 0.12, q) : -0.06, Math.cos(g), Math.sin(g));
       const palma = cu || una ? V(-1, 0, 0) : V(0, -Math.sin(g), Math.cos(g));
       const r = brazosP(this, A, dB, dA, palma, { cierre: 1 });
-      if (una) r.L = manosLibres(this, A, 'cintura').L;
       return r;
     },
     piernas(p, A, M) {
@@ -404,14 +404,15 @@ function nuca(o = {}) {
       return { pie: { L: pie(0.14, 0.25, n(0.1, 0, 1)), R: pie(-0.14, -0.22, n(-0.1, 0, 1)) }, rodilla: { L: n(0.1, 0, 1), R: n(-0.1, 0, 1) } };
     },
     pies: PIES, vistas: { lado: { az: 90, el: 10 }, frente: { az: 30, el: 14 }, atras: { az: 200, el: 20 }, arriba: { az: 60, el: 55 } },
-    rom: codosROM([35, 80], [150, 180], una ? ['R'] : ['L', 'R'])
+    rom: codosROM([35, 80], [150, 180])
   };
-  if (una) Object.assign(sp, { equipo: { tipo: 'mancuernas', manos: ['R'], una: true }, mano: 'R', lineas: ['R'], props(mats, A0, M) { return bancoHombro(mats, A0, M); } });
+  if (una) Object.assign(sp, { equipo: { tipo: 'mancuernas', manos: ['R'], una: true }, props(mats, A0, M) { return bancoHombro(mats, A0, M); } });
   if (o.polea) {
     sp.enganche = function (p, A) { const m = this.manos(p, A); return cu ? centro(m).add(V(0, -0.12, -0.02)) : centro(m); };
     sp.puntoCable = function (p, A) { return this.enganche(p, A); };
     sp.partes = function (mats) { return cu ? [cuerda(mats, (p, A) => this.enganche(p, A))] : [barraCorta(mats, 0.4)]; };
-    return conPila(sp, 0, -0.8, V(0, 0.15, -0.66));
+    // ronda 3 #178–#180: polea ALTA detrás (por encima de la cabeza): el cable va de la polea a las manos sin tocar la espalda
+    return conPila(sp, 0, -0.85, V(0, 1.95, -0.7));
   }
   return sp;
 }
@@ -421,19 +422,19 @@ SPECS.tricepsNucaMancuerna = nuca({ una: true, sentado: true });
 
 // press francés: tumbado, los brazos casi verticales; la barra baja hacia la frente doblando solo los codos
 function frances(o = {}) {
-  const B = 12;
+  const B = 22; // ronda 3 #181/#182: brazos algo inclinados hacia la cabeza
   const sp = {
     equipo: o.manc ? { tipo: 'mancuernas' } : { tipo: 'barra' }, musculos: [['triceps']], tempo: TEMPO.aislado,
     cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, curva: -2, cabeza: 0 }; },
     manos(p, A) {
-      const q = suave(p), g = (B + (180 - lerp(104, 172, q))) * RAD; // abajo la barra pasa justo por encima de la coronilla
+      const q = suave(p), g = (B + (180 - lerp(80, 172, q))) * RAD; // abajo la barra (o las mancuernas) baja DETRÁS de la cabeza, a la altura de la coronilla
       const dB = V(o.manc ? 0.12 : 0.07, Math.sin(B * RAD), Math.cos(B * RAD)), dA = V(o.manc ? 0.02 : -0.05, Math.sin(g), Math.cos(g));
       const palma = o.manc ? V(-1, 0, 0) : V(0, -Math.cos(g), Math.sin(g));
       return brazosP(this, A, dB, dA, palma, { cierre: 1 });
     },
     piernas(p, A, M) { const z = A.caderaM.z + M.muslo * 0.95; return { pie: { L: pie(0.3, z, n(0.18, -0.05, 1)), R: pie(-0.3, z, n(-0.18, -0.05, 1)) }, rodilla: { L: n(0.2, 1, 0.6), R: n(-0.2, 1, 0.6) } }; },
     props(mats) { return bancoPlano(mats); },
-    pies: PIES, vistas: VISTAS.tumbado, rom: codosROM([95, 120], [150, 180])
+    pies: PIES, vistas: VISTAS.tumbado, rom: codosROM([65, 100], [150, 180])
   };
   if (!o.manc) sp.barra = function (p, A) { return { pos: centro(this.manos(p, A)), eje: V(1, 0, 0) }; };
   return sp;
@@ -447,7 +448,11 @@ SPECS.patadaTriceps = Object.assign(Object.create(SPECS.remoMancuerna), {
   cuerpo(p, M) { const c = SPECS.remoMancuerna.cuerpo.call(this, 0, M); c.giro = 0; return c; },
   manos(p, A, M) {
     const base = SPECS.remoMancuerna.manos.call(this, 0, A, M), q = suave(p), t = lerp(6, 92, q) * RAD;
-    const R = brazosP(this, A, V(0.3, -1, 0.22), V(0.2, -Math.sin(t), Math.cos(t)), V(-1, 0, 0), { cierre: 1 }).R;
+    // ronda 3 #184: el brazo queda PARALELO al tronco (codo alto, junto a las costillas) y solo se mueve el antebrazo:
+    // de vertical hacia el suelo a estirado en línea con el brazo; agarre neutro constante (sin torsiones de la malla)
+    const dB = A.uPecho.clone().negate().addScaledVector(A.nPecho, -0.12).add(V(-0.1, 0, 0)).normalize();
+    const dA = V(0, -1, 0).lerp(dB, suave(p)).normalize();
+    const R = brazoFK(this, A, 'R', dB, dA, V(1, 0, 0), { cierre: 1 });
     return { L: base.L, R };
   },
   rom: [{ art: 'codo', lado: 'R', p0: [75, 115], p1: [150, 180] }]
