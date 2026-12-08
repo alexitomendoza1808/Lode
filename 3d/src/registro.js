@@ -7,6 +7,7 @@ import './familias/piernas.js';
 import './familias/pecho.js';
 import './familias/espalda.js';
 import './familias/hombros.js';
+import './familias/brazos.js';
 
 export const GRUPOS = ['piernas', 'pecho', 'espalda', 'hombros', 'brazos', 'abdomen'];
 const L = {
@@ -176,7 +177,52 @@ const L = {
     ['Remo al mentón', 'B', 'remoMenton', 40],
     ['Remo al mentón en polea', 'PB', 'remoMentonPolea', 30]
   ],
-  brazos: [],
+  brazos: [
+    // bíceps
+    ['Curl de bíceps con barra', 'B', 'curlBarra', 30],
+    ['Curl con barra Z', 'B', 'curlBarra', 30],
+    ['Curl de bíceps con mancuernas', 'M', 'curlMancuernas', 24],
+    ['Curl martillo con mancuernas', 'M', 'curlMartillo', 24],
+    ['Curl concentrado', 'M', 'curlConcentrado', 12, { una: 'mancuerna' }],
+    ['Curl inclinado con mancuernas', 'M', 'curlInclinado', 20],
+    ['Curl predicador con barra', 'B', 'curlPredicador', 25],
+    ['Curl predicador', 'B', 'curlPredicador', 25],
+    ['Curl predicador con mancuerna', 'M', 'curlPredicadorMancuerna', 12, { una: 'mancuerna' }],
+    ['Curl predicador en máquina', 'MQ', 'curlPredicadorMaquina', 30],
+    ['Curl en polea', 'PB', 'curlPolea', 25],
+    ['Curl en polea con cuerda', 'PB', 'curlPoleaCuerda', 25],
+    ['Curl en polea alta', 'PA', 'curlPoleaAlta', 15],
+    ['Curl araña', 'B', 'curlArana', 25],
+    // antebrazo
+    ['Curl invertido con barra', 'B', 'curlInvertido', 25],
+    ['Curl de muñeca con barra', 'B', 'curlMuneca', 30],
+    ['Curl de muñeca con mancuerna', 'M', 'curlMunecaMancuerna', 20],
+    ['Curl de muñeca inverso', 'B', 'curlMunecaInverso', 25],
+    ['Curl de muñeca en polea', 'PB', 'curlMunecaPolea', 20],
+    ['Curl inverso con polea', 'PB', 'curlInversoPolea', 20],
+    ['Paseo del granjero', 'M', 'paseoGranjero', 60],
+    ['Rodillo de muñeca', 'C', 'rodilloMuneca', 5],
+    ['Colgarse de la barra', 'C', 'colgarse', 0],
+    // tríceps
+    ['Extensión de tríceps con cuerda', 'PA', 'tricepsCuerda', 25],
+    ['Extensión de tríceps en polea', 'PA', 'tricepsPolea', 30],
+    ['Extensión de tríceps con barra en polea', 'PA', 'tricepsPolea', 30],
+    ['Extensión de tríceps tras nuca en polea', 'PB', 'tricepsNucaPolea', 20],
+    ['Extensión de tríceps por encima de la cabeza en polea (cuerda)', 'PB', 'tricepsNucaPolea', 20],
+    ['Extensión de tríceps por encima de la cabeza con polea', 'PB', 'tricepsNucaPoleaBarra', 20],
+    ['Press francés', 'B', 'pressFrances', 30],
+    ['Press francés con mancuernas', 'M', 'pressFrancesMancuernas', 20],
+    ['Extensión de tríceps tras nuca con mancuerna', 'M', 'tricepsNucaMancuerna', 16, { una: 'mancuerna' }],
+    ['Patada de tríceps con mancuerna', 'M', 'patadaTriceps', 8, { una: 'mancuerna' }],
+    ['Patada de tríceps en polea', 'PB', 'patadaTricepsPolea', 10],
+    ['Extensión de tríceps en máquina', 'MQ', 'tricepsMaquina', 35],
+    ['Press de banca agarre cerrado', 'B', 'pressCerrado', 60],
+    ['Press cerrado en Smith', 'S', 'pressCerradoSmith', 50],
+    ['Fondos', 'C', 'fondosTriceps', 0],
+    ['Fondos en banco', 'C', 'fondosBanco', 0],
+    ['Fondos en máquina', 'MQ', 'fondosMaquina', 50],
+    ['Flexiones diamante', 'C', 'flexionesDiamante', 0]
+  ],
   abdomen: []
 };
 

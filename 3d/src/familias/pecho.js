@@ -121,8 +121,16 @@ SPECS.pressDeclinadoSmith = press({ smith: true, ang: -15 });
 SPECS.pressMancuernas = press({ manc: true });
 SPECS.pressInclinadoMancuernas = press({ manc: true, ang: 30 });
 SPECS.pressDeclinadoMancuernas = press({ manc: true, ang: -15 });
-SPECS.pressCerrado = Object.assign(press(), { musculos: [['triceps'], ['pecho_med'], ['delt_ant']], ancho(A) { return Math.abs(A.hombro.L.x) * 1.05; } });
-SPECS.pressCerradoSmith = Object.assign(press({ smith: true }), { musculos: [['triceps'], ['pecho_med'], ['delt_ant']], ancho(A) { return Math.abs(A.hombro.L.x) * 1.05; } });
+// agarre cerrado: la barra baja a la parte baja del esternón con los codos pegados (así el codo no se cierra de más)
+function cerrado(o = {}) {
+  const P = press(o);
+  return Object.assign(P, {
+    musculos: [['triceps'], ['pecho_med'], ['delt_ant']], ancho(A) { return Math.abs(A.hombro.L.x) * 1.05; },
+    puntos(A, M) { const r = press(o).puntos.call(this, A, M); r.abajo = A.frente(-0.15, 0.0205); if (o.smith) { r.arriba.z = r.abajo.z; r.arriba.y -= 0.035; } return r; }
+  });
+}
+SPECS.pressCerrado = cerrado();
+SPECS.pressCerradoSmith = cerrado({ smith: true });
 
 /* ---------- APERTURAS con mancuernas: brazos casi rectos (codo ~160°), arco amplio, palmas enfrentadas ---------- */
 function aperturas(o = {}) {
@@ -304,7 +312,7 @@ function fondos(o = {}) {
   return {
     equipo: { tipo: 'corporal' }, musculos: o.triceps ? [['triceps'], ['pecho_inf']] : [['pecho_inf'], ['triceps'], ['delt_ant']], tempo: TEMPO.normal,
     cuerpo(p, M) {
-      const yS = yB + M.palma + lerp(0.24, M.alc(172) - 0.02, suave(p)), pitch = inc;
+      const yS = yB + M.palma + lerp(M.alc(o.triceps ? 88 : 80), M.alc(172) - 0.02, suave(p)), pitch = inc;
       const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch));
       return { pelvis: V(0, yS - off.y, 0.02 - off.z - lerp(0.12, 0.02, suave(p)) * (o.triceps ? 0.3 : 1)), pitch, curva: -2, cabeza: -6 };
     },
