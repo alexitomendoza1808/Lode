@@ -3,8 +3,11 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
-import { crearCuerpo, posar, agarrar, MID, liberarGeometrias } from './cuerpo.js';
-import { materialPiel, materialShort, crearLinea, crearSombra, liberarSombra } from './materiales.js';
+import { crearCuerpo, posar, agarrar, MID, liberarGeometrias, baseQ, baseQX } from './cuerpo.js';
+import { cargarAvatar } from './rig.js';
+import { clipsAvatar } from './clips.js';
+import CFG_AVATAR from '../avatar/avatar.config.json';
+import { materialPiel, materialShort, materialPielAvatar, crearLinea, crearSombra, liberarSombra } from './materiales.js';
 import { crearMateriales, Barra, Mancuerna, Pila, Cable, DISCO_KG, DISCO_LB, liberarGeos, liberar } from './equipo.js';
 import { CLIPS, fase, duracion } from './ejercicios.js';
 
@@ -25,6 +28,7 @@ export function crearMotor(cont, op = {}) {
   } catch (e) { return null; }
   renderer.setClearColor(0x121316, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.info.autoReset = false; // el composer hace varias pasadas: el medidor suma todo el cuadro
   cont.prepend(canvas);
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (op.alPerder) setTimeout(op.alPerder, 0); });
 
@@ -80,10 +84,36 @@ export function crearMotor(cont, op = {}) {
 
   /* ---------- avatar ---------- */
   const matPiel = materialPiel(), matShort = materialShort();
-  const cuerpo = crearCuerpo(matPiel, matShort);
+  // maniquí procedural (versión publicada) o avatar real con rig de Mixamo (op.avatar = url del GLB; ver rig.js)
+  const maniqui = crearCuerpo(matPiel, matShort);
+  maniqui.posar = (P) => posar(maniqui, P);
+  maniqui.agarrar = (l, g, d, e, po) => agarrar(maniqui, l, g, d, e, po);
+  maniqui.real = false;
+  let cuerpo = maniqui;
   escena.add(cuerpo.raiz);
-  const mixer = new THREE.AnimationMixer(cuerpo.raiz);
-  const uPiel = matPiel.userData.u;
+  let mixer = new THREE.AnimationMixer(cuerpo.raiz);
+  let uPiel = matPiel.userData.u;
+  let defs = CLIPS, avatarReal = null;
+  if (op.avatar) {
+    cargarAvatar(op.avatar, CFG_AVATAR).then(({ raiz, mallas, rig }) => {
+      if (!vivo) return;
+      const mat = materialPielAvatar(mallas[0].material.normalMap, CFG_AVATAR.piel);
+      mallas.forEach((o) => { o.material.dispose(); o.material = mat; });
+      avatarReal = { raiz, mallas, mat };
+      const previo = act && act.cfg;
+      if (act) desmontar();
+      mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz);
+      escena.remove(maniqui.raiz);
+      cuerpo = { raiz, H: rig.H, huesos: rig.huesos, posar: rig.posar, agarrar: rig.agarrar, real: true, M: rig.M, rig };
+      escena.add(raiz);
+      mixer = new THREE.AnimationMixer(raiz);
+      uPiel = mat.userData.u;
+      defs = Object.assign({}, CLIPS, clipsAvatar(rig.M));
+      clips.clear();
+      if (previo) ejercicio(previo);
+      if (op.alAvatar) op.alAvatar(true);
+    }).catch((e) => { console.warn('avatar 3D', e); if (op.alAvatar) op.alAvatar(false); });
+  }
   const mats = crearMateriales();
 
   const lineas = { L: crearLinea(), R: crearLinea() };
@@ -101,7 +131,7 @@ export function crearMotor(cont, op = {}) {
 
   /* ---------- clips: la pose de cada fase se hornea en un AnimationClip ---------- */
   function hornear(nombre, def, T) {
-    const clave = nombre + '|' + [T.con, T.arriba, T.exc, T.abajo].join(',');
+    const clave = (cuerpo.real ? 'R:' : 'M:') + nombre + '|' + [T.con, T.arriba, T.exc, T.abajo].join(',');
     if (clips.has(clave)) return clips.get(clave);
     const dur = duracion(T), M = 90;
     const times = new Float32Array(M + 1);
@@ -109,7 +139,7 @@ export function crearMotor(cont, op = {}) {
     const hp = new Float32Array((M + 1) * 3);
     for (let i = 0; i <= M; i++) {
       const t = (dur * i) / M;
-      posar(cuerpo, def.pose(fase(t, T).p));
+      cuerpo.posar(def.pose(fase(t, T).p));
       times[i] = t;
       cuerpo.huesos.forEach((b, j) => {
         const a = qs[j], q = b.quaternion;
@@ -121,7 +151,7 @@ export function crearMotor(cont, op = {}) {
       hp[i * 3] = hip.x; hp[i * 3 + 1] = hip.y; hp[i * 3 + 2] = hip.z;
     }
     const tracks = cuerpo.huesos.map((b, j) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, qs[j]));
-    tracks.push(new THREE.VectorKeyframeTrack('Hips.position', times, hp));
+    tracks.push(new THREE.VectorKeyframeTrack(cuerpo.H.Hips.name + '.position', times, hp));
     const clip = new THREE.AnimationClip(clave, dur, tracks);
     clips.set(clave, clip);
     return clip;
@@ -131,6 +161,7 @@ export function crearMotor(cont, op = {}) {
   function crearEquipo(def) {
     const eq = { tipo: def.equipo };
     if (def.equipo === 'barra') { eq.obj = new Barra(mats); escena.add(eq.obj.grupo); }
+    else if (def.equipo === 'mancuerna' && cuerpo.real) { eq.obj = new Mancuerna(mats); eq.mundo = true; escena.add(eq.obj.grupo); }
     else if (def.equipo === 'mancuerna') {
       eq.obj = new Mancuerna(mats);
       const mano = cuerpo.H[(def.mano === 'L' ? 'Left' : 'Right') + 'Hand'];
@@ -185,6 +216,13 @@ export function crearMotor(cont, op = {}) {
   tira.append(pista);
   const etiqueta = document.createElement('div'); etiqueta.className = 'e3d-etiqueta';
   const medidor = document.createElement('div'); medidor.className = 'e3d-medidor'; medidor.hidden = localStorage.getItem('lode.fps3d') !== '1';
+  medidor.title = 'Toca para copiar el reporte';
+  medidor.style.cursor = 'pointer'; medidor.style.pointerEvents = 'auto';
+  medidor.addEventListener('click', () => { // reporte para pegar en el chat: equipo, fps, cuadro p50/p95, triángulos, memoria
+    const txt = reporte(), ok = () => { medidor.textContent = 'Reporte copiado ✓'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => window.prompt('Copia el reporte', txt));
+    else window.prompt('Copia el reporte', txt);
+  });
   cont.append(tira, etiqueta, medidor);
   let focos = [], iFoco = 0;
   const VERDE = '#39ff88';
@@ -239,8 +277,9 @@ export function crearMotor(cont, op = {}) {
     const w = 76, h = 58, pr = Math.min(2, window.devicePixelRatio || 1);
     const pw = Math.round(w * pr), ph = Math.round(h * pr);
     if (!rtFoto || rtFoto.width !== pw) { if (rtFoto) rtFoto.dispose(); rtFoto = new THREE.WebGLRenderTarget(pw, ph, { type: THREE.UnsignedByteType, depthBuffer: true }); }
-    const r = v.dist * Math.pow(0.98 / (w / h), 0.85) * (w / h < 0.98 ? 1 : 0.92);
-    const a = THREE.MathUtils.degToRad(v.az), e = THREE.MathUtils.degToRad(v.el), o = V(...v.obj);
+    const ve = v.auto ? encuadre(v, w / h, { az: v.az, el: v.el }) : v;
+    const r = v.auto ? ve.dist * 0.92 : v.dist * Math.pow(0.98 / (w / h), 0.85) * (w / h < 0.98 ? 1 : 0.92);
+    const a = THREE.MathUtils.degToRad(v.az), e = THREE.MathUtils.degToRad(v.el), o = ve.obj.isVector3 ? ve.obj.clone() : V(...ve.obj);
     camFoto.position.set(o.x + r * Math.cos(e) * Math.sin(a), o.y + r * Math.sin(e), o.z + r * Math.cos(e) * Math.cos(a));
     camFoto.lookAt(o);
     const previo = renderer.getRenderTarget();
@@ -274,7 +313,8 @@ export function crearMotor(cont, op = {}) {
   }
   function actualizarCamara(dt, p) {
     if (!tomas.length) return;
-    const tm = tomas[iToma];
+    let tm = tomas[iToma];
+    if (tm.auto) tm = encuadre(tm, Math.max(0.3, (W - reserva) / H), { az: tm.az, el: tm.el });
     tToma += dt;
     const TR = reducido ? 0.01 : 1.1;
     const k = desde ? easeIO(Math.min(1, tToma / TR)) : 1;
@@ -283,10 +323,11 @@ export function crearMotor(cont, op = {}) {
     cam.az = az0 + dAz * k;
     cam.el = (desde ? desde.el : tm.el) + (tm.el - (desde ? desde.el : tm.el)) * k;
     cam.dist = (desde ? desde.dist : tm.dist) + (tm.dist - (desde ? desde.dist : tm.dist)) * k;
-    cam.obj.lerpVectors(desde ? desde.obj : V(...tm.obj), V(...tm.obj), k);
+    const objT = tm.obj.isVector3 ? tm.obj : V(...tm.obj);
+    cam.obj.lerpVectors(desde ? desde.obj : objT, objT, k);
     if (k >= 1) desde = null;
     const aspecto = Math.max(0.3, (W - reserva) / H);
-    const ajuste = Math.max(1, Math.pow(0.98 / aspecto, 0.85));
+    const ajuste = tomas[iToma].auto ? 1 : Math.max(1, Math.pow(0.98 / aspecto, 0.85));
     const dolly = reducido ? 1 : 1 - 0.035 * p;
     const r = cam.dist * ajuste * dolly;
     const a = THREE.MathUtils.degToRad(cam.az), e = THREE.MathUtils.degToRad(cam.el);
@@ -307,7 +348,21 @@ export function crearMotor(cont, op = {}) {
     escalaRes = nivel >= 5 ? 0.7 : nivel >= 4 ? 0.85 : 1;
     redimensionar();
   }
+  const tiempos = new Float32Array(600); let iT = 0;
+  function reporte() {
+    const n = Math.min(iT, tiempos.length), arr = Array.from(tiempos.slice(0, n)).sort((a, b) => a - b);
+    const q = (x) => (n ? arr[Math.min(n - 1, Math.floor(n * x))] : 0);
+    const media = n ? arr.reduce((a, b) => a + b, 0) / n : 0;
+    return ['LODE 3D · ' + new Date().toISOString().slice(0, 16) + ' · ' + (cuerpo.real ? 'avatar nuevo' : 'maniquí'),
+      'equipo: ' + navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 120),
+      'pantalla: ' + screen.width + '×' + screen.height + ' · dpr ' + (window.devicePixelRatio || 1) + ' · lienzo ' + W + '×' + H + ' · dpr usado ' + renderer.getPixelRatio().toFixed(2),
+      'ejercicio: ' + (act ? act.cfg.clip : '-') + ' · nivel de calidad ' + nivel,
+      'fps medio: ' + (media ? (1000 / media).toFixed(1) : '-') + ' · cuadro p50 ' + q(0.5).toFixed(1) + ' ms · p95 ' + q(0.95).toFixed(1) + ' ms (' + n + ' cuadros)',
+      'CPU por cuadro: ' + msCPU.toFixed(1) + ' ms · triángulos ' + renderer.info.render.triangles + ' · llamadas ' + renderer.info.render.calls,
+      'memoria: geometrías ' + renderer.info.memory.geometries + ' · texturas ' + renderer.info.memory.textures + (performance.memory ? ' · JS ' + (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + ' MB' : '')].join('\n');
+  }
   function medir(dt, ahora) {
+    tiempos[iT++ % tiempos.length] = dt * 1000;
     acum += dt; cuadros++;
     if (acum >= 2) {
       msMedio = (acum / cuadros) * 1000; fpsMedido = cuadros / acum;
@@ -365,6 +420,7 @@ export function crearMotor(cont, op = {}) {
     t0 = ahora;
     const c0 = performance.now();
     if (act) paso(dt, ahora);
+    renderer.info.reset();
     composer.render(dt);
     msCPU += (performance.now() - c0 - msCPU) * 0.05;
     if (pendientes.length && act && act.accion.time > (act.T.con + act.T.arriba) * 0.5 + 0.3) { // tras unos cuadros: pose y equipo ya colocados
@@ -393,11 +449,18 @@ export function crearMotor(cont, op = {}) {
     cuerpo.raiz.updateMatrixWorld(true);
     // manos al agarre (IK en vivo) y equipo siguiendo la fase
     const ag = def.agarres(p);
-    for (const k of ['L', 'R']) if (ag[k]) agarrar(cuerpo, k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo);
+    for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre);
     cuerpo.raiz.updateMatrixWorld(true);
     const eq = act.eq;
     if (eq.tipo === 'barra') { eq.obj.grupo.position.copy(def.barra(p).pos); eq.obj.actualizar(dt); eq.obj.grupo.updateMatrixWorld(true); }
-    else if (eq.tipo === 'mancuerna') eq.obj.actualizar(dt);
+    else if (eq.tipo === 'mancuerna') {
+      if (eq.mundo) { // avatar real: la mancuerna va en el centro del puño, con el mango a lo largo del agarre
+        const a = ag[def.mano || 'R'];
+        eq.obj.grupo.position.copy(a.grip);
+        eq.obj.grupo.quaternion.copy(a.eje ? baseQX(a.dir, a.eje) : baseQ(a.dir, a.polo.clone().negate()));
+      }
+      eq.obj.actualizar(dt);
+    }
     else if (eq.tipo === 'pila') {
       const b = def.barra(p).pos;
       eq.barra.position.copy(b);
@@ -438,9 +501,45 @@ export function crearMotor(cont, op = {}) {
     else if (!activo && raf) { cancelAnimationFrame(raf); raf = 0; }
   }
 
+  function desmontar() {
+    quitarEquipo(act.eq);
+    act.props.removeFromParent(); liberar(act.props);
+    act.sombras.forEach((s) => { s.removeFromParent(); s.geometry.dispose(); s.material.dispose(); });
+    act = null;
+  }
+  /* ---------- encuadre automático (avatar real): la cámara se aleja lo justo para que quepan el cuerpo y el equipo ---------- */
+  let puntos = [];
+  const PUNTOS = ['Head', 'Hips', 'Spine2', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftArm', 'RightArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
+  function medirPuntos(def) {
+    puntos = [];
+    for (let i = 0; i <= 6; i++) {
+      const p = i / 6;
+      cuerpo.posar(def.pose(p));
+      for (const k of PUNTOS) { const b = cuerpo.H[k]; if (b) puntos.push(b.getWorldPosition(V(0, 0, 0))); }
+      const cab = cuerpo.H.Head.getWorldPosition(V(0, 0, 0)); puntos.push(cab.add(V(0, 0.2, 0).applyQuaternion(cuerpo.H.Head.getWorldQuaternion(new THREE.Quaternion()))));
+      if (def.barra) { const b = def.barra(p).pos, w = def.equipo === 'barra' ? 0.8 : 0.45; puntos.push(b.clone().add(V(w, 0, 0)), b.clone().add(V(-w, 0, 0))); }
+    }
+    for (const x of def.encuadre || []) puntos.push(V(...x));
+  }
+  const _r = V(0, 0, 0), _u = V(0, 0, 0), _f = V(0, 0, 0);
+  function encuadre(v, aspecto, out) {
+    const a = THREE.MathUtils.degToRad(v.az), e = THREE.MathUtils.degToRad(v.el);
+    _f.set(-Math.cos(e) * Math.sin(a), -Math.sin(e), -Math.cos(e) * Math.cos(a));
+    _r.crossVectors(_f, V(0, 1, 0)).normalize(); _u.crossVectors(_r, _f);
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, zf = 0;
+    for (const p of puntos) { const x = p.dot(_r), y = p.dot(_u); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); zf += p.dot(_f); }
+    zf /= puntos.length || 1;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const tv = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * 0.8, th = tv * aspecto * 0.9 / 0.8; // margen: tira de vistas arriba y botones abajo
+    let d = 0;
+    for (const p of puntos) { const dx = Math.abs(p.dot(_r) - cx), dy = Math.abs(p.dot(_u) - cy), dz = p.dot(_f) - zf; d = Math.max(d, dx / th - dz, dy / tv - dz); }
+    out.obj = _r.clone().multiplyScalar(cx).addScaledVector(_u, cy + 0.03 * d).addScaledVector(_f, zf);
+    out.dist = d * 1.04 / (v.zoom || 1);
+    return out;
+  }
   /* ---------- API ---------- */
   function ejercicio(cfg) {
-    const def = CLIPS[cfg.clip];
+    const def = defs[cfg.clip];
     if (!def) return false;
     const T = Object.assign({}, def.tempo, cfg.tempo || {});
     if (reducido) for (const k in T) T[k] *= 1.5;
@@ -450,11 +549,7 @@ export function crearMotor(cont, op = {}) {
       // otro montaje: fundido breve del lienzo y cambio limpio
       canvas.classList.add('cambio');
       setTimeout(() => canvas.classList.remove('cambio'), 60);
-      if (act) {
-        quitarEquipo(act.eq);
-        act.props.removeFromParent(); liberar(act.props);
-        act.sombras.forEach((s) => { s.removeFromParent(); s.geometry.dispose(); s.material.dispose(); });
-      }
+      if (act) desmontar();
       mixer.stopAllAction();
       const accion = mixer.clipAction(clip);
       accion.reset().setLoop(THREE.LoopRepeat, Infinity).play();
@@ -463,10 +558,11 @@ export function crearMotor(cont, op = {}) {
       escena.add(props);
       const sombras = (def.sombrasFijas || []).map(([x, , z, rx, rz, o]) => { const s = crearSombra(rx, rz, o); s.position.set(x, 0.015, z); escena.add(s); return s; });
       act = { cfg, def, T, accion, props, eq: crearEquipo(def), sombras };
-      vistas = ['lado', 'frente', 'atras', 'arriba'].filter((k) => def.vistas[k]).map((k) => ({ k, t: NOMBRES_VISTA[k], ...def.vistas[k] }));
+      if (cuerpo.real) medirPuntos(def);
+      vistas = ['lado', 'frente', 'atras', 'arriba'].filter((k) => def.vistas[k]).map((k) => ({ k, t: NOMBRES_VISTA[k], ...def.vistas[k], auto: cuerpo.real }));
       tomas = vistas;
-      const t = tomas[0];
-      cam.az = t.az; cam.el = t.el; cam.dist = t.dist; cam.obj.set(...t.obj);
+      const t = tomas[0].auto ? encuadre(tomas[0], Math.max(0.3, (W - reserva) / H), { az: tomas[0].az, el: tomas[0].el }) : tomas[0];
+      cam.az = t.az; cam.el = t.el; cam.dist = t.dist; cam.obj.copy(t.obj.isVector3 ? t.obj : V(...t.obj));
       iToma = 0; iVista = 0; tToma = 0; desde = null;
       pendientes.length = 0; pendientes.push(...vistas);
     } else {
@@ -484,7 +580,7 @@ export function crearMotor(cont, op = {}) {
   }
 
   return {
-    _dbg: { escena, camara, renderer, cuerpo, composer, get act() { return act; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; } },
+    _dbg: { escena, camara, renderer, get cuerpo() { return cuerpo; }, get defs() { return defs; }, composer, get act() { return act; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; } },
     ejercicio,
     carga(c) { carga = c; aplicarCarga(); },
     estilo(e) { estilo = Object.assign(estilo, e); etiqueta.hidden = !estilo.etiqueta; aplicarCarga(); },
@@ -493,7 +589,7 @@ export function crearMotor(cont, op = {}) {
     reservar(el) { elReserva = el || null; medirReserva(); camara.updateProjectionMatrix(); },
     estado() {
       if (!act) return null;
-      const eq = act.eq, r = { equipo: eq.tipo, clip: act.cfg.clip, foco: focos[iFoco] && focos[iFoco].t, vista: vistas[iVista] && vistas[iVista].k, fotos: vistas.filter((v) => v.img).length, etiqueta: etiqueta.textContent };
+      const eq = act.eq, r = { avatar: cuerpo.real ? 'real' : 'maniqui', equipo: eq.tipo, clip: act.cfg.clip, foco: focos[iFoco] && focos[iFoco].t, vista: vistas[iVista] && vistas[iVista].k, fotos: vistas.filter((v) => v.img).length, etiqueta: etiqueta.textContent };
       if (eq.tipo === 'barra') { const l = eq.obj.carga.lista.filter((v) => !v.sale); r.izq = l.filter((v) => v.lado === 1).sort((a, b) => a.i - b.i).map((v) => v.kg); r.der = l.filter((v) => v.lado === -1).sort((a, b) => a.i - b.i).map((v) => v.kg); }
       if (eq.tipo === 'mancuerna') r.discosMancuerna = eq.obj.carga.lista.filter((v) => !v.sale).length / 2;
       if (eq.tipo === 'pila') r.pin = eq.obj.sel;
@@ -502,6 +598,9 @@ export function crearMotor(cont, op = {}) {
     info() { return { fps: fpsMedido, ms: msMedio, msCPU, nivel, dpr: renderer.getPixelRatio(), llamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }; },
     nivel: aplicarNivel,
     medidor(b) { medidor.hidden = !b; },
+    // vistas previas: avanza la animación a mano (sin requestAnimationFrame) para grabar cuadros exactos
+    avanzar(dt) { if (act) paso(dt, performance.now()); renderer.info.reset(); composer.render(dt); },
+    get avatar() { return cuerpo.real ? 'real' : 'maniqui'; },
     destruir() {
       vivo = false;
       if (raf) cancelAnimationFrame(raf);
@@ -509,6 +608,8 @@ export function crearMotor(cont, op = {}) {
       document.removeEventListener('visibilitychange', alVisib);
       mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz);
       if (act) quitarEquipo(act.eq);
+      if (avatarReal && !cuerpo.real) escena.add(avatarReal.raiz);
+      if (cuerpo.real) escena.add(maniqui.raiz);
       escena.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); });
       if (rtFoto) rtFoto.dispose();
       Object.values(mats).forEach((m) => m.dispose());

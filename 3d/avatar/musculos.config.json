@@ -1,0 +1,31 @@
+{
+ "_ayuda": "Zonas de músculo del avatar en coordenadas del cuerpo (no en metros): se recalculan con cualquier avatar. Torso: h = 0 en la cadera y 1 en el cuello; a = |x| / ancho de hombros (1 = articulación del hombro); cara = frente o espalda. Brazo y pierna: t = 0 en la articulación de arriba y 1 en la de abajo; ang = ángulo alrededor del hueso (0 delante, 90 afuera/arriba, 180 detrás, -90 adentro/abajo). La primera regla que encaja gana. «fibra» = dirección de las estrías (x se refleja en el lado derecho). «elipse» = [a, h, radio a, radio h] recorta la zona con una elipse (pecho).",
+ "ids": ["", "pecho_sup", "pecho_med", "pecho_inf", "delt_ant", "delt_lat", "delt_post", "trap_sup", "trap_med", "dorsal", "romboides", "biceps", "triceps", "antebrazo", "abs_sup", "abs_inf", "oblicuos", "gluteos", "cuadriceps", "isquios", "aductores", "pantorrillas"],
+ "reglas": [
+  { "m": "delt_ant", "zona": "brazo", "t": [ -0.45, 0.45 ], "ang": [ -70, 50 ], "fibra": [ 1, 0, 0 ] },
+  { "m": "delt_lat", "zona": "brazo", "t": [ -0.45, 0.45 ], "ang": [ 50, 130 ], "fibra": [ 1, 0, 0 ] },
+  { "m": "delt_post", "zona": "brazo", "t": [ -0.45, 0.45 ], "ang": [ 130, 290 ], "fibra": [ 1, 0, 0 ] },
+  { "m": "biceps", "zona": "brazo", "t": [ 0.45, 1.05 ], "ang": [ -120, 60 ], "fibra": [ 1, 0, 0 ] },
+  { "m": "triceps", "zona": "brazo", "t": [ 0.45, 1.05 ], "ang": [ 60, 240 ], "fibra": [ 1, 0, 0 ] },
+  { "m": "antebrazo", "zona": "antebrazo", "t": [ 0.0, 0.7 ], "fibra": [ 1, 0, 0 ] },
+  { "m": "trap_sup", "zona": "torso", "cara": "espalda", "h": [ 0.86, 1.2 ], "a": [ 0, 0.95 ], "fibra": [ 1, 0, -0.5 ] },
+  { "m": "trap_sup", "zona": "torso", "cara": "frente", "h": [ 1.0, 1.2 ], "a": [ 0.25, 0.9 ], "fibra": [ 1, 0, -0.5 ] },
+  { "m": "trap_med", "zona": "torso", "cara": "espalda", "h": [ 0.6, 0.86 ], "a": [ 0, 0.22 ], "fibra": [ 1, 0, 0 ] },
+  { "m": "romboides", "zona": "torso", "cara": "espalda", "h": [ 0.6, 0.86 ], "a": [ 0.22, 0.5 ], "fibra": [ 1, 0, -0.6 ] },
+  { "m": "dorsal", "zona": "torso", "cara": "espalda", "h": [ 0.2, 0.86 ], "a": [ 0.3, 1.1 ], "fibra": [ 0.5, 1, 0 ] },
+  { "m": "pecho_sup", "zona": "torso", "cara": "frente", "h": [ 0.84, 1.0 ], "a": [ 0.05, 0.85 ], "fibra": [ 1, 0.3, 0 ], "elipse": [ 0.46, 0.8, 0.5, 0.24 ] },
+  { "m": "pecho_med", "zona": "torso", "cara": "frente", "h": [ 0.74, 0.84 ], "a": [ 0.05, 0.9 ], "fibra": [ 1, 0, 0 ], "elipse": [ 0.46, 0.8, 0.5, 0.24 ] },
+  { "m": "pecho_inf", "zona": "torso", "cara": "frente", "h": [ 0.64, 0.74 ], "a": [ 0.05, 0.85 ], "fibra": [ 1, -0.3, 0 ], "elipse": [ 0.46, 0.8, 0.5, 0.24 ] },
+  { "m": "dorsal", "zona": "torso", "cara": "frente", "h": [ 0.5, 0.8 ], "a": [ 0.7, 1.1 ], "fibra": [ 0.5, 1, 0 ] },
+  { "m": "abs_sup", "zona": "torso", "cara": "frente", "h": [ 0.3, 0.64 ], "a": [ 0, 0.34 ], "fibra": [ 0, 1, 0 ] },
+  { "m": "abs_inf", "zona": "torso", "cara": "frente", "h": [ 0.0, 0.3 ], "a": [ 0, 0.34 ], "fibra": [ 0, 1, 0 ] },
+  { "m": "oblicuos", "zona": "torso", "cara": "frente", "h": [ 0.02, 0.64 ], "a": [ 0.34, 0.95 ], "fibra": [ 0.5, 1, 0 ] },
+  { "m": "oblicuos", "zona": "torso", "cara": "espalda", "h": [ 0.05, 0.2 ], "a": [ 0.5, 1.0 ], "fibra": [ 0.5, 1, 0 ] },
+  { "m": "gluteos", "zona": "torso", "cara": "espalda", "h": [ -0.6, -0.02 ], "a": [ 0.08, 1.0 ], "fibra": [ 1, -1, 0 ] },
+  { "m": "gluteos", "zona": "muslo", "t": [ -0.2, 0.2 ], "ang": [ 120, 250 ], "fibra": [ 1, -1, 0 ] },
+  { "m": "aductores", "zona": "muslo", "t": [ 0.05, 0.75 ], "ang": [ -125, -45 ], "fibra": [ 0, 1, 0 ] },
+  { "m": "cuadriceps", "zona": "muslo", "t": [ 0.08, 0.95 ], "ang": [ -45, 105 ], "fibra": [ 0, 1, 0 ] },
+  { "m": "isquios", "zona": "muslo", "t": [ 0.15, 0.95 ], "ang": [ 105, 235 ], "fibra": [ 0, 1, 0 ] },
+  { "m": "pantorrillas", "zona": "pierna", "t": [ 0.05, 0.75 ], "ang": [ 125, 235 ], "fibra": [ 0, 1, 0 ] }
+ ]
+}

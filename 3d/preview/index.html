@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- LODE · arnés de vistas previas del 3D (lo usa grabar.js; no forma parte de la app) -->
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: #0b0b0c; }
+  #esc { position: relative; width: 480px; height: 480px; overflow: hidden; border-radius: 0; }
+  .e3d-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .e3d-tira, .e3d-medidor { display: none; }
+  .e3d-etiqueta { position: absolute; left: 12px; bottom: 14px; z-index: 2; font: 600 12px ui-monospace, Menlo, monospace; color: #eafff3; padding: 5px 10px; border-radius: 999px;
+    background: rgba(8,14,11,.6); border: 1px solid rgba(57,255,136,.6); box-shadow: 0 0 12px rgba(57,255,136,.35), inset 0 0 8px rgba(57,255,136,.15); }
+</style>
+<div id="esc"></div>
+<script type="module">
+  const m = await import('../../ejercicio3d.js?v=' + Date.now());
+  window.__m = m;
+  window.preparar = (op) => new Promise((ok) => {
+    const cont = document.getElementById('esc');
+    if (op.ancho) { cont.style.width = op.ancho + 'px'; cont.style.height = op.alto + 'px'; }
+    const motor = m.crearMotor(cont, { calidadFija: true, avatar: op.avatar || null, alAvatar: (b) => ok(b) });
+    window.motor = motor;
+    motor.pausar(true);
+    motor.estilo({ discos: op.estilo || 'negro', etiqueta: true });
+    motor.ejercicio(op.cfg);
+    motor.carga(op.carga);
+    if (!op.avatar) ok(false);
+  });
+</script>

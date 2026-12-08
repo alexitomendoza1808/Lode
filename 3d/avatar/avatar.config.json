@@ -1,0 +1,25 @@
+{
+  "_ayuda": "Cambiar de avatar: pon el GLB/FBX nuevo (rig estándar de Mixamo) en «fuente», ajusta lo que haga falta y corre 3d/avatar/rehacer.sh. Todo lo demás (clips, IK, músculos, cámaras) se adapta solo.",
+  "nombre": "LODE Anatomía",
+  "credito": "«Male Anatomy» de leofinearts (Sketchfab), CC BY 4.0, modificado para LODE",
+  "fuente": "assets/3d/anatomia/LodeAvatar_animado.glb",
+  "salida": "assets/3d/avatar.glb",
+  "clips": "assets/3d/clips.glb",
+  "triangulosMax": 40000,
+  "texturaMax": 1024,
+  "prefijoHuesos": "mixamorig:",
+  "huesos": {
+    "Hips": "Hips", "Spine": "Spine", "Spine1": "Spine1", "Spine2": "Spine2", "Neck": "Neck", "Head": "Head",
+    "LeftShoulder": "LeftShoulder", "LeftArm": "LeftArm", "LeftForeArm": "LeftForeArm", "LeftHand": "LeftHand",
+    "RightShoulder": "RightShoulder", "RightArm": "RightArm", "RightForeArm": "RightForeArm", "RightHand": "RightHand",
+    "LeftUpLeg": "LeftUpLeg", "LeftLeg": "LeftLeg", "LeftFoot": "LeftFoot", "LeftToeBase": "LeftToeBase",
+    "RightUpLeg": "RightUpLeg", "RightLeg": "RightLeg", "RightFoot": "RightFoot", "RightToeBase": "RightToeBase",
+    "dedos": ["HandIndex1", "HandIndex2", "HandIndex3"]
+  },
+  "mano": {
+    "_ayuda": "Centro del puño respecto a la muñeca, en metros: «adelante» hacia los dedos y «palma» hacia afuera de la palma. «cierre» = flexión de cada falange al agarrar (radianes).",
+    "adelante": 0.085, "palma": 0.03, "cierre": [1.05, 1.25, 0.95], "palmaReposo": [0, -1, 0]
+  },
+  "short": { "_ayuda": "Alturas relativas a la cadera (m): de la cintura a media pierna", "arriba": 0.035, "abajo": -0.26 },
+  "piel": { "color": "#d3d5d8", "rugosidad": 0.45, "normal": 1.6 }
+}
