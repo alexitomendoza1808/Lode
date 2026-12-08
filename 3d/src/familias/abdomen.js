@@ -56,7 +56,7 @@ function crunch(o = {}) {
     tempo: { con: 0.9, arriba: 0.5, exc: 1.4, abajo: 0.3 },
     cuerpo(p, M) {
       const t = tumbado(M, SUELO), q = suave(p);
-      return { pelvis: t.pelvis, pitch: t.pitch + lerp(0, 16, q), curva: lerp(0, 30, q), cabeza: lerp(4, 14, q), giro: o.oblicuo ? lerp(0, 28, q) : 0, roll: o.oblicuo ? lerp(0, -6, q) : 0 };
+      return { pelvis: t.pelvis, pitch: t.pitch + lerp(0, o.oblicuo || o.disco ? 16 : 11, q), curva: lerp(0, o.oblicuo || o.disco ? 30 : 40, q), cabeza: lerp(4, o.oblicuo ? 14 : 18, q), giro: o.oblicuo ? lerp(0, 28, q) : 0, roll: o.oblicuo ? lerp(0, -6, q) : 0 };
     },
     manos(p, A) {
       if (o.disco) {
@@ -64,8 +64,9 @@ function crunch(o = {}) {
         for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(b.pos.clone().addScaledVector(x, s * 0.1).addScaledVector(A.nPecho, 0.03), x.clone().multiplyScalar(-s).addScaledVector(A.nPecho, -0.6), A.nPecho.clone().negate(), x.clone().multiplyScalar(s).addScaledVector(A.uPecho, -0.4));
         return r;
       }
-      const r = manosLibres(this, A, 'nuca');
-      if (o.oblicuo) r.L = brazosP(this, A, V(0.35, -0.9, 0.0), V(0.25, -1, 0.0), V(0, 0, -1), { cierre: 0.2 }).L; // la otra mano apoyada en el suelo
+      // ronda 3 #193: crunch con los brazos cruzados sobre el pecho; #210: en el oblicuo la mano libre queda SOBRE el suelo (no lo atraviesa)
+      const r = manosLibres(this, A, o.oblicuo ? 'nuca' : 'pecho');
+      if (o.oblicuo) r.L = brazosP(this, A, V(0.45, -0.85, 0.16), V(0.3, -1, 0.2), V(0, 0, -1), { cierre: 0.2 }).L;
       return r;
     },
     piernas(p, A, M) { return piesApoyados(A, M, 0.5); },
@@ -82,7 +83,15 @@ SPECS.crunchOblicuo = crunch({ oblicuo: true });
 SPECS.bicicleta = {
   equipo: { tipo: 'corporal' }, musculos: [['oblicuos'], ['abs_sup', 'abs_inf']], tempo: { con: 0.8, arriba: 0.2, exc: 0.8, abajo: 0.2 },
   cuerpo(p, M) { const t = tumbado(M, SUELO), q = suave(p); return { pelvis: t.pelvis, pitch: t.pitch + 14, curva: 24, cabeza: 12, giro: lerp(-30, 30, q) }; },
-  manos(p, A) { return manosLibres(this, A, 'nuca'); },
+  // ronda 3 #205: yemas de los dedos detrás de las orejas y codos abiertos (siguen el giro del tronco), sin tirar del cuello
+  manos(p, A) {
+    const r = {}, x = enPecho(A, V(1, 0, 0));
+    for (const [k, s] of [['L', 1], ['R', -1]]) {
+      const g = A.cabezaC.clone().addScaledVector(x, s * (A.cabezaR + 0.035)).addScaledVector(A.nPecho, -0.03).addScaledVector(A.uPecho, -0.02);
+      r[k] = mano(g, A.nPecho.clone().negate().addScaledVector(x, -s * 0.4), x.clone().multiplyScalar(-s), x.clone().multiplyScalar(s).addScaledVector(A.uPecho, 0.2).addScaledVector(A.nPecho, 0.2), 0.3);
+    }
+    return r;
+  },
   piernas(p, A, M) {
     const q = suave(p), pl = (k, a) => piernaTumbado(A, M, k, lerp(25, 78, a), lerp(0.25, 0, a), 1); // a = 1 rodilla al pecho
     return juntar(pl('L', q), pl('R', 1 - q));
@@ -93,9 +102,9 @@ SPECS.bicicleta = {
 // crunch inverso: las rodillas suben hacia el pecho despegando la pelvis del suelo
 SPECS.crunchInverso = {
   equipo: { tipo: 'corporal' }, musculos: [['abs_inf'], ['abs_sup']], tempo: { con: 1, arriba: 0.4, exc: 1.6, abajo: 0.3 },
-  cuerpo(p, M) { const t = tumbado(M, SUELO), q = suave(p); return { pelvis: t.pelvis.clone().add(V(0, 0.05 * q, -0.04 * q)), pitch: t.pitch - lerp(0, 16, q), curva: lerp(0, 14, q), cabeza: 4 }; },
+  cuerpo(p, M) { const t = tumbado(M, SUELO), q = suave(p); return { pelvis: t.pelvis.clone().add(V(0, 0.09 * q, -0.06 * q)), pitch: t.pitch - lerp(0, 24, q), curva: lerp(0, 24, q), cabeza: 4 }; }, // ronda 3 #209: los glúteos se despegan del suelo
   manos(p, A) { return brazosP(this, A, V(0.2, -1, -0.05), V(0.15, -1, -0.1), V(0, 0, -1), { cierre: 0.1 }); },
-  piernas(p, A, M) { const q = suave(p), f = lerp(70, 112, q); return juntar(piernaTumbado(A, M, 'L', f, -0.25, 1), piernaTumbado(A, M, 'R', f, -0.25, 1)); },
+  piernas(p, A, M) { const q = suave(p), f = lerp(72, 118, q); return juntar(piernaTumbado(A, M, 'L', f, -0.3, 1), piernaTumbado(A, M, 'R', f, -0.3, 1)); }, // rodillas al pecho, talones cerca de los glúteos
   props: mat(-0.25), pies: [], vistas: VSUELO, rom: []
 };
 
@@ -140,7 +149,7 @@ SPECS.crunchPolea = conPila({
   },
   props: mat(-0.1), pies: [], vistas: { lado: { az: 90, el: 12 }, frente: { az: 35, el: 18 }, atras: { az: 200, el: 22 }, arriba: { az: 60, el: 60 } },
   rom: []
-}, 0, 0.95, V(0, 2.05, 0.82));
+}, 0, 1.3, V(0, 2.05, 1.15)); // ronda 3 #194: la máquina más lejos → el tronco no choca con la columna al flexionarse
 
 SPECS.crunchMaquina = conPila({
   musculos: [['abs_sup'], ['oblicuos']], tempo: { con: 1, arriba: 0.4, exc: 1.6, abajo: 0.3 },
@@ -148,8 +157,9 @@ SPECS.crunchMaquina = conPila({
   manos(p, A) {
     const r = {}, x = enPecho(A, V(1, 0, 0));
     for (const [k, s] of [['L', 1], ['R', -1]]) {
-      const g = A.hombro[k].clone().addScaledVector(A.uPecho, 0.1).addScaledVector(A.nPecho, 0.12).addScaledVector(x, -s * 0.02);
-      r[k] = mano(g, A.uPecho.clone().addScaledVector(A.nPecho, 0.3), A.nPecho.clone().negate(), A.nPecho.clone().addScaledVector(A.uPecho, -1).addScaledVector(x, s * 0.3));
+      // ronda 3 #196: mangos verticales junto a la cabeza, agarre neutro (palmas hacia dentro), muñecas rectas y codos abajo-delante
+      const g = A.hombro[k].clone().addScaledVector(A.uPecho, 0.16).addScaledVector(A.nPecho, 0.07).addScaledVector(x, -s * 0.03);
+      r[k] = mano(g, A.nPecho.clone(), x.clone().multiplyScalar(-s), A.nPecho.clone().multiplyScalar(0.7).addScaledVector(A.uPecho, -1).addScaledVector(x, s * 0.25));
     }
     return r;
   },
@@ -185,7 +195,7 @@ SPECS.plancha = {
   },
   manos(p, A, M) {
     const g = this.geo(0, M), r = {};
-    for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.07, SUELO + 0.035, g.zS + 0.27), n(-s * 0.3, 0, 1), V(0, -1, 0), V(s * 0.2, -1, -0.3), 0.35);
+    for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.16, SUELO + 0.035, g.zS + 0.27), n(-s * 0.1, 0, 1), V(0, -1, 0), V(s * 0.2, -1, -0.3), 0.35);
     return r;
   },
   piernas(p, A, M) {
@@ -229,7 +239,7 @@ SPECS.elevacionPiernasColgado = (() => {
   const D = SPECS.dominadas;
   return Object.assign(Object.create(D), {
     musculos: [['abs_inf'], ['abs_sup']], tempo: { con: 1.1, arriba: 0.4, exc: 1.7, abajo: 0.4 },
-    cuerpo(p, M) { const c = D.cuerpo.call(this, 0, M); const q = suave(p); c.curva = lerp(0, 14, q); c.pitch -= lerp(0, 8, q); return c; },
+    cuerpo(p, M) { const c = D.cuerpo.call(this, 0, M); const q = suave(p); c.curva = lerp(0, 30, q); c.pitch -= lerp(0, 14, q); return c; }, // ronda 3 #199: más flexión de columna (la pelvis bascula hacia arriba)
     manos(p, A, M) { return D.manos.call(this, 0, A, M); },
     piernas(p, A, M) {
       const q = suave(p), a = lerp(4, 92, q) * RAD, d = V(0, -Math.cos(a), Math.sin(a)), L = largoPierna(M), r = { pie: {}, rodilla: {} };
@@ -242,14 +252,14 @@ SPECS.elevacionPiernasColgado = (() => {
 
 SPECS.elevacionPiernasBanco = {
   equipo: { tipo: 'corporal' }, musculos: [['abs_inf'], ['abs_sup']], tempo: { con: 1.1, arriba: 0.4, exc: 1.8, abajo: 0.3 },
-  cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, curva: 0, cabeza: 4 }; },
+  cuerpo(p, M) { const t = tumbado(M, 0.44), q = suave(p), w = suave(Math.max(0, (p - 0.45) / 0.55)); return { pelvis: t.pelvis.clone().add(V(0, 0.08 * w, -0.05 * w)), pitch: t.pitch - lerp(0, 20, w), curva: lerp(0, 22, q), cabeza: lerp(4, 10, q) }; }, // ronda 3 #200: al final la pelvis bascula y los glúteos se despegan del banco
   manos(p, A) {
     const r = {}, z = A.cabezaC.z - 0.04;
     for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.165, 0.42, z), n(-s * 0.3, -1, 0), V(-s, 0, 0), V(s * 0.6, 1, 0.3));
     return r;
   },
   piernas(p, A, M) {
-    const q = suave(p), a = lerp(10, 86, q) * RAD, d = V(0, Math.sin(a), Math.cos(a)), L = largoPierna(M), r = { pie: {}, rodilla: {} };
+    const q = suave(p), a = lerp(10, 96, q) * RAD, d = V(0, Math.sin(a), Math.cos(a)), L = largoPierna(M), r = { pie: {}, rodilla: {} };
     for (const [k, s] of [['L', 1], ['R', -1]]) { r.pie[k] = pieA(A.cadera[k].clone().addScaledVector(d, L * 0.98), V(0, Math.cos(a), -Math.sin(a)), d); r.rodilla[k] = n(s * 0.05, Math.cos(a), -Math.sin(a)); }
     return r;
   },
@@ -263,27 +273,28 @@ SPECS.elevacionPiernasBanco = {
 SPECS.ruedaAbdominal = {
   equipo: { tipo: 'corporal' }, musculos: [['abs_sup', 'abs_inf'], ['dorsal']], tempo: { con: 1.2, arriba: 0.3, exc: 1.8, abajo: 0.4 },
   RUEDA: 0.09,
+  // ronda 3 #201: rueda DE PIE, apoyado en las PUNTAS de los pies con las piernas rectas (no de rodillas). La pierna gira sobre
+  // el tobillo: estirado (p = 0) el cuerpo queda casi horizontal; recogido (p = 1) la cadera sube en «V» invertida.
   geo(p, M) {
-    // p = 0 estirado (la rueda lejos) … 1 recogido (la rueda bajo los hombros)
-    const q = suave(p), th = lerp(58, 14, q) * RAD, beta = lerp(22, 72, q) * RAD, kn = V(0, SUELO + 0.06, 0);
-    const hy = kn.y + M.muslo * Math.cos(th), hz = kn.z + M.muslo * Math.sin(th), alc = M.alc(171), yW = SUELO + this.RUEDA;
+    const q = suave(p), th = lerp(66, 30, q) * RAD, beta = lerp(16, 74, q) * RAD, tob = V(0, SUELO + 0.1, 0), Lp = largoPierna(M) * 0.99;
+    const hy = tob.y + Lp * Math.cos(th), hz = tob.z + Lp * Math.sin(th), alc = M.alc(171), yW = SUELO + this.RUEDA;
     let best = 60, err = 9, S = null;
-    for (let pt = 20; pt <= 100; pt += 0.5) {
+    for (let pt = 20; pt <= 140; pt += 0.5) {
       const pe = pelvisDe(M, hy, hz, pt), s = pe.clone().add(V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pt)));
       const e = Math.abs(s.y - yW - alc * Math.sin(beta)); if (e < err) { err = e; best = pt; S = s; }
     }
     const dy = S.y - yW;
-    return { pitch: best, pelvis: pelvisDe(M, hy, hz, best), W: V(0, yW, S.z + Math.sqrt(Math.max(0, alc * alc - dy * dy))) };
+    return { pitch: best, pelvis: pelvisDe(M, hy, hz, best), W: V(0, yW, S.z + Math.sqrt(Math.max(0, alc * alc - dy * dy))), tob };
   },
-  cuerpo(p, M) { const g = this.geo(p, M); return { pelvis: g.pelvis, pitch: g.pitch, curva: lerp(-2, 6, suave(p)), cabeza: -8 }; },
+  cuerpo(p, M) { const g = this.geo(p, M); return { pelvis: g.pelvis, pitch: g.pitch, curva: lerp(-2, 8, suave(p)), cabeza: -8 }; },
   manos(p, A, M) {
     const g = this.geo(p, M), r = {};
     for (const [k, s] of [['L', 1], ['R', -1]]) { const gr = V(s * 0.16, g.W.y, g.W.z), d = gr.clone().sub(A.hombro[k]).normalize(); r[k] = mano(gr, d, V(0, -1, 0).addScaledVector(d, d.y), V(s * 0.3, 1, -0.2)); }
     return r;
   },
   piernas(p, A, M) {
-    const r = { pie: {}, rodilla: { L: n(0.1, -0.5, 1), R: n(-0.1, -0.5, 1) } };
-    for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = pieA(V(s * 0.12, SUELO + 0.06, -M.tibia * 0.96), n(0, -0.15, -1), n(0, -1, 0.15));
+    const g = this.geo(p, M), r = { pie: {}, rodilla: { L: V(0, -1, 0.2), R: V(0, -1, 0.2) } };
+    for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = pieA(V(s * 0.1, g.tob.y, g.tob.z), n(0, -1, -0.15), n(0, -0.15, 1));
     return r;
   },
   partes(mats) {
@@ -292,7 +303,7 @@ SPECS.ruedaAbdominal = {
     const h = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.42, 12), mats.acero); h.rotation.z = Math.PI / 2; g.add(h);
     return [{ obj: g, upd: (p, A, ag) => { const c = centro(ag); g.position.set(0, c.y, c.z); w.rotation.x = c.z / R; } }];
   },
-  props: mat(0.3), pies: [], vistas: { lado: { az: 90, el: 12 }, frente: { az: 35, el: 18 }, atras: { az: 210, el: 25 }, arriba: { az: 60, el: 60 } }, rom: []
+  props: mat(0.55), pies: [], vistas: { lado: { az: 90, el: 12 }, frente: { az: 35, el: 18 }, atras: { az: 210, el: 25 }, arriba: { az: 60, el: 60 } }, rom: []
 };
 
 /* =====================================================================

@@ -305,7 +305,7 @@ function flexiones(o = {}) {
       // largo tobillo → hombro con el cuerpo recto; altura del hombro arriba (brazos rectos) y abajo (pecho a 5 cm del suelo)
       const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = yPie + (o.decl ? 0.14 : 0.1);
       const yBot = M.frenteZ(M.hombro.y - M.dyPecho) + 0.13;
-      const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + 0.02;
+      const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + (o.diamante ? -0.09 : 0.02); // ronda 3 #192: en diamante las manos van bajo el esternón
       // v208: arriba el hombro no puede pasar del alcance real del brazo (antes las manos se despegaban del suelo y daban un salto)
       const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = 0.99 * (M.brazo + M.antebrazo), yW = M.palma + 0.032; // muñeca con la mano plana en el suelo
       let lo = yBot, hi = yBot + 1;
@@ -343,7 +343,7 @@ function fondos(o = {}) {
   return {
     equipo: { tipo: 'corporal' }, musculos: o.triceps ? [['triceps'], ['pecho_inf']] : [['pecho_inf'], ['triceps'], ['delt_ant']], tempo: TEMPO.normal,
     cuerpo(p, M) {
-      const yS = yB + M.palma + lerp(M.alc(o.triceps ? 80 : 68), M.alc(172) - 0.02, suave(p)), pitch = inc;
+      const yS = yB + M.palma + lerp(M.alc(o.triceps ? 72 : 64), M.alc(174) - 0.015, suave(p)) /* ronda 3 #189: recorrido completo */, pitch = inc;
       const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch));
       return { pelvis: V(0, yS - off.y, 0.02 - off.z - lerp(0.12, 0.02, suave(p)) * (o.triceps ? 0.3 : 1)), pitch, curva: -2, cabeza: -6 };
     },
