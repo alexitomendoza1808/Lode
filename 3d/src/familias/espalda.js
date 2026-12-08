@@ -173,6 +173,32 @@ SPECS.jalonBrazosRectos = conPila({
   pies: PIES, vistas: VISTAS.pie, rom: [{ art: 'codo', lado: 'L', p0: [140, 180], p1: [140, 180] }]
 }, 0, 1.05, V(0, 2.1, 0.92));
 
+// v208 NUEVO: pullover en polea con cuerda — como el de barra corta, pero agarre neutro (palmas enfrentadas) y al final
+// los extremos de la cuerda se separan junto a los muslos
+const POLEA_PULL = V(0, 2.1, 0.92);
+function cuerdaPolea(mats, enganche) {
+  const g = new THREE.Group(), t = [];
+  for (let i = 0; i < 2; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), mats.cable || mats.marco); g.add(c); t.push(c); }
+  const bolas = [0, 1].map(() => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mats.marco); g.add(b); return b; });
+  return { obj: g, upd: (p, A, ag) => { const e = enganche(p, A, ag); ['L', 'R'].forEach((k, i) => { const h = ag[k].grip, c = t[i], d = h.clone().sub(e), L = d.length(); d.normalize(); const fin = h.clone().addScaledVector(d, 0.06); c.position.copy(e.clone().lerp(fin, 0.5)); c.scale.y = Math.max(0.01, e.distanceTo(fin)); c.quaternion.setFromUnitVectors(V(0, 1, 0), d); bolas[i].position.copy(fin); }); } };
+}
+SPECS.pulloverCuerda = conPila({
+  musculos: [['dorsal'], ['triceps']], tempo: TEMPO.aislado,
+  cuerpo(p, M) { const pitch = 24; return { pelvis: dePie(M, pitch, 18, -0.05), pitch, curva: -3, cabeza: -10 }; },
+  manos(p, A) {
+    const q = suave(p), th = 24 * RAD;
+    const top = V(0.1, 0.55, 0.82), bot = V(0.17, -Math.cos(th), Math.sin(th) + 0.18);
+    const d = top.clone().lerp(bot, q);
+    return brazosP(this, A, d, d.clone().add(V(lerp(-0.1, 0.02, q), 0, 0.04)), V(-1, 0, 0), { cierre: 1 });
+  },
+  enganche(p, A, ag) { const c = centro(ag || this.manos(p, A)); const dir = POLEA_PULL.clone().sub(c).normalize(); return c.addScaledVector(dir, lerp(0.14, 0.2, suave(p))); },
+  barra(p, A) { return { pos: this.enganche(p, A), eje: V(1, 0, 0) }; },
+  piernas() { return { pie: { L: pie(0.14, -0.05, n(0.12, 0, 1)), R: pie(-0.14, -0.05, n(-0.12, 0, 1)) }, rodilla: { L: n(0.1, 0, 1), R: n(-0.1, 0, 1) } }; },
+  puntoCable(p, A) { return this.enganche(p, A); },
+  partes(mats, A0, M) { return [cuerdaPolea(mats, (p, A, ag) => this.enganche(p, A, ag))]; },
+  pies: PIES, vistas: VISTAS.pie, rom: [{ art: 'codo', lado: 'L', p0: [140, 180], p1: [140, 180] }]
+}, 0, 1.05, POLEA_PULL.clone());
+
 /* =====================================================================
    REMOS
    ===================================================================== */
