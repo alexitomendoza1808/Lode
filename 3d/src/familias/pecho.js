@@ -2,7 +2,7 @@
 // pec deck, cruces de polea, press en máquina, flexiones y fondos. p = 0 estirado (abajo) … 1 contraído.
 import * as THREE from 'three';
 import {
-  SPECS, V, n, lerp, suave, mano, pie, pieA, mir, enPecho, brazosP, centro, tumbado, sentado, alturaBloqueo, anclasEn,
+  SPECS, V, n, lerp, suave, mano, pie, pieA, mir, enPecho, brazosP, brazoFK, centro, tumbado, sentado, alturaBloqueo, anclasEn,
   banco, rack, caja, smith, smithGuia, paralelas, esterilla, cajon, palanca, polea, columnaPolea, VISTAS, TEMPO,
   apoyo, respaldo, largoTronco, dePie
 } from '../biblioteca.js';
@@ -75,14 +75,37 @@ function press(o = {}) {
     musculos: ang > 0 ? [['pecho_sup'], ['delt_ant'], ['triceps']] : ang < 0 ? [['pecho_inf', 'pecho_med'], ['triceps']] : [['pecho_med', 'pecho_inf'], ['triceps'], ['delt_ant']],
     tempo: { con: 1, arriba: 0.3, exc: 1.8, abajo: 0.25 },
     cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3 - 2 * p, cabeza: ang > 0 ? 0 : 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
-    ancho(A) { return Math.max(0.38, Math.abs(A.hombro.L.x) * 1.8); },
+    // abajo (v208): brazo por cinemática directa — codo a «abd»° del tronco (45-70°), algo por debajo del plano del pecho, y
+    // el antebrazo VERTICAL hasta la barra; la profundidad del codo se busca para que la barra toque el pecho (media-baja)
+    // o, con mancuernas, que la mancuerna quede a la altura del pecho al lado. El ancho del agarre sale de ahí.
+    fondo(M) {
+      if (this._fondo && this._fondoM === M) return this._fondo;
+      const A = anclasEn(this, 0), abd = o.abd || (o.manc ? 62 : 60), fuera = o.manc ? 0.06 : 0.0145 + 0.006;
+      const arriba = V(0, 1, 0);
+      const sol = (d) => {
+        const dB = enPecho(A, V(Math.sin(abd * RAD) * Math.cos(d * RAD), -Math.cos(abd * RAD) * Math.cos(d * RAD), -Math.sin(d * RAD)));
+        const m = brazoFK(this, A, 'L', dB, arriba, n(0, 0.3, 1), { dedos: n(0, 1, -0.3) });
+        // altura de la superficie del pecho donde cae la barra (o junto a la mancuerna)
+        const dy = m.grip.clone().sub(A.pecho).dot(A.uPecho);
+        const sup = A.frente(o.manc ? dy : Math.max(dyAbajo - 0.03, Math.min(dyAbajo + 0.03, dy)), fuera);
+        return { m, err: m.grip.clone().sub(sup).dot(A.nPecho), dy };
+      };
+      let lo = -10, hi = 75;
+      for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (sol(mid).err > 0) lo = mid; else hi = mid; }
+      const r = sol((lo + hi) / 2), m = r.m;
+      this._fondoM = M;
+      this._fondo = { ancho: Math.abs(m.grip.x), bar: V(0, m.grip.y, m.grip.z), polo: m.codoP.clone().sub(A.hombro.L.clone().lerp(m.muneca, 0.5)).normalize(), m };
+      return this._fondo;
+    },
+    ancho(A) { return this.fondo(this.M).ancho; },
     puntos(A, M) {
-      const abajo = A.frente(dyAbajo, (o.manc ? 0.07 : 0.0145) + 0.006), sh = A.hombroM, ancho = this.ancho(A);
+      const f = this.fondo(M || this.M), sh = A.hombroM, ancho = this.ancho(A);
+      const abajo = f.bar.clone();
       const zTop = o.smith ? abajo.z : sh.z + 0.01;
       let yTop = 9;
       for (const [k, s] of [['L', 1], ['R', -1]]) {
         const mn = mano(V(0, 0, 0), n(0, 1, -0.3), n(0, 0.3, 1), V(1, 0, 0));
-        yTop = Math.min(yTop, alturaBloqueo(this, k, A.hombro[k], mn, s * (o.manc ? ancho * 0.75 : ancho), zTop, 172));
+        yTop = Math.min(yTop, alturaBloqueo(this, k, A.hombro[k], mn, s * (o.manc ? ancho * 0.72 : ancho), zTop, 172));
       }
       return { abajo, arriba: V(0, yTop, zTop) };
     },
@@ -92,10 +115,12 @@ function press(o = {}) {
       return { pos: V(0, lerp(abajo.y, arriba.y, p), o.smith ? abajo.z : lerp(abajo.z, arriba.z, q)), eje: V(1, 0, 0) };
     },
     manos(p, A, M) {
-      const b = this.tray(p, A, M || this.M).pos, ancho = this.ancho(A), r = {};
+      const b = this.tray(p, A, M || this.M).pos, ancho = this.ancho(A), r = {}, f = this._fondo && this._fondoM === (M || this.M) ? this._fondo : null;
       for (const [k, s] of [['L', 1], ['R', -1]]) {
-        const x = o.manc ? s * lerp(ancho * 1.02, ancho * 0.75, suave(p)) : s * ancho;
-        r[k] = mano(V(x, b.y, b.z), n(0, 1, -0.3), n(0, 0.3, 1), n(s * 0.8, -1, 0.5));
+        const x = o.manc ? s * lerp(ancho, ancho * 0.72, suave(p)) : s * ancho;
+        // el codo sigue el plano de abajo (45-70° del tronco) y se abre algo al bloquear
+        const polo = f ? V(s * f.polo.x, f.polo.y, f.polo.z).lerp(n(s * 0.8, -1, 0.35), suave(p) * 0.6).normalize() : n(s * 0.8, -1, 0.5);
+        r[k] = mano(V(x, b.y, b.z), n(0, 1, -0.3), n(0, 0.3, 1), polo);
       }
       return r;
     },
@@ -113,6 +138,7 @@ function press(o = {}) {
   if (!o.manc) sp.barra = function (p, A, M) { return this.tray(p, A, M); };
   return sp;
 }
+SPECS.pressBanca = press(); // v208: sustituye al del piloto (misma técnica, codos a 45-70°)
 SPECS.pressInclinado = press({ ang: 30 });
 SPECS.pressDeclinado = press({ ang: -15 });
 SPECS.pressBancaSmith = press({ smith: true });

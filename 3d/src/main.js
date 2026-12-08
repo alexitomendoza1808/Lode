@@ -134,9 +134,9 @@ export function crearMotor(cont, op = {}) {
 
   /* ---------- clips: la pose de cada fase se hornea en un AnimationClip ---------- */
   function hornear(nombre, def, T) {
-    const clave = (cuerpo.real ? 'R:' : 'M:') + nombre + '|' + [T.con, T.arriba, T.exc, T.abajo].join(',');
+    const clave = (cuerpo.real ? 'R:' : 'M:') + nombre + '|' + [T.con, T.arriba, T.exc, T.abajo, T.ciclo || 1].join(',');
     if (clips.has(clave)) return clips.get(clave);
-    const dur = duracion(T), M = 90;
+    const dur = duracion(T), M = 90 * (T.ciclo || 1);
     const times = new Float32Array(M + 1);
     const qs = cuerpo.huesos.map(() => new Float32Array((M + 1) * 4));
     const hp = new Float32Array((M + 1) * 3);
@@ -480,7 +480,7 @@ export function crearMotor(cont, op = {}) {
     const f = fase(accion.time, T);
     const p = f.p;
     // pulso del músculo: sube al contraer y baja al estirar
-    pulso += (p - pulso) * Math.min(1, dt * 10);
+    pulso += (f.q - pulso) * Math.min(1, dt * 10);
     uPiel.uPulso.value = pulso;
     const foco = focos[iFoco];
     const activos = new Set(foco ? foco.m.map((m) => MID[m]) : []);
@@ -653,7 +653,7 @@ export function crearMotor(cont, op = {}) {
     // vistas previas: avanza la animación a mano (sin requestAnimationFrame) para grabar cuadros exactos
     avanzar(dt) { if (act) paso(dt, performance.now()); renderer.info.reset(); composer.render(dt); },
     // vistas previas / revisión: fase exacta (0 estirado … 1 contraído, en la concéntrica) y toma de cámara libre
-    fase(p) { if (!act) return; const T = act.T; act.accion.time = (Math.acos(1 - 2 * Math.min(1, Math.max(0, p))) / Math.PI) * T.con; act.accion.paused = false; mixer.update(0); paso(0, performance.now()); renderer.info.reset(); composer.render(0); },
+    fase(p) { if (!act) return; const T = act.T; const pp = Math.min(1, Math.max(0, p)); act.accion.time = T.ciclo ? Math.min(pp, 0.9999) * duracion(T) : (Math.acos(1 - 2 * pp) / Math.PI) * T.con; act.accion.paused = false; mixer.update(0); paso(0, performance.now()); renderer.info.reset(); composer.render(0); },
     toma(c) { tomas = [Object.assign({ auto: !c.dist }, c)]; iToma = 0; desde = null; },
     get avatar() { return cuerpo.real ? 'real' : 'maniqui'; },
     destruir() {
