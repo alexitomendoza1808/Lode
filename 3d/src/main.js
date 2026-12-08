@@ -318,7 +318,7 @@ export function crearMotor(cont, op = {}) {
       irToma((iToma + 1) % tomas.length);
       if (!fijo && focos.length > 1) ponerFoco((iFoco + 1) % focos.length);
     }
-    const aspecto = W / H;
+    const aspecto = Math.max(0.3, (W - reserva) / H);
     const ajuste = Math.max(1, Math.pow(0.98 / aspecto, 0.85));
     const dolly = reducido ? 1 : 1 - 0.035 * p;
     const r = cam.dist * ajuste * dolly;
@@ -358,6 +358,12 @@ export function crearMotor(cont, op = {}) {
     }
   }
 
+  /* ---------- espacio reservado a la izquierda (técnica): la escena se centra en el hueco que queda ---------- */
+  let reserva = 0, elReserva = null;
+  function medirReserva() {
+    reserva = elReserva && !elReserva.hidden && elReserva.offsetWidth ? Math.min(W * 0.5, elReserva.offsetLeft + elReserva.offsetWidth) : 0;
+    if (reserva > 0) camara.setViewOffset(W, H, -reserva / 2, 0, W, H); else camara.clearViewOffset();
+  }
   /* ---------- tamaño ---------- */
   function redimensionar() {
     W = Math.max(1, cont.clientWidth); H = Math.max(1, cont.clientHeight);
@@ -365,6 +371,7 @@ export function crearMotor(cont, op = {}) {
     renderer.setSize(W, H, false);
     composer.setSize(W, H, false);
     camara.aspect = W / H;
+    medirReserva();
     camara.updateProjectionMatrix();
     centrarTira();
   }
@@ -454,16 +461,9 @@ export function crearMotor(cont, op = {}) {
     });
     for (let i = (def.pies || []).length; i < sombrasPies.length; i++) sombrasPies[i].material.opacity = 0;
     actualizarCamara(dt, p);
-    // etiqueta 3D anclada al equipo
-    if (estilo.etiqueta && etiqueta.textContent) {
-      eq.obj.ancla(tmp);
-      tmp.project(camara);
-      const x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H;
-      const dentro = tmp.z < 1 && x > -40 && x < W + 40 && y > 40 && y < H - 10;
-      etiqueta.style.opacity = dentro ? '1' : '0';
-      const ew = etiqueta.offsetWidth || 120;
-      etiqueta.style.transform = 'translate(' + Math.min(W - ew - 22, Math.max(-4, x)).toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-    } else etiqueta.style.opacity = '0';
+    // etiqueta del peso: fija en la esquina inferior izquierda (CSS)
+    const ver = estilo.etiqueta && etiqueta.textContent ? '1' : '0';
+    if (etiqueta.style.opacity !== ver) etiqueta.style.opacity = ver;
   }
   function seguir() {
     const activo = vivo && visible && !pausado && !document.hidden;
@@ -522,6 +522,7 @@ export function crearMotor(cont, op = {}) {
     carga(c) { carga = c; aplicarCarga(); },
     estilo(e) { estilo = Object.assign(estilo, e); etiqueta.hidden = !estilo.etiqueta; aplicarCarga(); },
     pausar(b) { pausado = !!b; seguir(); },
+    reservar(el) { elReserva = el || null; medirReserva(); camara.updateProjectionMatrix(); },
     estado() {
       if (!act) return null;
       const eq = act.eq, r = { equipo: eq.tipo, clip: act.cfg.clip, foco: focos[iFoco] && focos[iFoco].t, etiqueta: etiqueta.textContent };
