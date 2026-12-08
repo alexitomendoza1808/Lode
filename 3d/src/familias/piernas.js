@@ -542,6 +542,7 @@ SPECS.rackPull = pesoMuerto({ rack: true, musculos: [['gluteos', 'dorsal'], ['tr
 
 // pull through en polea baja: de espaldas a la polea, la cuerda entre las piernas, extensión de cadera
 SPECS.pullThrough = conPila({
+  libreMuslos: true, // las manos van ENTRE los muslos a propósito
   musculos: [['gluteos'], ['isquios']], tempo: TEMPO.normal, lineas: LP,
   cad(p, M) { const q = suave(p); return caderaRod(M, 0, lerp(150, 176, q), lerp(-0.3, -0.02, q), 0.2 - M.cadera.x); },
   cuerpo(p, M) { const c = this.cad(p, M), pitch = lerp(68, 3, suave(p)); return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: -3, cabeza: -pitch * 0.5 }; },

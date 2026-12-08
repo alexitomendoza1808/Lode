@@ -189,6 +189,51 @@ export function frentePierna(sp, p, A, M, k, y) {
   }
   return z;
 }
+// ronda 3: punto del EJE de la pierna k (muslo o tibia) a la altura y; null si esa altura no cruza la pierna
+export function ejePierna(sp, p, A, M, k, y) {
+  const P = sp.piernas(p, A, M), t = P.pie[k].tobillo, h = A.cadera[k], pol = P.rodilla[k];
+  const d = t.clone().sub(h), Ld = d.length(), a = M.muslo, b = M.tibia, x = Math.min(Ld, a + b - 1e-4);
+  const ca = Math.max(-1, Math.min(1, (a * a + x * x - b * b) / (2 * a * x))), u = d.clone().normalize();
+  const w = pol.clone().sub(u.clone().multiplyScalar(pol.dot(u))).normalize();
+  const rod = h.clone().addScaledVector(u, a * ca).addScaledVector(w, a * Math.sqrt(1 - ca * ca));
+  for (const [p0, p1] of [[h, rod], [rod, t]]) {
+    const lo = Math.min(p0.y, p1.y), hi = Math.max(p0.y, p1.y);
+    if (y < lo || y > hi || hi - lo < 1e-4) continue;
+    return p0.clone().lerp(p1, (y - p0.y) / (p1.y - p0.y));
+  }
+  return null;
+}
+// ronda 3 (regla general): NINGUNA barra, cuerda o mancuerna atraviesa muslos ni tibias. Se aplica a todos los ejercicios de pie:
+// si el agarre está delante del eje de la pierna pero dentro de su volumen, se desliza hacia delante hasta rozarla (pegarAPiernas,
+// que además mantiene los brazos dentro de su alcance). Lo que va por detrás de las piernas o entre ellas no se toca.
+export function noAtravesarMuslos(sp, p, A, M, r) {
+  if (!r || !r.L || !r.R || !r.L.grip || !r.R.grip || !sp.piernas || sp.libreMuslos) return r;
+  if (Math.min(A.cadera.L.y, A.cadera.R.y) < 0.7) return r; // sentado, tumbado o en cuclillas: no aplica
+  const tipo = sp.equipo && sp.equipo.tipo, L = r.L, R = r.R;
+  const agarra = (m) => m.cierre == null || m.cierre >= 0.5;
+  if (tipo === 'mancuernas') {
+    for (const k of ['L', 'R']) {
+      const m = r[k]; if (!agarra(m) || (sp.equipo.manos && !sp.equipo.manos.includes(k))) continue;
+      const ax = ejePierna(sp, p, A, M, k, m.grip.y); if (!ax) continue;
+      // peso continuo según cuánto se solapa en x con el muslo (sin saltos): por fuera del muslo la mancuerna cuelga libre
+      const media = m.eje ? Math.abs(m.eje.x) * 0.13 : 0; // la cabeza interior de la mancuerna, si el mango va de lado a lado
+      const w = Math.max(0, Math.min(1, (M.musloDelante + 0.1 + media - Math.abs(m.grip.x - ax.x)) / 0.05));
+      if (w <= 0) continue;
+      const m2 = Object.assign({}, m, { grip: m.grip.clone() });
+      pegarAPiernas(sp, p, A, M, { [k]: m2 }, 0.085, 0.015);
+      m.grip = m.grip.clone().lerp(m2.grip, w); m.polo = m.polo.clone().lerp(m2.polo, w).normalize();
+    }
+    return r;
+  }
+  if (!agarra(L) || !agarra(R) || Math.abs(L.grip.y - R.grip.y) > 0.06 || Math.abs(L.grip.z - R.grip.z) > 0.06) return r;
+  const y = (L.grip.y + R.grip.y) / 2, z = (L.grip.z + R.grip.z) / 2;
+  let toca = false;
+  for (const k of ['L', 'R']) {
+    const ax = ejePierna(sp, p, A, M, k, y); if (!ax) continue;
+    if (z > ax.z - 0.02 && z < frentePierna(sp, p, A, M, k, y) + 0.0145 + 0.006) toca = true;
+  }
+  return toca ? pegarAPiernas(sp, p, A, M, r) : r;
+}
 // v208: desplaza el agarre (barra o mancuernas colgando) para que nunca atraviese las piernas: se desliza por delante de
 // muslos y tibias. Mantiene los brazos dentro de su alcance (si hace falta, la barra sube un poco).
 export function pegarAPiernas(sp, p, A, M, r, rad = 0.0145, holgura = 0.006) {
@@ -579,7 +624,7 @@ export function crearDefs(rig) {
   const out = {};
   for (const [k, s] of Object.entries(SPECS)) {
     let d = null;
-    Object.defineProperty(out, k, { enumerable: true, get() { if (!d) { const sp = Object.assign(Object.create(s), { _rig: rig, M: rig.M }); d = definir(rig, sp); } return d; } });
+    Object.defineProperty(out, k, { enumerable: true, get() { if (!d) { const sp = Object.assign(Object.create(s), { _rig: rig, M: rig.M }); if (s.manos) sp.manos = function (p, A, M) { return noAtravesarMuslos(this, p, A, M || this.M, s.manos.call(this, p, A, M)); }; d = definir(rig, sp); } return d; } });
   }
   return out;
 }

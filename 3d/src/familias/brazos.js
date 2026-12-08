@@ -80,7 +80,7 @@ function curl(o = {}) {
       let palma = supina(t);
       if (ag === 'martillo') palma = V(-1, 0, 0);
       else if (ag === 'prono') palma = palma.negate();
-      else if (manc) palma = V(-1, 0, 0.15).lerp(palma, Math.min(1, q * 1.7)); // las mancuernas giran: neutro → supino
+      // ronda 3 #154: las mancuernas mantienen SIEMPRE la misma orientación (agarre supino de principio a fin, sin girar al bajar)
       return brazosP(this, A, dB, dA, palma, { cierre: 1 });
     },
     piernas() { return piernasPie(0.15); },
