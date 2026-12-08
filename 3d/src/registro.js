@@ -6,6 +6,7 @@ import { SPECS } from './biblioteca.js';
 import './familias/piernas.js';
 import './familias/pecho.js';
 import './familias/espalda.js';
+import './familias/hombros.js';
 
 export const GRUPOS = ['piernas', 'pecho', 'espalda', 'hombros', 'brazos', 'abdomen'];
 const L = {
@@ -150,7 +151,31 @@ const L = {
     ['Encogimiento de hombros en polea baja (barra)', 'PB', 'encogimientoPolea', 40],
     ['Encogimientos con barra en polea', 'PB', 'encogimientoPolea', 40]
   ],
-  hombros: [],
+  hombros: [
+    ['Press militar', 'B', 'pressMilitar', 50],
+    ['Press militar sentado', 'B', 'pressMilitarSentado', 45],
+    ['Press militar en Smith', 'S', 'pressMilitarSmith', 40],
+    ['Press tras nuca', 'B', 'pressTrasNuca', 40],
+    ['Press de hombros con mancuernas', 'M', 'pressHombrosMancuernas', 36],
+    ['Press militar con mancuernas sentado', 'M', 'pressHombrosMancuernas', 36],
+    ['Press militar con mancuernas', 'M', 'pressMilitarMancuernas', 32],
+    ['Press Arnold', 'M', 'pressArnold', 28],
+    ['Press de hombros en máquina', 'MQ', 'pressHombrosMaquina', 40],
+    ['Elevaciones laterales con mancuernas', 'M', 'elevacionesLaterales', 16],
+    ['Elevaciones laterales en polea', 'PB', 'lateralPolea', 10],
+    ['Elevaciones laterales en máquina', 'MQ', 'lateralMaquina', 30],
+    ['Elevaciones frontales con mancuernas', 'M', 'frontalesMancuernas', 16],
+    ['Elevaciones frontales con barra', 'B', 'frontalesBarra', 30],
+    ['Elevaciones frontales en polea', 'PB', 'frontalesPolea', 20],
+    ['Pájaros con mancuernas', 'M', 'pajaros', 16],
+    ['Pec deck inverso', 'PD', 'pecDeckInverso', 35],
+    ['Face pull', 'PA', 'facePull', 25],
+    ['Face pull con cuerda', 'PA', 'facePull', 25],
+    ['Face pulls en polea (cuerda)', 'PA', 'facePull', 25],
+    ['Face pull en polea alta (cuerda)', 'PA', 'facePull', 25],
+    ['Remo al mentón', 'B', 'remoMenton', 40],
+    ['Remo al mentón en polea', 'PB', 'remoMentonPolea', 30]
+  ],
   brazos: [],
   abdomen: []
 };
