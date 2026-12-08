@@ -166,6 +166,7 @@
     });
     var soltar = function () { if (!I.presObj) return; I.presObj = 0; btn.classList.remove('bl-presionado'); btn.style.setProperty('--bl-p', 0); arrancar(); };
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { btn.addEventListener(ev, soltar); });
+    btn.addEventListener('pointerup', function () { if (window.LODE_SONIDO && LODE_SONIDO.efecto) LODE_SONIDO.efecto('boton'); });
 
     instancias.push(I);
     medir();

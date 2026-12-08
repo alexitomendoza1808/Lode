@@ -10,7 +10,6 @@ import { CLIPS, fase, duracion } from './ejercicios.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ROJO = new THREE.Color(0xff3d1c);
-const ESPALDA = new Set(['dorsal', 'trap_sup', 'trap_med', 'romboides', 'delt_post', 'triceps', 'gluteos', 'isquios', 'pantorrillas']);
 
 export function soportado() {
   try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch (e) { return false; }
@@ -188,108 +187,85 @@ export function crearMotor(cont, op = {}) {
   const etiqueta = document.createElement('div'); etiqueta.className = 'e3d-etiqueta';
   const medidor = document.createElement('div'); medidor.className = 'e3d-medidor'; medidor.hidden = localStorage.getItem('lode.fps3d') !== '1';
   cont.append(tira, etiqueta, medidor);
-  let focos = [], iFoco = 0, fijo = false;
+  let focos = [], iFoco = 0;
+  const VERDE = '#39ff88';
+  const NOMBRES_VISTA = { lado: 'Lado', frente: 'Frente', atras: 'Atrás', arriba: 'Arriba' };
+  let vistas = [], iVista = 0;
 
+  // Pestañas de vista: cada una con una foto real del ejercicio desde ese ángulo
   function pintarTira() {
     pista.textContent = '';
-    focos.forEach((f, i) => {
+    vistas.forEach((v, i) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'e3d-mini';
-      b.style.setProperty('--c', f.c);
-      b.setAttribute('aria-label', 'Enfoque: ' + f.t);
+      b.style.setProperty('--c', VERDE);
+      b.setAttribute('aria-label', 'Ver de ' + v.t.toLowerCase());
       const im = document.createElement('img'); im.alt = ''; im.decoding = 'async';
-      if (f.img) im.src = f.img;
-      b.append(im);
-      b.addEventListener('click', () => { if (i === iFoco && fijo) fijo = false; else { fijo = true; ponerFoco(i); } b.classList.toggle('fijo', fijo); });
+      if (v.img) im.src = v.img;
+      const nm = document.createElement('span'); nm.textContent = v.t;
+      b.append(im, nm);
+      b.addEventListener('click', () => { if (i !== iVista) ponerVista(i); });
       pista.append(b);
     });
-    tira.hidden = focos.length === 0;
-    ponerFoco(Math.min(iFoco, Math.max(0, focos.length - 1)), true);
+    tira.hidden = vistas.length === 0;
+    marcarVista();
   }
-  function centrarTira() {
-    const b = pista.children[iFoco];
-    if (!b) return;
-    const x = tira.clientWidth / 2 - (b.offsetLeft + b.offsetWidth / 2);
-    pista.style.transform = 'translateX(' + x.toFixed(1) + 'px)';
+  function centrarTira() { /* las 4 pestañas caben siempre: no hay que desplazar la tira */ }
+  function marcarVista() {
+    [...pista.children].forEach((b, k) => { b.classList.toggle('activo', k === iVista); b.setAttribute('aria-pressed', String(k === iVista)); });
+    const v = vistas[iVista];
+    if (!v) return;
+    rotulo.textContent = 'Vista · ' + v.t;
+    rotulo.style.setProperty('--c', VERDE);
+    rotulo.classList.remove('brillo'); void rotulo.offsetWidth; if (!reducido) rotulo.classList.add('brillo');
+  }
+  function ponerVista(i) {
+    iVista = i;
+    irToma(i);
+    marcarVista();
   }
   function ponerFoco(i, inicial) {
     iFoco = i;
     const f = focos[i];
-    [...pista.children].forEach((b, k) => b.classList.toggle('activo', k === i));
-    centrarTira();
     if (!f) return;
-    rotulo.textContent = 'Enfoque · ' + f.t;
-    rotulo.style.setProperty('--c', f.c);
-    rotulo.classList.remove('brillo'); void rotulo.offsetWidth; if (!reducido) rotulo.classList.add('brillo');
-    // crossfade de color: el músculo entra con el color del enfoque y se funde al rojo-naranja
+    // el músculo entra con su color y se funde al rojo-naranja
     const c = new THREE.Color(f.c);
     for (const m of f.m) { const id = MID[m]; if (id) uPiel.uCol.value[id].copy(c); }
     if (inicial) for (let id = 1; id < uPiel.uInt.value.length; id++) uPiel.uInt.value[id] = 0;
   }
 
-  /* ---------- mini-torsos del selector: se pintan con el mismo renderer (cero lienzos extra) ---------- */
-  let busto = null;
+  /* ---------- fotos de las pestañas: se pintan con el mismo renderer en un búfer aparte (cero lienzos extra) ---------- */
   const pendientes = [];
-  function crearBusto() {
-    const s = new THREE.Scene();
-    s.background = new THREE.Color(0x26272b);
-    s.environment = env; s.environmentIntensity = 0.5;
-    s.add(luces());
-    const mp = materialPiel();
-    const c = crearCuerpo(mp, matShort);
-    s.add(c.raiz);
-    const n = (x, y, z) => V(x, y, z).normalize();
-    posar(c, {
-      pelvis: V(0, 0.98, 0), up: V(0, 1, 0), fwd: V(0, 0, 1), spine: V(0, 1, 0), chest: V(0, 1, 0), head: V(0, 1, 0),
-      mano: { L: { grip: V(0.36, 0.8, 0.02), dir: n(0.25, -1, 0) }, R: { grip: V(-0.36, 0.8, 0.02), dir: n(-0.25, -1, 0) } },
-      codo: { L: n(0.3, 0, -1), R: n(-0.3, 0, -1) },
-      pie: { L: { tobillo: V(0.12, 0.085, 0), dir: n(0.1, 0, 1) }, R: { tobillo: V(-0.12, 0.085, 0), dir: n(-0.1, 0, 1) } },
-      rodilla: { L: V(0, 0, 1), R: V(0, 0, 1) }
-    });
-    const cam = new THREE.PerspectiveCamera(26, 48 / 62, 0.1, 10);
-    busto = { s, mp, c, cam };
-  }
-  function pintarMini(f) {
-    if (!busto) crearBusto();
-    const u = busto.mp.userData.u;
-    for (let id = 0; id < u.uInt.value.length; id++) u.uInt.value[id] = 0;
-    const col = new THREE.Color(f.c);
-    for (const m of f.m) { const id = MID[m]; if (id) { u.uInt.value[id] = 1; u.uCol.value[id].copy(col); } }
-    u.uPulso.value = 0.7;
-    const atras = f.m.some((m) => ESPALDA.has(m));
-    busto.cam.position.set(0, 1.38, atras ? -2.0 : 2.0);
-    busto.cam.lookAt(0, 1.33, 0);
-    const w = 48, h = 62, pr = Math.min(2, window.devicePixelRatio || 1);
+  let rtFoto = null;
+  const camFoto = new THREE.PerspectiveCamera(34, 64 / 48, 0.05, 40);
+  const LUT = new Uint8ClampedArray(256);
+  for (let i = 0; i < 256; i++) { const v = (i / 255) * 1.35; const a = (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14); LUT[i] = Math.round(255 * Math.pow(Math.min(1, Math.max(0, a)), 1 / 2.2)); }
+  function fotoVista(v) {
+    const w = 64, h = 48, pr = Math.min(2, window.devicePixelRatio || 1);
     const pw = Math.round(w * pr), ph = Math.round(h * pr);
-    // v197: se pinta en un búfer aparte (no en el lienzo de la pantalla): sin recortes ni viewports que puedan quedarse puestos
-    if (!busto.rt || busto.rt.width !== pw) { if (busto.rt) busto.rt.dispose(); busto.rt = new THREE.WebGLRenderTarget(pw, ph, { type: THREE.UnsignedByteType, depthBuffer: true }); }
+    if (!rtFoto || rtFoto.width !== pw) { if (rtFoto) rtFoto.dispose(); rtFoto = new THREE.WebGLRenderTarget(pw, ph, { type: THREE.UnsignedByteType, depthBuffer: true }); }
+    const r = v.dist * Math.pow(0.98 / (w / h), 0.85) * (w / h < 0.98 ? 1 : 0.92);
+    const a = THREE.MathUtils.degToRad(v.az), e = THREE.MathUtils.degToRad(v.el), o = V(...v.obj);
+    camFoto.position.set(o.x + r * Math.cos(e) * Math.sin(a), o.y + r * Math.sin(e), o.z + r * Math.cos(e) * Math.cos(a));
+    camFoto.lookAt(o);
     const previo = renderer.getRenderTarget();
-    renderer.setRenderTarget(busto.rt);
+    renderer.setRenderTarget(rtFoto);
     renderer.clear();
-    renderer.render(busto.s, busto.cam);
+    renderer.render(escena, camFoto);
     const px = new Uint8Array(pw * ph * 4);
-    renderer.readRenderTargetPixels(busto.rt, 0, 0, pw, ph, px);
+    renderer.readRenderTargetPixels(rtFoto, 0, 0, pw, ph, px);
     renderer.setRenderTarget(previo);
-    // tono (ACES aproximado) y sRGB a mano, dando la vuelta a las filas
     const c2 = document.createElement('canvas');
     c2.width = pw; c2.height = ph;
     const x2 = c2.getContext('2d'), img = x2.createImageData(pw, ph);
-    const lut = new Uint8ClampedArray(256);
-    for (let i = 0; i < 256; i++) { const v = (i / 255) * 1.35; const a = (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14); lut[i] = Math.round(255 * Math.pow(Math.min(1, Math.max(0, a)), 1 / 2.2)); }
     for (let y = 0; y < ph; y++) {
-      const o = (ph - 1 - y) * pw * 4, d = y * pw * 4;
-      for (let k = 0; k < pw * 4; k += 4) { img.data[d + k] = lut[px[o + k]]; img.data[d + k + 1] = lut[px[o + k + 1]]; img.data[d + k + 2] = lut[px[o + k + 2]]; img.data[d + k + 3] = 255; }
+      const of = (ph - 1 - y) * pw * 4, d = y * pw * 4;
+      for (let k = 0; k < pw * 4; k += 4) { img.data[d + k] = LUT[px[of + k]]; img.data[d + k + 1] = LUT[px[of + k + 1]]; img.data[d + k + 2] = LUT[px[of + k + 2]]; img.data[d + k + 3] = 255; }
     }
     x2.putImageData(img, 0, 0);
     let url = c2.toDataURL('image/webp', 0.9);
     if (!url.startsWith('data:image/webp')) url = c2.toDataURL('image/png');
     return url;
-  }
-  const MINIS = new Map();
-  function miniDe(f) {
-    const k = f.m.join('+') + f.c;
-    if (!MINIS.has(k)) MINIS.set(k, pintarMini(f));
-    return MINIS.get(k);
   }
 
   /* ---------- cámara cinematográfica ---------- */
@@ -305,7 +281,7 @@ export function crearMotor(cont, op = {}) {
     if (!tomas.length) return;
     const tm = tomas[iToma];
     tToma += dt;
-    const TR = reducido ? 2.6 : 1.8;
+    const TR = reducido ? 0.01 : 1.1;
     const k = desde ? easeIO(Math.min(1, tToma / TR)) : 1;
     const az0 = desde ? desde.az : tm.az;
     let dAz = ((tm.az - az0 + 540) % 360) - 180;
@@ -314,11 +290,7 @@ export function crearMotor(cont, op = {}) {
     cam.dist = (desde ? desde.dist : tm.dist) + (tm.dist - (desde ? desde.dist : tm.dist)) * k;
     cam.obj.lerpVectors(desde ? desde.obj : V(...tm.obj), V(...tm.obj), k);
     if (k >= 1) desde = null;
-    if (tToma > tm.s && tomas.length > 1) {
-      irToma((iToma + 1) % tomas.length);
-      if (!fijo && focos.length > 1) ponerFoco((iFoco + 1) % focos.length);
-    }
-    const aspecto = W / H;
+    const aspecto = Math.max(0.3, (W - reserva) / H);
     const ajuste = Math.max(1, Math.pow(0.98 / aspecto, 0.85));
     const dolly = reducido ? 1 : 1 - 0.035 * p;
     const r = cam.dist * ajuste * dolly;
@@ -358,6 +330,12 @@ export function crearMotor(cont, op = {}) {
     }
   }
 
+  /* ---------- espacio reservado a la izquierda (técnica): la escena se centra en el hueco que queda ---------- */
+  let reserva = 0, elReserva = null;
+  function medirReserva() {
+    reserva = elReserva && !elReserva.hidden && elReserva.offsetWidth ? Math.min(W * 0.5, elReserva.offsetLeft + elReserva.offsetWidth) : 0;
+    if (reserva > 0) camara.setViewOffset(W, H, -reserva / 2, 0, W, H); else camara.clearViewOffset();
+  }
   /* ---------- tamaño ---------- */
   function redimensionar() {
     W = Math.max(1, cont.clientWidth); H = Math.max(1, cont.clientHeight);
@@ -365,6 +343,7 @@ export function crearMotor(cont, op = {}) {
     renderer.setSize(W, H, false);
     composer.setSize(W, H, false);
     camara.aspect = W / H;
+    medirReserva();
     camara.updateProjectionMatrix();
     centrarTira();
   }
@@ -393,9 +372,9 @@ export function crearMotor(cont, op = {}) {
     if (act) paso(dt, ahora);
     composer.render(dt);
     msCPU += (performance.now() - c0 - msCPU) * 0.05;
-    if (pendientes.length) {
-      const f = pendientes.shift();
-      try { f.img = miniDe(f); const b = pista.children[focos.indexOf(f)]; if (b) b.firstChild.src = f.img; } catch (e) { /* sin miniatura: el resto sigue */ }
+    if (pendientes.length && act && act.accion.time > (act.T.con + act.T.arriba) * 0.5 + 0.3) { // tras unos cuadros: pose y equipo ya colocados
+      const v = pendientes.shift();
+      try { v.img = fotoVista(v); const b = pista.children[vistas.indexOf(v)]; if (b) b.firstChild.src = v.img; } catch (e) { /* sin foto: el resto sigue */ }
     }
     medir(dt, ahora);
     if (op.alCuadro) op.alCuadro();
@@ -454,16 +433,9 @@ export function crearMotor(cont, op = {}) {
     });
     for (let i = (def.pies || []).length; i < sombrasPies.length; i++) sombrasPies[i].material.opacity = 0;
     actualizarCamara(dt, p);
-    // etiqueta 3D anclada al equipo
-    if (estilo.etiqueta && etiqueta.textContent) {
-      eq.obj.ancla(tmp);
-      tmp.project(camara);
-      const x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H;
-      const dentro = tmp.z < 1 && x > -40 && x < W + 40 && y > 40 && y < H - 10;
-      etiqueta.style.opacity = dentro ? '1' : '0';
-      const ew = etiqueta.offsetWidth || 120;
-      etiqueta.style.transform = 'translate(' + Math.min(W - ew - 22, Math.max(-4, x)).toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-    } else etiqueta.style.opacity = '0';
+    // etiqueta del peso: fija en la esquina inferior izquierda (CSS)
+    const ver = estilo.etiqueta && etiqueta.textContent ? '1' : '0';
+    if (etiqueta.style.opacity !== ver) etiqueta.style.opacity = ver;
   }
   function seguir() {
     const activo = vivo && visible && !pausado && !document.hidden;
@@ -496,19 +468,19 @@ export function crearMotor(cont, op = {}) {
       escena.add(props);
       const sombras = (def.sombrasFijas || []).map(([x, , z, rx, rz, o]) => { const s = crearSombra(rx, rz, o); s.position.set(x, 0.015, z); escena.add(s); return s; });
       act = { cfg, def, T, accion, props, eq: crearEquipo(def), sombras };
-      tomas = cfg.camaras || def.tomas;
+      vistas = ['lado', 'frente', 'atras', 'arriba'].filter((k) => def.vistas[k]).map((k) => ({ k, t: NOMBRES_VISTA[k], ...def.vistas[k] }));
+      tomas = vistas;
       const t = tomas[0];
       cam.az = t.az; cam.el = t.el; cam.dist = t.dist; cam.obj.set(...t.obj);
-      iToma = 0; tToma = 0; desde = null;
+      iToma = 0; iVista = 0; tToma = 0; desde = null;
+      pendientes.length = 0; pendientes.push(...vistas);
     } else {
       const accion = mixer.clipAction(clip);
       if (accion !== act.accion) { accion.reset().setLoop(THREE.LoopRepeat, Infinity).play(); accion.crossFadeFrom(act.accion, 0.5, true); act.accion = accion; }
       act.cfg = cfg; act.T = T;
     }
     focos = (cfg.focos || []).map((f) => ({ ...f }));
-    iFoco = 0; fijo = false;
-    pintarTira();
-    focos.forEach((f) => { const k = f.m.join('+') + f.c; if (MINIS.has(k)) f.img = MINIS.get(k); else pendientes.push(f); });
+    ponerFoco(0, true); // brilla el músculo principal
     pintarTira();
     aplicarNivel(nivel);
     aplicarCarga();
@@ -522,9 +494,11 @@ export function crearMotor(cont, op = {}) {
     carga(c) { carga = c; aplicarCarga(); },
     estilo(e) { estilo = Object.assign(estilo, e); etiqueta.hidden = !estilo.etiqueta; aplicarCarga(); },
     pausar(b) { pausado = !!b; seguir(); },
+    vista(i) { if (vistas[i]) ponerVista(i); },
+    reservar(el) { elReserva = el || null; medirReserva(); camara.updateProjectionMatrix(); },
     estado() {
       if (!act) return null;
-      const eq = act.eq, r = { equipo: eq.tipo, clip: act.cfg.clip, foco: focos[iFoco] && focos[iFoco].t, etiqueta: etiqueta.textContent };
+      const eq = act.eq, r = { equipo: eq.tipo, clip: act.cfg.clip, foco: focos[iFoco] && focos[iFoco].t, vista: vistas[iVista] && vistas[iVista].k, fotos: vistas.filter((v) => v.img).length, etiqueta: etiqueta.textContent };
       if (eq.tipo === 'barra') { const l = eq.obj.carga.lista.filter((v) => !v.sale); r.izq = l.filter((v) => v.lado === 1).sort((a, b) => a.i - b.i).map((v) => v.kg); r.der = l.filter((v) => v.lado === -1).sort((a, b) => a.i - b.i).map((v) => v.kg); }
       if (eq.tipo === 'mancuerna') r.discosMancuerna = eq.obj.carga.lista.filter((v) => !v.sale).length / 2;
       if (eq.tipo === 'pila') r.pin = eq.obj.sel;
@@ -541,7 +515,7 @@ export function crearMotor(cont, op = {}) {
       mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz);
       if (act) quitarEquipo(act.eq);
       escena.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); });
-      if (busto) { busto.mp.dispose(); if (busto.rt) busto.rt.dispose(); }
+      if (rtFoto) rtFoto.dispose();
       Object.values(mats).forEach((m) => m.dispose());
       liberarGeometrias(); liberarGeos(); liberarSombra();
       env.dispose();
@@ -549,7 +523,6 @@ export function crearMotor(cont, op = {}) {
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove(); tira.remove(); etiqueta.remove(); medidor.remove();
-      MINIS.clear();
     }
   };
 }

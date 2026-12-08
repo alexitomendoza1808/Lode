@@ -48,7 +48,183 @@
       o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + .25);
     });
   }
-  window.LODE_SONIDO = { tocar: tocar, precargar: precargar, pitido: pitido, activo: activo };
+  /* Efectos sintetizados (sin archivos): cristal, aire y un grave cálido, con una reverb corta de sala.
+     Todo pasa por un compresor suave, así que nunca suena fuerte ni «clipea». */
+  function impulso(c, seg, caida) {
+    var n = Math.floor(c.sampleRate * seg), b = c.createBuffer(2, n, c.sampleRate), pre = Math.floor(c.sampleRate * .012);
+    for (var ch = 0; ch < 2; ch++) { var d = b.getChannelData(ch), prev = 0; for (var i = pre; i < n; i++) { prev = prev * .55 + (Math.random() * 2 - 1) * .45; d[i] = prev * Math.pow(1 - (i - pre) / (n - pre), caida); } }
+    return b;
+  }
+  function cadena(c) {
+    if (c.__lode) return c.__lode;
+    var comp = c.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.knee.value = 14; comp.ratio.value = 3; comp.attack.value = .004; comp.release.value = .3;
+    var sal = c.createGain(); sal.gain.value = .85; comp.connect(sal); sal.connect(c.destination);
+    var seco = c.createGain(); seco.connect(comp);
+    var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380;
+    var conv = c.createConvolver(); conv.buffer = impulso(c, 2.3, 3);
+    var hum = c.createGain(); hum.gain.value = .3;
+    hp.connect(conv); conv.connect(hum); hum.connect(comp);
+    var ruido = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), rd = ruido.getChannelData(0);
+    for (var i = 0; i < rd.length; i++) rd[i] = Math.random() * 2 - 1;
+    return (c.__lode = { seco: seco, envio: hp, ruido: ruido });
+  }
+  function salida(c, nodo, pan, envio) { // nodo → paneo → seco + reverb
+    var k = cadena(c), fin = nodo;
+    if (pan && c.createStereoPanner) { var p = c.createStereoPanner(); p.pan.value = pan; nodo.connect(p); fin = p; }
+    fin.connect(k.seco);
+    if (envio) { var e = c.createGain(); e.gain.value = envio; fin.connect(e); e.connect(k.envio); }
+  }
+  function tono(c, t, f, dur, vol, op) {
+    op = op || {};
+    var o = c.createOscillator(), g = c.createGain(), at = op.ataque || .005;
+    o.type = op.forma || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); salida(c, g, op.pan, op.envio == null ? .8 : op.envio);
+    o.start(t); o.stop(t + dur + .05);
+  }
+  function campana(c, t, f, dur, vol, pan) { // cristal: parciales suaves que se apagan antes cuanto más agudos, y un gemelo desafinado que «brilla»
+    [[1, 1, 1], [2, .22, .55], [3.01, .07, .35], [4.17, .035, .22]].forEach(function (p) {
+      if (f * p[0] < 15000) tono(c, t, f * p[0], dur * p[2], vol * p[1], { pan: pan });
+    });
+    tono(c, t, f * 1.0032, dur * .8, vol * .3, { pan: -(pan || 0) });
+  }
+  function grave(c, t, f, dur, vol) { // cuerpo cálido que entra despacio (se siente más que se oye)
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .28); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); salida(c, g, 0, .2); o.start(t); o.stop(t + dur + .05);
+  }
+  function soplo(c, t, dur, f0, f1, vol, pan) { // aire filtrado que sube (acompaña el gesto hacia arriba)
+    var k = cadena(c), s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = k.ruido; bp.type = 'bandpass'; bp.Q.value = .9;
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .6); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(bp); bp.connect(g); salida(c, g, pan, .6);
+    s.start(t, Math.random() * .8); s.stop(t + dur + .05);
+  }
+  function gota(c, t, f, dur, vol, pan) { // gota de cristal: el tono cae un poco al empezar (como una gota), luego cristal
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f * 1.45, t); o.frequency.exponentialRampToValueAtTime(f, t + .03);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); salida(c, g, pan, .9); o.start(t); o.stop(t + dur + .05);
+    tono(c, t + .004, f * 2, dur * .4, vol * .18, { pan: pan });
+  }
+  function metal(c, t, f, dur, vol, pan) { // golpe metálico corto (disco de hierro): parciales inarmónicos
+    [[1, 1, 1], [2.76, .45, .6], [5.4, .22, .4], [8.93, .1, .25]].forEach(function (p) { if (f * p[0] < 15000) tono(c, t, f * p[0], dur * p[2], vol * p[1], { pan: pan, ataque: .002, envio: .5 }); });
+    var k = cadena(c), s = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = k.ruido; hp.type = 'highpass'; hp.frequency.value = 3000;
+    g.gain.setValueAtTime(vol * .5, t); g.gain.exponentialRampToValueAtTime(.0001, t + .02);
+    s.connect(hp); hp.connect(g); salida(c, g, pan, .3); s.start(t, Math.random()); s.stop(t + .03);
+  }
+  function plop(c, t, f0, f1, dur, vol) { // botón blando: tono que cae rápido, sin agudos
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * .6);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); salida(c, g, 0, .15); o.start(t); o.stop(t + dur + .05);
+  }
+  var ESCALA = [880, 987.77, 1108.73, 1318.51, 1479.98, 1760, 1975.53, 2217.46]; // La mayor pentatónica, sube con cada serie
+  var EFECTOS = {
+    // Serie guardada: «tic» de cristal; cada serie del ejercicio suena un poco más alta.
+    serie: function (c, t, op) {
+      var f = ESCALA[Math.min(ESCALA.length - 1, Math.max(0, (op.n || 1) - 1))];
+      campana(c, t, f, .55, .13, .1);
+      tono(c, t, f / 2, .3, .04, { envio: .3 });
+    },
+    // Fin del entreno: acorde suspendido que se resuelve, cálido y largo, sin destellos.
+    fin: function (c, t) {
+      soplo(c, t, .9, 200, 1600, .05, 0);
+      grave(c, t + .1, 110, 2.8, .1);
+      tono(c, t + .15, 220, 2.6, .045, { envio: .5 });
+      [[329.63, -.2], [587.33, .2], [880, -.1]].forEach(function (n, i) { campana(c, t + .15 + i * .09, n[0], 1.2, .055, n[1]); });
+      [[554.37, .15], [880, -.2], [1318.51, .3]].forEach(function (n, i) { campana(c, t + .85 + i * .1, n[0], 2.6, .055, n[1]); });
+    },
+    // Fin del descanso: dos gotas de cristal.
+    descanso: function (c, t) { gota(c, t, 1318.51, .9, .11, -.15); gota(c, t + .2, 1760, 1.1, .1, .15); },
+    // Cuenta atrás (3, 2, 1 s): pulso grave muy suave; el último, un poco más alto.
+    cuenta: function (c, t, op) { var f = op.ultimo ? 246.94 : 196; tono(c, t, f, .18, .08, { envio: .15, ataque: .01 }); tono(c, t, f * 2, .12, .025, { envio: .1, ataque: .01 }); },
+    // Cambiar de pestaña: un roce de aire cortísimo, a la izquierda o a la derecha según la pestaña.
+    pestana: function (c, t, op) {
+      var k = cadena(c), s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = k.ruido; bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(1800, t); bp.frequency.exponentialRampToValueAtTime(3400, t + .05);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.065, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + .06);
+      s.connect(bp); bp.connect(g); salida(c, g, op.pan || 0, .25); s.start(t, Math.random()); s.stop(t + .08);
+    },
+    // Abrir / cerrar paneles: un soplo que sube al abrir y baja al cerrar.
+    abrir: function (c, t) { soplo(c, t, .28, 320, 1900, .07, 0); },
+    cerrar: function (c, t) { soplo(c, t, .24, 1700, 300, .06, 0); },
+    // Botones líquidos: «plop» grave y blando al soltar.
+    boton: function (c, t) { plop(c, t, 430, 170, .14, .125); },
+    // Discos entrando en la barra (vista 3D): roce por el manguito y golpe metálico suave por cada disco.
+    discos: function (c, t, op) {
+      var n = Math.max(1, Math.min(3, op.n || 1));
+      soplo(c, t, .16, 1100, 3600, .02, .35);
+      for (var i = 0; i < n; i++) metal(c, t + .14 + i * .08, 520 - i * 35, .32, .055, .3 - i * .15);
+    },
+    pin: function (c, t) { metal(c, t, 1500, .12, .07, .2); },
+    // Comida registrada: una nota de cristal. Meta de proteína alcanzada: dos notas que suben.
+    comida: function (c, t) { campana(c, t, 1318.51, 1, .085, 0); tono(c, t, 659.25, .7, .03, { envio: .4 }); },
+    meta: function (c, t) { campana(c, t, 1318.51, 1.2, .055, -.15); campana(c, t + .16, 1760, 1.6, .055, .15); tono(c, t + .3, 3520, .45, .015, { envio: 1 }); },
+    // Error: dos notas graves y cortas que bajan (nada de alarmas).
+    error: function (c, t) { [[329.63, 0], [277.18, .13]].forEach(function (n) { tono(c, t + n[1], n[0], .2, .06, { envio: .2, ataque: .006 }); tono(c, t + n[1], n[0] * 2, .12, .012, { envio: .1, ataque: .006 }); }); },
+    // Récord / insignia: un soplo que sube y florece en un acorde de cristal (Re mayor add9), con destellos finos.
+    // Récord doble: una nota más arriba y más destellos. Si además subes de rango: un segundo acorde, más alto.
+    record: function (c, t, op) {
+      var doble = op && op.tipo === 'ambos';
+      soplo(c, t, .5, 450, 4200, .085, -.2);
+      grave(c, t + .2, 146.83, 2, .11);
+      tono(c, t + .3, 293.66, 2, .055, { envio: .4 });
+      [[587.33, -.25], [739.99, .15], [880, -.08], [1318.51, .3]].forEach(function (n, i) { campana(c, t + .3 + i * .05, n[0], 2.4, .075, n[1]); });
+      if (doble) campana(c, t + .52, 1760, 2.2, .05, -.3);
+      var ch = [2637.02, 2349.32, 2959.96, 3520, 2637.02, 3135.96, 2349.32, 3951.07, 2959.96], nch = doble ? 9 : 6;
+      for (var i = 0; i < nch; i++) tono(c, t + .46 + i * .085, ch[i], .5, .022 * (1 - i / 11), { pan: i % 2 ? .45 : -.45, envio: 1 });
+      if (op && op.rango) {
+        soplo(c, t + 1.05, .45, 700, 5200, .06, .2);
+        [[880, -.2], [1108.73, .2], [1318.51, -.1], [1760, .25]].forEach(function (n, i) { campana(c, t + 1.45 + i * .055, n[0], 2.2, .06, n[1]); });
+      }
+    },
+    // Bienvenida → Inicio: aire que sube con la pantalla y, al llegar, dos notas de cristal sobre un grave suave.
+    entrada: function (c, t) {
+      soplo(c, t, .62, 240, 3000, .075, -.3);
+      soplo(c, t + .04, .58, 380, 4200, .05, .3);
+      grave(c, t + .3, 110, 1.5, .09);
+      campana(c, t + .42, 880, 1.7, .055, -.15);
+      campana(c, t + .5, 1318.51, 1.6, .04, .2);
+      tono(c, t + .42, 440, 1.4, .03, { envio: .5 });
+    }
+  };
+  var tocado = false, ultimo = {};
+  function desbloquear() { tocado = true; if (activo()) contexto(); } // iOS solo deja arrancar el audio dentro de un toque
+  ['touchend', 'click', 'keydown'].forEach(function (ev) { window.addEventListener(ev, desbloquear, { capture: true, passive: true }); });
+  window.addEventListener('pointerdown', function () { tocado = true; }, { capture: true, passive: true });
+  function efecto(nombre, op) {
+    if (!tocado || !activo() || !EFECTOS[nombre]) return; // nada suena antes de que la persona toque la app
+    var ahora = Date.now(); if (ahora - (ultimo[nombre] || 0) < 70) return; ultimo[nombre] = ahora; // sin ráfagas
+    if (window.__sonidosLog) window.__sonidosLog.push(nombre); // solo para pruebas
+    var c = contexto(); if (!c) return;
+    try { EFECTOS[nombre](c, c.currentTime + .03, op || {}); } catch (e) { /* nada */ }
+  }
+  // Paneles que se abren/cierran y mensajes de error: se escuchan solos, sin tocar cada función
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.MutationObserver) return;
+    var mo = new MutationObserver(function (lista) {
+      lista.forEach(function (m) {
+        var abierto = !m.target.hidden;
+        if ((m.oldValue !== null) === abierto) efecto(abierto ? 'abrir' : 'cerrar');
+      });
+    });
+    document.querySelectorAll('[aria-modal="true"]').forEach(function (d) { mo.observe(d, { attributes: true, attributeFilter: ['hidden'], attributeOldValue: true }); });
+    document.querySelectorAll('.error[role="alert"]').forEach(function (e) {
+      var antes = e.textContent;
+      new MutationObserver(function () { var t = e.textContent.trim(); if (t && t !== antes) efecto('error'); antes = t; }).observe(e, { childList: true, characterData: true, subtree: true });
+    });
+  });
+  function grabar(nombre, op, seg) { // para escuchar/probar un efecto fuera del teléfono (OfflineAudioContext)
+    var C = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new C(2, Math.ceil(44100 * (seg || 3)), 44100);
+    EFECTOS[nombre](c, .02, op || {});
+    return c.startRendering();
+  }
+  window.LODE_SONIDO = { tocar: tocar, precargar: precargar, pitido: pitido, efecto: efecto, grabar: grabar, activo: activo };
 })();
 </script>
 <meta name="theme-color" content="#000000">
@@ -1368,22 +1544,43 @@
   .e3d-escenario.listo .e3d-respaldo { display: none; }
   .e3d-tira { position: absolute; top: 10px; left: 50%; width: min(calc(100% - 20px), 440px); translate: -50% 0; height: 88px; border-radius: 16px; overflow: hidden; z-index: 2;
     background: linear-gradient(180deg, rgba(58,60,66,.55), rgba(36,37,41,.45)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
-  .e3d-pista { display: flex; align-items: center; gap: 8px; height: 72px; padding: 0 10px; transition: transform .75s cubic-bezier(.22,.8,.2,1); will-change: transform; }
-  #vistaEntrenar .e3d-mini { flex: 0 0 auto; width: 40px; height: 52px; padding: 0; margin: 0; border-radius: 10px; border: 1.5px solid transparent; background: #26272b; overflow: hidden;
-    filter: grayscale(1) brightness(.8); opacity: .5; transition: width .5s, height .5s, opacity .5s, filter .5s, border-color .5s, box-shadow .5s; min-height: 0; box-shadow: none; }
+  .e3d-pista { display: flex; align-items: center; justify-content: center; gap: 8px; height: 72px; padding: 0 10px; }
+  #vistaEntrenar .e3d-mini { position: relative; flex: 0 1 64px; width: 64px; height: 48px; padding: 0; margin: 0; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.08); background: #1b1c1f; overflow: hidden;
+    filter: grayscale(.7) brightness(.75); opacity: .6; transition: opacity .35s, filter .35s, border-color .35s, box-shadow .35s, transform .35s cubic-bezier(.3,1.5,.5,1); min-height: 0; box-shadow: none; }
   #vistaEntrenar .e3d-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  #vistaEntrenar .e3d-mini.activo { width: 48px; height: 62px; filter: none; opacity: 1; border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 16px var(--c); }
+  #vistaEntrenar .e3d-mini img:not([src]) { visibility: hidden; }
+  #vistaEntrenar .e3d-mini span { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 0 2px; font-family: var(--mono); font-size: .5rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #fff;
+    background: linear-gradient(transparent, rgba(0,0,0,.75)); }
+  #vistaEntrenar .e3d-mini:active { transform: scale(.94); }
+  #vistaEntrenar .e3d-mini.activo { filter: none; opacity: 1; border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 14px var(--c); transform: translateY(-1px); }
   .e3d-foco { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-family: var(--mono); font-weight: 700; font-size: .58rem; letter-spacing: .16em;
     text-transform: uppercase; color: #fff; text-shadow: 0 0 8px var(--c, #fff); }
   .e3d-foco.brillo { animation: e3dBrillo 1.1s ease-out; }
   @keyframes e3dBrillo { 0% { opacity: 0; letter-spacing: .34em; filter: blur(3px); } 55% { opacity: 1; filter: blur(0); text-shadow: 0 0 16px var(--c), 0 0 3px #fff; } 100% { letter-spacing: .16em; } }
-  .e3d-etiqueta { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; translate: 12px -50%; white-space: nowrap; opacity: 0; transition: opacity .3s;
+  .e3d-etiqueta { position: absolute; left: 12px; bottom: 14px; z-index: 3; pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .3s; max-width: calc(100% - 70px); overflow: hidden; text-overflow: ellipsis;
     font-family: var(--mono); font-size: .68rem; font-weight: 600; color: #eafff3; padding: 5px 10px; border-radius: 999px;
     background: rgba(8,14,11,.6); border: 1px solid rgba(57,255,136,.6); box-shadow: 0 0 12px rgba(57,255,136,.35), inset 0 0 8px rgba(57,255,136,.15); }
   .e3d-etiqueta[hidden] { display: none; }
-  .e3d-medidor { position: absolute; left: 10px; bottom: 10px; z-index: 3; font-family: var(--mono); font-size: .6rem; color: #9effc4; background: rgba(0,0,0,.55); padding: 3px 7px; border-radius: 7px; }
+  .e3d-medidor { position: absolute; left: 10px; bottom: 50px; z-index: 3; font-family: var(--mono); font-size: .6rem; color: #9effc4; background: rgba(0,0,0,.55); padding: 3px 7px; border-radius: 7px; }
   #vistaEntrenar .e3d-aj-btn { position: absolute; right: 10px; bottom: 10px; z-index: 3; width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.05rem; line-height: 1;
     background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; box-shadow: none; }
+  /* técnica: columna a la izquierda de la animación (la escena 3D se centra en el hueco que queda a la derecha) */
+  .e3d-tecnica { position: absolute; z-index: 2; left: 0; top: 100px; bottom: 48px; width: min(41%, 230px); padding: 6px 8px 6px 14px; overflow: hidden; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: safe center; gap: 6px;
+    background: linear-gradient(90deg, rgba(6,8,10,.55), rgba(6,8,10,.28) 70%, transparent); }
+  .e3d-tecnica[hidden] { display: none; }
+  .e3d-tecnica > span { font-family: var(--mono); font-size: .56rem; font-weight: 700; letter-spacing: .2em; color: #39ff88; text-shadow: 0 0 10px rgba(57,255,136,.55); }
+  .e3d-tecnica ul, .tecnica-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .e3d-tecnica li, .tecnica-lista li { position: relative; padding-left: 12px; font-size: .67rem; line-height: 1.25; color: #e4e7ec; text-wrap: pretty; }
+  .e3d-tecnica li::before, .tecnica-lista li::before { content: ''; position: absolute; left: 0; top: .5em; width: 5px; height: 5px; border-radius: 50%; background: #39ff88; box-shadow: 0 0 6px rgba(57,255,136,.8); }
+  .e3d-tecnica li { animation: e3dVineta .5s cubic-bezier(.22,.8,.2,1) both; }
+  .e3d-tecnica li:nth-child(2) { animation-delay: .07s; } .e3d-tecnica li:nth-child(3) { animation-delay: .14s; } .e3d-tecnica li:nth-child(4) { animation-delay: .21s; }
+  @keyframes e3dVineta { from { opacity: 0; transform: translateX(-8px); } }
+  @media (min-width: 520px) { .e3d-tecnica li { font-size: .78rem; } }
+  .como-texto { display: grid; gap: 8px; align-content: center; }
+  .tecnica-lista { gap: 4px; }
+  .tecnica-lista li { font-size: .74rem; color: var(--chalk); }
+  .con3d .tecnica-lista { display: none; }
   .e3d-aviso { margin: 8px 4px 0; font-size: .78rem; line-height: 1.35; color: #ffd27a; }
   .e3d-panel { margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); display: grid; gap: 10px; }
   .e3d-panel h4 { margin: 0; font-size: .82rem; color: #fff; }
@@ -1393,7 +1590,7 @@
   #vistaEntrenar .e3d-panel button[aria-pressed="true"] { background: rgba(57,255,136,.14); border-color: rgba(57,255,136,.6); color: #eafff3; }
   .con3d .como, .con3d .vista-previa { display: none !important; }
   .con3d .como-fila { grid-template-columns: 1fr; }
-  @media (prefers-reduced-motion: reduce) { .e3d-pista { transition-duration: .01s; } .e3d-foco.brillo { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .e3d-foco.brillo { animation: none; } .e3d-tecnica li { animation: none; } }
   .ej-foto { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .ej-foto img { width: 132px; height: 80px; object-fit: cover; border: 1px solid var(--line); }
   #formEj { overflow-y: auto; flex: 1; padding-right: 4px; }
@@ -1959,14 +2156,13 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 <script src="adn-bienvenida.js"></script>
 <script src="inicio-hero.js"></script>
 <script src="secciones-datos.js"></script>
+<script src="tecnica.js"></script>
 <script src="secciones-lux.js"></script>
 <script>
 /* Bienvenida: doble hélice de ADN hecha de partículas (adn-bienvenida.js, parámetros en adn-config.js). Se entra deslizando hacia arriba. */
 (function () {
   var bv = document.getElementById('bienvenida'), b = document.getElementById('bvEntrar');
   var APARECE = 1.65; // la flecha empieza a aparecer a este tiempo (más su entrada de .35 s: visible a los 2 s)
-  var SONIDO = 'entrada.mp3'; // burbujas y acorde
-  if (window.LODE_SONIDO && LODE_SONIDO.activo()) LODE_SONIDO.precargar(SONIDO);
   document.documentElement.classList.add('con-bienvenida');
   var adn = null;
   try { adn = window.LODE_ADN ? LODE_ADN.crear(document.getElementById('bvAdn'), bv) : null; } catch (e) { adn = null; }
@@ -1992,7 +2188,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     document.addEventListener('click', bloquear, true);
     setTimeout(function () { document.removeEventListener('click', bloquear, true); }, 750);
     bv.classList.add('saliendo'); bv.classList.remove('arrastrando');
-    if (window.LODE_SONIDO) LODE_SONIDO.tocar(SONIDO, .8);
+    if (window.LODE_SONIDO) LODE_SONIDO.efecto('entrada');
     try { window.dispatchEvent(new Event('lode-entrando')); } catch (e) { /* nada */ }
     H = window.innerHeight || 800;
     pintar(-H * 1.08, 'transform .62s cubic-bezier(.22, .8, .24, 1), border-radius .62s ease, box-shadow .62s ease');
@@ -2311,13 +2507,14 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
           <div class="escena3d" id="escena3d" hidden>
             <div class="e3d-escenario" id="e3dEscenario" role="img" aria-label="Animación 3D del ejercicio con el peso de la serie">
               <div class="e3d-respaldo" id="e3dRespaldo"><b id="e3dRespaldoPeso"></b><small id="e3dRespaldoNota">Cargando la vista 3D…</small></div>
+              <div class="e3d-tecnica" id="e3dTecnica" hidden><span>TÉCNICA</span><ul></ul></div>
               <button type="button" class="e3d-aj-btn" id="e3dAjBtn" aria-label="Ajustes de la vista 3D" aria-expanded="false">⚙</button>
             </div>
             <p class="e3d-aviso" id="e3dAviso" role="status" hidden></p>
             <div class="e3d-panel" id="e3dPanel" hidden>
               <h4>Vista 3D</h4>
               <div class="fila" id="e3dEstilo"><span>Estilo de los discos</span><button type="button" data-v="negro">Negro mate</button><button type="button" data-v="iwf">Colores IWF</button><button type="button" data-v="goma">Goma negra</button></div>
-              <div class="fila" id="e3dEtiq"><span>Etiqueta del peso junto al equipo</span><button type="button" data-v="1">Mostrar</button><button type="button" data-v="0">Ocultar</button></div>
+              <div class="fila" id="e3dEtiq"><span>Etiqueta del peso</span><button type="button" data-v="1">Mostrar</button><button type="button" data-v="0">Ocultar</button></div>
               <div class="fila" id="e3dInv"><span>Discos que tienes (se usan para cargar la barra)</span></div>
               <div class="fila" id="e3dPaso"><span>Peso de cada placa de la pila (poleas y máquinas)</span></div>
               <div class="fila" id="e3dMedir" hidden><span>Medidor de rendimiento (solo tú lo ves)</span><button type="button" data-v="1">Mostrar</button><button type="button" data-v="0">Ocultar</button></div>
@@ -2325,7 +2522,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
           </div>
           <div class="como-fila">
             <div class="como" aria-hidden="true"><svg id="svgComo" viewBox="0 0 200 120"></svg><img id="imgComo" alt="" hidden></div>
-            <p class="musculos-linea" id="vivoMusculos"></p>
+            <div class="como-texto"><p class="musculos-linea" id="vivoMusculos"></p><ul class="tecnica-lista" id="vivoTecnica" hidden></ul></div>
           </div>
           <div class="vista-previa">
             <svg id="svgVivo" viewBox="0 0 400 110" role="img" aria-label="Equipo cargado con el peso de la serie"></svg>
@@ -3873,7 +4070,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     usoEv('record');
     const info = TIPO_INSIGNIA[tipo];
     const R = rangoDe(puntosUsuario());
-    if (window.LODE_SONIDO) LODE_SONIDO.tocar('record.mp3', .7);
+    if (window.LODE_SONIDO) LODE_SONIDO.efecto('record', { tipo: tipo, rango: R.i > rangoAntes });
     try { if (navigator.vibrate) navigator.vibrate([60, 40, 120]); } catch (e) { /* nada */ }
     const capa = el('div', null, 'festejo');
     capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-label', info.nombre);
@@ -4754,10 +4951,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         : { a: ALIMENTOS[it.ali].n, q: it.cant, u: it.uni })
     };
     const k = editandoComida ? editandoComida.dia : hoyClave();
+    const protAntes = totalesHoy().p;
     comidas[k] = comidas[k] || [];
     const pos = editandoComida ? comidas[k].findIndex((x) => x.id === editandoComida.id) : -1;
     if (pos >= 0) comidas[k][pos] = entrada; else comidas[k].push(entrada);
     guardarComidas();
+    if (window.LODE_SONIDO) LODE_SONIDO.efecto(metas && metas.prot && k === hoyClave() && protAntes < metas.prot && totalesHoy().p >= metas.prot ? 'meta' : 'comida');
     cerrarRevision();
     $('comNombre').value = '';
     estado('estadoComida', '¡Guardado! ' + entrada.tipo + ': ' + fmt0.format(entrada.kcal) + ' kcal.', 'bien');
@@ -5842,7 +6041,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function prepararAudio() { /* el sonido se prepara solo cuando va a sonar (ver LODE_SONIDO) */ }
   function avisarFinDescanso() {
     try { if (navigator.vibrate) navigator.vibrate([220, 120, 220]); } catch (e) { /* nada */ }
-    try { if (window.LODE_SONIDO) LODE_SONIDO.pitido(); } catch (e) { /* nada */ }
+    try { if (window.LODE_SONIDO) LODE_SONIDO.efecto('descanso'); } catch (e) { /* nada */ }
   }
   function tick() {
     if (!vivo) return;
@@ -5861,6 +6060,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         caja.classList.add('activo');
         caja.classList.remove('listo');
         d.textContent = mmss(falta);
+        const seg = Math.ceil(falta / 1000);
+        if (seg <= 3 && seg !== tick.seg && window.LODE_SONIDO) LODE_SONIDO.efecto('cuenta', { ultimo: seg === 1 });
+        tick.seg = seg;
       }
     } else if (!caja.classList.contains('listo')) {
       caja.classList.remove('activo');
@@ -5967,6 +6169,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('vivoProgreso').textContent = (vivo.idx + 1) + ' / ' + n;
     const m = musculosDe({ nombre: ej.nombre });
     mostrarComo(ej.nombre);
+    pintarTecnica(ej.nombre);
     pintar3d();
     const g = grupoDe(vivo.idx);
     // v194: en la rejilla 2 × 2 no se oculta (descuadraría los botones): se desactiva cuando no hay siguiente
@@ -6082,7 +6285,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      v196 · VISTA 3D DEL EJERCICIO (piloto: press de banca, remo con mancuerna y jalón al pecho)
      Registro: añadir un ejercicio = añadir una entrada (clip, tipo de equipo, músculos foco con su color, tempo y cámaras opcionales).
      ==================================================================== */
-  const VERSION_3D = '197';
+  const VERSION_3D = '202';
   const FOCOS_3D = {
     pecho: { m: ['pecho_sup', 'pecho_med', 'pecho_inf'], t: 'Pecho', c: '#ff4d6d' },
     triceps: { m: ['triceps'], t: 'Tríceps', c: '#4d8dff' },
@@ -6155,6 +6358,22 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (!promesa3d) promesa3d = import('./ejercicio3d.js?v=' + VERSION_3D).then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
     return promesa3d;
   }
+  // Técnica resumida (tecnica.js): al lado de la animación 3D o de la figura
+  let mapaTecnica = null;
+  function tecnicaDe(nombre) {
+    if (!mapaTecnica) { mapaTecnica = new Map(); Object.entries(window.LODE_TECNICA || {}).forEach(([k, v]) => mapaTecnica.set(normalizar(k), v)); }
+    return mapaTecnica.get(normalizar(nombre)) || null;
+  }
+  function pintarTecnica(nombre) {
+    const t = tecnicaDe(nombre);
+    [$('vivoTecnica'), $('e3dTecnica')].forEach((c) => {
+      const ul = c.tagName === 'UL' ? c : c.querySelector('ul');
+      ul.textContent = '';
+      (t || []).forEach((v) => ul.append(el('li', v)));
+      c.hidden = !t;
+    });
+    if (motor3d) motor3d.reservar($('e3dTecnica'));
+  }
   function pintar3d() {
     const r = reg3dActual();
     $('escena3d').hidden = !r;
@@ -6173,6 +6392,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const c3 = ajustes3d();
       motor3d.estilo({ discos: c3.estilo, etiqueta: c3.etiqueta });
       motor3d.ejercicio({ clip: ahora.clip, focos: ahora.focos.map((k) => FOCOS_3D[k]), tempo: ahora.tempo, camaras: ahora.camaras });
+      motor3d.reservar($('e3dTecnica'));
       motor3d.pausar(false);
       actualizarSvgVivo();
       $('e3dEscenario').classList.add('listo');
@@ -6257,12 +6477,28 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return i;
   }
 
+  // Al modificar el peso de una serie: discos metálicos (suena cuando dejas de escribir, no al guardar)
+  const pesoSonado = new WeakMap();
+  function sonarPeso(f) {
+    clearTimeout(sonarPeso.t);
+    sonarPeso.t = setTimeout(() => {
+      if (!vivo || !vivo.ej || !window.LODE_SONIDO) return;
+      const nuevo = numero(f.peso), viejo = pesoSonado.get(f);
+      if (!Number.isFinite(nuevo) || nuevo === viejo) return;
+      pesoSonado.set(f, nuevo);
+      const u = unidadDe(vivo.ej.nombre), a = calcularCarga(vivo.eq, Number.isFinite(viejo) ? viejo : 0, u), b = calcularCarga(vivo.eq, nuevo, u);
+      let n = 1;
+      if (b.tipo === 'barra') { let comun = 0; while (comun < a.discos.length && comun < b.discos.length && a.discos[comun] === b.discos[comun]) comun++; n = Math.max(1, Math.max(a.discos.length, b.discos.length) - comun); }
+      LODE_SONIDO.efecto('discos', { n });
+    }, 300);
+  }
   function pintarFilas() {
     const c = $('vivoFilas');
     c.textContent = '';
     const filas = vivo.filas[vivo.idx];
     const alCambiar = () => { errorVivo(''); actualizarSvgVivo(); coachVivo(ultimaSesionDe(vivo.ej.nombre, vivo.sesion)); };
     filas.forEach((f, i) => {
+      if (!f.rec) pesoSonado.set(f, numero(f.peso));
       const fila = el('div', null, 'serie-fila' + (f.rec ? ' hecha' : ''));
       const TIPOS = ['', 'w', 'd', 'f'], LETRA = { w: 'C', d: 'D', f: 'F' }, NOMBRE_T = { '': 'normal', w: 'calentamiento', d: 'drop set', f: 'al fallo' };
       const nb = el('button', LETRA[f.tipo || ''] || String(i + 1), 'serie-num' + (f.tipo ? ' t-' + f.tipo : ''));
@@ -6273,7 +6509,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       fila.append(nb);
       fila.append(campoNum(f, 'reps', 'Repeticiones de la serie ' + (i + 1), 1, 999, 1, !!f.rec, alCambiar));
       const uniF = unidadDe(vivo.ej.nombre);
-      fila.append(campoNum(f, 'peso', EQ_CORTO[vivo.eq].replace(/^Kg/, uniF === 'lb' ? 'Lb' : 'Kg') + ' de la serie ' + (i + 1), 0, uniF === 'lb' ? 2200 : 999, uniF === 'lb' ? 0.5 : 0.25, !!f.rec, alCambiar));
+      fila.append(campoNum(f, 'peso', EQ_CORTO[vivo.eq].replace(/^Kg/, uniF === 'lb' ? 'Lb' : 'Kg') + ' de la serie ' + (i + 1), 0, uniF === 'lb' ? 2200 : 999, uniF === 'lb' ? 0.5 : 0.25, !!f.rec, () => { alCambiar(); sonarPeso(f); }));
       if (f.rec) {
         const b = el('button', 'Borrar', 'btn-borrar peq');
         b.type = 'button';
@@ -6320,6 +6556,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     actualizarSvgVivo();
     const flags = (RECORDS[r.id] || [[]])[0] || [];
     if (flags.length && r.tipo !== 'w') celebrarRecord(flags, r, rangoAntes);
+    else if (window.LODE_SONIDO) LODE_SONIDO.efecto('serie', { n: filas.filter((x) => x.rec).length });
     UNIDAD_ACTUAL = uni;
     const msgs = analizar(Object.assign({}, r, { excluirId: r.id, excluirSesion: vivo.sesion })).slice(1);
     UNIDAD_ACTUAL = 'kg';
@@ -6484,6 +6721,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
   function mostrarResumenVivo(hechos, fin) {
     usoEv('entreno_fin');
+    if (hechos.length && window.LODE_SONIDO) LODE_SONIDO.efecto('fin');
     recalcPR();
     $('vivoEjercicioBox').hidden = true;
     $('vivoVacio').hidden = true;
@@ -9999,7 +10237,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v197', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v202', tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -10952,6 +11190,7 @@ void main(){
     tip.hidden = true;
     const nav = document.querySelector('.tabs');
     if (nav.style.getPropertyValue('--i') !== String(TABS.indexOf(cual))) {
+      if (nav.style.getPropertyValue('--i') !== '' && window.LODE_SONIDO) LODE_SONIDO.efecto('pestana', { pan: (TABS.indexOf(cual) / Math.max(1, TABS.length - 1) - .5) * .6 });
       nav.style.setProperty('--i', TABS.indexOf(cual));
       nav.classList.remove('moviendo'); void nav.offsetWidth; nav.classList.add('moviendo');
     }

@@ -44,10 +44,13 @@ export const CLIPS = {
     },
     pies: [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]],
     sombrasFijas: [[0, 0, -0.12, 0.34, 0.68, 0.6]],
-    tomas: [
-      { az: 76, el: 14, dist: 3.9, obj: [0, 0.86, -0.05], s: 7.5 },
-      { az: 35, el: 36, dist: 3.6, obj: [0, 0.82, -0.15], s: 7.5 }
-    ]
+    // ángulos de cámara de las pestañas (az: 0 = desde los pies, 90 = lado derecho de la persona… en grados)
+    vistas: {
+      lado: { az: 80, el: 12, dist: 3.9, obj: [0, 0.84, -0.05] },
+      frente: { az: 12, el: 24, dist: 3.9, obj: [0, 0.8, -0.15] },
+      atras: { az: 200, el: 30, dist: 3.7, obj: [0, 0.82, 0.05] },
+      arriba: { az: 90, el: 72, dist: 3.5, obj: [0, 0.75, -0.05] }
+    }
   },
 
   /* ---------------- REMO CON MANCUERNA (una mano, apoyo en banco) ---------------- */
@@ -81,10 +84,12 @@ export const CLIPS = {
     },
     pies: [['RightFoot', 0.08, 0.13]],
     sombrasFijas: [[-0.13, 0, 0.25, 0.32, 0.7, 0.6]],
-    tomas: [
-      { az: 90, el: 10, dist: 3.6, obj: [0.05, 0.86, 0.2], s: 7 },
-      { az: 55, el: 40, dist: 3.3, obj: [0, 0.9, 0.1], s: 7 }
-    ]
+    vistas: {
+      lado: { az: 90, el: 10, dist: 3.6, obj: [0.05, 0.86, 0.2] },
+      frente: { az: 205, el: 16, dist: 3.6, obj: [0.05, 0.82, 0.1] },
+      atras: { az: 335, el: 18, dist: 3.6, obj: [0.05, 0.82, 0.2] },
+      arriba: { az: 90, el: 70, dist: 3.4, obj: [0, 0.7, 0.15] }
+    }
   },
 
   /* ---------------- JALÓN AL PECHO (polea alta) ---------------- */
@@ -134,10 +139,12 @@ export const CLIPS = {
     },
     pies: [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]],
     sombrasFijas: [[0, 0, -0.02, 0.3, 0.3, 0.55], [0, 0, 0.98, 0.32, 0.18, 0.5]],
-    tomas: [
-      { az: 90, el: 8, dist: 4.1, obj: [0, 1.22, 0.32], s: 7.5 },
-      { az: 150, el: 24, dist: 3.7, obj: [0, 1.25, 0.08], s: 7.5 }
-    ]
+    vistas: {
+      lado: { az: 90, el: 8, dist: 4.1, obj: [0, 1.22, 0.32] },
+      frente: { az: 32, el: 12, dist: 4.1, obj: [0, 1.15, 0.15] },
+      atras: { az: 180, el: 16, dist: 3.9, obj: [0, 1.22, 0.2] },
+      arriba: { az: 115, el: 62, dist: 4.3, obj: [0, 0.95, 0.12] }
+    }
   }
 };
 
