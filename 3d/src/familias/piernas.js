@@ -623,10 +623,10 @@ function curlTumbado(o = {}) {
     sp.equipo = { tipo: 'mancuernas', manos: ['G'] };
     sp.manos0 = sp.manos;
     sp.toleraDisco = true; // la mancuerna va apretada entre los pies: el disco de arriba se apoya en las plantas
-    sp.manos = function (p, A, M) { const r = this.manos0(p, A, M); const f = this.phi(p) * RAD, a = V(0, -Math.cos(f), -Math.sin(f)), s = V(0, Math.sin(f), -Math.cos(f)); const t = this.tob(p, A, M, 'L'); t.x = 0; r.G = { grip: t.addScaledVector(a, 0.06).addScaledVector(s, 0.02), dir: a, eje: s.clone(), polo: V(0, 0, 1) }; return r; };
+    sp.manos = function (p, A, M) { const r = this.manos0(p, A, M); const f = this.phi(p) * RAD, a = V(0, -Math.cos(f), -Math.sin(f)), s = V(0, Math.sin(f), -Math.cos(f)); const t = this.tob(p, A, M, 'L'); t.x = 0; r.G = { grip: t.addScaledVector(a, 0.06).addScaledVector(s, 0.05), dir: a, eje: s.clone(), polo: V(0, 0, 1) }; return r; };
     sp.piernas0 = sp.piernas;
-    sp.piernas = function (p, A, M) { const r = this.piernas0(p, A, M); r.pie.L.tobillo.x = 0.05; r.pie.R.tobillo.x = -0.05; return r; };
-    sp.rod = function (A, M, k) { const h = A.cadera[k]; return V(k === 'L' ? 0.05 : -0.05, h.y - 0.02, h.z - M.muslo); };
+    sp.piernas = function (p, A, M) { const r = this.piernas0(p, A, M); r.pie.L.tobillo.x = 0.075; r.pie.R.tobillo.x = -0.075; /* ronda 3: tobillos algo más separados, el disco no atraviesa las tibias */ return r; };
+    sp.rod = function (A, M, k) { const h = A.cadera[k]; return V(k === 'L' ? 0.07 : -0.07, h.y - 0.02, h.z - M.muslo); };
     return sp;
   }
   return conPila(sp, 0.7, -1.1, V(0.7, 0.4, -0.75));

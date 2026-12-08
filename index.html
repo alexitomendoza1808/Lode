@@ -3303,7 +3303,9 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     'Extensión de tríceps tras nuca en polea': 'Tríceps encima de la cabeza (cuerda)',
     'Extensión de tríceps por encima de la cabeza en polea (cuerda)': 'Tríceps encima de la cabeza (cuerda)',
     'Curl en polea con cuerda': 'Curl martillo en polea (cuerda)',
-    'Extensión de tríceps por encima de la cabeza con polea': 'Tríceps encima de la cabeza (barra)'
+    'Extensión de tríceps por encima de la cabeza con polea': 'Tríceps encima de la cabeza (barra)',
+    'Crunch en polea': 'Crunch en polea alta',
+    'Abdominal en polea': 'Crunch en polea alta'
   };
   const FUSION_MAP = new Map(Object.keys(FUSIONADOS).map((a) => [normalizar(a), FUSIONADOS[a]]));
   function nombreFusionado(n) { return (typeof n === 'string' && FUSION_MAP.get(normalizar(n))) || n; }
@@ -3414,7 +3416,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     'Fondos|C|triceps|pecho,hombros|1', 'Fondos en banco|C|triceps|pecho,hombros|1', 'Fondos en máquina|MQ|triceps|pecho|1',
     'Flexiones diamante|C|triceps|pecho|1',
     // Abdomen
-    'Crunch|C|abdomen||0', 'Crunch en polea|PA|abdomen||0', 'Abdominal en polea|PA|abdomen||0', 'Crunch en máquina|MQ|abdomen||0',
+    'Crunch|C|abdomen||0', 'Crunch en polea alta|PA|abdomen||0', 'Crunch en máquina|MQ|abdomen||0',
     'Plancha|C|abdomen|hombros|0', 'Plancha lateral|C|abdomen||0', 'Elevación de piernas colgado|C|abdomen||0',
     'Elevación de piernas en banco|C|abdomen||0', 'Rueda abdominal|C|abdomen|espalda|0', 'Russian twist|C|abdomen||0',
     'Leñador en polea|PA|abdomen||0', 'Pallof press|PB|abdomen||0', 'Abdominales bicicleta|C|abdomen||0', 'Dead bug|C|abdomen||0',
@@ -5693,7 +5695,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     hipertrofia: [
       ['Lunes · Empuje (pecho, hombros, tríceps)', 1, [['Press de banca con barra', 3, 8], ['Press inclinado con mancuernas', 3, 10], ['Press militar con mancuernas sentado', 3, 10], ['Cruce de poleas', 2, 12], ['Elevaciones laterales con mancuernas', 3, 15], ['Extensión de tríceps con cuerda', 3, 12], ['Tríceps encima de la cabeza (cuerda)', 2, 12]]],
       ['Martes · Tirón (espalda, bíceps, trapecio)', 2, [['Jalón al pecho abierto en polea', 3, 10], ['Remo con barra de pie', 3, 8], ['Remo en polea cerrado', 3, 10], ['Pullover en polea (barra corta)', 2, 12], ['Face pull en polea', 3, 15], ['Encogimientos con mancuernas', 2, 15], ['Curl inclinado con mancuernas', 3, 12], ['Curl martillo con mancuernas', 2, 12]]],
-      ['Miércoles · Pierna A (cuádriceps) y abdomen', 3, [['Sentadilla', 3, 8], ['Prensa de piernas', 3, 10], ['Peso muerto rumano con barra', 3, 8], ['Extensión de piernas', 3, 12], ['Curl femoral sentado', 3, 12], ['Elevación de gemelos de pie', 4, 15], ['Crunch en polea', 3, 15]]],
+      ['Miércoles · Pierna A (cuádriceps) y abdomen', 3, [['Sentadilla', 3, 8], ['Prensa de piernas', 3, 10], ['Peso muerto rumano con barra', 3, 8], ['Extensión de piernas', 3, 12], ['Curl femoral sentado', 3, 12], ['Elevación de gemelos de pie', 4, 15], ['Crunch en polea alta', 3, 15]]],
       ['Viernes · Torso', 5, [['Press inclinado en Smith', 3, 8], ['Remo con mancuerna', 3, 10], ['Fondos en paralelas', 3, 10], ['Jalón al pecho agarre supino', 3, 10], ['Elevaciones laterales en polea', 3, 15], ['Pec deck inverso', 2, 15], ['Curl en polea', 2, 12], ['Press francés con mancuernas', 2, 12]]],
       ['Sábado · Pierna B (glúteo, femoral) y abdomen', 6, [['Hip thrust con barra', 3, 8], ['Sentadilla búlgara con mancuernas', 3, 10], ['Curl de piernas', 3, 12], ['Aducción de cadera en máquina', 2, 15], ['Abducción de cadera en máquina', 2, 15], ['Elevación de pantorrillas sentado', 3, 15], ['Elevación de piernas colgado', 3, 15], ['Pallof press', 2, 15]]]
     ],
@@ -5744,7 +5746,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     ['Aducción de cadera en máquina', 'Aducción de cadera en polea'],
     ['Abducción de cadera en máquina', 'Abducción de cadera en polea'],
     ['Kettlebell swing', 'Pull through en polea'],
-    ['Crunch en polea', 'Crunch en máquina', 'Abdominal en polea'],
+    ['Crunch en polea alta', 'Crunch en máquina'],
     ['Elevación de piernas colgado', 'Elevación de piernas en banco', 'Crunch inverso'],
     ['Pallof press', 'Leñador en polea']
   ].map((g) => [...new Set(g)]).filter((g) => g.length > 1); // v208: sin repetidos tras fusionar
@@ -8310,7 +8312,7 @@ void main(){
     'triceps extension|mancuernas|Extensión de tríceps tras nuca con mancuerna', 'triceps extension|maquina|Extensión de tríceps en máquina',
     'overhead triceps extension||Extensión de tríceps tras nuca en polea', 'overhead triceps extension|mancuernas|Extensión de tríceps tras nuca con mancuerna',
     'skullcrusher||Press francés', 'skullcrusher|mancuernas|Press francés con mancuernas', 'triceps kickback||Patada de tríceps con mancuerna', 'triceps kickback|polea|Patada de tríceps en polea',
-    'crunch||Crunch', 'crunch|polea|Crunch en polea', 'crunch|maquina|Crunch en máquina', 'cable crunch||Crunch en polea', 'plank||Plancha', 'side plank||Plancha lateral',
+    'crunch||Crunch', 'crunch|polea|Crunch en polea alta', 'crunch|maquina|Crunch en máquina', 'cable crunch||Crunch en polea alta', 'plank||Plancha', 'side plank||Plancha lateral',
     'hanging leg raise||Elevación de piernas colgado', 'lying leg raise||Elevación de piernas en banco', 'leg raise||Elevación de piernas en banco', 'ab wheel||Rueda abdominal',
     'russian twist||Russian twist', 'bicycle crunch||Abdominales bicicleta', 'dead bug||Dead bug',
     'squat||Sentadilla', 'squat|smith|Sentadilla en Smith', 'squat|corporal|Sentadilla con peso corporal', 'full squat||Sentadilla', 'front squat||Sentadilla frontal',

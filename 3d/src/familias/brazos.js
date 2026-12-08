@@ -161,7 +161,7 @@ function predicador(o = {}) {
     musculos: ext ? [['triceps']] : [['biceps'], ['antebrazo']], tempo: TEMPO.aislado,
     cuerpo(p, M) { return { pelvis: sentado(M, 0.48), pitch: 14, curva: 6, cabeza: -4 }; }, // ronda 3: tronco inclinado sobre el atril (las axilas en su borde)
     manos(p, A) {
-      const q = suave(p), f = (ext ? lerp(75, -22, q) : lerp(-22, 62, q)) * RAD;
+      const q = suave(p), f = (ext ? lerp(75, -22, q) : lerp(-22, o.una ? 80 : 62, q)) * RAD; // ronda 3: con una mancuerna (a un lado de la cabeza) sube más
       const dA = V(o.manc ? 0.06 : 0.02, Math.sin(f), Math.cos(f));
       const palma = o.neutro ? V(-1, 0, 0) : V(0, Math.cos(f), -Math.sin(f));
       const r = brazosW(this, A, dBw, dA, palma, { cierre: 1 });

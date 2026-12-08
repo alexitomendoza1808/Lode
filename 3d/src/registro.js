@@ -94,7 +94,6 @@ const L = {
     ['Fondos en paralelas', 'C', 'fondos', 0]
   ],
   espalda: [
-    ['Remo con mancuerna', 'M', 'remoMancuerna', 22.5, { una: true }],
     ['Jalón al pecho abierto en polea', 'PA', 'jalonPecho', 45],
     ['Dominadas', 'C', 'dominadas', 0],
     ['Dominadas supinas', 'C', 'dominadasSupinas', 0],
@@ -109,6 +108,7 @@ const L = {
     ['Remo con barra de pie', 'B', 'remoBarra', 60],
     ['Remo en Smith', 'S', 'remoSmith', 50],
     ['Remo con mancuernas en banco inclinado', 'M', 'remoBancoInclinado', 36],
+    ['Remo con mancuerna', 'M', 'remoMancuerna', 22.5, { una: true }],
     ['Remo en polea cerrado', 'PB', 'remoPoleaBaja', 50],
     ['Remo unilateral en polea baja', 'PB', 'remoPoleaUnilateral', 25],
     ['Remo en polea abierto', 'PB', 'remoPoleaAbierto', 45],
@@ -122,8 +122,8 @@ const L = {
     ['Encogimientos con barra', 'B', 'encogimientoBarra', 80],
     ['Encogimientos con mancuernas', 'M', 'encogimientoMancuernas', 50],
     ['Encogimientos en Smith', 'S', 'encogimientoSmith', 60],
-    ['Encogimientos con mancuernas sentado', 'M', 'encogimientoSentado', 40],
     ['Encogimientos con polea baja', 'PB', 'encogimientoPolea', 40],
+    ['Encogimientos con mancuernas sentado', 'M', 'encogimientoSentado', 40],
   ],
   hombros: [
     ['Press militar', 'B', 'pressMilitar', 50],
@@ -191,8 +191,7 @@ const L = {
   ],
   abdomen: [
     ['Crunch', 'C', 'crunch', 0],
-    ['Crunch en polea', 'PA', 'crunchPolea', 30],
-    ['Abdominal en polea', 'PA', 'crunchPolea', 30],
+    ['Crunch en polea alta', 'PA', 'crunchPolea', 30],
     ['Crunch en máquina', 'MQ', 'crunchMaquina', 35],
     ['Plancha', 'C', 'plancha', 0],
     ['Plancha lateral', 'C', 'planchaLateral', 0],

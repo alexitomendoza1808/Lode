@@ -112,7 +112,10 @@ SPECS.jalonUnilateral = jalon({
   barra(p, A, M) {
     const A0 = this.A0 || (this.A0 = anclasEn(this, 0)), x = this.ancho(A0), h0 = A0.hombro.L, q = suave(p);
     const lat = x - Math.abs(h0.x), top = V(x, h0.y + Math.sqrt(Math.max(0.01, (M.alcance * 0.97) ** 2 - lat * lat - 0.0025)), h0.z + 0.05);
-    const bajo = V(x + 0.06, A.hombro.L.y + 0.04, A.hombro.L.z + 0.07); // mano junto al hombro, codo abajo pegado al costado
+    // mano a la altura del hombro, codo abajo pegado al costado; ronda 3: a la distancia de un codo a ~55° (antes 8 cm del
+    // hombro, imposible con este antebrazo: el codo se plegaba del todo)
+    const hb = A.hombro.L, dxB = x + 0.06 - hb.x, dyB = 0.01, dzB = Math.sqrt(Math.max(0.0025, M.alc(55) ** 2 - dxB * dxB - dyB * dyB));
+    const bajo = V(x + 0.06, hb.y + dyB, hb.z + dzB);
     return { pos: V(lerp(top.x, bajo.x, q), lerp(top.y, bajo.y, p), lerp(top.z, bajo.z, Math.pow(q, 0.8))), eje: V(0, 1, 0) };
   },
   manos(p, A, M) {

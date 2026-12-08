@@ -139,7 +139,10 @@ export function barraJalon(mats, ancho = 1.2) {
    ==================================================================== */
 export const mir = (v) => V(-v.x, v.y, v.z);
 // mano derecha copiada de la izquierda en espejo: las barras quedan simétricas aunque los hombros del avatar difieran unos mm
-export const espejo = (m) => Object.assign({}, m, { grip: mir(m.grip), dir: mir(m.dir), eje: mir(m.eje).negate(), polo: mir(m.polo) });
+// ronda 3: también refleja el codo y la muñeca de la cinemática directa (los usa pegarAPiernas; antes el brazo derecho
+// recibía el codo izquierdo y saltaba)
+export const espejo = (m) => Object.assign({}, m, { grip: mir(m.grip), dir: mir(m.dir), eje: mir(m.eje).negate(), polo: mir(m.polo) },
+  m.codoP ? { codoP: mir(m.codoP) } : {}, m.muneca ? { muneca: mir(m.muneca) } : {});
 // dirección a partir de ángulos: az (0 = +z delante, 90 = +x lado izquierdo del avatar), el (+ arriba)
 export const dirAng = (az, el) => V(Math.sin(az * RAD) * Math.cos(el * RAD), Math.sin(el * RAD), Math.cos(az * RAD) * Math.cos(el * RAD));
 // vector expresado en el marco del pecho (x = izquierda del avatar, y = hacia la cabeza, z = hacia delante) → mundo
@@ -239,19 +242,27 @@ export function ejePierna(sp, p, A, M, k, y) {
 // que además mantiene los brazos dentro de su alcance). Lo que va por detrás de las piernas o entre ellas no se toca.
 export function noAtravesarMuslos(sp, p, A, M, r) {
   if (!r || !r.L || !r.R || !r.L.grip || !r.R.grip || !sp.piernas || sp.libreMuslos) return r;
-  if (Math.min(A.cadera.L.y, A.cadera.R.y) < 0.7) return r; // sentado, tumbado o en cuclillas: no aplica
+  // sentado, tumbado o en cuclillas: no aplica. Ronda 3: se apaga gradualmente entre 0,72 y 0,62 m de cadera (antes un corte
+  // seco a 0,7 m: en el fondo de la búlgara o la zancada la mancuerna saltaba de delante a detrás del muslo)
+  const wc = Math.max(0, Math.min(1, (Math.min(A.cadera.L.y, A.cadera.R.y) - 0.62) / 0.1));
+  if (wc <= 0) return r;
   const tipo = sp.equipo && sp.equipo.tipo, L = r.L, R = r.R;
   const agarra = (m) => m.cierre == null || m.cierre >= 0.5;
   if (tipo === 'mancuernas') {
     for (const k of ['L', 'R']) {
       const m = r[k]; if (!agarra(m) || (sp.equipo.manos && !sp.equipo.manos.includes(k))) continue;
-      const ax = ejePierna(sp, p, A, M, k, m.grip.y); if (!ax) continue;
+      // por encima de la cadera (búlgara abajo) no hay muslo a esa altura: se usa la cadera y el peso se apaga en 8 cm (sin saltos)
+      let ax = ejePierna(sp, p, A, M, k, m.grip.y), wy = 1;
+      if (!ax) { const h = A.cadera[k], dy = m.grip.y - h.y; if (dy < 0 || dy > 0.08) continue; ax = h.clone(); wy = 1 - dy / 0.08; }
       // peso continuo según cuánto se solapa en x con el muslo (sin saltos): por fuera del muslo la mancuerna cuelga libre
       const media = m.eje ? Math.abs(m.eje.x) * 0.13 : 0; // la cabeza interior de la mancuerna, si el mango va de lado a lado
-      const w = Math.max(0, Math.min(1, (M.musloDelante + 0.1 + media - Math.abs(m.grip.x - ax.x)) / 0.05));
+      // ronda 3: solo su propia pierna, y solo si la mancuerna va por delante del eje (por detrás, p. ej. la pierna atrasada de la
+      // búlgara o la zancada, cuelga libre: antes se «teletransportaba» delante del muslo al cruzar su altura)
+      const wz = Math.max(0, Math.min(1, (m.grip.z - (ax.z - 0.1)) / 0.14));
+      const w = Math.min(wc, wz, wy, Math.max(0, Math.min(1, (M.musloDelante + 0.1 + media - Math.abs(m.grip.x - ax.x)) / 0.1)));
       if (w <= 0) continue;
       const m2 = Object.assign({}, m, { grip: m.grip.clone() });
-      pegarAPiernas(sp, p, A, M, { [k]: m2 }, 0.085, 0.015);
+      pegarAPiernas(sp, p, A, M, { [k]: m2 }, 0.085, 0.015, [k], ax.z + M.musloDelante); // frente desde el eje (continuo)
       m.grip = m.grip.clone().lerp(m2.grip, w); m.polo = m.polo.clone().lerp(m2.polo, w).normalize();
     }
     return r;
@@ -265,6 +276,7 @@ export function noAtravesarMuslos(sp, p, A, M, r) {
     const fr = frentePierna(sp, p, A, M, k, y) + 0.0145 + 0.006, cl = (v) => Math.max(0, Math.min(1, v));
     w = Math.max(w, Math.min(cl((z - (ax.z - 0.07)) / 0.05), cl((fr + 0.05 - z) / 0.05)));
   }
+  w *= wc;
   if (w <= 0) return r;
   const c = { L: Object.assign({}, L, { grip: L.grip.clone() }), R: Object.assign({}, R, { grip: R.grip.clone() }) };
   pegarAPiernas(sp, p, A, M, c);
@@ -274,11 +286,11 @@ export function noAtravesarMuslos(sp, p, A, M, r) {
 }
 // v208: desplaza el agarre (barra o mancuernas colgando) para que nunca atraviese las piernas: se desliza por delante de
 // muslos y tibias. Mantiene los brazos dentro de su alcance (si hace falta, la barra sube un poco).
-export function pegarAPiernas(sp, p, A, M, r, rad = 0.0145, holgura = 0.006) {
+export function pegarAPiernas(sp, p, A, M, r, rad = 0.0145, holgura = 0.006, piernas = ['L', 'R'], frenteFijo = null) {
   const ks = ['L', 'R'].filter((k) => r[k]), g = ks.map((k) => r[k].grip.clone());
   let y = g.reduce((s, v) => s + v.y, 0) / g.length, z0 = g.reduce((s, v) => s + v.z, 0) / g.length, z = z0;
   for (let it = 0; it < 4; it++) {
-    const fr = Math.max(frentePierna(sp, p, A, M, 'L', y), frentePierna(sp, p, A, M, 'R', y));
+    const fr = frenteFijo != null ? frenteFijo : Math.max(...piernas.map((q) => frentePierna(sp, p, A, M, q, y)));
     z = Math.max(z0, fr + rad + holgura);
     let yMin = -Infinity;
     for (const [i, k] of ks.entries()) { const S = A.hombro[k], R = M.alc(174), dx = g[i].x - S.x, dz = z - S.z; yMin = Math.max(yMin, S.y - Math.sqrt(Math.max(0, R * R - dx * dx - dz * dz))); }

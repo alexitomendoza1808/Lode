@@ -172,12 +172,12 @@
     'Brazos colgando, palmas enfrentadas',
     'Lleva los codos atrás',
     'Junta las escápulas arriba']);
-  a('Remo en polea baja;Remo en polea baja (triángulo)', [
+  a('Remo en polea baja;Remo en polea baja (triángulo);Remo en polea cerrado', [
     'Rodillas suaves, espalda recta',
     'Tira el agarre hacia el ombligo',
     'Codos pegados, pecho arriba',
     'Estira los brazos sin encorvarte']);
-  a('Remo en polea baja agarre abierto;Remo sentado en polea baja (barra)', [
+  a('Remo en polea baja agarre abierto;Remo sentado en polea baja (barra);Remo en polea abierto', [
     'Barra con agarre abierto',
     'Tira hacia la parte baja del pecho',
     'Codos abiertos, junta escápulas',
@@ -207,7 +207,7 @@
     'Espalda recta, hombros atrás',
     'Extiende la cadera hasta estar de pie',
     'Baja controlando']);
-  a('Encogimientos con barra;Encogimientos con mancuernas;Encogimientos en Smith;Encogimientos en máquina;Encogimientos con mancuernas sentado;Encogimiento de hombros en polea baja (barra);Encogimientos con barra en polea', [
+  a('Encogimientos con barra;Encogimientos con mancuernas;Encogimientos en Smith;Encogimientos en máquina;Encogimientos con mancuernas sentado;Encogimiento de hombros en polea baja (barra);Encogimientos con barra en polea;Encogimientos con polea baja', [
     'Brazos estirados y relajados',
     'Sube los hombros hacia las orejas',
     'Aguanta 1 s arriba',
@@ -264,7 +264,7 @@
     'Brazos casi rectos',
     'Abre hacia atrás',
     'Vuelve lento sin soltar tensión']);
-  a('Face pull;Face pull con cuerda;Face pulls en polea (cuerda);Face pull en polea alta (cuerda)', [
+  a('Face pull;Face pull con cuerda;Face pulls en polea (cuerda);Face pull en polea alta (cuerda);Face pull en polea', [
     'Polea a la altura de la cara',
     'Tira la cuerda hacia la frente',
     'Separa las manos al final',
@@ -311,7 +311,7 @@
     'Sube sin despegar los brazos',
     'Baja casi hasta estirar',
     'Sin rebotar abajo']);
-  a('Curl en polea;Curl en polea con cuerda', [
+  a('Curl en polea;Curl en polea con cuerda;Curl martillo en polea (cuerda)', [
     'Polea abajo, de pie cerca',
     'Codos pegados al cuerpo',
     'Sube hasta el hombro',
@@ -333,12 +333,12 @@
     'Muñecas rectas']);
 
   /* ---------- Tríceps ---------- */
-  a('Extensión de tríceps con cuerda;Extensión de tríceps en polea;Extensión de tríceps con barra en polea', [
+  a('Extensión de tríceps con cuerda;Extensión de tríceps en polea;Extensión de tríceps con barra en polea;Extensión de tríceps con barra', [
     'Codos pegados al cuerpo',
     'Empuja hacia abajo hasta estirar',
     'Con cuerda, separa las manos al final',
     'Sube lento hasta ~90°']);
-  a('Extensión de tríceps tras nuca en polea;Extensión de tríceps por encima de la cabeza con polea;Extensión de tríceps por encima de la cabeza en polea (cuerda)', [
+  a('Extensión de tríceps tras nuca en polea;Extensión de tríceps por encima de la cabeza con polea;Extensión de tríceps por encima de la cabeza en polea (cuerda);Tríceps encima de la cabeza (cuerda);Tríceps encima de la cabeza (barra)', [
     'De espaldas a la polea',
     'Codos junto a la cabeza',
     'Estira los brazos al frente y arriba',
@@ -375,7 +375,7 @@
     'Sube despegando solo los hombros',
     'Exhala al subir',
     'Sin tirar del cuello']);
-  a('Crunch en polea;Abdominal en polea', [
+  a('Crunch en polea;Abdominal en polea;Crunch en polea alta', [
     'De rodillas, cuerda junto a la cabeza',
     'Enrolla el torso hacia abajo',
     'Cadera quieta',
