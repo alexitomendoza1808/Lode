@@ -36,10 +36,10 @@ const FPS = +fpsArg;
     const carga = cargaDemo(e);
     await pag.evaluate((op) => window.preparar(op), { cfg: { clip: e.clip, focos: e.focos }, carga, avatar: '../../assets/3d/avatar.glb', vistas: [0, 1, 2, 3] });
     const dir = path.join(out, e.clip + '_cuadros'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
-    const dur = await pag.evaluate(() => window.motor._dbg.act.T).then((T) => T.con + T.arriba + T.exc + T.abajo);
+    const dur = await pag.evaluate(() => window.motor._dbg.act.T).then((T) => (T.con + T.arriba + T.exc + T.abajo) * (T.ciclo || 1)); // ciclo: varias repeticiones encadenadas (zancadas caminando)
     const n = Math.round(dur * FPS * +repArg);
     // arranca abajo (estirado), justo antes de la concéntrica
-    await pag.evaluate(() => { for (const mo of window.motores) { const a = mo._dbg.act; a.accion.time = a.T.con + a.T.arriba + a.T.exc + a.T.abajo * 0.6; mo.avanzar(0); } });
+    await pag.evaluate(() => { for (const mo of window.motores) { const a = mo._dbg.act; a.accion.time = a.T.ciclo ? 0 : a.T.con + a.T.arriba + a.T.exc + a.T.abajo * 0.6; mo.avanzar(0); } });
     for (let i = 0; i < n; i++) {
       await pag.evaluate((dt) => window.avanzarTodos(dt), 1 / FPS);
       await pag.locator('#rejilla').screenshot({ path: path.join(dir, String(i).padStart(4, '0') + '.png') });
