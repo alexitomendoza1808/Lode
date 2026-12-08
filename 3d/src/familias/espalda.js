@@ -449,7 +449,8 @@ function encogimiento(o = {}) {
     },
     manos(p, A) {
       if (o.manc) return { L: colgando(this, A, 'L', null, { abre: 0.12 }), R: colgando(this, A, 'R', null, { abre: 0.12 }) };
-      const d = V(0.12, -1, 0.12);
+      // ronda 3 #121/#123/#126: brazos algo adelantados → la barra cuelga por DELANTE de la cadera y de los muslos (no los atraviesa)
+      const d = V(0.1, -1, o.polea ? 0.36 : 0.3);
       return brazosP(this, A, d, d, V(0, 0, -1), { cierre: 1 });
     },
     piernas(p, A, M) {

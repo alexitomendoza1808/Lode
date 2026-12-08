@@ -163,7 +163,7 @@ SPECS.lateralPolea = conPila({
   partes(mats) { return mangos(mats, ['L']); },
   pies: PIES, vistas: { lado: { az: 20, el: 10 }, frente: { az: 0, el: 14 }, atras: { az: 180, el: 18 }, arriba: { az: 30, el: 60 } },
   rom: [{ art: 'codo', lado: 'L', p0: [140, 180], p1: [140, 180] }]
-}, -0.75, 0, V(-0.62, 0.12, 0.02));
+}, -0.75, 0.5, V(-0.62, 0.12, 0.45)); // ronda 3 #138: polea adelantada → el cable cruza por DELANTE del cuerpo
 // en máquina: sentado, las almohadillas por fuera de los brazos (encima del codo) empujan hacia arriba
 SPECS.lateralMaquina = conPila(Object.assign(laterales({ sentado: true }), {
   equipo: undefined,
@@ -236,13 +236,27 @@ SPECS.pecDeckInverso = conPila({
   },
   piernas(p, A, M) { return piernasSentado(A, M); },
   puntoCable(p, A) { return A.hombroM.clone().add(V(0, 0.3, 0.6)); },
-  partes(mats) { return mangos(mats, ['L', 'R'], 0.16); },
+  // ronda 3 #144: máquina completa: dos brazos giratorios que bajan desde un eje vertical delante de cada hombro, travesaño
+  // superior, brazo superior unido a la columna de placas delante
+  pivote(A0, k) { const s = k === 'L' ? 1 : -1; return A0.hombro[k].clone().add(V(-s * 0.04, 0.3, 0.32)); },
+  partes(mats, A0, M) {
+    const r = mangos(mats, ['L', 'R'], 0.16);
+    for (const k of ['L', 'R']) {
+      const b = caja(mats, 'marco', 0.04, 0.04, 1, 0, 0, 0, 0.01), piv = this.pivote(A0, k);
+      r.push({ obj: b, upd: (p, A, ag) => { const h = ag[k].grip.clone().add(V(0, 0.09, 0)); b.position.copy(piv.clone().lerp(h, 0.5)); b.scale.z = piv.distanceTo(h); b.lookAt(h); } });
+    }
+    return r;
+  },
   props(mats, A0, M) {
     const g = new THREE.Group(), h = A0.caderaM;
     g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.07, 0.36, 0, 0.48 - 0.035, h.z + 0.04, 0.025)));
     g.add(pechera(mats, A0, M, { dy: -0.05, largo: 0.5 }));
     const f = A0.frente(-0.05, 0.1); g.add(caja(mats, 'marco', 0.06, f.y, 0.06, 0, f.y / 2, f.z + 0.04));
     g.add(caja(mats, 'marco', 0.25, 0.41, 0.3, 0, 0.205, h.z));
+    const pL = this.pivote(A0, 'L'), pR = this.pivote(A0, 'R'), zc = pL.z + 0.08, yT = pL.y + 0.05;
+    g.add(caja(mats, 'marco', pL.x - pR.x + 0.1, 0.06, 0.08, 0, yT, zc));                       // travesaño de los ejes
+    for (const p of [pL, pR]) g.add(caja(mats, 'marco', 0.05, 0.1, 0.05, p.x, p.y + 0.02, p.z)); // cubos de giro
+    g.add(caja(mats, 'marco', 0.07, 0.07, 1.05 - zc, 0, yT, (zc + 1.05) / 2));                     // brazo superior hasta la columna de placas
     return g;
   },
   pies: PIES, vistas: { lado: { az: 70, el: 14 }, frente: { az: 200, el: 20 }, atras: { az: 160, el: 30 }, arriba: { az: 0, el: 70 } },

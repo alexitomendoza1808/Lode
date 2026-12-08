@@ -75,11 +75,12 @@ function curl(o = {}) {
     cuerpo(p, M) { return { pelvis: dePie(M, -1, 6), pitch: -1, curva: -2, cabeza: 0 }; },
     manos(p, A) {
       const q = suave(p), t = lerp(8, ag === 'prono' ? 128 : 136, q) * RAD;
-      const x = manc ? 0.1 : 0.12;
+      const x = manc ? 0.1 : o.polea === 'cuerda' ? 0.0 : 0.12; // ronda 3 #163: con cuerda las manos van juntas (agarre martillo en los extremos)
       const dB = V(x, -1, lerp(0.03, 0.2, q)), dA = V(manc ? 0.1 : 0.02, -Math.cos(t), Math.sin(t));
       let palma = supina(t);
       if (ag === 'martillo') palma = V(-1, 0, 0);
       else if (ag === 'prono') palma = palma.negate();
+      else if (ag === 'semi') palma = palma.clone().lerp(V(-1, 0, 0), 0.35).normalize();
       // ronda 3 #154: las mancuernas mantienen SIEMPRE la misma orientación (agarre supino de principio a fin, sin girar al bajar)
       return brazosP(this, A, dB, dA, palma, { cierre: 1 });
     },
@@ -100,6 +101,7 @@ function curl(o = {}) {
   return sp;
 }
 SPECS.curlBarra = curl();
+SPECS.curlBarraZ = Object.assign(curl({ agarre: 'semi' }), { equipo: { tipo: 'barra', ez: true } }); // ronda 3 #153: barra Z, agarre semisupino
 SPECS.curlMancuernas = curl({ manc: true });
 SPECS.curlMartillo = curl({ manc: true, agarre: 'martillo' });
 SPECS.curlInvertido = curl({ agarre: 'prono' });
@@ -130,10 +132,14 @@ SPECS.curlInclinado = {
 SPECS.curlConcentrado = {
   equipo: { tipo: 'mancuernas', manos: ['R'], una: true }, mano: 'R', lineas: ['R'],
   musculos: [['biceps']], tempo: TEMPO.lento,
-  cuerpo(p, M) { return { pelvis: sentado(M, 0.45), pitch: 34, curva: 6, cabeza: 6, roll: -4 }; },
+  cuerpo(p, M) { return { pelvis: sentado(M, 0.45), pitch: 52, curva: 10, cabeza: 16, roll: -4 }; },
   manos(p, A, M) {
+    M = M || this.M;
     const q = suave(p), t = lerp(6, 112, q) * RAD;
-    const R = brazoFK(this, A, 'R', V(0.18, -1, 0.12), V(0.25, -Math.cos(t), Math.sin(t)), V(0.6, 0.2, 1).normalize().lerp(V(0.4, Math.sin(t), Math.cos(t)), q), { cierre: 1 });
+    // ronda 3 #156: la parte de atrás del brazo (junto al codo) apoyada en la cara INTERNA del muslo derecho, cerca de la rodilla
+    const rod = A.cadera.R.clone().addScaledVector(n(-0.235, 0, 0.405), M.muslo), codo = A.cadera.R.clone().lerp(rod, 0.74).add(V(0.068, 0.05, 0));
+    const dB = codo.sub(A.hombro.R).normalize();
+    const R = brazoFK(this, A, 'R', dB, V(0.25, -Math.cos(t), Math.sin(t)), V(0.6, 0.2, 1).normalize().lerp(V(0.4, Math.sin(t), Math.cos(t)), q), { cierre: 1 });
     // mano izquierda sobre el muslo izquierdo
     const kz = A.caderaM.z + M.muslo * 0.75;
     const L = mano(V(0.24, A.cadera.L.y + 0.1, kz), n(0.2, -0.4, 1), V(0, -1, 0), n(0.6, 0.4, -0.3), 0.15);
@@ -166,7 +172,9 @@ function predicador(o = {}) {
     // atril: tablero bajo los brazos, perpendicular al plano del brazo
     atril(A) {
       const nrm = V(0, Math.cos(ATRIL * RAD), -Math.sin(ATRIL * RAD)).normalize(); // normal del tablero (arriba-atrás)
-      const c = A.hombroM.clone().addScaledVector(V(0, dBw.y, dBw.z).normalize(), 0.345).addScaledVector(nrm, -(0.055 + 0.035 + 0.004));
+      // ronda 3 #158–#161: el tablero queda justo debajo del brazo (de la axila al codo), con el codo apoyado cerca de su borde
+      const h = A.hombro.L.clone(); h.x = 0;
+      const c = h.addScaledVector(V(0, dBw.y, dBw.z).normalize(), 0.215 * (this.M ? this.M.brazo / 0.29 : 1)).addScaledVector(nrm, -(0.045 + 0.035 + 0.002));
       return { c, nrm };
     },
     props(mats, A0, M) {

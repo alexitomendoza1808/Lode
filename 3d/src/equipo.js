@@ -112,7 +112,14 @@ export class Barra {
     this.grupo = new THREE.Group();
     const add = (geo, mat, sx, sy, sz, x = 0) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.x = x; this.grupo.add(m); return m; };
     const x0 = o.cuernos || 0.655;
-    if (!o.cuernos) add(g.cil, mats.aceroMate, 1.31, 0.0145, 0.0145);
+    if (o.ez) {
+      // ronda 3 #153: barra Z (EZ): tramo central con dos «uves» simétricas donde agarran las manos (agarre semisupino)
+      const pts = [[0.655, 0], [0.31, 0], [0.255, 0.032], [0.175, -0.004], [0.12, 0.03], [0, 0.03]];
+      for (const sg of [1, -1]) for (let i = 0; i < pts.length - 1; i++) {
+        const [xa, za] = pts[i], [xb, zb] = pts[i + 1], dx = (xb - xa) * sg, dz = zb - za, L = Math.hypot(dx, dz) + 0.004;
+        const m = add(g.cil, mats.aceroMate, L, 0.0145, 0.0145, sg * (xa + xb) / 2); m.position.z = (za + zb) / 2; m.rotation.y = -Math.atan2(dz, dx);
+      }
+    } else if (!o.cuernos) add(g.cil, mats.aceroMate, 1.31, 0.0145, 0.0145);
     for (const s of [1, -1]) {
       add(g.cil, mats.acero, 0.415, 0.025, 0.025, s * (x0 + 0.2075));
       add(g.cil, mats.acero, 0.02, 0.039, 0.039, s * (x0 - 0.01));

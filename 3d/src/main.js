@@ -182,7 +182,7 @@ export function crearMotor(cont, op = {}) {
   // v207: equipo de la librería (avatar real): todo se coloca cada cuadro desde la definición del ejercicio
   function crearEquipoNuevo(def) {
     const e = def.eq, eq = { tipo: e.tipo === 'mancuernas' ? 'mancuerna' : e.tipo, nuevo: true, partes: [], cables: [] };
-    if (e.tipo === 'barra') { eq.obj = new Barra(mats, { cuernos: e.cuernos }); escena.add(eq.obj.grupo); }
+    if (e.tipo === 'barra') { eq.obj = new Barra(mats, { cuernos: e.cuernos, ez: e.ez }); escena.add(eq.obj.grupo); }
     else if (e.tipo === 'disco') { eq.obj = new DiscoSuelto(mats); escena.add(eq.obj.grupo); }
     else if (e.tipo === 'mancuernas') {
       eq.manc = (e.manos || ['L', 'R']).map((k) => { const o = e.kettlebell ? new Kettlebell(mats) : new Mancuerna(mats); escena.add(o.grupo); return { k, o }; });

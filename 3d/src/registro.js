@@ -150,7 +150,7 @@ const L = {
   brazos: [
     // bíceps
     ['Curl de bíceps con barra', 'B', 'curlBarra', 30],
-    ['Curl con barra Z', 'B', 'curlBarra', 30],
+    ['Curl con barra Z', 'B', 'curlBarraZ', 30],
     ['Curl de bíceps con mancuernas', 'M', 'curlMancuernas', 24],
     ['Curl martillo con mancuernas', 'M', 'curlMartillo', 24],
     ['Curl concentrado', 'M', 'curlConcentrado', 12, { una: 'mancuerna' }],

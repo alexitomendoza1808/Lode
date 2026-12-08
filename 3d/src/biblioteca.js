@@ -256,12 +256,19 @@ export function noAtravesarMuslos(sp, p, A, M, r) {
   }
   if (!agarra(L) || !agarra(R) || Math.abs(L.grip.y - R.grip.y) > 0.06 || Math.abs(L.grip.z - R.grip.z) > 0.06) return r;
   const y = (L.grip.y + R.grip.y) / 2, z = (L.grip.z + R.grip.z) / 2;
-  let toca = false;
+  // ronda 3: peso continuo (antes «toca / no toca»): entra gradualmente cuando la barra se acerca por delante al eje del muslo
+  let w = 0;
   for (const k of ['L', 'R']) {
     const ax = ejePierna(sp, p, A, M, k, y); if (!ax) continue;
-    if (z > ax.z - 0.02 && z < frentePierna(sp, p, A, M, k, y) + 0.0145 + 0.006) toca = true;
+    const fr = frentePierna(sp, p, A, M, k, y) + 0.0145 + 0.006, cl = (v) => Math.max(0, Math.min(1, v));
+    w = Math.max(w, Math.min(cl((z - (ax.z - 0.07)) / 0.05), cl((fr + 0.05 - z) / 0.05)));
   }
-  return toca ? pegarAPiernas(sp, p, A, M, r) : r;
+  if (w <= 0) return r;
+  const c = { L: Object.assign({}, L, { grip: L.grip.clone() }), R: Object.assign({}, R, { grip: R.grip.clone() }) };
+  pegarAPiernas(sp, p, A, M, c);
+  if (w >= 1) return c;
+  for (const k of ['L', 'R']) { r[k].grip = r[k].grip.clone().lerp(c[k].grip, w); if (c[k].polo && r[k].polo) r[k].polo = r[k].polo.clone().lerp(c[k].polo, w).normalize(); }
+  return r;
 }
 // v208: desplaza el agarre (barra o mancuernas colgando) para que nunca atraviese las piernas: se desliza por delante de
 // muslos y tibias. Mantiene los brazos dentro de su alcance (si hace falta, la barra sube un poco).
