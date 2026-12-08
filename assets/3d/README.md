@@ -38,3 +38,12 @@ La dominada sube el cuerpo ~0.45 m, con la barra delante de la cara y espera una
 `scripts/` contiene los scripts de Blender 5.3 (módulo `bpy`) usados: `merge.py` junta los FBX, `gen2.py` (con `lib.py`) crea las 4 animaciones nuevas
 (poses base de Mixamo + IK horneado a keyframes; la muñeca se ajusta hasta que el centro del puño cae en la barra, el codo del tríceps gira sobre la bisagra real medida en BicepCurl y un detector comprueba que la barra no atraviese la malla), `export.py` exporta el GLB y `render.py` hace las vistas previas.
 Después: `gltf-transform optimize avatar_raw.glb avatar-lode.glb --compress meshopt --texture-compress webp --texture-size 2048 --simplify false`.
+
+## avatar-estudio.glb (rediseño, fase 1)
+
+Avatar del estudio para la vista 3D nueva: 1.8 MB, 33,999 triángulos, meshopt + mapas normales WebP 1024, los 18 clips.
+Atributos de vértice propios: `_MUSCULO` (índice 0–21 de `MUSC_IDS`), `_FIBRA` (coordenada de las estrías del glow)
+y `_SHORT` (distancia con signo al borde del short; > 0 = tela). Huesos extra `GripL`/`GripR` en el centro del puño
+para anclar barras y mancuernas. Se genera con `scripts/avatar.py` (decimado, máscaras, anclajes) y `scripts/export2.py`;
+`scripts/vismus.py` pinta el mapa de músculos para revisarlo. Material en `3d/src/materiales.js` (`materialPielAvatar`),
+cargador en `3d/src/avatar.js`. Vista previa: `3d/preview/` (esbuild del arnés + `node grabar.js <carpeta> <salida> <cuadros> <fps>`).

@@ -138,3 +138,65 @@ export function crearSombra(rx, rz, opacidad = 0.55) {
   return m;
 }
 export function liberarSombra() { if (texSombra) { texSombra.dispose(); texSombra = null; } }
+
+// v203 · Piel del avatar real (GLB): satinada con sheen, short negro mate pintado por máscara (_short)
+// y glow por músculo (_musculo). La intensidad y el color de cada músculo se leen en el vertex shader y se
+// interpolan, así el borde del brillo es suave aunque la máscara sea por vértice. _fibra = coordenada de las estrías.
+export function uniformsPiel() {
+  return {
+    uInt: { value: new Float32Array(N) },
+    uCol: { value: Array.from({ length: N }, () => new THREE.Color(1, 0.3, 0.12)) },
+    uPulso: { value: 0 },
+    uRim: { value: new THREE.Color(0x86aeff) },
+    uRimFuerza: { value: 0.55 },
+    uShort: { value: new THREE.Color(0x0b0b0d) }
+  };
+}
+export function materialPielAvatar(u, normalMap) {
+  const m = new THREE.MeshPhysicalMaterial({
+    color: 0xc9ccd1, roughness: 0.46, metalness: 0, envMapIntensity: 0.5,
+    sheen: 0.55, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xdfe6f2),
+    normalMap: normalMap || null, normalScale: new THREE.Vector2(0.85, 0.85)
+  });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute float _musculo; attribute float _fibra; attribute float _short;
+uniform float uInt[${N}]; uniform vec3 uCol[${N}];
+varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+{ int i = int(_musculo + .5); vInt = uInt[i]; vCol = uCol[i]; vFib = _fibra; vShort = _short; }`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort;
+uniform float uPulso; uniform vec3 uRim; uniform float uRimFuerza; uniform vec3 uShort;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float enShort = smoothstep(-.004, .004, vShort);
+diffuseColor.rgb = mix(diffuseColor.rgb, uShort, enShort);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor = mix(roughnessFactor, .86, enShort);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{
+  vec3 Vv = normalize(vViewPosition);
+  float ndv = clamp(dot(normal, Vv), 0., 1.);
+  float fr = pow(1. - ndv, 3.);
+  float arriba = clamp(normal.y * .5 + .55, 0., 1.);
+  totalEmissiveRadiance += uRim * fr * uRimFuerza * (.25 + .75 * arriba) * (1. - .6 * enShort);
+  float k = vInt;
+  if (k > .002) {
+    vec3 c = vCol;
+    float rim = pow(1. - ndv, 2.2);
+    float f = .5 + .5 * sin(vFib * 6.2831 * 55.);
+    f = smoothstep(.6, 1., f);
+    float pul = .62 + .38 * uPulso;
+    vec3 claro = mix(c, vec3(1.), .38);
+    vec3 e = c * 1.15 + claro * f * .85 + claro * rim * 1.7;
+    totalEmissiveRadiance += e * k * pul * 2.0;
+    diffuseColor.rgb = mix(diffuseColor.rgb, c * .22, k * .82);
+  }
+}`);
+  };
+  m.customProgramCacheKey = () => 'lode-piel-avatar-v1';
+  return m;
+}

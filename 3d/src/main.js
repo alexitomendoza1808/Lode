@@ -16,6 +16,7 @@ export function soportado() {
 }
 
 export function crearMotor(cont, op = {}) {
+  const tCreado = performance.now(); let tPrimer = 0; // medición: tiempo hasta el primer cuadro con ejercicio
   /* ---------- lienzo único y renderer ---------- */
   const canvas = document.createElement('canvas');
   canvas.className = 'e3d-lienzo';
@@ -25,6 +26,7 @@ export function crearMotor(cont, op = {}) {
   } catch (e) { return null; }
   renderer.setClearColor(0x121316, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.info.autoReset = false; // el composer hace varias pasadas: se suma todo el cuadro
   cont.prepend(canvas);
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (op.alPerder) setTimeout(op.alPerder, 0); });
 
@@ -186,6 +188,13 @@ export function crearMotor(cont, op = {}) {
   tira.append(pista, rotulo);
   const etiqueta = document.createElement('div'); etiqueta.className = 'e3d-etiqueta';
   const medidor = document.createElement('div'); medidor.className = 'e3d-medidor'; medidor.hidden = localStorage.getItem('lode.fps3d') !== '1';
+  medidor.title = 'Toca para copiar el reporte';
+  medidor.addEventListener('click', () => {
+    const txt = reporte();
+    const ok = () => { medidor.textContent = 'Reporte copiado'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => { window.prompt('Copia el reporte', txt); });
+    else window.prompt('Copia el reporte', txt);
+  });
   cont.append(tira, etiqueta, medidor);
   let focos = [], iFoco = 0;
   const VERDE = '#39ff88';
@@ -299,6 +308,41 @@ export function crearMotor(cont, op = {}) {
     camara.lookAt(cam.obj);
   }
 
+  /* ---------- medición: reporte que se copia al tocar el medidor ---------- */
+  const tiempos = new Float32Array(600); let iT = 0;
+  function triangulosEscena() {
+    let t = 0;
+    escena.traverse((o) => {
+      if (!o.isMesh || !o.visible || !o.geometry) return;
+      const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3;
+      t += n * (o.isInstancedMesh ? o.count : 1);
+    });
+    return Math.round(t);
+  }
+  function mbTexturas() {
+    let b = 0; const vistas = new Set();
+    const mirar = (m) => { for (const k in m) { const t = m[k]; if (t && t.isTexture && !vistas.has(t)) { vistas.add(t); const im = t.image || {}; if (im.width) b += im.width * im.height * 4 * 1.33; } } };
+    escena.traverse((o) => { if (o.material) [].concat(o.material).forEach(mirar); });
+    return b / 1048576;
+  }
+  function reporte() {
+    const n = Math.min(iT, tiempos.length), arr = Array.from(tiempos.slice(0, n)).sort((a, b) => a - b);
+    const q = (x) => (n ? arr[Math.min(n - 1, Math.floor(n * x))] : 0);
+    const media = n ? arr.reduce((a, b) => a + b, 0) / n : 0;
+    return [
+      'LODE 3D · ' + new Date().toISOString().slice(0, 16),
+      'equipo: ' + navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 120),
+      'pantalla: ' + screen.width + '×' + screen.height + ' · dpr ' + (window.devicePixelRatio || 1) + ' · lienzo ' + W + '×' + H + ' · dpr usado ' + renderer.getPixelRatio().toFixed(2),
+      'ejercicio: ' + (act ? act.cfg.clip : '-') + ' · nivel calidad ' + nivel,
+      'primer cuadro: ' + (tPrimer ? Math.round(tPrimer - tCreado) + ' ms' : '-'),
+      'fps medio: ' + (media ? (1000 / media).toFixed(1) : '-') + ' · cuadro p50 ' + q(0.5).toFixed(1) + ' ms · p95 ' + q(0.95).toFixed(1) + ' ms · peor ' + q(0.999).toFixed(1) + ' ms (' + n + ' cuadros)',
+      'CPU por cuadro: ' + msCPU.toFixed(1) + ' ms',
+      'triángulos: ' + triangulosEscena() + ' · llamadas: ' + renderer.info.render.calls,
+      'memoria GPU aprox.: texturas ' + mbTexturas().toFixed(1) + ' MB · geometrías ' + renderer.info.memory.geometries + ' · texturas ' + renderer.info.memory.textures,
+      'memoria JS: ' + (performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + ' MB' : 'no disponible en este navegador')
+    ].join('\n');
+  }
+
   /* ---------- calidad adaptativa: bloom → sombras → resolución ---------- */
   let nivel = 0, acum = 0, cuadros = 0, ultCambio = 0, fpsMedido = 60, msMedio = 16.7, msCPU = 0, base = 0, ventanas = 0;
   function aplicarNivel(n) {
@@ -370,7 +414,10 @@ export function crearMotor(cont, op = {}) {
     t0 = ahora;
     const c0 = performance.now();
     if (act) paso(dt, ahora);
+    renderer.info.reset();
     composer.render(dt);
+    if (act && !tPrimer) tPrimer = performance.now();
+    if (act) { tiempos[iT++ % tiempos.length] = dt * 1000; }
     msCPU += (performance.now() - c0 - msCPU) * 0.05;
     if (pendientes.length && act && act.accion.time > (act.T.con + act.T.arriba) * 0.5 + 0.3) { // tras unos cuadros: pose y equipo ya colocados
       const v = pendientes.shift();
@@ -507,6 +554,7 @@ export function crearMotor(cont, op = {}) {
     info() { return { fps: fpsMedido, ms: msMedio, msCPU, nivel, dpr: renderer.getPixelRatio(), llamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }; },
     nivel: aplicarNivel,
     medidor(b) { medidor.hidden = !b; },
+    reporte,
     destruir() {
       vivo = false;
       if (raf) cancelAnimationFrame(raf);
