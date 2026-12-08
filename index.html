@@ -165,6 +165,24 @@
     // Comida registrada: una nota de cristal. Meta de proteína alcanzada: dos notas que suben.
     comida: function (c, t) { campana(c, t, 1318.51, 1, .085, 0); tono(c, t, 659.25, .7, .03, { envio: .4 }); },
     meta: function (c, t) { campana(c, t, 1318.51, 1.2, .055, -.15); campana(c, t + .16, 1760, 1.6, .055, .15); tono(c, t + .3, 3520, .45, .015, { envio: 1 }); },
+    // Juego entre descansos: el vaso se llena (burbujas que suben de tono, como al llenar un vaso), acierto y racha.
+    llenado: function (c, t) {
+      soplo(c, t, 1.3, 250, 900, .025, 0);
+      for (var i = 0; i < 9; i++) {
+        var tt = t + .08 + i * .13 + Math.random() * .05, f0 = 260 + i * 45 + Math.random() * 30;
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f0, tt); o.frequency.exponentialRampToValueAtTime(f0 * 1.9, tt + .06);
+        g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.05 - i * .003, tt + .006); g.gain.exponentialRampToValueAtTime(.0001, tt + .09);
+        o.connect(g); salida(c, g, (Math.random() - .5) * .6, .5); o.start(tt); o.stop(tt + .12);
+      }
+      campana(c, t + 1.25, 1318.51, 1.2, .04, .1);
+    },
+    acierto: function (c, t) { campana(c, t, 1318.51, .9, .08, -.1); campana(c, t + .09, 1975.53, 1.1, .07, .15); tono(c, t + .16, 3951.07, .35, .012, { envio: 1, pan: .3 }); },
+    combo: function (c, t, op) {
+      var k = Math.min(5, (op.n || 3) - 3), base = [1318.51, 1479.98, 1661.22, 1760, 1975.53, 2217.46][k];
+      [0, .07, .14].forEach(function (d, i) { campana(c, t + d, base * [1, 1.26, 1.5][i], .9, .065, (i - 1) * .25); });
+      tono(c, t + .2, base * 3, .4, .014, { envio: 1 });
+    },
     // Error: dos notas graves y cortas que bajan (nada de alarmas).
     error: function (c, t) { [[329.63, 0], [277.18, .13]].forEach(function (n) { tono(c, t + n[1], n[0], .2, .06, { envio: .2, ataque: .006 }); tono(c, t + n[1], n[0] * 2, .12, .012, { envio: .1, ataque: .006 }); }); },
     // Récord / insignia: un soplo que sube y florece en un acorde de cristal (Re mayor add9), con destellos finos.
@@ -2157,6 +2175,8 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 <script src="inicio-hero.js"></script>
 <script src="secciones-datos.js"></script>
 <script src="tecnica.js"></script>
+<script src="academia.js"></script>
+<script src="juego.js"></script>
 <script src="secciones-lux.js"></script>
 <script>
 /* Bienvenida: doble hélice de ADN hecha de partículas (adn-bienvenida.js, parámetros en adn-config.js). Se entra deslizando hacia arriba. */
@@ -6374,6 +6394,26 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
     if (motor3d) motor3d.reservar($('e3dTecnica'));
   }
+  // Juego «Juega y aprende entre descansos» (juego.js): se ofrece al empezar cada descanso
+  function invitarJuego() {
+    if (!window.LODE_JUEGO || ajustes.juego === false || !vivo) return;
+    LODE_JUEGO.invitar({ fin: () => (vivo && vivo.descansoFin) || null, tecnica: preguntaTecnica });
+  }
+  // Pregunta sobre el ejercicio que estás haciendo: una clave real de su técnica frente a dos de ejercicios de otro músculo
+  function preguntaTecnica() {
+    if (!vivo || !vivo.ej) return null;
+    const t = tecnicaDe(vivo.ej.nombre);
+    if (!t) return null;
+    const c = buscarCatalogo(vivo.ej.nombre), m = c && c.p;
+    const propias = new Set(t);
+    const otras = CATALOGO.filter((x) => x.p !== m && tecnicaDe(x.n)).map((x) => tecnicaDe(x.n));
+    const az = (a) => a[Math.floor(Math.random() * a.length)];
+    const malas = [];
+    for (let i = 0; i < 40 && malas.length < 2; i++) { const v = az(az(otras)); if (!propias.has(v) && !malas.includes(v)) malas.push(v); }
+    if (malas.length < 2) return null;
+    return { id: 'tec' + Date.now(), n: 7, t: 'mc', q: '¿Cuál de estas es una clave de técnica de «' + vivo.ej.nombre + '»?', o: [az(t)].concat(malas),
+      c: 0, e: 'Las claves: ' + t.join(' · ') + '.' };
+  }
   function pintar3d() {
     const r = reg3dActual();
     $('escena3d').hidden = !r;
@@ -6583,6 +6623,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         return;
       }
       iniciarDescanso(ajustes.descanso || 90);
+      invitarJuego();
       const primero = g.find(pendiente);
       if (primero != null && primero !== vivo.idx) {
         vivo.idx = primero;
@@ -6594,6 +6635,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }
     pintarMensajes($('vivoMensajes'), msgs);
     iniciarDescanso(ajustes.descanso || 90);
+    invitarJuego();
     if (ajustes.iaAuto && iaDisponible()) consejoIA(Object.assign({}, r, { excluirId: r.id }), UI_VIVO);
   }
 
@@ -8286,7 +8328,8 @@ void main(){
       version: 1, exportado: new Date().toISOString(), registros, rutinas, comidas, perfil, ajustes, usuario, sesiones: sesionesMeta,
       ejercicios: EJ_PROPIOS.map((x) => ({ id: x.id, n: x.n, e: x.e, p: x.p, s: x.s, c: x.c, img: x.img })),
       // con esto el perfil público se recupera desde la copia aunque se pierda el código
-      perfilPublico: pp && pp.usuario && pp.codigo ? { usuario: pp.usuario, codigo: pp.codigo } : null
+      perfilPublico: pp && pp.usuario && pp.codigo ? { usuario: pp.usuario, codigo: pp.codigo } : null,
+      academia: leer('lode.academia.v1', null)
     };
   }
   function copiaHecha() {
@@ -8416,6 +8459,7 @@ void main(){
         guardarEjPropios();
       }
       if (d.usuario && typeof d.usuario === 'object') { usuario = Object.assign({}, d.usuario, usuario); escribir(K_USUARIO, usuario); }
+      if (d.academia && typeof d.academia === 'object' && d.academia.q && (d.academia.xp || 0) > ((leer('lode.academia.v1', null) || {}).xp || 0)) escribir('lode.academia.v1', d.academia);
       guardar(); guardarRutinas(); guardarComidas();
       if (Array.isArray(d.sesiones)) {
         const sids = new Set(sesionesMeta.map((x) => x.id));
@@ -10237,7 +10281,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v202', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v203', tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
