@@ -147,7 +147,7 @@
     pestana: function (c, t, op) {
       var k = cadena(c), s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
       s.buffer = k.ruido; bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(1800, t); bp.frequency.exponentialRampToValueAtTime(3400, t + .05);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.13, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + .06);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.065, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + .06);
       s.connect(bp); bp.connect(g); salida(c, g, op.pan || 0, .25); s.start(t, Math.random()); s.stop(t + .08);
     },
     // Abrir / cerrar paneles: un soplo que sube al abrir y baja al cerrar.
@@ -6368,24 +6368,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const av = $('e3dAviso');
     av.textContent = c.aviso; av.hidden = !c.aviso;
     if (motor3d) motor3d.carga(c);
-    clearTimeout(cargar3d.t);
-    cargar3d.t = setTimeout(() => { // suena cuando el peso deja de cambiar
-      if (!motor3d || !vivo || !vivo.ej) return;
-      const ant = cargar3d.ult, nueva = { ej: vivo.ej.nombre, c };
-      cargar3d.ult = nueva;
-      if (!window.LODE_SONIDO || !ant) return;
-      const mismoEj = ant.ej === nueva.ej, a = ant.c;
-      if (c.tipo === 'barra') {
-        if (mismoEj && a.discos && a.discos.join() === c.discos.join()) return;
-        let comun = 0; if (mismoEj && a.discos) while (comun < c.discos.length && a.discos[comun] === c.discos[comun]) comun++;
-        if (c.discos.length) LODE_SONIDO.efecto('discos', { n: c.discos.length - comun || 1 });
-      } else if (c.tipo === 'pila') { if (!mismoEj || a.sel !== c.sel) LODE_SONIDO.efecto('pin'); }
-      else if (!mismoEj || a.kg !== c.kg) LODE_SONIDO.efecto('discos', { n: 1 });
-    }, 280);
   }
   function destruir3d() {
     if (motor3d) { motor3d.destruir(); motor3d = null; window.__escena3d = null; }
-    cargar3d.ult = null;
     $('e3dEscenario').classList.remove('listo');
     $('e3dPanel').hidden = true;
   }
@@ -6451,12 +6436,28 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return i;
   }
 
+  // Al modificar el peso de una serie: discos metálicos (suena cuando dejas de escribir, no al guardar)
+  const pesoSonado = new WeakMap();
+  function sonarPeso(f) {
+    clearTimeout(sonarPeso.t);
+    sonarPeso.t = setTimeout(() => {
+      if (!vivo || !vivo.ej || !window.LODE_SONIDO) return;
+      const nuevo = numero(f.peso), viejo = pesoSonado.get(f);
+      if (!Number.isFinite(nuevo) || nuevo === viejo) return;
+      pesoSonado.set(f, nuevo);
+      const u = unidadDe(vivo.ej.nombre), a = calcularCarga(vivo.eq, Number.isFinite(viejo) ? viejo : 0, u), b = calcularCarga(vivo.eq, nuevo, u);
+      let n = 1;
+      if (b.tipo === 'barra') { let comun = 0; while (comun < a.discos.length && comun < b.discos.length && a.discos[comun] === b.discos[comun]) comun++; n = Math.max(1, Math.max(a.discos.length, b.discos.length) - comun); }
+      LODE_SONIDO.efecto('discos', { n });
+    }, 300);
+  }
   function pintarFilas() {
     const c = $('vivoFilas');
     c.textContent = '';
     const filas = vivo.filas[vivo.idx];
     const alCambiar = () => { errorVivo(''); actualizarSvgVivo(); coachVivo(ultimaSesionDe(vivo.ej.nombre, vivo.sesion)); };
     filas.forEach((f, i) => {
+      if (!f.rec) pesoSonado.set(f, numero(f.peso));
       const fila = el('div', null, 'serie-fila' + (f.rec ? ' hecha' : ''));
       const TIPOS = ['', 'w', 'd', 'f'], LETRA = { w: 'C', d: 'D', f: 'F' }, NOMBRE_T = { '': 'normal', w: 'calentamiento', d: 'drop set', f: 'al fallo' };
       const nb = el('button', LETRA[f.tipo || ''] || String(i + 1), 'serie-num' + (f.tipo ? ' t-' + f.tipo : ''));
@@ -6467,7 +6468,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       fila.append(nb);
       fila.append(campoNum(f, 'reps', 'Repeticiones de la serie ' + (i + 1), 1, 999, 1, !!f.rec, alCambiar));
       const uniF = unidadDe(vivo.ej.nombre);
-      fila.append(campoNum(f, 'peso', EQ_CORTO[vivo.eq].replace(/^Kg/, uniF === 'lb' ? 'Lb' : 'Kg') + ' de la serie ' + (i + 1), 0, uniF === 'lb' ? 2200 : 999, uniF === 'lb' ? 0.5 : 0.25, !!f.rec, alCambiar));
+      fila.append(campoNum(f, 'peso', EQ_CORTO[vivo.eq].replace(/^Kg/, uniF === 'lb' ? 'Lb' : 'Kg') + ' de la serie ' + (i + 1), 0, uniF === 'lb' ? 2200 : 999, uniF === 'lb' ? 0.5 : 0.25, !!f.rec, () => { alCambiar(); sonarPeso(f); }));
       if (f.rec) {
         const b = el('button', 'Borrar', 'btn-borrar peq');
         b.type = 'button';
@@ -10195,7 +10196,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v199', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v200', tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
