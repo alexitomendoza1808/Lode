@@ -121,7 +121,7 @@ const L = {
     ['Dominadas asistidas', 'MQ', 'dominadasAsistidas', 30],
     ['Jalón al pecho agarre cerrado', 'PA', 'jalonCerrado', 45],
     ['Jalón al pecho en polea (triángulo cerrado)', 'PA', 'jalonCerrado', 45],
-    ['Jalón al pecho unilateral', 'PA', 'jalonCerrado', 25],
+    ['Jalón al pecho unilateral', 'PA', 'jalonUnilateral', 25],
     ['Jalón al pecho agarre supino', 'PA', 'jalonSupino', 45],
     ['Jalón tras nuca', 'PA', 'jalonTrasNuca', 35],
     ['Jalón con brazos rectos', 'PA', 'jalonBrazosRectos', 25],

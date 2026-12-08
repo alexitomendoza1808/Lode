@@ -156,7 +156,7 @@ export function brazoFK(sp, A, k, dB, dA, palma, o = {}) {
   const pal = palma.clone().addScaledVector(dedos, -palma.dot(dedos)).normalize();
   const eje = dedos.clone().cross(pal).normalize(), zv = eje.clone().cross(dedos).normalize();
   const grip = muneca.clone().addScaledVector(eje, G.x).addScaledVector(dedos, G.y).addScaledVector(zv, G.z);
-  let polo = codo.clone().sub(h.clone().lerp(muneca, 0.5));
+  let polo = codo.clone().sub(h.clone().lerp(muneca, 0.5)); const uu = muneca.clone().sub(h).normalize(); polo.addScaledVector(uu, -polo.dot(uu)); // v208: solo la parte perpendicular al brazo
   if (polo.lengthSq() < 4e-4) polo = (o.polo || enPecho(A, V(0, 0, -1))).clone();
   const m = mano(grip, dedos, pal, polo, o.cierre != null ? o.cierre : 1);
   m.codoP = codo; m.muneca = muneca;
@@ -166,6 +166,53 @@ export function brazoFK(sp, A, k, dB, dA, palma, o = {}) {
 export const parFK = (sp, A, dB, dA, palma, o) => { const L = brazoFK(sp, A, 'L', dB, dA, palma, o); return { L, R: espejo(L) }; };
 // centro entre las dos manos (dónde va la barra)
 export const centro = (m) => m.L.grip.clone().add(m.R.grip).multiplyScalar(0.5);
+// v208: z de la superficie DELANTERA de la pierna k (muslo o tibia) a la altura y; -Infinity si esa altura no toca la pierna
+export function frentePierna(sp, p, A, M, k, y) {
+  const P = sp.piernas(p, A, M), t = P.pie[k].tobillo, h = A.cadera[k], pol = P.rodilla[k];
+  const d = t.clone().sub(h), Ld = d.length(), a = M.muslo, b = M.tibia, x = Math.min(Ld, a + b - 1e-4);
+  const ca = Math.max(-1, Math.min(1, (a * a + x * x - b * b) / (2 * a * x))), u = d.clone().normalize();
+  const w = pol.clone().sub(u.clone().multiplyScalar(pol.dot(u))).normalize();
+  const rod = h.clone().addScaledVector(u, a * ca).addScaledVector(w, a * Math.sqrt(1 - ca * ca));
+  let z = -Infinity;
+  // cada segmento es un cilindro de radio «off» (lo que sobresale por delante): el punto más adelantado de su superficie a la altura y
+  for (const [p0, p1, off] of [[h, rod, M.musloDelante], [rod, t, M.tibiaDelante]]) {
+    const sg = p1.clone().sub(p0), L = sg.length(), u0 = sg.clone().normalize();
+    const e1 = Math.abs(u0.x) < 0.9 ? V(1, 0, 0).cross(u0).normalize() : V(0, 1, 0).cross(u0).normalize(), e2 = u0.clone().cross(e1);
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2, uu = e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2, Math.sin(a));
+      let tt;
+      if (Math.abs(u0.y) > 1e-4) tt = (y - p0.y - off * uu.y) / u0.y; else { if (Math.abs(y - p0.y - off * uu.y) > 0.01) continue; tt = L; }
+      tt = Math.max(0, Math.min(L, tt));
+      const pt = p0.clone().addScaledVector(u0, tt).addScaledVector(uu, off);
+      if (Math.abs(pt.y - y) < 0.012) z = Math.max(z, pt.z);
+    }
+  }
+  return z;
+}
+// v208: desplaza el agarre (barra o mancuernas colgando) para que nunca atraviese las piernas: se desliza por delante de
+// muslos y tibias. Mantiene los brazos dentro de su alcance (si hace falta, la barra sube un poco).
+export function pegarAPiernas(sp, p, A, M, r, rad = 0.0145, holgura = 0.006) {
+  const ks = ['L', 'R'].filter((k) => r[k]), g = ks.map((k) => r[k].grip.clone());
+  let y = g.reduce((s, v) => s + v.y, 0) / g.length, z0 = g.reduce((s, v) => s + v.z, 0) / g.length, z = z0;
+  for (let it = 0; it < 4; it++) {
+    const fr = Math.max(frentePierna(sp, p, A, M, 'L', y), frentePierna(sp, p, A, M, 'R', y));
+    z = Math.max(z0, fr + rad + holgura);
+    let yMin = -Infinity;
+    for (const [i, k] of ks.entries()) { const S = A.hombro[k], R = M.alc(174), dx = g[i].x - S.x, dz = z - S.z; yMin = Math.max(yMin, S.y - Math.sqrt(Math.max(0, R * R - dx * dx - dz * dz))); }
+    y = Math.max(g.reduce((s, v) => s + v.y, 0) / g.length, yMin);
+  }
+  const dy = y - g.reduce((s, v) => s + v.y, 0) / g.length, dz = z - z0;
+  for (const [i, k] of ks.entries()) {
+    const m = r[k]; m.grip = m.grip.clone().add(V(0, dy, dz));
+    // brazo casi recto: el polo que sale de la cinemática directa es ruido → los codos miran atrás y algo afuera (sin volteos)
+    const fijo = enPecho(A, V((k === 'L' ? 1 : -1) * 0.35, -0.2, -1)).normalize();
+    if (!m.codoP) { m.polo = fijo; continue; }
+    const h = A.hombro[k], u = m.muneca.clone().sub(h).normalize(), e = m.codoP.clone().sub(h), perp = e.addScaledVector(u, -e.dot(u)), L = perp.length();
+    const f = Math.min(1, L / 0.05); // mezcla continua: recto → polo fijo; doblado → el codo real de la cinemática directa
+    m.polo = fijo.multiplyScalar(1 - f).add(L > 1e-6 ? perp.normalize().multiplyScalar(f) : V(0, 0, 0)).normalize();
+  }
+  return r;
+}
 // pierna en el plano sagital: tobillo en z, tibia inclinada «a»° hacia delante, muslo «b»° respecto de la vertical
 // (b = 90: muslo horizontal) → articulación de la cadera { y, z } y la rodilla
 export function cadera2D(M, zTob, a, b, yPie = 0.085) {

@@ -115,7 +115,7 @@ function press(o = {}) {
       return { pos: V(0, lerp(abajo.y, arriba.y, p), o.smith ? abajo.z : lerp(abajo.z, arriba.z, q)), eje: V(1, 0, 0) };
     },
     manos(p, A, M) {
-      const b = this.tray(p, A, M || this.M).pos, ancho = this.ancho(A), r = {}, f = this._fondo && this._fondoM === (M || this.M) ? this._fondo : null;
+      const b = this.tray(p, A, M || this.M).pos, ancho = this.ancho(A), r = {}, f = this.fondo(M || this.M);
       for (const [k, s] of [['L', 1], ['R', -1]]) {
         const x = o.manc ? s * lerp(ancho, ancho * 0.72, suave(p)) : s * ancho;
         // el codo sigue el plano de abajo (45-70° del tronco) y se abre algo al bloquear
@@ -307,7 +307,7 @@ function flexiones(o = {}) {
       const yBot = M.frenteZ(M.hombro.y - M.dyPecho) + 0.13;
       const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + 0.02;
       // v208: arriba el hombro no puede pasar del alcance real del brazo (antes las manos se despegaban del suelo y daban un salto)
-      const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = 0.975 * (M.brazo + M.antebrazo), yW = M.palma + 0.032; // muñeca con la mano plana en el suelo
+      const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = 0.99 * (M.brazo + M.antebrazo), yW = M.palma + 0.032; // muñeca con la mano plana en el suelo
       let lo = yBot, hi = yBot + 1;
       for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2, dz = zDe(mid) - zH; if (Math.hypot(dx, mid - yW, dz) < R) lo = mid; else hi = mid; }
       const yTop = lo, y = lerp(yBot, yTop, suave(p)), th = Math.asin(Math.min(0.99, (y - yT) / Lb));

@@ -6,6 +6,9 @@
 //   3. codos dentro del tronco
 //   4. discos: lo que se ve en la barra / la pila / la etiqueta coincide exactamente con el peso
 //   5. rango de movimiento: ángulos de codo, rodilla, cadera y hombro al principio y al final (def.rom)
+//   6. (v208) penetración: el equipo (barra, mancuerna, mango, disco) ATRAVIESA piernas o cadera (núcleo del equipo, 0 tolerancia)
+//   7. (v208) barra por la cara: ningún punto de la cabeza dentro de una barra, mango o barra fija (también los muebles)
+//   8. (v208) saltos: recorre el tiempo del clip entero (incluido el punto de bucle) y busca huesos que saltan de un frame al siguiente
 // Uso: node 3d/preview/revisar.cjs <salida.json> [SOLO=clip1,clip2] [GRUPO=pecho]
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -77,6 +80,16 @@ function revisarEnPagina(op) {
     for (const x of eq.partes || []) piezas.push(...cajas(x.obj, 0.004, 'equipo'));
     piezas.push(...cajas(act.props, 0.018, 'mueble'));
     const ds = []; if (eq.obj) ds.push(...discos(eq.obj)); for (const x of eq.manc || []) ds.push(...discos(x.o));
+    // v208: núcleos (equipo encogido 1 cm) para la penetración real en piernas/cadera, y todas las barras para la cabeza
+    const nucleos = [];
+    if (eq.obj && eq.obj.grupo && eq.tipo !== 'pila') nucleos.push(...cajas(eq.obj.grupo, 0.0125, 'equipo'));
+    for (const x of eq.manc || []) nucleos.push(...cajas(x.o.grupo, 0.0125, 'equipo'));
+    for (const x of eq.partes || []) nucleos.push(...cajas(x.obj, 0.0125, 'equipo'));
+    const paraCabeza = [];
+    if (eq.obj && eq.obj.grupo && eq.tipo !== 'pila') paraCabeza.push(...cajas(eq.obj.grupo, 0.006, 'equipo'));
+    for (const x of eq.partes || []) paraCabeza.push(...cajas(x.obj, 0.006, 'equipo'));
+    paraCabeza.push(...cajas(act.props, 0.006, 'mueble').filter((c) => /Cylinder/.test(c.nombre)));
+    let pen = 0, penDet = {}, cara = 0, caraDet = {};
     const cuenta = {}, detalle = {};
     for (let n = 0; n < idx.length; n++) {
       const z = zona[n];
@@ -88,11 +101,18 @@ function revisarEnPagina(op) {
         w.copy(v).applyMatrix4(c.inv);
         if (c.b.containsPoint(w)) { const kk = c.tipo + '|' + z; cuenta[kk] = (cuenta[kk] || 0) + 1; const dk = kk + '|' + hueso[n] + '>' + c.nombre; detalle[dk] = (detalle[dk] || 0) + 1; }
       }
+      const pierna = z === 'piernas' || hueso[n] === 'Hips';
+      if (pierna) for (const c of nucleos) { w.copy(v).applyMatrix4(c.inv); if (c.b.containsPoint(w)) { pen++; const k2 = hueso[n] + '>' + c.nombre; penDet[k2] = (penDet[k2] || 0) + 1; } }
+      if (pierna) for (const c of ds) { const r = v.clone().sub(c.centro), a = r.dot(c.eje); if (Math.abs(a) < c.medio - 0.006 && r.addScaledVector(c.eje, -a).length() < c.radio - 0.01) { pen++; penDet[hueso[n] + '>disco'] = (penDet[hueso[n] + '>disco'] || 0) + 1; } }
+      if (z === 'cabeza') for (const c of paraCabeza) { w.copy(v).applyMatrix4(c.inv); if (c.b.containsPoint(w)) { cara++; caraDet[c.nombre] = (caraDet[c.nombre] || 0) + 1; } }
       if (!agarrando) for (const c of ds) {
         const r = v.clone().sub(c.centro), a = r.dot(c.eje);
         if (Math.abs(a) < c.medio && r.addScaledVector(c.eje, -a).length() < c.radio) { const kk = 'disco|' + z; cuenta[kk] = (cuenta[kk] || 0) + 1; }
       }
     }
+    const top3 = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, x]) => k + ' ×' + x).join(', ');
+    if (pen > 2) add({ tipo: 'penetracion', que: 'equipo atraviesa piernas o cadera', p, puntos: pen, detalle: top3(penDet) });
+    if (cara > 0) add({ tipo: 'cara', que: 'barra atraviesa la cabeza', p, puntos: cara, detalle: top3(caraDet) });
     for (const [kk, nn] of Object.entries(cuenta)) {
       const [tipo, z] = kk.split('|');
       // la barra o la mancuerna que roza los muslos / las espinillas al subir pegada (rumano, peso muerto) o el antebrazo en el
@@ -129,6 +149,21 @@ function revisarEnPagina(op) {
       angulos[p]['cadera' + k] = ang(P('Neck'), a('UpLeg'), a('Leg'));
       angulos[p]['hombro' + k] = Math.acos(Math.max(-1, Math.min(1, a('ForeArm').sub(a('Arm')).normalize().dot(up.clone().negate())))) * 180 / Math.PI;
     }
+  }
+  // 8. saltos a lo largo del clip entero (tiempo real, incluido el punto de bucle)
+  {
+    const a = act.accion, dur = a.getClip().duration, N = 360, ks = Object.keys(H), pos = [];
+    for (let i = 0; i <= N; i++) { a.time = (i / N) * dur * 0.99999; a.paused = false; m.avanzar(0); d.cuerpo.raiz.updateMatrixWorld(true); pos.push(ks.map((k) => P(k))); }
+    const pasos = [];
+    for (let i = 1; i <= N; i++) { let mx = 0, km = ''; ks.forEach((k, j) => { const st = pos[i][j].distanceTo(pos[i - 1][j]); if (st > mx) { mx = st; km = k; } }); pasos.push([i / N, mx, km]); }
+    const med = pasos.map((x) => x[1]).sort((x, y) => x - y)[N >> 1] || 1e-4;
+    // un salto es un pico respecto de los pasos vecinos (no un tramo rápido): paso > 3 × la mediana de los 6 vecinos
+    const pico = pasos.map((x, i) => { const vec = []; for (let j = -3; j <= 3; j++) if (j) vec.push(pasos[(i + j + N) % N][1]); vec.sort((a, b) => a - b); return [x[0], x[1] / Math.max(1e-4, (vec[2] + vec[3]) / 2), x[2], x[1]]; });
+    const peor0 = pico.reduce((x, y) => (y[1] > x[1] ? y : x)), peor = [peor0[0], peor0[3], peor0[2]];
+    medidas.salto = { max: +peor[1].toFixed(3), ratio: +peor0[1].toFixed(1), mediana: +med.toFixed(4), t: +peor[0].toFixed(3), hueso: peor[2] };
+    if (peor[1] > 0.012 && peor0[1] > 3) add({ tipo: 'salto', que: (peor[0] > 0.995 ? 'en el punto de bucle' : 'a mitad del clip') + ' · ' + peor[2], t: +peor[0].toFixed(3), dist: +peor[1].toFixed(3) });
+    let wrap = 0; ks.forEach((k, j) => { wrap = Math.max(wrap, pos[N][j].distanceTo(pos[0][j])); });
+    if (wrap > Math.max(0.012, 4 * med)) add({ tipo: 'salto', que: 'en el punto de bucle (fin ≠ inicio)', dist: +wrap.toFixed(3) });
   }
   // 4. discos y etiqueta
   const est = m.estado(), car = window.__carga;
@@ -179,7 +214,7 @@ function revisarEnPagina(op) {
     await pag.evaluate(() => { for (let i = 0; i < 30; i++) window.motor.avanzar(0.05); });
     const r = await pag.evaluate(revisarEnPagina);
     res.push(Object.assign({ num: e.num, clip: e.clip, n: e.n, grupo: e.grupo, ok: r.fallos.length === 0 }, r));
-    console.log((r.fallos.length ? '✗ ' : '✓ ') + e.clip, r.fallos.map((f) => f.tipo + ': ' + f.que + (f.p != null ? ' (p=' + f.p + ')' : '') + (f.puntos ? ' ×' + f.puntos : '') + (f.angulo != null ? ' ' + f.angulo + '° esp ' + f.esperado : '') + (f.dist ? ' ' + f.dist + ' m' : '') + (f.detalle ? ' [' + f.detalle + ']' : '')).join(' | '));
+    console.log((r.fallos.length ? '✗ ' : '✓ ') + e.clip, r.fallos.map((f) => f.tipo + ': ' + f.que + (f.p != null ? ' (p=' + f.p + ')' : '') + (f.puntos ? ' ×' + f.puntos : '') + (f.angulo != null ? ' ' + f.angulo + '° esp ' + f.esperado : '') + (f.dist ? ' ' + f.dist + ' m' : '') + (f.t != null ? ' t=' + f.t : '') + (f.detalle ? ' [' + f.detalle + ']' : '')).join(' | '));
   }
   fs.writeFileSync(out, JSON.stringify(res, null, 1));
   console.log(res.filter((r) => r.ok).length + '/' + res.length + ' sin fallos');
