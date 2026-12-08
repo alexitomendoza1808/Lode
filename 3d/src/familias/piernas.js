@@ -450,6 +450,8 @@ function pesoMuerto(o = {}) {
   };
 }
 SPECS.pesoMuertoSumo = pesoMuerto({ sumo: true });
+SPECS.pesoMuerto = pesoMuerto();
+SPECS.rackPull = pesoMuerto({ rack: true, musculos: [['gluteos', 'dorsal'], ['trap_sup'], ['isquios']] });
 
 // pull through en polea baja: de espaldas a la polea, la cuerda entre las piernas, extensión de cadera
 SPECS.pullThrough = conPila({

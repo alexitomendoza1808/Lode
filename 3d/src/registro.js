@@ -5,6 +5,7 @@
 import { SPECS } from './biblioteca.js';
 import './familias/piernas.js';
 import './familias/pecho.js';
+import './familias/espalda.js';
 
 export const GRUPOS = ['piernas', 'pecho', 'espalda', 'hombros', 'brazos', 'abdomen'];
 const L = {
@@ -110,7 +111,44 @@ const L = {
   espalda: [
     ['Remo con mancuerna', 'M', 'remoMancuerna', 22.5, { una: true }],
     ['Jalón al pecho', 'PA', 'jalonPecho', 45],
-    ['Jalón al pecho en polea', 'PA', 'jalonPecho', 45]
+    ['Jalón al pecho en polea', 'PA', 'jalonPecho', 45],
+    ['Dominadas', 'C', 'dominadas', 0],
+    ['Dominadas supinas', 'C', 'dominadasSupinas', 0],
+    ['Dominadas lastradas', 'C', 'dominadas', 10],
+    ['Dominadas asistidas', 'MQ', 'dominadasAsistidas', 30],
+    ['Jalón al pecho agarre cerrado', 'PA', 'jalonCerrado', 45],
+    ['Jalón al pecho en polea (triángulo cerrado)', 'PA', 'jalonCerrado', 45],
+    ['Jalón al pecho unilateral', 'PA', 'jalonCerrado', 25],
+    ['Jalón al pecho agarre supino', 'PA', 'jalonSupino', 45],
+    ['Jalón tras nuca', 'PA', 'jalonTrasNuca', 35],
+    ['Jalón con brazos rectos', 'PA', 'jalonBrazosRectos', 25],
+    ['Pullover en polea alta', 'PA', 'jalonBrazosRectos', 25],
+    ['Pullover en polea alta (barra corta)', 'PA', 'jalonBrazosRectos', 25],
+    ['Remo con barra', 'B', 'remoBarra', 60],
+    ['Remo con barra de pie', 'B', 'remoBarra', 60],
+    ['Remo Pendlay', 'B', 'remoPendlay', 60],
+    ['Remo en T', 'B', 'remoT', 50],
+    ['Remo en Smith', 'S', 'remoSmith', 50],
+    ['Remo con mancuernas en banco inclinado', 'M', 'remoBancoInclinado', 36],
+    ['Remo en polea baja', 'PB', 'remoPoleaBaja', 50],
+    ['Remo en polea baja (triángulo)', 'PB', 'remoPoleaBaja', 50],
+    ['Remo unilateral en polea baja', 'PB', 'remoPoleaBaja', 25],
+    ['Remo en polea baja agarre abierto', 'PB', 'remoPoleaAbierto', 45],
+    ['Remo sentado en polea baja (barra)', 'PB', 'remoPoleaAbierto', 45],
+    ['Remo en máquina', 'MQ', 'remoMaquina', 50],
+    ['Remo invertido', 'C', 'remoInvertido', 0],
+    ['Peso muerto', 'B', 'pesoMuerto', 100],
+    ['Rack pull', 'B', 'rackPull', 120],
+    ['Hiperextensiones', 'C', 'hiperextension', 0],
+    ['Extensión lumbar en máquina', 'MQ', 'hiperextension', 30],
+    // trapecio
+    ['Encogimientos con barra', 'B', 'encogimientoBarra', 80],
+    ['Encogimientos con mancuernas', 'M', 'encogimientoMancuernas', 50],
+    ['Encogimientos en Smith', 'S', 'encogimientoSmith', 60],
+    ['Encogimientos en máquina', 'MQ', 'encogimientoPolea', 60],
+    ['Encogimientos con mancuernas sentado', 'M', 'encogimientoSentado', 40],
+    ['Encogimiento de hombros en polea baja (barra)', 'PB', 'encogimientoPolea', 40],
+    ['Encogimientos con barra en polea', 'PB', 'encogimientoPolea', 40]
   ],
   hombros: [],
   brazos: [],
