@@ -1561,7 +1561,7 @@
     font-family: var(--mono); font-size: .68rem; font-weight: 600; color: #eafff3; padding: 5px 10px; border-radius: 999px;
     background: rgba(8,14,11,.6); border: 1px solid rgba(57,255,136,.6); box-shadow: 0 0 12px rgba(57,255,136,.35), inset 0 0 8px rgba(57,255,136,.15); }
   .e3d-etiqueta[hidden] { display: none; }
-  .e3d-medidor { position: absolute; left: 10px; bottom: 50px; z-index: 3; font-family: var(--mono); font-size: .6rem; color: #9effc4; background: rgba(0,0,0,.55); padding: 3px 7px; border-radius: 7px; }
+  .e3d-medidor { position: absolute; left: 10px; bottom: 50px; z-index: 3; cursor: pointer; font-family: var(--mono); font-size: .6rem; color: #9effc4; background: rgba(0,0,0,.55); padding: 3px 7px; border-radius: 7px; }
   #vistaEntrenar .e3d-aj-btn { position: absolute; right: 10px; bottom: 10px; z-index: 3; width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.05rem; line-height: 1;
     background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; box-shadow: none; }
   /* técnica: columna a la izquierda de la animación (la escena 3D se centra en el hueco que queda a la derecha) */
@@ -2297,6 +2297,12 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
           <h3 id="tPP">🌐 Perfil público</h3>
           <div id="ppCuerpo"></div>
           <p class="estado" id="ppEstado" role="status"></p>
+        </section>
+        <section class="caja ep-acerca" aria-labelledby="tAcerca">
+          <h3 id="tAcerca">ℹ️ Acerca de</h3>
+          <p class="nota"><b>Créditos</b></p>
+          <p class="nota">Modelo 3D del cuerpo: «<a href="https://sketchfab.com/3d-models/male-anatomy-07cc3addde644fd187bd3f509510ef20" target="_blank" rel="noopener">Male Anatomy</a>» de <a href="https://sketchfab.com/leofinearts" target="_blank" rel="noopener">leofinearts</a>, bajo licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificado para LODE: retopología, cabeza sin rostro, piel y pose.</p>
+          <p class="nota">Animaciones de los ejercicios: Mixamo (Adobe). Vista 3D hecha con three.js.</p>
         </section>
   </div>
 </div>
@@ -6285,7 +6291,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      v196 · VISTA 3D DEL EJERCICIO (piloto: press de banca, remo con mancuerna y jalón al pecho)
      Registro: añadir un ejercicio = añadir una entrada (clip, tipo de equipo, músculos foco con su color, tempo y cámaras opcionales).
      ==================================================================== */
-  const VERSION_3D = '202';
+  const VERSION_3D = '204';
   const FOCOS_3D = {
     pecho: { m: ['pecho_sup', 'pecho_med', 'pecho_inf'], t: 'Pecho', c: '#ff4d6d' },
     triceps: { m: ['triceps'], t: 'Tríceps', c: '#4d8dff' },
@@ -10237,7 +10243,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v202', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v204', tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
