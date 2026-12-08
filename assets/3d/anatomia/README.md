@@ -1,7 +1,8 @@
 # Avatar LODE desde «Male Anatomy»
 
 Base: «Male Anatomy» de **leofinearts** (Sketchfab), licencia **CC BY 4.0**
-(https://creativecommons.org/licenses/by/4.0/). Perfil del autor: https://sketchfab.com/leofinearts
+(https://creativecommons.org/licenses/by/4.0/). Modelo: https://sketchfab.com/3d-models/male-anatomy-f894fbc990374e49bf0c055989779b6a
+Perfil del autor: https://sketchfab.com/leofinearts
 
 Cambios hechos para LODE: orientación y escala (1.85 m, frente a −Y), cabeza lisa sin rostro, retopología con QuadriFlow
 (19.4k quads = 38.8k triángulos), UV nuevas, mapa normal 2048 horneado desde la malla original de 1.07M triángulos,
