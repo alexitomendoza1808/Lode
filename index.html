@@ -6310,7 +6310,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      v196 · VISTA 3D DEL EJERCICIO (piloto: press de banca, remo con mancuerna y jalón al pecho)
      Registro: añadir un ejercicio = añadir una entrada (clip, tipo de equipo, músculos foco con su color, tempo y cámaras opcionales).
      ==================================================================== */
-  const VERSION_3D = '206';
+  const VERSION_3D = '207';
   const FOCOS_3D = {
     pecho: { m: ['pecho_sup', 'pecho_med', 'pecho_inf'], t: 'Pecho', c: '#ff4d6d' },
     triceps: { m: ['triceps'], t: 'Tríceps', c: '#4d8dff' },
@@ -6323,7 +6323,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   };
   const REGISTRO_3D = {
     'press de banca': { clip: 'pressBanca', eq: 'barra', focos: ['pecho', 'triceps', 'deltAnt'] },
-    'remo con mancuerna': { clip: 'remoMancuerna', eq: 'mancuerna', focos: ['dorsal', 'romboides', 'deltPost', 'biceps'] },
+    'remo con mancuerna': { clip: 'remoMancuerna', eq: 'mancuerna', una: true, focos: ['dorsal', 'romboides', 'deltPost', 'biceps'] },
     'jalon al pecho': { clip: 'jalonPecho', eq: 'pila', focos: ['dorsal', 'trapecio', 'biceps', 'deltPost'] }
   };
   // mismos movimientos con otro nombre (variantes que comparten clip)
@@ -6342,14 +6342,30 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       paso: { kg: PASOS_3D.kg.includes(a.pasoKg) ? a.pasoKg : 5, lb: PASOS_3D.lb.includes(a.pasoLb) ? a.pasoLb : 10 }
     };
   }
+  // v207: con el avatar real (solo creador) el registro viene del módulo 3D (3d/src/registro.js): todo el catálogo animado.
+  // Mientras el módulo carga se usa el registro del piloto; al llegar se repinta.
+  let REG_MOD = null;
+  function registroModulo() {
+    if (REG_MOD || !avatarNuevo()) return;
+    cargarModulo3d().then((m) => {
+      if (REG_MOD || !m.registro3d) return;
+      REG_MOD = new Map();
+      for (const e of m.registro3d().lista) { const k = normalizar(e.n) + '|' + normEq(COD_EQ[e.e] || e.e); if (!REG_MOD.has(k)) REG_MOD.set(k, e); }
+      if (vivo && vivo.ej) pintar3d();
+    }).catch(() => { /* sin 3D: se queda el piloto */ });
+  }
   function reg3dDe(nombre, eq) {
+    if (avatarNuevo()) {
+      registroModulo();
+      if (REG_MOD) return REG_MOD.get(normalizar(nombre) + '|' + normEq(eq)) || null;
+    }
     const r = REGISTRO_3D[normalizar(nombre)];
     return r && r.eq === TIPO_3D[normEq(eq)] ? r : null;
   }
   function reg3dActual() { return vivo && vivo.ej ? reg3dDe(vivo.ej.nombre, vivo.eq) : null; }
   // Calculador de carga: el dato de la app es el TOTAL (barra incluida; mancuernas = las dos; pila = lo que marca).
   // Greedy con el inventario de discos configurado; si no cuadra, se avisa y en 3D solo se ve lo que sí se puede cargar.
-  function calcularCarga(eq, total, u) {
+  function calcularCarga(eq, total, u, una) {
     const c3 = ajustes3d();
     const f = (v) => fmt.format(Math.round(v * 100) / 100) + ' ' + u;
     const t = Number.isFinite(total) && total > 0 ? total : 0;
@@ -6368,8 +6384,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       return { ...base, discos, etiqueta, aviso };
     }
     if (eq === 'mancuernas' || eq === 'disco') {
-      const cada = eq === 'disco' ? t : t / 2;
-      return { tipo: 'mancuerna', kg: aKg(cada, u), aviso: '', etiqueta: !t ? 'Sin peso' : eq === 'disco' ? f(t) : f(cada) + ' por mano · ' + f(t) + ' total' };
+      // «una»: ejercicio a una mano (remo con mancuerna…): el número es el de la única mancuerna
+      const cada = eq === 'disco' || una ? t : t / 2;
+      return { tipo: 'mancuerna', kg: aKg(cada, u), una: !!una, aviso: '', etiqueta: !t ? 'Sin peso' : eq === 'disco' ? f(t) : una ? f(t) + ' · una mano' : f(cada) + ' por mano · ' + f(t) + ' total' };
     }
     const paso = c3.paso[u], max = paso * 20;
     let sel = t / paso, aviso = '';
@@ -6436,7 +6453,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (!ahora) return;
       const c3 = ajustes3d();
       motor3d.estilo({ discos: c3.estilo, etiqueta: c3.etiqueta });
-      motor3d.ejercicio({ clip: ahora.clip, focos: ahora.focos.map((k) => FOCOS_3D[k]), tempo: ahora.tempo, camaras: ahora.camaras });
+      motor3d.ejercicio({ clip: ahora.clip, focos: ahora.focos.map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: ahora.tempo, camaras: ahora.camaras });
       motor3d.reservar($('e3dTecnica'));
       motor3d.pausar(false);
       actualizarSvgVivo();
@@ -6449,7 +6466,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('e3dRespaldoNota').textContent = sinWebgl ? 'Tu dispositivo no puede mostrar la animación 3D.' : 'Cargando la vista 3D…';
   }
   function cargar3d(mostrado, u) {
-    const c = calcularCarga(vivo.eq, mostrado, u);
+    const r3 = reg3dActual();
+    const c = calcularCarga(vivo.eq, mostrado, u, !!(r3 && r3.una));
     $('e3dRespaldoPeso').textContent = c.etiqueta;
     const av = $('e3dAviso');
     av.textContent = c.aviso; av.hidden = !c.aviso;
@@ -10296,7 +10314,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v206', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v207', tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }

@@ -31,6 +31,16 @@ export function crearRig(raiz, cfg) {
   for (const k of STD) { const b = porNombre[nombre(k)]; if (!b) throw new Error('Falta el hueso ' + k); H[k] = b; }
   const dedos = { Left: [], Right: [] };
   for (const [l] of LADOS) for (const d of (cfg.huesos.dedos || [])) { const b = porNombre[pref + l + d]; if (b) dedos[l].push(b); }
+  // v207: la mano cerrada es una forma de la malla (agarre_L / agarre_R, creada por preparar.py) y el centro del puño
+  // viene medido en el propio GLB (extras «lode»); los huesos de los dedos se quedan en reposo
+  let extra = null;
+  const formas = [];
+  raiz.traverse((o) => {
+    if (!extra && o.userData && o.userData.lode) { try { extra = JSON.parse(o.userData.lode); } catch (e) { /* sin datos */ } }
+    if (o.isMesh && o.morphTargetDictionary && o.morphTargetDictionary.agarre_L != null) formas.push(o);
+  });
+  const dedosReposo = new Map();
+  for (const l in dedos) for (const b of dedos[l]) dedosReposo.set(b, b.quaternion.clone());
   // el cuerpo apoyado en el suelo (y = 0) y centrado en x/z
   raiz.position.set(0, 0, 0);
   raiz.updateMatrixWorld(true);
@@ -68,17 +78,72 @@ export function crearRig(raiz, cfg) {
   const OD = {};
   for (const [l] of LADOS) OD[l] = dedos[l].map((b, i) => C[l + 'Hand'].clone().invert().multiply(R[l + 'Dedo' + i].q));
   const cierre = mano.cierre || [1, 1.2, 0.9];
+  const agE = extra && extra.agarre;
+  const conForma = !!(agE && formas.length);
+  // centro del puño en el marco convencional de la mano (x = lado del pulgar, y = hacia los dedos, z = afuera de la palma)
+  const G = { L: conForma ? V(...agE.L) : V(0, mano.adelante != null ? mano.adelante : 0.085, mano.palma != null ? mano.palma : 0.03) };
+  G.R = conForma ? V(...agE.R) : G.L.clone().setX(-G.L.x);
+  // las dos manos de la malla no son idénticas (el puño derecho queda ~9 mm más lejos de la muñeca): se usa un puño
+  // simétrico (promedio de los dos) para que los brazos bloqueen igual; avatar.config.json → mano.puñoSimetrico: false lo desactiva
+  if (conForma && mano.puñoSimetrico !== false) {
+    const m = V((G.L.x - G.R.x) / 2, (G.L.y + G.R.y) / 2, (G.L.z + G.R.z) / 2);
+    G.L.copy(m); G.R.copy(m).setX(-m.x);
+  }
   const M = {
     brazo: dist('LeftArm', 'LeftForeArm'), antebrazo: dist('LeftForeArm', 'LeftHand'),
     muslo: dist('LeftUpLeg', 'LeftLeg'), tibia: dist('LeftLeg', 'LeftFoot'),
-    mano: mano.adelante != null ? mano.adelante : 0.085, palma: mano.palma != null ? mano.palma : 0.03,
+    mano: (G.L.y + G.R.y) / 2, palma: (G.L.z + G.R.z) / 2, radioAgarre: (agE && agE.radio) || 0.016,
     tobillo: R.LeftFoot.p.y,
     // del centro de la pelvis (hueso Hips) a cada articulación, en el marco del tronco erguido
     hombro: R.LeftArm.p.clone().sub(R.Hips.p), cadera: R.LeftUpLeg.p.clone().sub(R.Hips.p),
     cuello: R.Neck.p.y - R.Hips.p.y, altura: caja.max.y - caja.min.y,
-    sentado: cfg.sentado != null ? cfg.sentado : 0.12
+    sentado: 0.12
   };
   M.alcance = M.brazo + M.antebrazo + M.mano;
+  // distancia hombro -> centro del puño con el codo a «grados» (180 = brazo recto); con la mano que menos alcanza
+  M.alc = (grados = 175) => Math.sqrt(M.brazo ** 2 + M.antebrazo ** 2 - 2 * M.brazo * M.antebrazo * Math.cos(grados * Math.PI / 180)) + Math.min(G.L.y, G.R.y);
+  M.dzPecho = R.Spine2.p.z - R.Hips.p.z; M.dyPecho = R.Spine2.p.y - R.Hips.p.y;
+  /* ---------- v207: medidas de la malla en reposo (perfil del pecho, cabeza) para colocar el equipo respecto del cuerpo ---------- */
+  {
+    const mallas = [];
+    raiz.traverse((o) => { if (o.isSkinnedMesh) mallas.push(o); });
+    const m = mallas[0], pos = m.geometry.attributes.position;
+    m.skeleton.update();
+    const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+    const iHead = m.skeleton.bones.indexOf(H.Head), iMuslo = m.skeleton.bones.indexOf(H.LeftUpLeg), iTibia = m.skeleton.bones.indexOf(H.LeftLeg);
+    const v = V(0, 0, 0), cab = [], frente = new Map(), espalda = new Map(), muslo = { d: [], a: [] }, tibia = { d: [], a: [] };
+    // grosor de un segmento (muslo, tibia) delante y detrás de su hueso, en reposo (de pie: delante = +z)
+    const grosor = (out, a, b, q) => { const ab = b.clone().sub(a), t = q.clone().sub(a).dot(ab) / ab.lengthSq(); if (t < 0.15 || t > 0.85) return; const r = q.clone().sub(a).addScaledVector(ab, -t); if (Math.abs(r.x) > 0.05) return; (r.z > 0 ? out.d : out.a).push(Math.abs(r.z)); };
+    const yN = R.Neck.p.y, yH = R.Hips.p.y;
+    for (let i = 0; i < pos.count; i++) {
+      m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); // con el skin aplicado (reposo)
+      let best = 0, bi = -1;
+      for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > best) { best = w; bi = si.getComponent(i, j); } }
+      if (bi === iHead && best > 0.5) cab.push(v.clone());
+      if (bi === iMuslo && best > 0.5) grosor(muslo, R.LeftUpLeg.p, R.LeftLeg.p, v);
+      if (bi === iTibia && best > 0.5) grosor(tibia, R.LeftLeg.p, R.LeftFoot.p, v);
+      if (Math.abs(v.x - R.Hips.p.x) < 0.05 && v.y > yH - 0.12 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); espalda.set(k, Math.min(espalda.has(k) ? espalda.get(k) : 9, v.z)); }
+      if (Math.abs(v.x - R.Hips.p.x) < 0.035 && v.y > yH && v.y < yN + 0.05) { const k = Math.round(v.y * 100); frente.set(k, Math.max(frente.get(k) || -9, v.z)); }
+    }
+    const c = cab.reduce((a, b) => a.add(b), V(0, 0, 0)).multiplyScalar(1 / Math.max(1, cab.length));
+    let rc = 0; for (const q of cab) rc += q.distanceTo(c); rc = rc / Math.max(1, cab.length) * 1.18;
+    M.cabeza = { c: c.sub(R.Head.p), r: rc };       // centro respecto del hueso Head (marco convencional = mundo en reposo)
+    const ys = [...frente.keys()].sort((a, b) => a - b);
+    // superficie delantera del tronco a cada altura, respecto del hueso Spine2 (en el marco del pecho)
+    M.frente = ys.map((k) => [k / 100 - R.Spine2.p.y, frente.get(k) - R.Spine2.p.z]);
+    M.frenteZ = (dy) => interp(M.frente, dy);
+    const ye = [...espalda.keys()].sort((a, b) => a - b);
+    M.espalda = ye.map((k) => [k / 100 - R.Spine2.p.y, R.Spine2.p.z - espalda.get(k)]); // cuánto sobresale la espalda por detrás
+    M.espaldaZ = (dy) => interp(M.espalda, dy);
+    const pc = (a, q) => { a.sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0.06; };
+    M.musloDelante = pc(muslo.d, 0.95); M.musloAtras = pc(muslo.a, 0.95);
+    M.tibiaDelante = pc(tibia.d, 0.95); M.tibiaAtras = pc(tibia.a, 0.95);
+    // espalda bajo los glúteos respecto del hueso Hips (para tumbarse) y altura del hueso Hips sentado en un asiento
+    M.atrasHips = R.Hips.p.z - Math.min(...[...espalda.entries()].filter(([k]) => Math.abs(k / 100 - R.Hips.p.y) < 0.06).map(([, z]) => z));
+    M.sentado = cfg.sentado != null ? cfg.sentado : (M.musloAtras * 0.85 - (R.LeftUpLeg.p.y - R.Hips.p.y));
+    M.cuelloDy = R.Neck.p.y - R.Spine2.p.y;
+    M.caderaDy = R.Hips.p.y - R.Spine2.p.y;
+  }
   M.pierna = M.muslo + M.tibia;
 
   /* ---------- poner una pose ---------- */
@@ -92,19 +157,28 @@ export function crearRig(raiz, cfg) {
     b.quaternion.copy(_q.copy(_qp).invert().multiply(w));
     b.updateMatrixWorld(true);
   }
+  const LARGO = {};
   function brazo(l, k, m, polo) {
     const hombro = H[l + 'Arm'].getWorldPosition(V(0, 0, 0));
     const ant = polo.clone().negate();
     const qM = m.eje ? baseQX(m.dir, m.eje) : baseQ(m.dir, ant);
-    const yM = V(0, 1, 0).applyQuaternion(qM), zM = V(0, 0, 1).applyQuaternion(qM);
-    const muneca = m.grip.clone().addScaledVector(yM, -M.mano).addScaledVector(zM, -M.palma);
-    const { medio: codo, fin } = ik2(hombro, muneca, M.brazo, M.antebrazo, polo);
+    const g = G[k];
+    const muneca = m.grip.clone().sub(g.clone().applyQuaternion(qM));
+    const zM = V(0, 0, 1).applyQuaternion(qM);
+    const lb = LARGO[l] || (LARGO[l] = [dist(l + 'Arm', l + 'ForeArm'), dist(l + 'ForeArm', l + 'Hand')]); // cada brazo con sus propios largos
+    const { medio: codo, fin } = ik2(hombro, muneca, lb[0], lb[1], polo);
     fijar(l + 'Arm', baseQ(codo.clone().sub(hombro), ant));
     const df = fin.clone().sub(codo).normalize();
     fijar(l + 'ForeArm', baseQ(df, mezclaGiro(df, ant, zM)));
     fijar(l + 'Hand', qM);
-    // dedos cerrados alrededor del agarre (m.cierre = 0 los deja abiertos)
+    // mano cerrada alrededor del agarre (m.cierre = 0 la deja abierta)
     const kC = m.cierre != null ? m.cierre : 1;
+    if (conForma) {
+      const nombreForma = 'agarre_' + k;
+      for (const o of formas) o.morphTargetInfluences[o.morphTargetDictionary[nombreForma]] = Math.min(1, Math.max(0, kC));
+      for (const b of dedos[l]) { b.quaternion.copy(dedosReposo.get(b)); b.updateMatrixWorld(true); }
+      return;
+    }
     let ang = 0;
     dedos[l].forEach((b, i) => {
       ang += (cierre[i] || 0) * kC;
@@ -124,7 +198,7 @@ export function crearRig(raiz, cfg) {
     fijar(l + 'Foot', baseQ(pie.dir, arriba));
   }
   // P: { pelvis, up, fwd, spine, chest, chestFwd, head, clav:{L,R}, mano:{L,R}:{grip,dir,eje?,cierre?}, codo:{L,R}, pie:{L,R}:{tobillo,dir}, rodilla:{L,R} }
-  function posar(P) {
+  function posarTronco(P) {
     const cf = P.chestFwd || P.fwd;
     const qH = baseQ(P.up, P.fwd);
     H.Hips.parent.updateMatrixWorld(true);
@@ -140,9 +214,26 @@ export function crearRig(raiz, cfg) {
     for (const [l, s, k] of LADOS) {
       const cl = (P.clav && P.clav[k]) || V(s, 0.1, -0.15);
       fijar(l + 'Shoulder', baseQ(cl.clone().normalize().applyQuaternion(qC), Z.clone().applyQuaternion(qC)));
+    }
+  }
+  function posar(P) {
+    posarTronco(P);
+    for (const [l, , k] of LADOS) {
       brazo(l, k, P.mano[k], P.codo[k]);
       pierna(l, P.pie[k], P.rodilla[k]);
     }
+  }
+  // v207: pone solo el tronco y devuelve dónde quedan las articulaciones (para escribir los ejercicios respecto del cuerpo real)
+  const wp = (k) => H[k].getWorldPosition(V(0, 0, 0));
+  function tronco(P) {
+    posarTronco(P);
+    const q = H.Spine2.getWorldQuaternion(new THREE.Quaternion()).multiply(_q.copy(O.Spine2).invert());
+    const qc = H.Head.getWorldQuaternion(new THREE.Quaternion()).multiply(_q.copy(O.Head).invert());
+    return {
+      hombro: { L: wp('LeftArm'), R: wp('RightArm') }, cadera: { L: wp('LeftUpLeg'), R: wp('RightUpLeg') },
+      cuello: wp('Neck'), cabeza: wp('Head'), pecho: wp('Spine2'), pelvis: wp('Hips'),
+      qPecho: q, qCabeza: qc
+    };
   }
   // en vivo (después del mixer): la mano vuelve exacta a su agarre aunque el clip venga de otra fuente
   function agarrar(l, grip, dirM, eje, polo, cierreM) {
@@ -153,13 +244,18 @@ export function crearRig(raiz, cfg) {
     const h = H[l + 'Hand'];
     h.getWorldPosition(out);
     h.getWorldQuaternion(_q).multiply(_qp.copy(O[l + 'Hand']).invert());
-    return out.add(_v.set(0, M.mano, M.palma).applyQuaternion(_q));
+    return out.add(_v.copy(G[l[0]]).applyQuaternion(_q));
   }
   const huesos = [];
   raiz.traverse((o) => { if (o.isBone) huesos.push(o); });
-  return { raiz, H, huesos, M, posar, agarrar, puntoAgarre };
+  return { raiz, H, huesos, M, posar, tronco, agarrar, puntoAgarre, conForma, G, formas, dedos };
 }
 
+function interp(f, x) {
+  if (x <= f[0][0]) return f[0][1];
+  for (let i = 1; i < f.length; i++) if (f[i][0] >= x) { const t = (x - f[i - 1][0]) / (f[i][0] - f[i - 1][0] || 1); return f[i - 1][1] + (f[i][1] - f[i - 1][1]) * t; }
+  return f[f.length - 1][1];
+}
 // referencia de giro a medio camino entre dos direcciones (perpendiculares al hueso): reparte el giro de la muñeca
 // entre el antebrazo y la mano, como en un brazo real (Mixamo no trae huesos de giro)
 function mezclaGiro(eje, a, b) {

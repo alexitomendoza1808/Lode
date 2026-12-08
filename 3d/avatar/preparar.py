@@ -19,6 +19,7 @@ for o in list(bpy.data.objects):  # fuera todo lo que no sea el esqueleto o la m
 me = mallas[0]
 if arm.animation_data: arm.animation_data.action = None
 arm.data.pose_position = 'REST'
+for pb in arm.pose.bones: pb.matrix_basis.identity()  # sin restos de pose: el GLB sale en reposo exacto
 bpy.context.view_layer.update()
 print('malla', me.name, 'tris', sum(len(p.vertices) - 2 for p in me.data.polygons), 'huesos', len(arm.data.bones))
 
@@ -105,10 +106,114 @@ for m in md.materials:
     for n in list(nt.nodes):
         if n.type == 'TEX_IMAGE' and not any(l.to_node.type == 'NORMAL_MAP' for l in n.outputs[0].links): nt.nodes.remove(n)
     if b: b.inputs['Base Color'].default_value = (0.75, 0.76, 0.78, 1); b.inputs['Roughness'].default_value = 0.5
+# ---------- pose de agarre (mano cerrada) como forma de la malla («shape key» agarre_L / agarre_R). Los dedos doblan
+# en sus tres articulaciones alrededor de un mango de radio R_AG (barra, mancuerna o maneral) que pasa bajo la palma
+# junto a los nudillos; lo que llega a tocar el mango se apoya sobre él (nunca lo atraviesa). El motor activa la forma
+# cuando la mano sostiene equipo y coloca el mango en el centro del puño que se guarda en el GLB (extras «lode»).
+R_AG = CFG['mano'].get('radioAgarre', 0.017)
+if not me.data.shape_keys: me.shape_key_add(name='Basis', from_mix=False)
+agarre = {}
+mwi = me.matrix_world.inverted()
+for lado, s in (('Left', 1), ('Right', -1)):
+    H = cab('Hand', lado); I1 = AW @ arm.data.bones[P + lado + HN['dedos'][0]].head_local
+    # vértices de la mano (Blender: x a lo largo del brazo, -y adelante, z arriba)
+    idx = [i for i, d in enumerate(dom) if d.startswith(lado + 'Hand')]
+    W = {i: MW @ me.data.vertices[i].co for i in idx}
+    X = lambda v: s * v.x
+    x0 = X(I1) - 0.004
+    # pulgar: rama que cuelga bajo la palma (crece por aristas desde lo claramente separado)
+    vec = {i: set() for i in idx}
+    for e in me.data.edges:
+        a_, b_ = e.vertices
+        if a_ in vec and b_ in vec: vec[a_].add(b_); vec[b_].add(a_)
+    zpal = np.median([W[i].z for i in idx if X(W[i]) > x0 - 0.02 and X(W[i]) < x0])
+    semilla = [i for i in idx if X(W[i]) > X(H) + 0.065 and W[i].z < zpal - 0.012 and X(W[i]) < x0 + 0.03]
+    pul = set(semilla); cola = list(semilla)
+    while cola:
+        i = cola.pop()
+        for j in vec[i]:
+            if j not in pul and W[j].z < zpal - 0.004 and X(W[j]) > X(H) + 0.035 and X(W[j]) < x0 + 0.035: pul.add(j); cola.append(j)
+    dedosV = [i for i in idx if i not in pul and X(W[i]) > x0]
+    zp = min(W[i].z for i in idx if i not in pul and x0 - 0.012 < X(W[i]) < x0 + 0.012)
+    # «cuánto es pulgar» cada vértice: 1 en el pulgar, 0 en el resto, difuminado por la malla (sin cortes)
+    t = {i: (1.0 if i in pul else 0.0) for i in idx}
+    for it in range(12):
+        t = {i: (t[i] * 0.4 + 0.6 * sum(t[j] for j in vec[i]) / len(vec[i])) if vec[i] else t[i] for i in idx}
+    def suave(a, b, x): u = min(1.0, max(0.0, (x - a) / (b - a))); return u * u * (3 - 2 * u)
+    # línea media de los dedos (entre cara interna y dorso) como superficie SUAVE z(x, y): se ajusta un polinomio
+    # cuadrático a muestras de toda la mano, así el arco de los nudillos queda incluido y no hay saltos entre dedos
+    A = np.array([(X(W[i]), W[i].y, W[i].z) for i in idx if t[i] < 0.4 and X(W[i]) > x0 - 0.01])
+    mx, my, mz = [], [], []
+    for bx0 in np.arange(A[:, 0].min(), A[:, 0].max(), 0.003):
+        for by0 in np.arange(A[:, 1].min(), A[:, 1].max(), 0.004):
+            m = (np.abs(A[:, 0] - bx0) < 0.003) & (np.abs(A[:, 1] - by0) < 0.004)
+            if m.sum() >= 4:
+                lo, hi = A[m, 2].min(), A[m, 2].max()
+                mx.append(bx0); my.append(by0); mz.append(0.5 * (lo + hi) - 0.15 * (hi - lo))
+    mx, my, mz = map(np.array, (mx, my, mz))
+    base = lambda x, y: np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], -1)
+    coef = np.linalg.lstsq(base(mx - x0, my), mz, rcond=None)[0]
+    def zmed(x, y): return float(base(np.array([x - x0]), np.array([y]))[0] @ coef)
+    fin = np.percentile(A[:, 0], 99.5)
+    REP = [0.95, 1.15, 0.75]
+    def doblar(v, k):
+        largo = fin - x0
+        x, y, z = X(v), v.y, v.z
+        for f, a_ in reversed(list(zip((0.0, 0.42, 0.7), REP))):
+            hx = x0 + f * largo; hz = zmed(hx + 0.002, y)
+            w = suave(hx - 0.005, hx + 0.005, X(v))
+            ang_ = -a_ * k * w
+            c, sn = math.cos(ang_), math.sin(ang_)
+            dx, dz = x - hx, z - hz
+            x, z = hx + c * dx - sn * dz, hz + sn * dx + c * dz
+        return Vector((s * x, y, z))
+    todos = [i for i in idx if X(W[i]) > X(H) + 0.01]
+    Cz = min(W[i].z for i in idx if t[i] < 0.5 and abs(X(W[i]) - (x0 - 0.002)) < R_AG) - R_AG - 0.0008
+    C = (x0 - 0.002, Cz)
+    M_ = R_AG + 0.0012; dl = 0.003
+    def forma(k):
+        out = {}
+        for i in todos:
+            v = W[i]
+            wf = (1 - t[i]) ** 2 * suave(x0 - 0.012, x0, X(v))
+            p = v + (doblar(v, k) - v) * wf
+            dx, dz = X(p) - C[0], p.z - C[1]
+            dd = math.hypot(dx, dz)
+            if dd < M_ + 5 * dl and dd > 1e-6:  # nada dentro del mango: lo que lo toca se apoya y se aplasta un poco
+                d2 = M_ + dl * math.log1p(math.exp((dd - M_) / dl))
+                p = Vector((s * (C[0] + dx / dd * d2), p.y, C[1] + dz / dd * d2))
+            out[i] = p
+        return out
+    fing = [i for i in todos if t[i] < 0.3 and X(W[i]) > x0 + 0.01]
+    # el cierre: hasta que la cara interna de los dedos llega al mango (el aplastado suave evita atravesarlo)
+    k = 0.0
+    while k < 1.3:
+        F0 = {i: W[i] + (doblar(W[i], k + 0.05) - W[i]) for i in fing}
+        if min(math.hypot(X(p) - C[0], p.z - C[1]) for p in F0.values()) < R_AG - 0.002: break
+        k += 0.05
+    ang = k
+    F = forma(ang)
+    rl = min(math.hypot(X(p) - C[0], p.z - C[1]) for p in F.values())
+    print(lado, 'centro', tuple(round(float(c), 3) for c in C), 'cierre', round(ang, 2), 'radio libre', round(rl, 4))
+    nuevo = {i: p for i, p in F.items() if (p - W[i]).length > 1e-6}
+    sk = me.shape_key_add(name='agarre_' + lado[0], from_mix=False)
+    for i, v in nuevo.items(): sk.data[i].co = mwi @ v
+    # centro del puño en el marco «convencional» de la mano (Y hacia los dedos, Z hacia afuera de la palma, X = Y×Z),
+    # en coordenadas de three (x, z, -y de Blender): es lo que usa rig.js para llevar el puño al mango
+    T3 = lambda v: np.array([v[0], v[2], -v[1]])
+    yC = float(np.mean([W[i].y for i in fing]))
+    Pc = T3((s * C[0], yC, C[1])); H3 = T3(H); I3 = T3(I1)
+    ey = (I3 - H3) / np.linalg.norm(I3 - H3); pr = np.array(CFG['mano'].get('palmaReposo', [0, -1, 0]), float)
+    ez = pr - pr.dot(ey) * ey; ez /= np.linalg.norm(ez); ex = np.cross(ey, ez)
+    vv = Pc - H3
+    agarre[lado] = [round(float(vv.dot(ex)), 4), round(float(vv.dot(ey)), 4), round(float(vv.dot(ez)), 4)]
+ag = {'L': agarre['Left'], 'R': agarre['Right'], 'radio': R_AG}
+print('agarre', ag)
+arm['lode'] = me['lode'] = json.dumps({'agarre': ag})  # en la malla también: la optimización aplana el nodo del esqueleto
 acciones = [a for a in bpy.data.actions]
 # 1) avatar sin animaciones
 bpy.ops.export_scene.gltf(filepath=SAL_AV, export_format='GLB', export_animations=False, export_attributes=True, export_skins=True,
-                          export_yup=True, export_apply=False, export_extras=False, export_morph=False)
+                          export_yup=True, export_apply=False, export_extras=True, export_morph=True, export_morph_normal=True)
 # 2) clips sin malla (mismo esqueleto): uno por acción
 bpy.data.objects.remove(me)
 if acciones:

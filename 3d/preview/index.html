@@ -1,27 +1,46 @@
 <!doctype html>
-<!-- LODE · arnés de vistas previas del 3D (lo usa grabar.js; no forma parte de la app) -->
+<!-- LODE · arnés de vistas previas del 3D (lo usan grabar.cjs y revisar.cjs; no forma parte de la app) -->
 <meta charset="utf-8">
 <style>
   html, body { margin: 0; background: #0b0b0c; }
-  #esc { position: relative; width: 480px; height: 480px; overflow: hidden; border-radius: 0; }
+  #rejilla { display: grid; grid-template-columns: repeat(2, auto); width: max-content; gap: 0; }
+  .esc { position: relative; width: 360px; height: 360px; overflow: hidden; }
   .e3d-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .e3d-tira, .e3d-medidor { display: none; }
-  .e3d-etiqueta { position: absolute; left: 12px; bottom: 14px; z-index: 2; font: 600 12px ui-monospace, Menlo, monospace; color: #eafff3; padding: 5px 10px; border-radius: 999px;
+  .e3d-etiqueta { position: absolute; left: 10px; bottom: 10px; z-index: 2; font: 600 11px ui-monospace, Menlo, monospace; color: #eafff3; padding: 4px 9px; border-radius: 999px;
     background: rgba(8,14,11,.6); border: 1px solid rgba(57,255,136,.6); box-shadow: 0 0 12px rgba(57,255,136,.35), inset 0 0 8px rgba(57,255,136,.15); }
+  .esc:not(:first-child) .e3d-etiqueta { display: none; }
+  .vista { position: absolute; right: 10px; top: 8px; z-index: 2; font: 600 11px -apple-system, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); }
 </style>
-<div id="esc"></div>
+<div id="rejilla"></div>
 <script type="module">
   const m = await import('../../ejercicio3d.js?v=' + Date.now());
   window.__m = m;
-  window.preparar = (op) => new Promise((ok) => {
-    const cont = document.getElementById('esc');
-    if (op.ancho) { cont.style.width = op.ancho + 'px'; cont.style.height = op.alto + 'px'; }
-    const motor = m.crearMotor(cont, { calidadFija: true, avatar: op.avatar || null, alAvatar: (b) => ok(b) });
-    window.motor = motor;
-    motor.pausar(true);
-    motor.estilo({ discos: op.estilo || 'negro', etiqueta: true });
-    motor.ejercicio(op.cfg);
-    motor.carga(op.carga);
-    if (!op.avatar) ok(false);
-  });
+  const NOMBRES = ['Lado', 'Frente', 'Atrás', 'Arriba'];
+  // op: { cfg, carga, avatar, vistas: [0..3] (una escena por vista), ancho, alto }
+  window.preparar = async (op) => {
+    const rej = document.getElementById('rejilla');
+    rej.textContent = '';
+    const vistas = op.vistas || [0];
+    rej.style.gridTemplateColumns = 'repeat(' + Math.min(2, vistas.length) + ', auto)';
+    window.motores = [];
+    await Promise.all(vistas.map((v) => new Promise((ok) => {
+      const cont = document.createElement('div'); cont.className = 'esc';
+      if (op.ancho) { cont.style.width = op.ancho + 'px'; cont.style.height = op.alto + 'px'; }
+      if (vistas.length > 1) { const t = document.createElement('div'); t.className = 'vista'; t.textContent = NOMBRES[v]; cont.append(t); }
+      rej.append(cont);
+      const motor = m.crearMotor(cont, { calidadFija: true, avatar: op.avatar || null, alAvatar: (b) => ok(b) });
+      window.motores.push(motor);
+      motor.pausar(true);
+      motor.estilo({ discos: op.estilo || 'negro', etiqueta: true });
+      motor.ejercicio(op.cfg);
+      motor.carga(op.carga);
+      motor.__vista = v;
+      if (!op.avatar) ok(false);
+    })));
+    for (const mo of window.motores) { mo.vista(mo.__vista); for (let i = 0; i < 40; i++) mo.avanzar(0.05); }
+    window.motor = window.motores[0];
+    return true;
+  };
+  window.avanzarTodos = (dt) => { for (const mo of window.motores) mo.avanzar(dt); };
 </script>

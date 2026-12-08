@@ -18,7 +18,8 @@
   },
   "mano": {
     "_ayuda": "Centro del puño respecto a la muñeca, en metros: «adelante» hacia los dedos y «palma» hacia afuera de la palma. «cierre» = flexión de cada falange al agarrar (radianes).",
-    "adelante": 0.085, "palma": 0.03, "cierre": [1.05, 1.25, 0.95], "palmaReposo": [0, -1, 0]
+    "adelante": 0.085, "palma": 0.03, "cierre": [1.05, 1.25, 0.95], "palmaReposo": [0, -1, 0],
+    "radioAgarre": 0.0145, "_agarre": "radio del mango que abraza la mano (barra olímpica 28 mm). preparar.py crea la forma «mano cerrada» y guarda en el GLB dónde queda el centro del puño."
   },
   "short": { "_ayuda": "Alturas relativas a la cadera (m): de la cintura a media pierna", "arriba": 0.035, "abajo": -0.26 },
   "piel": { "color": "#d3d5d8", "rugosidad": 0.45, "normal": 1.6 }

@@ -135,7 +135,7 @@ export class Mancuerna {
   constructor(mats) {
     const g = geos();
     this.grupo = new THREE.Group();
-    const mango = new THREE.Mesh(g.cil, mats.aceroMate); mango.scale.set(0.15, 0.0155, 0.0155); this.grupo.add(mango);
+    const mango = new THREE.Mesh(g.cil, mats.aceroMate); mango.scale.set(0.15, 0.0145, 0.0145); this.grupo.add(mango);
     this.tope = [1, -1].map((s) => { const m = new THREE.Mesh(g.cil, mats.acero); m.scale.set(0.012, 0.027, 0.027); m.position.x = s * 0.078; this.grupo.add(m); return m; });
     this.eje = [1, -1].map((s) => { const m = new THREE.Mesh(g.cil, mats.acero); m.scale.set(0.1, 0.0125, 0.0125); this.grupo.add(m); m.userData.s = s; return m; });
     this.tuerca = [1, -1].map((s) => { const m = new THREE.Mesh(g.cil, mats.marco); m.scale.set(0.022, 0.03, 0.03); this.grupo.add(m); m.userData.s = s; return m; });

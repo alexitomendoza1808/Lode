@@ -1,0 +1,183 @@
+// LODE · revisión automática de las animaciones del avatar real. Para cada ejercicio del registro y en 7 momentos de la
+// repetición comprueba, con la malla deformada de verdad (skin + mano cerrada):
+//   1. agarre: el centro del puño de cada mano que sostiene algo está sobre el mango (≤ 2 cm)
+//   2. colisiones: ningún punto del cuerpo dentro del equipo (barra, mancuernas, mangos, discos) ni de los muebles
+//      (banco, asiento, máquina) — se ignoran las manos que agarran; se informa por zona (cabeza, tronco, brazos, piernas)
+//   3. codos dentro del tronco
+//   4. discos: lo que se ve en la barra / la pila / la etiqueta coincide exactamente con el peso
+//   5. rango de movimiento: ángulos de codo, rodilla, cadera y hombro al principio y al final (def.rom)
+// Uso: node 3d/preview/revisar.cjs <salida.json> [SOLO=clip1,clip2] [GRUPO=pecho]
+const { chromium } = require('playwright');
+const fs = require('fs');
+const { cargaDemo } = require('./carga.cjs');
+const URL = process.env.URL || 'http://localhost:8765';
+const out = process.argv[2] || 'revision.json';
+
+function revisarEnPagina(op) {
+  const m = window.motor, d = m._dbg, act = d.act, def = act.def, rig = d.cuerpo.rig, H = rig.H;
+  const malla = rig.formas[0] || (() => { let o; d.cuerpo.raiz.traverse((x) => { if (x.isSkinnedMesh) o = x; }); return o; })();
+  const T = malla.position.constructor, Q = malla.quaternion.constructor;
+  const v = new T(), w = new T();
+  const g = malla.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, huesos = malla.skeleton.bones;
+  // zona de cada vértice según su hueso dominante
+  const zonaHueso = huesos.map((b) => { const n = b.name.replace(/^mixamorig:?/, ''); if (/Head|Neck/.test(n)) return 'cabeza'; if (/Hand/.test(n)) return /Left/.test(n) ? 'manoL' : 'manoR'; if (/Arm|Shoulder/.test(n)) return /ForeArm/.test(n) ? 'antebrazo' : 'brazo'; if (/Spine|Hips/.test(n)) return 'tronco'; return 'piernas'; });
+  const idx = [], zona = [], hueso = [];
+  for (let i = 0; i < si.count; i += 2) { let bw = 0, bi = 0; for (let j = 0; j < 4; j++) { const x = sw.getComponent(i, j); if (x > bw) { bw = x; bi = si.getComponent(i, j); } } idx.push(i); zona.push(zonaHueso[bi]); hueso.push(huesos[bi].name.replace(/^mixamorig:?/, '')); }
+  const fallos = [], medidas = {};
+  const add = (f) => { if (!fallos.some((x) => x.tipo === f.tipo && x.que === f.que)) fallos.push(f); };
+  // piezas de equipo y muebles: cajas orientadas (la caja de la geometría en el espacio de cada malla)
+  function cajas(raiz, margen, tipo) {
+    const r = [];
+    raiz.updateMatrixWorld(true);
+    raiz.traverse((o) => {
+      if (!o.isMesh || !o.visible || o.isInstancedMesh) return;
+      let vis = true; o.traverseAncestors((a) => { if (a.visible === false) vis = false; }); if (!vis) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const b = o.geometry.boundingBox.clone();
+      const s = new T(); o.matrixWorld.decompose(new T(), new Q(), s);
+      const mg = new T(margen / Math.abs(s.x || 1), margen / Math.abs(s.y || 1), margen / Math.abs(s.z || 1));
+      b.min.add(mg); b.max.sub(mg);
+      if (b.min.x >= b.max.x || b.min.y >= b.max.y || b.min.z >= b.max.z) return;
+      r.push({ inv: o.matrixWorld.clone().invert(), b, tipo, nombre: o.name || o.geometry.type });
+    });
+    return r;
+  }
+  // discos (InstancedMesh): un cilindro por disco visible
+  function discos(obj) {
+    const r = [];
+    if (!obj || !obj.carga) return r;
+    const c = obj.carga, M4 = obj.grupo.matrixWorld;
+    for (const x of c.lista || []) { if (x.sale) continue; const centro = new T(x.lado * x.x, 0, 0).applyMatrix4(M4); const eje = new T(1, 0, 0).transformDirection(M4); r.push({ centro, eje, radio: (x.d || 0.45) / 2 - 0.01, medio: (x.g || 0.03) / 2 }); }
+    return r;
+  }
+  const ang = (a, b, c) => { const u = a.clone().sub(b).normalize(), t = c.clone().sub(b).normalize(); return Math.acos(Math.max(-1, Math.min(1, u.dot(t)))) * 180 / Math.PI; };
+  const P = (k) => H[k].getWorldPosition(new T());
+  const fases = [0, 0.15, 0.35, 0.5, 0.65, 0.85, 1];
+  const angulos = {};
+  for (const p of fases) {
+    m.fase(p);
+    d.cuerpo.raiz.updateMatrixWorld(true);
+    const ag = def.agarres(p);
+    // 1. agarre
+    const agarran = [];
+    for (const k of ['L', 'R']) {
+      const a = ag[k];
+      if (!a || (a.cierre != null && a.cierre < 0.5)) continue;
+      agarran.push(k);
+      const e = rig.puntoAgarre(k === 'L' ? 'Left' : 'Right').distanceTo(a.grip);
+      medidas['agarre' + k] = Math.max(medidas['agarre' + k] || 0, +e.toFixed(3));
+      if (e > 0.02) add({ tipo: 'agarre', que: 'mano ' + k, p, dist: +e.toFixed(3) });
+    }
+    // 2. colisiones
+    const eq = act.eq;
+    const piezas = [];
+    if (eq.obj && eq.obj.grupo && eq.tipo !== 'pila') piezas.push(...cajas(eq.obj.grupo, 0.004, 'equipo'));
+    for (const x of eq.manc || []) piezas.push(...cajas(x.o.grupo, 0.004, 'equipo'));
+    for (const x of eq.partes || []) piezas.push(...cajas(x.obj, 0.004, 'equipo'));
+    piezas.push(...cajas(act.props, 0.018, 'mueble'));
+    const ds = []; if (eq.obj) ds.push(...discos(eq.obj)); for (const x of eq.manc || []) ds.push(...discos(x.o));
+    const cuenta = {}, detalle = {};
+    for (let n = 0; n < idx.length; n++) {
+      const z = zona[n];
+      malla.getVertexPosition(idx[n], v).applyMatrix4(malla.matrixWorld);
+      const agarrando = (z === 'manoL' && agarran.includes('L')) || (z === 'manoR' && agarran.includes('R'));
+      for (const c of piezas) {
+        if (agarrando && c.tipo === 'equipo') continue;
+        if ((z === 'manoL' || z === 'manoR') && c.tipo === 'mueble') continue; // las manos se apoyan en los muebles
+        w.copy(v).applyMatrix4(c.inv);
+        if (c.b.containsPoint(w)) { const kk = c.tipo + '|' + z; cuenta[kk] = (cuenta[kk] || 0) + 1; const dk = kk + '|' + hueso[n] + '>' + c.nombre; detalle[dk] = (detalle[dk] || 0) + 1; }
+      }
+      if (!agarrando) for (const c of ds) {
+        const r = v.clone().sub(c.centro), a = r.dot(c.eje);
+        if (Math.abs(a) < c.medio && r.addScaledVector(c.eje, -a).length() < c.radio) { const kk = 'disco|' + z; cuenta[kk] = (cuenta[kk] || 0) + 1; }
+      }
+    }
+    for (const [kk, nn] of Object.entries(cuenta)) {
+      const [tipo, z] = kk.split('|');
+      const lim = tipo === 'mueble' ? (z === 'tronco' || z === 'piernas' ? 25 : 6) : 3;
+      const det = Object.entries(detalle).filter(([k]) => k.startsWith(kk + '|')).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, x]) => k.split('|')[2] + ' ×' + x).join(', ');
+      if (nn > lim) add({ tipo: 'colision', que: (tipo === 'mueble' ? 'cuerpo dentro del mueble' : tipo === 'disco' ? 'disco' : 'equipo') + ' · ' + z, p, puntos: nn, detalle: det });
+    }
+    // 3. codos dentro del tronco: rodaja del tronco a la altura del codo
+    const sp0 = P('Hips'), sp1 = P('Neck'), eje = sp1.clone().sub(sp0); const L = eje.length(); eje.normalize();
+    for (const [lado, k] of [['Left', 'L'], ['Right', 'R']]) {
+      const E = P(lado + 'ForeArm'), t = E.clone().sub(sp0).dot(eje);
+      if (t < 0 || t > L) continue;
+      const c = sp0.clone().addScaledVector(eje, t);
+      const rE = E.clone().sub(c).addScaledVector(eje, 0); const dE = rE.clone().addScaledVector(eje, -rE.dot(eje));
+      let rMax = 0;
+      for (let n = 0; n < idx.length; n++) {
+        if (zona[n] !== 'tronco') continue;
+        malla.getVertexPosition(idx[n], v).applyMatrix4(malla.matrixWorld);
+        const r = v.clone().sub(c); if (Math.abs(r.dot(eje)) > 0.03) continue;
+        const dr = r.addScaledVector(eje, -r.dot(eje));
+        if (dr.clone().normalize().dot(dE.clone().normalize()) > 0.97) rMax = Math.max(rMax, dr.length());
+      }
+      if (rMax && dE.length() < rMax - 0.025) add({ tipo: 'colision', que: 'codo ' + k + ' dentro del tronco', p, hueco: +(rMax - dE.length()).toFixed(3) });
+    }
+    // 5. ángulos
+    const up = P('Neck').sub(P('Hips')).normalize();
+    for (const [lado, k] of [['Left', 'L'], ['Right', 'R']]) {
+      const a = (n) => P(lado + n);
+      angulos[p] = angulos[p] || {};
+      angulos[p]['codo' + k] = ang(a('Arm'), a('ForeArm'), a('Hand'));
+      angulos[p]['rodilla' + k] = ang(a('UpLeg'), a('Leg'), a('Foot'));
+      angulos[p]['cadera' + k] = ang(P('Neck'), a('UpLeg'), a('Leg'));
+      angulos[p]['hombro' + k] = Math.acos(Math.max(-1, Math.min(1, a('ForeArm').sub(a('Arm')).normalize().dot(up.clone().negate())))) * 180 / Math.PI;
+    }
+  }
+  // 4. discos y etiqueta
+  const est = m.estado(), car = window.__carga;
+  if (car.tipo === 'barra') {
+    const s = (a) => (a || []).reduce((x, y) => x + y, 0);
+    const total = s(est.izq) + s(est.der) + (car.barra != null ? car.barra : 20);
+    medidas.discos = { izq: est.izq, der: est.der, total };
+    if (JSON.stringify(est.izq) !== JSON.stringify(est.der)) add({ tipo: 'discos', que: 'lados distintos', izq: est.izq, der: est.der });
+    if (Math.abs(total - car.total) > 1e-6) add({ tipo: 'discos', que: 'no suma el peso', visto: total, pedido: car.total });
+  } else if (car.tipo === 'pila') {
+    if (est.pin !== car.sel) add({ tipo: 'discos', que: 'pin en otra placa', visto: est.pin, pedido: car.sel });
+  }
+  if (est.etiqueta !== car.etiqueta) add({ tipo: 'etiqueta', que: 'texto distinto', visto: est.etiqueta, pedido: car.etiqueta });
+  // rango de movimiento esperado
+  for (const r of def.rom || []) {
+    const k = r.art + (r.lado || '');
+    for (const [ph, rango] of [[0, r.p0], [1, r.p1]]) {
+      if (!rango || !angulos[ph] || angulos[ph][k] == null) continue;
+      const a = angulos[ph][k];
+      if (a < rango[0] - 8 || a > rango[1] + 8) add({ tipo: 'rango', que: k + ' en p=' + ph, angulo: Math.round(a), esperado: rango });
+    }
+  }
+  const resumen = {};
+  for (const ph of [0, 1]) for (const [k, a] of Object.entries(angulos[ph])) resumen[k + '@' + ph] = Math.round(a);
+  medidas.angulos = resumen;
+  return { fallos, medidas };
+}
+
+(async () => {
+  const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const pag = await nav.newPage({ viewport: { width: 400, height: 400 } });
+  pag.on('pageerror', (x) => console.log('ERROR', x.message));
+  await pag.goto(URL + '/3d/preview/index.html');
+  await pag.waitForFunction(() => window.preparar);
+  const reg = await pag.evaluate(() => window.__m.registro3d());
+  let lista = reg.lista;
+  if (process.env.SOLO) { const s = process.env.SOLO.split(','); lista = lista.filter((e) => s.includes(e.clip)); }
+  if (process.env.GRUPO) lista = lista.filter((e) => e.grupo === process.env.GRUPO);
+  const vistos = new Set(); lista = lista.filter((e) => (vistos.has(e.clip) ? false : vistos.add(e.clip)));
+  const res = [];
+  for (const e of lista) {
+    const carga = cargaDemo(e);
+    if (carga.tipo === 'barra') carga.barra = e.e === 'S' ? 0 : 20;
+    await pag.goto(URL + '/3d/preview/index.html');
+    await pag.waitForFunction(() => window.preparar);
+    await pag.evaluate((op) => { window.__carga = op.carga; return window.preparar(op); }, { cfg: { clip: e.clip, focos: [] }, carga, avatar: '../../assets/3d/avatar.glb', vistas: [0], ancho: 200, alto: 200 });
+    // el equipo termina de colocar los discos (animación de carga)
+    await pag.evaluate(() => { for (let i = 0; i < 30; i++) window.motor.avanzar(0.05); });
+    const r = await pag.evaluate(revisarEnPagina);
+    res.push(Object.assign({ num: e.num, clip: e.clip, n: e.n, grupo: e.grupo, ok: r.fallos.length === 0 }, r));
+    console.log((r.fallos.length ? '✗ ' : '✓ ') + e.clip, r.fallos.map((f) => f.tipo + ': ' + f.que + (f.p != null ? ' (p=' + f.p + ')' : '') + (f.puntos ? ' ×' + f.puntos : '') + (f.angulo != null ? ' ' + f.angulo + '° esp ' + f.esperado : '') + (f.dist ? ' ' + f.dist + ' m' : '') + (f.detalle ? ' [' + f.detalle + ']' : '')).join(' | '));
+  }
+  fs.writeFileSync(out, JSON.stringify(res, null, 1));
+  console.log(res.filter((r) => r.ok).length + '/' + res.length + ' sin fallos');
+  await nav.close();
+})().catch((x) => { console.error(x); process.exit(1); });
