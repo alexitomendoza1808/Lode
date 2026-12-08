@@ -120,6 +120,19 @@
     '.jg-sig{margin-top:12px;width:100%;position:relative}',
     '.jg-sig::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:rgba(255,255,255,.75);transform-origin:left;animation:jgCuenta var(--t,5s) linear both}',
     '@keyframes jgCuenta{from{transform:scaleX(1)}to{transform:scaleX(0)}}',
+    '.jg-fb{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:8px 6px;animation:jgFb .6s cubic-bezier(.2,1.2,.3,1) both}',
+    '@keyframes jgFb{from{opacity:0;transform:scale(.92) translateY(14px);filter:blur(10px)}}',
+    '.jg-fb-emoji{font-size:4.2rem;line-height:1;filter:drop-shadow(0 8px 24px rgba(0,0,0,.45));animation:jgEmoji .9s cubic-bezier(.3,1.8,.4,1) both}',
+    '@keyframes jgEmoji{from{transform:scale(.2) rotate(-25deg);opacity:0}60%{transform:scale(1.15) rotate(6deg);opacity:1}}',
+    '.jg-fb h2{margin:4px 0 0;font-size:clamp(1.7rem,8vw,2.3rem);line-height:1.05;font-weight:900;letter-spacing:-.02em;text-wrap:balance}',
+    '.jg-fb.bien h2{color:#b9ffd6;text-shadow:0 0 28px rgba(57,255,136,.6)}',
+    '.jg-fb.mal h2{color:#ffd1c4;text-shadow:0 0 28px rgba(255,110,80,.45)}',
+    '.jg-fb-broma{margin:0;font-size:1.05rem;font-weight:600;color:rgba(255,255,255,.9);text-wrap:balance}',
+    '.jg-fb-buena{margin-top:6px;padding:10px 16px;border-radius:18px;background:rgba(57,255,136,.12);box-shadow:0 0 0 1px rgba(125,255,181,.45) inset,0 0 22px rgba(57,255,136,.2)}',
+    '.jg-fb-buena small{display:block;font-family:var(--mono,monospace);font-size:.58rem;letter-spacing:.2em;color:#9dffc8;margin-bottom:2px}',
+    '.jg-fb-buena b{font-size:1.05rem}',
+    '.jg-fb-exp{margin:4px 0 0;max-width:34ch;font-size:.95rem;line-height:1.45;color:rgba(255,255,255,.78);text-wrap:pretty}',
+    '.jg-fb .jg-sig{margin-top:18px;max-width:340px}',
     '.jg-flota{position:absolute;z-index:5;pointer-events:none;font-weight:900;font-size:1.3rem;color:#7dffb5;text-shadow:0 0 14px rgba(57,255,136,.9);animation:jgFlota 1s ease-out both}',
     '@keyframes jgFlota{from{opacity:0;transform:translateY(6px) scale(.7)}25%{opacity:1;transform:translateY(-10px) scale(1.15)}to{opacity:0;transform:translateY(-60px)}}',
     '.jg-chispas{position:absolute;inset:0;pointer-events:none;z-index:4}',
@@ -137,7 +150,7 @@
     '.jg-barra i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#1fd67a,#7dffb5);box-shadow:0 0 14px rgba(57,255,136,.7);transition:width 1.2s cubic-bezier(.2,.9,.2,1) .3s}',
     '.jg-nivel{font-size:.75rem;color:rgba(255,255,255,.7);text-align:left}',
     '.jg-nuevo{margin:0 0 14px;padding:10px;border-radius:16px;background:rgba(255,220,90,.12);box-shadow:0 0 0 1px rgba(255,220,90,.5) inset,0 0 24px rgba(255,200,60,.25);color:#ffe9a0;font-weight:800;animation:jgPop .6s .6s both}',
-    '@media (prefers-reduced-motion: reduce){.jg-inv,.jg-juego,.jg-q.entra,.jg-op,.jg-exp,.jg-caja,.jg-inv-c{animation-duration:.01s!important;animation-delay:0s!important}}'
+    '@media (prefers-reduced-motion: reduce){.jg-inv,.jg-juego,.jg-q.entra,.jg-op,.jg-exp,.jg-caja,.jg-inv-c,.jg-fb,.jg-fb-emoji{animation-duration:.01s!important;animation-delay:0s!important}}'
   ].join('');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -363,15 +376,44 @@
         sonar('error'); vibrar([30, 40, 30]);
       }
       if (p.id && p.id.indexOf('tec') !== 0) S.res[p.id] = bien;
-      var frases = bien ? ['¡Bien ahí!', '¡Crack!', '¡Exacto!', '¡Eso es!', '¡Máquina!', '¡Correcto!'] : ['¡Uy, casi!', 'Nop…', '¡Ups!', 'Esta se repasa', 'Casi casi'];
-      var ex = el('div', 'jg-exp'); ex.appendChild(el('b', null, azar(frases))); ex.appendChild(el('span', null, p.e || ''));
-      var dur = Math.min(7, Math.max(3.5, (p.e || '').length / 26));
-      var sig = el('button', 'jg-b sec jg-sig', 'Siguiente ›'); sig.type = 'button'; sig.style.setProperty('--t', dur + 's');
-      ex.appendChild(sig);
-      centro.appendChild(ex);
-      var auto = setTimeout(siguiente, dur * 1000);
-      sig.addEventListener('click', function () { clearTimeout(auto); siguiente(); });
-      S.auto = auto;
+      // tras ver cuál era la buena, la reacción ocupa toda la pantalla (informal y con humor, aciertes o falles)
+      S.auto = setTimeout(function () { reaccion(p, bien); }, 1000);
+    }
+    var FRASES_BIEN = [
+      ['💪', '¡Eso, crack!', 'Tu cerebro acaba de hacer un PR.'],
+      ['🧠', '¡Clavada!', 'Ni el entrenador lo explica mejor.'],
+      ['😎', 'Respuesta limpia', 'Como tu técnica (o como debería ser).'],
+      ['🔥', '¡Fuego!', 'El músculo del cerebro también está creciendo.'],
+      ['🏆', '¡Correctísimo!', 'Ya casi puedes dar consejos sin que nadie te los pida.'],
+      ['⚡', '¡Bingo!', 'Sabiduría muscular directo a la vena.'],
+      ['🎯', '¡En el centro!', 'Así se levanta… el conocimiento.'],
+      ['🦾', '¡Máquina!', 'Hoy entrenas cuerpo y coco.']
+    ];
+    var FRASES_MAL = [
+      ['😅', '¡Uy, casi!', 'Tranquilo, el error también entrena.'],
+      ['🏋️', 'Esa pesaba más de lo que parecía', 'La próxima la levantas.'],
+      ['🙃', 'Fallo técnico', 'Pasa en las mejores familias… y en los mejores gyms.'],
+      ['💧', 'Nop…', 'Respira, hidrátate y a por la siguiente.'],
+      ['🤔', 'Mmm, no', 'Tu primo «el que entrena desde hace años» estaría de acuerdo contigo. Mala señal.'],
+      ['🫠', 'Se te resbaló', 'Lo bueno: aquí fallar no duele.'],
+      ['🐔', 'Respuesta de alas de pollo', 'Nada grave: esta vuelve a salir para que la claves.'],
+      ['📚', 'Esta va al repaso', 'Volverá mañana. Y ahí la reventarás.']
+    ];
+    function reaccion(p, bien) {
+      if (S.terminado) return;
+      var f = azar(bien ? FRASES_BIEN : FRASES_MAL);
+      centro.textContent = '';
+      var fb = el('div', 'jg-fb ' + (bien ? 'bien' : 'mal'));
+      fb.appendChild(el('div', 'jg-fb-emoji', f[0]));
+      fb.appendChild(el('h2', null, f[1]));
+      fb.appendChild(el('p', 'jg-fb-broma', f[2]));
+      if (!bien) { var r = el('div', 'jg-fb-buena'); r.appendChild(el('small', null, 'LA BUENA ERA')); r.appendChild(el('b', null, p.o[p.c])); fb.appendChild(r); }
+      if (p.e) fb.appendChild(el('p', 'jg-fb-exp', p.e));
+      var sig = el('button', 'jg-b pri jg-sig', 'Siguiente ›'); sig.type = 'button'; sig.style.setProperty('--t', '10s');
+      fb.appendChild(sig);
+      centro.appendChild(fb);
+      S.auto = setTimeout(siguiente, 10000);
+      sig.addEventListener('click', function () { clearTimeout(S.auto); siguiente(); });
     }
     function preguntarSalir() {
       if (raiz.querySelector('.jg-capa')) return;

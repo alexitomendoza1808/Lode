@@ -6410,7 +6410,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     for (let i = 0; i < 40 && malas.length < 2; i++) { const v = az(az(otras)); if (!propias.has(v) && !malas.includes(v)) malas.push(v); }
     if (malas.length < 2) return null;
     return { id: 'tec' + Date.now(), n: 7, t: 'mc', q: '¿Cuál de estas es una clave de técnica de «' + vivo.ej.nombre + '»?', o: [az(t)].concat(malas),
-      c: 0, e: 'Las claves: ' + t.join(' · ') + '.' };
+      c: 0, e: 'La chuleta completa: ' + t.join(' · ') + '. Ahora a aplicarla en la siguiente serie 😉' };
   }
   function pintar3d() {
     const r = reg3dActual();
@@ -10279,7 +10279,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v204', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v205', tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
