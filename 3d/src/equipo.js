@@ -105,19 +105,22 @@ class Cargador {
 
 /* ---------- barra olímpica (2,2 m; manguitos de 41,5 cm) ---------- */
 export class Barra {
-  constructor(mats) {
+  // v208: o.cuernos = x donde empiezan los manguitos de una máquina de discos (prensa): sin barra central, solo los
+  // dos «cuernos» a los lados del carro, cargados con los discos exactos
+  constructor(mats, o = {}) {
     const g = geos();
     this.grupo = new THREE.Group();
     const add = (geo, mat, sx, sy, sz, x = 0) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.x = x; this.grupo.add(m); return m; };
-    add(g.cil, mats.aceroMate, 1.31, 0.0145, 0.0145);
+    const x0 = o.cuernos || 0.655;
+    if (!o.cuernos) add(g.cil, mats.aceroMate, 1.31, 0.0145, 0.0145);
     for (const s of [1, -1]) {
-      add(g.cil, mats.acero, 0.415, 0.025, 0.025, s * (0.655 + 0.2075));
-      add(g.cil, mats.acero, 0.02, 0.039, 0.039, s * 0.645);
+      add(g.cil, mats.acero, 0.415, 0.025, 0.025, s * (x0 + 0.2075));
+      add(g.cil, mats.acero, 0.02, 0.039, 0.039, s * (x0 - 0.01));
     }
-    this.carga = new Cargador(mats, 28, 0.657, 1.07);
+    this.carga = new Cargador(mats, 28, x0 + 0.002, x0 + 0.415);
     this.grupo.add(this.carga.grupo);
     this.collar = [1, -1].map((s) => { const m = add(g.cil, mats.marco, 0.032, 0.036, 0.036); m.userData.s = s; return m; });
-    this.cxObj = 0.69; this.cx = 0.69;
+    this.cxObj = x0 + 0.035; this.cx = x0 + 0.035;
   }
   poner(discos, animar) { this.carga.poner(discos, animar); this.cxObj = this.carga.borde + 0.018; if (!animar) this.cx = this.cxObj; }
   actualizar(dt) {
@@ -165,6 +168,35 @@ export class Mancuerna {
   }
   ancla(out) { return out.set(0, 0.11, 0).applyMatrix4(this.grupo.matrixWorld); }
   dispose() { this.carga.dispose(); }
+}
+
+/* ---------- revisión #49: kettlebell (pesa rusa) de hierro fundido: el diámetro de la bola crece con la raíz cúbica del peso
+   (8 kg ≈ 16.5 cm, 16 kg ≈ 21 cm, 24 kg ≈ 24 cm, 32 kg ≈ 26 cm). Marco local: x = asa, y = de las manos hacia la bola ---------- */
+export class Kettlebell {
+  constructor(mats) {
+    this.mats = mats; this.grupo = new THREE.Group(); this.kg = -1; this.alto = 0.2;
+    this.carga = { estilo: 'negro', lista: [], dispose() {} };
+    this.poner(16);
+  }
+  poner(kg) {
+    const w = Math.max(2, Math.min(60, kg || 16));
+    if (Math.abs(w - this.kg) < 1e-6) return;
+    this.kg = w;
+    for (const c of [...this.grupo.children]) { this.grupo.remove(c); c.geometry.dispose(); }
+    const d = 0.165 * Math.cbrt(w / 8), R = d / 2, hw = Math.max(0.12, 0.62 * d), hh = 0.05 + 0.25 * d, ra = 0.0165 + 0.004 * Math.cbrt(w / 8);
+    const m = this.mats.hierro || this.mats.marco;
+    const asa = new THREE.Mesh(new THREE.CylinderGeometry(ra, ra, hw, 14), m); asa.rotation.z = Math.PI / 2; this.grupo.add(asa);
+    for (const s of [1, -1]) {
+      const cu = new THREE.Mesh(new THREE.CylinderGeometry(ra, ra * 1.15, hh + R * 0.35, 12), m);
+      cu.position.set(s * (hw / 2 - ra * 0.3), (hh + R * 0.35) / 2, 0); cu.rotation.z = s * 0.18; this.grupo.add(cu);
+    }
+    const bola = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 20), m); bola.scale.y = 0.96; bola.position.y = hh + R * 0.85; this.grupo.add(bola);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.55, 0.01, 24), m); base.position.y = hh + R * 0.85 + R * 0.92; this.grupo.add(base);
+    this.alto = hh + R * 1.85;
+  }
+  actualizar() { return false; }
+  ancla(out) { return out.set(0, this.alto, 0).applyMatrix4(this.grupo.matrixWorld); }
+  dispose() { for (const c of this.grupo.children) c.geometry.dispose(); }
 }
 
 /* ---------- disco suelto sostenido con las manos (crunch con peso, russian twist): tamaño real según el peso ---------- */

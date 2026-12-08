@@ -42,9 +42,16 @@ function revisarEnPagina(op) {
       const mg = new T(mrg / Math.abs(s.x || 1), mrg / Math.abs(s.y || 1), mrg / Math.abs(s.z || 1));
       b.min.add(mg); b.max.sub(mg);
       if (b.min.x >= b.max.x || b.min.y >= b.max.y || b.min.z >= b.max.z) return;
-      r.push({ inv: o.matrixWorld.clone().invert(), b, tipo: tp, nombre: o.name || o.geometry.type });
+      r.push({ inv: o.matrixWorld.clone().invert(), b, tipo: tp, nombre: o.name || o.geometry.type, cil: o.geometry.type === 'CylinderGeometry' });
     });
     return r;
+  }
+  // revisión: los cilindros (rodillos, barras de mueble) se comprueban como cilindros, no como su caja (las esquinas daban falsos choques)
+  function dentro(c, w) {
+    if (!c.b.containsPoint(w)) return false;
+    if (!c.cil) return true;
+    const cx = (c.b.min.x + c.b.max.x) / 2, cz = (c.b.min.z + c.b.max.z) / 2, rr = (c.b.max.x - c.b.min.x) / 2;
+    return (w.x - cx) ** 2 + (w.z - cz) ** 2 <= rr * rr;
   }
   // discos (InstancedMesh): un cilindro por disco visible
   function discos(obj) {
@@ -99,12 +106,12 @@ function revisarEnPagina(op) {
         if (agarrando && c.tipo === 'equipo') continue;
         if ((z === 'manoL' || z === 'manoR') && c.tipo === 'mueble') continue; // las manos se apoyan en los muebles
         w.copy(v).applyMatrix4(c.inv);
-        if (c.b.containsPoint(w)) { const kk = c.tipo + '|' + z; cuenta[kk] = (cuenta[kk] || 0) + 1; const dk = kk + '|' + hueso[n] + '>' + c.nombre; detalle[dk] = (detalle[dk] || 0) + 1; }
+        if (dentro(c, w)) { const kk = c.tipo + '|' + z; cuenta[kk] = (cuenta[kk] || 0) + 1; const dk = kk + '|' + hueso[n] + '>' + c.nombre; detalle[dk] = (detalle[dk] || 0) + 1; }
       }
       const pierna = z === 'piernas' || hueso[n] === 'Hips';
-      if (pierna) for (const c of nucleos) { w.copy(v).applyMatrix4(c.inv); if (c.b.containsPoint(w)) { pen++; const k2 = hueso[n] + '>' + c.nombre; penDet[k2] = (penDet[k2] || 0) + 1; } }
+      if (pierna) for (const c of nucleos) { w.copy(v).applyMatrix4(c.inv); if (dentro(c, w)) { pen++; const k2 = hueso[n] + '>' + c.nombre; penDet[k2] = (penDet[k2] || 0) + 1; } }
       if (pierna) for (const c of ds) { const r = v.clone().sub(c.centro), a = r.dot(c.eje); if (Math.abs(a) < c.medio - 0.006 && r.addScaledVector(c.eje, -a).length() < c.radio - 0.01) { pen++; penDet[hueso[n] + '>disco'] = (penDet[hueso[n] + '>disco'] || 0) + 1; } }
-      if (z === 'cabeza') for (const c of paraCabeza) { w.copy(v).applyMatrix4(c.inv); if (c.b.containsPoint(w)) { cara++; caraDet[c.nombre] = (caraDet[c.nombre] || 0) + 1; } }
+      if (z === 'cabeza') for (const c of paraCabeza) { w.copy(v).applyMatrix4(c.inv); if (dentro(c, w)) { cara++; caraDet[c.nombre] = (caraDet[c.nombre] || 0) + 1; } }
       if (!agarrando) for (const c of ds) {
         const r = v.clone().sub(c.centro), a = r.dot(c.eje);
         if (Math.abs(a) < c.medio && r.addScaledVector(c.eje, -a).length() < c.radio) { const kk = 'disco|' + z; cuenta[kk] = (cuenta[kk] || 0) + 1; }
@@ -206,7 +213,7 @@ function revisarEnPagina(op) {
   const res = [];
   for (const e of lista) {
     const carga = cargaDemo(e);
-    if (carga.tipo === 'barra') carga.barra = e.e === 'S' ? 0 : 20;
+    if (carga.tipo === 'barra') carga.barra = e.e === 'B' ? 20 : 0;
     await pag.goto(URL + '/3d/preview/index.html');
     await pag.waitForFunction(() => window.preparar);
     await pag.evaluate((op) => { window.__carga = op.carga; return window.preparar(op); }, { cfg: { clip: e.clip, focos: [] }, carga, avatar: '../../assets/3d/avatar.glb', vistas: [0], ancho: 200, alto: 200 });

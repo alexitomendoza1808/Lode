@@ -13,6 +13,22 @@ const PIES = [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]];
 const VB = { lado: { az: 62, el: 12 }, frente: { az: 18, el: 12 }, atras: { az: 200, el: 18 }, arriba: { az: 60, el: 55 } }; // con barra: el lado no queda tapado por los discos
 const rodROM = (a, b, c = [160, 180]) => [{ art: 'rodilla', lado: 'L', p0: [a, b], p1: c }, { art: 'rodilla', lado: 'R', p0: [a, b], p1: c }];
 const mancuernasColgando = (sp, A, o = {}) => ({ L: colgando(sp, A, 'L', o.palma && enPecho(A, o.palma), o), R: colgando(sp, A, 'R', o.palma && enPecho(A, mir(o.palma)), o) });
+// v208: barra en la espalda (sentadilla, Smith, búlgara, zancadas, buenos días, gemelos): manos algo más abiertas y los codos
+// separados del tronco, hacia fuera y abajo (antes quedaban pegados a las costillas)
+function manosEspalda(A, b) {
+  const r = {};
+  for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.46, b.y, b.z), enPecho(A, V(-s * 0.05, 1, -0.2)), enPecho(A, V(0, 0, 1)), enPecho(A, V(s * 0.95, -1, -0.15)));
+  return r;
+}
+// v208: rack frontal (sentadilla frontal, cargada, thruster): la barra descansa en los deltoides y en los dedos, codos altos y
+// hacia delante; el antebrazo queda por debajo de la barra sin tocarla. t = 0 rack … 1 brazos arriba (thruster)
+function manoRack(A, b, k, t = 0) {
+  const s = k === 'L' ? 1 : -1;
+  const dedos = enPecho(A, V(-s * lerp(0.1, 0.05, t), lerp(0.15, 1, t), lerp(-1, -0.12, t)));
+  const palma = enPecho(A, V(0, lerp(1, 0.1, t), lerp(0.1, 1, t)));
+  const polo = enPecho(A, V(s * lerp(0.3, 1, t), lerp(0.55, -0.3, t), lerp(1, 0.3, t)));
+  return mano(V(s * 0.25, b.y, b.z), dedos, palma, polo, lerp(0.55, 1, t));
+}
 // equipo de pila con su columna: el cable va del punto móvil a una polea, sube a la polea de arriba y baja a la pila
 function conPila(spec, xPila, zPila, polea1) {
   spec.equipo = { tipo: 'pila' };
@@ -65,8 +81,8 @@ function sentadilla(o = {}) {
     manos(p, A, M) {
       const b = this.barra(p, A, M).pos, r = {};
       for (const [k, s] of [['L', 1], ['R', -1]]) {
-        if (o.frontal) r[k] = mano(V(s * 0.25, b.y, b.z), enPecho(A, V(-s * 0.15, 0.35, -1)), enPecho(A, V(0, 1, 0.2)), enPecho(A, V(s * 0.25, -0.1, 1)), 0.55);
-        else r[k] = mano(V(s * 0.42, b.y, b.z), enPecho(A, V(0, 1, -0.15)), enPecho(A, V(0, 0, 1)), enPecho(A, V(s * 0.3, -1, -0.5)));
+        if (o.frontal) r[k] = manoRack(A, b, k);
+        else Object.assign(r, manosEspalda(A, b));
       }
       return r;
     },
@@ -88,19 +104,21 @@ function sentadillaMancuerna(o = {}) {
     equipo: { tipo: 'mancuernas', manos: ['G'] },
     musculos: sumo ? [['aductores', 'gluteos'], ['cuadriceps']] : [['cuadriceps'], ['gluteos']],
     tempo: TEMPO.normal, lineas: LP,
-    stance: sumo ? 0.34 : 0.19,
+    stance: sumo ? 0.40 : 0.19,
     cuerpo(p, M) {
       const q = suave(p);
       const c = caderaRod(M, 0, lerp(sumo ? 88 : 72, 176, q), lerp(sumo ? -0.08 : -0.13, -0.01, q), this.stance - M.cadera.x - (sumo ? 0.06 : 0.03));
-      const pitch = lerp(sumo ? 18 : 26, 3, q);
+      const pitch = lerp(sumo ? 24 : 26, 3, q);
       return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: -3, cabeza: -pitch * 0.6, esc: { L: [0, 0.01], R: [0, 0.01] } };
     },
     manos(p, A, M) {
       if (sumo) {
-        // brazos colgando, las dos manos juntas en la cabeza de arriba de la mancuerna vertical
-        const r = brazosP(this, A, V(0.06, -1, 0.28), V(-0.14, -1, 0.28), V(-1, 0, 0), { cierre: 0.7 });
+        // revisión #60: brazos rectos hacia delante y abajo, las dos manos juntas en la cabeza de arriba; la mancuerna cuelga DELANTE
+        // de la entrepierna (entre los muslos abiertos) y no la atraviesa en ningún punto del recorrido
+        const r = brazosP(this, A, V(-0.3, -1, 0.6), V(-0.3, -1, 0.6), V(-1, 0, 0), { cierre: 0.7 });
         const m = centro(r), up = enPecho(A, V(0, 1, 0));
-        r.G = { grip: m.clone().addScaledVector(up, -0.09), dir: enPecho(A, V(0, 0, 1)), eje: up, polo: V(0, 0, -1) };
+        // revisión #60: a media bajada la cabeza de arriba rozaba la entrepierna: la mancuerna baja 3 cm en las manos en el tramo medio
+        r.G = { grip: m.clone().addScaledVector(up, -0.115), dir: enPecho(A, V(0, 0, 1)), eje: up, polo: V(0, 0, -1) };
         return r;
       }
       // goblet: mancuerna vertical pegada al pecho, las manos debajo de la cabeza de arriba
@@ -109,7 +127,7 @@ function sentadillaMancuerna(o = {}) {
       r.G = { grip: m.clone().addScaledVector(up, -0.03), dir: enPecho(A, V(0, 0, 1)), eje: up, polo: V(0, 0, -1) };
       return r;
     },
-    piernas() { const a = sumo ? 35 : 20; return { pie: { L: pie(this.stance, 0, dirAng(a, -6)), R: pie(-this.stance, 0, dirAng(-a, -6)) }, rodilla: { L: dirAng(a + 4, 0), R: dirAng(-a - 4, 0) } }; },
+    piernas() { const a = sumo ? 40 : 20; return { pie: { L: pie(this.stance, 0, dirAng(a, -6)), R: pie(-this.stance, 0, dirAng(-a, -6)) }, rodilla: { L: dirAng(a + 4, 0), R: dirAng(-a - 4, 0) } }; },
     pies: PIES, sombrasFijas: [[0, 0, 0, 0.5, 0.4, 0.5]], vistas: VISTAS.pie,
     rom: rodROM(sumo ? 75 : 60, sumo ? 110 : 100)
   };
@@ -154,12 +172,12 @@ function bulgara(o = {}) {
     cad(p, M) { const q = suave(p); return caderaRod(M, zD, lerp(86, 172, q), lerp(-0.33, -0.22, q), 0.02); },
     cuerpo(p, M) { const c = this.cad(p, M), pitch = lerp(o.smith ? 8 : 16, 4, suave(p)); return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: -3, cabeza: -6 }; },
     manos(p, A, M) {
-      if (o.smith) { const b = this.barra(p, A, M).pos, r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.42, b.y, b.z), enPecho(A, V(0, 1, -0.15)), enPecho(A, V(0, 0, 1)), enPecho(A, V(s * 0.6, -1, -0.3))); return r; }
+      if (o.smith) { const b = this.barra(p, A, M).pos, r = {}; Object.assign(r, manosEspalda(A, b)); return r; }
       return mancuernasColgando(this, A, { palma: V(-1, 0, 0) });
     },
     piernas(p, A, M) {
       return {
-        pie: { L: pie(0.11, zD, dirAng(6, -6)), R: pieA(V(-0.12, hB + 0.12, zB + 0.04), n(0, -0.12, -1), n(0, 1, -0.12)) },
+        pie: { L: pie(0.11, zD, dirAng(6, -6)), R: pieA(V(-0.12, hB + 0.062, zB + 0.03), n(0, -0.3, -1), n(0, -1, 0.3)) /* v208: empeine apoyado en el banco (planta hacia arriba) */ },
         rodilla: { L: dirAng(10, 0), R: n(-0.05, -1, 0.15) }
       };
     },
@@ -181,7 +199,7 @@ function zancada(o = {}) {
     cad(p, M) { const q = suave(p); return caderaRod(M, zD, lerp(88, 168, q), lerp(-0.36, -0.3, q), 0.02); },
     cuerpo(p, M) { const c = this.cad(p, M), pitch = lerp(6, 3, p); return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: -3, cabeza: -4 }; },
     manos(p, A) {
-      if (this.barra) { const b = this.barra(p, A).pos, r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.42, b.y, b.z), enPecho(A, V(0, 1, -0.15)), enPecho(A, V(0, 0, 1)), enPecho(A, V(s * 0.6, -1, -0.3))); return r; }
+      if (this.barra) { const b = this.barra(p, A).pos, r = {}; Object.assign(r, manosEspalda(A, b)); return r; }
       return mancuernasColgando(this, A, { palma: V(-1, 0, 0) });
     },
     piernas(p) {
@@ -201,6 +219,54 @@ function zancada(o = {}) {
 SPECS.zancadaMancuernas = zancada();
 SPECS.zancadaBarra = zancada({ barra: true });
 SPECS.zancadaSmith = zancada({ smith: true });
+
+// v208: ZANCADAS CAMINANDO de verdad: cada repetición avanza un paso y alterna la pierna (ciclo de 2 repeticiones). La cámara
+// acompaña: el avatar se queda en su sitio y el suelo (franjas) se desplaza a la misma velocidad que el pie apoyado, de modo
+// que el pie de apoyo no patina y el final del ciclo encaja exactamente con el principio.
+function zancadaCaminando() {
+  const PASO = 0.74, SP = PASO / 2;
+  const sp = {
+    equipo: { tipo: 'mancuernas' }, musculos: [['cuadriceps', 'gluteos'], ['isquios']], lineas: LP,
+    tempo: { con: 1.1, arriba: 0.5, exc: 1.5, abajo: 0.5, ciclo: 2 },
+    // s = momento dentro de la repetición; lado de la pierna que da el paso; avance de la cámara
+    est(p) { const c = ((p % 1) + 1) % 1, r = Math.min(1, Math.floor(c * 2)), s = c * 2 - r; return { c, r, s, lado: r === 0 ? 'L' : 'R', cam: 2 * PASO * c - r * PASO }; },
+    alturas(M) {
+      if (this._h && this._hM === M) return this._h;
+      this._hM = M;
+      return (this._h = { pie: caderaRod(M, 0, 176, -0.02, 0.02).y, abajo: caderaRod(M, PASO, 90, -0.36, 0.02).y });
+    },
+    // trayectoria en el «mundo» de la repetición (el pie de atrás empieza en z = 0 y acaba junto al de delante en z = PASO)
+    mundo(s, M) {
+      const h = this.alturas(M), k = (a, b, x) => suave(Math.max(0, Math.min(1, (x - a) / (b - a))));
+      const zH = lerp(lerp(lerp(-0.02, PASO * 0.32, k(0, 0.28, s)), PASO - 0.36, k(0.28, 0.5, s)), PASO - 0.02, k(0.62, 1, s));
+      const yH = s < 0.28 ? lerp(h.pie, h.pie - 0.04, k(0, 0.28, s)) : s < 0.62 ? lerp(h.pie - 0.04, h.abajo, k(0.28, 0.5, s)) : lerp(h.abajo, h.pie, k(0.62, 0.95, s));
+      const zD = lerp(0, PASO, k(0.02, 0.28, s)), yD = Math.sin(Math.PI * k(0.02, 0.28, s)) * 0.09;
+      const zT = lerp(0, PASO, k(0.66, 0.98, s)), yT = Math.sin(Math.PI * k(0.66, 0.98, s)) * 0.1;
+      const puntillas = s < 0.62 ? k(0.25, 0.48, s) : 1 - k(0.62, 0.72, s);
+      return { zH, yH, zD, yD, zT, yT, puntillas };
+    },
+    cuerpo(p, M) { const e = this.est(p), w = this.mundo(e.s, M), pitch = 4; return { pelvis: pelvisDe(M, w.yH, w.zH - e.cam, pitch), pitch, curva: -3, cabeza: -4 }; },
+    manos(p, A) { return mancuernasColgando(this, A, { palma: V(-1, 0, 0) }); },
+    piernas(p, A, M) {
+      const e = this.est(p), w = this.mundo(e.s, M || this.M), del = e.lado, tra = del === 'L' ? 'R' : 'L', x = (k) => (k === 'L' ? 0.12 : -0.12);
+      const r = { pie: {}, rodilla: { L: n(0.06, -0.15, 1), R: n(-0.06, -0.15, 1) } };
+      r.pie[del] = pieA(V(x(del), 0.085 + w.yD, w.zD - e.cam), n(x(del) * 0.4, 0, 1), V(0, 1, 0));
+      const a = w.puntillas * 48 * RAD; // el pie de atrás se apoya en la punta
+      r.pie[tra] = pieA(V(x(tra), 0.085 + w.yT + Math.sin(a) * 0.13, w.zT - e.cam), n(0, -Math.sin(a), Math.cos(a)), n(0, Math.cos(a), Math.sin(a)));
+      return r;
+    },
+    partes(mats) {
+      // franjas del suelo que avanzan con el paso (la cámara sigue al avatar)
+      const g = new THREE.Group();
+      for (let i = -8; i <= 8; i++) { const f = contacto(caja(mats, 'marco', 1.1, 0.004, 0.035, 0, 0.002, i * SP, 0.001)); g.add(f); }
+      return [{ obj: g, upd: (p) => { const e = this.est(p); g.position.z = -((2 * PASO * e.c) % SP); } }];
+    },
+    pies: PIES, vistas: { lado: { az: 90, el: 10 }, frente: { az: 28, el: 12 }, atras: { az: 205, el: 18 }, arriba: { az: 70, el: 55 } },
+    rom: []
+  };
+  return sp;
+}
+SPECS.zancadaCaminando = zancadaCaminando();
 
 // subir al cajón: pie izquierdo arriba, el derecho acompaña hasta quedar de pie sobre el cajón
 SPECS.stepUp = {
@@ -232,12 +298,15 @@ function hack(o = {}) {
   const ang = o.ang || 45;                         // inclinación del respaldo respecto de la vertical
   const ax = n(0, Math.cos(ang * RAD), -Math.sin(ang * RAD)); // eje del tronco (hacia la cabeza)
   const zT = 0.42;                                  // tobillos sobre la plataforma
+  // v208: plataforma de los pies inclinada (el borde delantero más alto), como en la máquina real; los pies apoyan en ella
+  const inc = o.ang ? 15 : 20, nP = n(0, Math.cos(inc * RAD), -Math.sin(inc * RAD)), ySuela = 0.1;
+  const suela = (x) => V(x, ySuela, zT);
   const sp = {
     musculos: [['cuadriceps'], ['gluteos']], tempo: TEMPO.normal, lineas: LP,
-    hip1(M) { const c = caderaRod(M, zT, 168, -0.28 - (o.ang ? 0.05 : 0), 0.04, 0.145); return V(0, c.y, c.z); },
+    hip1(M) { const c = caderaRod(M, zT, 168, -0.28 - (o.ang ? 0.05 : 0), 0.04, ySuela + 0.085); return V(0, c.y, c.z); },
     hip(p, M) {
       const h1 = this.hip1(M), d = distRod(M, o.rodAbajo || 78);
-      const s = recorrido(h1, ax.clone().negate(), V(0, 0.145 + M.tobillo - 0.085, zT), d);
+      const s = recorrido(h1, ax.clone().negate(), suela(0).addScaledVector(nP, M.tobillo), d);
       return h1.clone().addScaledVector(ax, -s * (1 - suave(p)) * (o.arco ? 1 : 1)).add(o.arco ? V(0, 0, -0.06 * Math.sin((1 - p) * Math.PI)) : V(0, 0, 0));
     },
     cuerpo(p, M) { const h = this.hip(p, M), pitch = -ang; return { pelvis: pelvisDe(M, h.y, h.z, pitch), pitch, curva: -2, cabeza: 14 }; },
@@ -246,7 +315,10 @@ function hack(o = {}) {
       for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.hombro[k]; r[k] = mano(h.clone().addScaledVector(enPecho(A, V(1, 0, 0)), s * 0.13).addScaledVector(A.nPecho, 0.13).addScaledVector(A.uPecho, 0.02), enPecho(A, V(0, 1, 0.3)), enPecho(A, V(-s, 0, 0)), enPecho(A, V(s, -0.6, 0.2))); }
       return r;
     },
-    piernas() { return { pie: { L: pie(0.16, zT, dirAng(14, -6), 0.145), R: pie(-0.16, zT, dirAng(-14, -6), 0.145) }, rodilla: { L: dirAng(16, 0), R: dirAng(-16, 0) } }; },
+    piernas(p, A, M) {
+      const d = (s) => n(s * 0.25, Math.sin(inc * RAD), Math.cos(inc * RAD)); // la punta sube por la pendiente
+      return { pie: { L: pieSobre(M || this.M, suela(0.16), nP, d(1)), R: pieSobre(M || this.M, suela(-0.16), nP, d(-1)) }, rodilla: { L: dirAng(16, 0), R: dirAng(-16, 0) } };
+    },
     puntoCable(p, A) { return A.hombroM.clone().addScaledVector(ax, 0.1).add(V(0, 0, -0.2)); },
     partes(mats, A0, M) {
       const g = new THREE.Group();
@@ -266,7 +338,10 @@ function hack(o = {}) {
     },
     props(mats, A0, M) {
       const g = new THREE.Group();
-      g.add(caja(mats, 'marco', 0.7, 0.04, 0.5, 0, 0.04, zT + 0.03, 0.01));
+      // plataforma inclinada: la cara de arriba pasa por las suelas; debajo, un soporte en cuña hasta la base
+      const pl = apoyo(caja(mats, 'marco', 0.72, 0.04, 0.56, 0, 0, 0, 0.01)); pl.rotation.x = -inc * RAD; pl.position.copy(suela(0).addScaledVector(nP, -0.02)).add(V(0, 0, 0.04)); g.add(pl);
+      const cu = caja(mats, 'acero', 0.6, 0.05, 0.42, 0, 0.05, zT + 0.02, 0.01); g.add(cu);
+      for (const s of [1, -1]) { const pa = caja(mats, 'acero', 0.04, 0.16, 0.04, s * 0.3, 0.08, zT + 0.2, 0.005); g.add(pa); }
       for (const s of [1, -1]) { const r = caja(mats, 'acero', 0.04, 1.9, 0.04, s * 0.32, 0, 0, 0.01); r.position.set(s * 0.32, 1.0, -0.35); r.rotation.x = -ang * RAD * 0.98; g.add(r); }
       g.add(caja(mats, 'marco', 0.8, 0.05, 1.6, 0, 0.025, -0.3));
       return g;
@@ -283,8 +358,12 @@ SPECS.sentadillaPendular = hack({ ang: 25, arco: true, rodAbajo: 72 });
 function prensa(o = {}) {
   const r = n(0, Math.sin(45 * RAD), Math.cos(45 * RAD));           // dirección de la guía
   const sp = {
+    // v208: prensa de DISCOS (sin pila ni polea): el carro lleva dos cuernos a los lados con los discos exactos
+    equipo: { tipo: 'barra', cuernos: 0.4 },
     musculos: o.gemelo ? [['pantorrillas']] : [['cuadriceps'], ['gluteos']], tempo: o.gemelo ? TEMPO.aislado : TEMPO.normal, lineas: LP,
     cuerpo(p, M) { return { pelvis: V(0, 0.43 + M.atrasHips * 0.7, 0), pitch: -58, curva: 4, cabeza: 22 }; },
+    // eje de los cuernos: detrás de la plataforma (lado contrario a los pies) y algo más abajo
+    barra(p, A) { const M = this.M; return { pos: this.plataforma(p, A, M).addScaledVector(r, 0.16).add(V(0, -0.05, 0)), eje: V(1, 0, 0) }; },
     // punto medio de los tobillos: sobre la guía, a la distancia que da la rodilla pedida
     tob(p, A, M) {
       const h = A.caderaM, base = h.clone().add(V(0, 0.18, 0.25));
@@ -316,9 +395,11 @@ function prensa(o = {}) {
       }
       return res;
     },
-    puntoCable(p, A, M) { return this.plataforma(p, A, M).add(V(0, -0.1, 0.05)); },
     partes(mats, A0, M) {
+      // carro: plataforma + bastidor que sube por las guías + brazos hasta los cuernos de los discos
       const g = new THREE.Group(); const pl = caja(mats, 'marco', 0.62, 0.04, 0.52, 0, 0, 0, 0.01); pl.rotation.x = 45 * RAD; g.add(pl);
+      const bt = caja(mats, 'acero', 0.74, 0.06, 0.06, 0, 0, 0, 0.01); bt.position.copy(r.clone().multiplyScalar(0.14).add(V(0, -0.05, 0))); g.add(bt);
+      for (const sx of [1, -1]) { const br = caja(mats, 'acero', 0.05, 0.05, 0.2, sx * 0.36, 0, 0, 0.01); br.rotation.x = 45 * RAD; br.position.copy(r.clone().multiplyScalar(0.08).add(V(sx * 0.36, -0.03, 0))); g.add(br); }
       return [{ obj: g, upd: (p, A) => g.position.copy(this.plataforma(p, A, M).addScaledVector(r, 0.02)) }];
     },
     props(mats, A0, M) {
@@ -334,7 +415,7 @@ function prensa(o = {}) {
     pies: [], vistas: { lado: { az: 90, el: 12 }, frente: { az: 30, el: 16 }, atras: { az: 200, el: 25 }, arriba: { az: 100, el: 60 } },
     rom: o.gemelo ? [] : rodROM(70, 100, [150, 180])
   };
-  return subidaAcerca(conPila(sp, -0.95, -0.4, V(-0.6, 0.25, 0.9)));
+  return sp;
 }
 SPECS.prensa = prensa();
 SPECS.pantorrillaPrensa = prensa({ gemelo: true });
@@ -396,7 +477,7 @@ function bisagra(o = {}) {
       return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: -3, cabeza: -pitch * 0.5, esc: { L: [0, 0.015], R: [0, 0.015] } };
     },
     manos(p, A, M) {
-      if (o.espalda) { const b = this.barra(p, A).pos, r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.42, b.y, b.z), enPecho(A, V(0, 1, -0.15)), enPecho(A, V(0, 0, 1)), enPecho(A, V(s * 0.3, -1, -0.5))); return r; }
+      if (o.espalda) { const b = this.barra(p, A).pos, r = {}; Object.assign(r, manosEspalda(A, b)); return r; }
       const M2 = M || this.M;
       if (o.manc) {
         const r = {};
@@ -466,11 +547,15 @@ SPECS.pullThrough = conPila({
   cuerpo(p, M) { const c = this.cad(p, M), pitch = lerp(68, 3, suave(p)); return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: -3, cabeza: -pitch * 0.5 }; },
   manos(p, A, M) {
     const q = suave(p);
-    // los brazos cuelgan rectos; abajo pasan entre las piernas, arriba quedan delante de la cadera
-    const d = n(0.02, -1, lerp(-0.55, 0.15, q));
-    const L = brazoFK(this, A, 'L', V(-0.25 + d.x, d.y, d.z), V(-0.3, d.y, d.z), V(-1, 0, 0), {});
-    const R = brazoFK(this, A, 'R', V(0.25 - d.x, d.y, d.z), V(0.3, d.y, d.z), V(1, 0, 0), {});
-    return { L, R };
+    // revisión #47: brazos rectos; abajo las manos (y la cuerda) quedan juntas BAJO LA ENTREPIERNA, entre los muslos y por
+    // detrás de la línea de la cadera; arriba quedan delante de la cadera. Se interpola la dirección hombro → objetivo.
+    const c = A.cadera.L.clone().add(A.cadera.R).multiplyScalar(0.5), r = {};
+    for (const [k, s] of [['L', 1], ['R', -1]]) {
+      const h = A.hombro[k], abajo = c.clone().add(V(s * 0.035, -0.2, 0.06)).sub(h).normalize(), arriba = n(-s * 0.02, -1, 0.15);
+      const d = abajo.clone().lerp(arriba, q).normalize();
+      r[k] = brazoFK(this, A, k, d, d, V(-s, 0, 0), { dedos: d.clone().add(V(0, 0, -0.15)) });
+    }
+    return r;
   },
   piernas() { return { pie: { L: pie(0.24, 0, dirAng(20, -6)), R: pie(-0.24, 0, dirAng(-20, -6)) }, rodilla: { L: dirAng(22, 0), R: dirAng(-22, 0) } }; },
   puntoCable(p, A) { const m = this.manos(p, A, this.M); return centro(m).add(V(0, -0.05, -0.04)); },
@@ -478,17 +563,23 @@ SPECS.pullThrough = conPila({
   pies: PIES, vistas: VISTAS.pie, rom: [{ art: 'cadera', lado: 'L', p0: [80, 130], p1: [160, 180] }]
 }, 0, -1.15, V(0, 0.12, -0.95));
 
-// swing con mancuerna (en lugar de kettlebell): bisagra explosiva, la mancuerna pasa entre las piernas y sube a la altura del pecho
+// kettlebell swing: bisagra explosiva, la pesa rusa pasa entre las piernas y sube a la altura del pecho
 SPECS.kettlebellSwing = {
-  equipo: { tipo: 'mancuernas', manos: ['G'] }, musculos: [['gluteos'], ['isquios'], ['dorsal']], tempo: TEMPO.explosivo, lineas: LP,
+  equipo: { tipo: 'mancuernas', manos: ['G'], kettlebell: true }, musculos: [['gluteos'], ['isquios'], ['dorsal']], tempo: TEMPO.explosivo, lineas: LP,
   cad(p, M) { const q = suave(p); return caderaRod(M, 0, lerp(150, 176, q), lerp(-0.3, -0.02, q), 0.2 - M.cadera.x); },
   cuerpo(p, M) { const c = this.cad(p, M), pitch = lerp(58, -2, suave(p)); return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: -3, cabeza: -pitch * 0.5 }; },
   manos(p, A) {
-    const q = suave(p), d = n(0.0, lerp(-1, 0.05, q), lerp(-0.3, 1, q));
-    const L = brazoFK(this, A, 'L', d.clone().add(V(-0.12, 0, 0)), d.clone().add(V(-0.16, 0, 0)), V(-1, 0, 0), { cierre: 0.75 });
-    const R = brazoFK(this, A, 'R', d.clone().add(V(0.12, 0, 0)), d.clone().add(V(0.16, 0, 0)), V(1, 0, 0), { cierre: 0.75 });
-    const m = centro({ L, R }), ax = d.clone().negate();
-    return { L, R, G: { grip: m.addScaledVector(ax, -0.0).addScaledVector(d, 0.1), dir: n(0, 0, 1), eje: d.clone(), polo: V(0, 0, -1) } };
+    // revisión #49: brazos rectos; abajo las manos quedan bajo la entrepierna y la pesa pasa por detrás, entre los muslos;
+    // arriba los brazos quedan horizontales a la altura del pecho. Manos juntas en el asa.
+    const q = suave(p), c = A.cadera.L.clone().add(A.cadera.R).multiplyScalar(0.5), dd = {};
+    for (const [k, s] of [['L', 1], ['R', -1]]) {
+      const abajo = c.clone().add(V(s * 0.05, -0.17, 0.03)).sub(A.hombro[k]).normalize(), arriba = n(-s * 0.2, 0.05, 1);
+      dd[k] = abajo.lerp(arriba, q).normalize();
+    }
+    const L = brazoFK(this, A, 'L', dd.L, dd.L, V(-1, 0, 0), { cierre: 0.75 });
+    const R = brazoFK(this, A, 'R', dd.R, dd.R, V(1, 0, 0), { cierre: 0.75 });
+    const d = dd.L.clone().add(dd.R).normalize(), m = centro({ L, R });
+    return { L, R, G: { grip: m.addScaledVector(d, 0.005), dir: d.clone(), eje: V(1, 0, 0), polo: V(0, 0, -1) } };
   },
   piernas() { return { pie: { L: pie(0.3, 0, dirAng(24, -6)), R: pie(-0.3, 0, dirAng(-24, -6)) }, rodilla: { L: dirAng(28, 0), R: dirAng(-28, 0) } }; },
   pies: PIES, vistas: VISTAS.pie, rom: [{ art: 'cadera', lado: 'L', p0: [80, 130], p1: [165, 185] }]
@@ -626,6 +717,7 @@ SPECS.curlNordico = {
    GLÚTEOS: hip thrust, puente, patadas, abducción / aducción
    ===================================================================== */
 // la parte alta de la espalda apoyada en el canto del banco; la cadera sube hasta dejar el tronco horizontal
+const AP_N0 = 0.012, AP_Y0 = 0.02;
 function hipThrust(o = {}) {
   const hB = o.suelo ? 0.0 : 0.42;
   const sp = {
@@ -640,12 +732,17 @@ function hipThrust(o = {}) {
     },
     cuerpo(p, M) { return { pelvis: this.pelvisP(p, M), pitch: this.pitch(p), curva: o.suelo ? 0 : -2, cabeza: o.suelo ? -20 : lerp(40, 70, p) }; },
     zTob(M) { const pe = this.pelvisP(1, M); return pe.z + M.muslo * 0.92 + 0.04; },
-    barra(p, A) { const n2 = enPelvis(A, V(0, 0, 1)), M = this.M; return { pos: A.caderaM.clone().addScaledVector(n2, M.frenteZ(-M.dyPecho) + M.dzPecho + 0.05).addScaledVector(enPelvis(A, V(0, 1, 0)), 0.02), eje: V(1, 0, 0) }; },
+    // v208: la barra (o el cojín) APOYA en el pliegue de la cadera en todo el recorrido: medido con la malla, la piel se aleja al
+    // extender la cadera (arriba sobraban 5 cm y abajo se hundía 1 cm)
+    apoyoCadera(p) { return lerp(AP_N0, -0.047, suave(p)); },
+    apoyoArriba(p) { return lerp(AP_Y0, 0.02, suave(p)); },
+    barra(p, A) { const n2 = enPelvis(A, V(0, 0, 1)), M = this.M; return { pos: A.caderaM.clone().addScaledVector(n2, M.frenteZ(-M.dyPecho) + M.dzPecho + 0.05 + this.apoyoCadera(p)).addScaledVector(enPelvis(A, V(0, 1, 0)), this.apoyoArriba(p)), eje: V(1, 0, 0) }; },
     manos(p, A, M) {
       if (o.suelo) { const A0 = anclasEn(this, 0), r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A0.cadera[k]; r[k] = mano(V(s * 0.27, M.palma + 0.012, h.z - 0.05), n(0, 0, 1), V(0, -1, 0), V(s, 0.3, 0), 0); } return r; }
       if (o.corporal || o.maquina) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r[k] = mano(h.clone().add(V(s * 0.18, 0.12, 0.05)), enPelvis(A, V(0, 0.2, 1)), enPelvis(A, V(-s, 0, 0)), V(s, 0, 0), o.maquina ? 1 : 0.2); } return r; }
       const b = this.barra(p, A).pos, r = {};
-      for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.3, b.y, b.z), enPelvis(A, V(0, -1, -0.4)), enPelvis(A, V(0, -0.3, -1)), V(s * 0.6, 0.4, -1));
+      // v208: manos sobre la barra con la muñeca neutra (los dedos siguen al antebrazo), codos hacia fuera y abajo
+      for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.3, b.y, b.z), enPelvis(A, V(s * 0.1, -0.35, -1)), enPelvis(A, V(0, -1, 0.3)), V(s * 0.8, 0.2, -1), 0.9);
       return r;
     },
     piernas(p, A, M) { const z = this.zTob(M); return { pie: { L: pie(0.17, z, dirAng(12, -6)), R: pie(-0.17, z, dirAng(-12, -6)) }, rodilla: { L: n(0.2, 1, 0.4), R: n(-0.2, 1, 0.4) } }; },
@@ -653,17 +750,23 @@ function hipThrust(o = {}) {
       const g = new THREE.Group();
       if (o.suelo) { g.add(esterilla(mats, 0.2)); return g; }
       const b = banco(mats, 1.2, hB); b.rotation.y = Math.PI / 2; b.position.set(0, 0, -0.13); g.add(b);
-      if (o.smith) g.add(smith(mats, this.barra(1, anclasEn(this, 1)).pos.z));
+      if (o.smith) g.add(smith(mats, this.zSmith()));
       return g;
     },
     pies: PIES, vistas: { lado: { az: 62, el: 14 }, frente: { az: 30, el: 18 }, atras: { az: 150, el: 30 }, arriba: { az: 70, el: 60 } },
     rom: [{ art: 'cadera', lado: 'L', p0: o.suelo ? [95, 150] : [80, 140], p1: [160, 195] }]
   };
-  if (o.smith) { sp.barra0 = sp.barra; sp.barra = function (p, A) { const r = this.barra0(p, A); r.pos.z = this.barra0(1, anclasEn(this, 1)).pos.z; return r; }; }
+  // revisión: en la Smith la barra va por un carril vertical (z fija = punto medio del recorrido libre); la altura se recalcula sobre
+  // el plano frontal de la pelvis para que apoye en la cadera sin atravesarla abajo ni flotar arriba
+  if (o.smith) {
+    sp.barra0 = sp.barra;
+    sp.zSmith = function () { if (this._zS == null) { const a = this.barra0(0, anclasEn(this, 0)).pos.z, b = this.barra0(1, anclasEn(this, 1)).pos.z; this._zS = (a + b) / 2; } return this._zS; };
+    sp.barra = function (p, A) { const r = this.barra0(p, A), n2 = enPelvis(A, V(0, 0, 1)), z = this.zSmith(); r.pos.y -= n2.z * (z - r.pos.z) / Math.max(0.2, n2.y); r.pos.z = z; r.pos.y -= 0.03 * Math.sin(Math.PI * p) ** 2; return r; };
+  }
   if (o.maquina) {
     delete sp.barra;
     sp.puntoCable = function (p, A) { return A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), 0.15); };
-    sp.partes = function (mats, A0, M) { const pad = apoyo(caja(mats, 'tapiz', 0.5, 0.1, 0.08, 0, 0, 0, 0.035)); return [{ obj: pad, upd: (p, A) => { pad.position.copy(A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), M.frenteZ(-M.dyPecho) + M.dzPecho + 0.046).addScaledVector(enPelvis(A, V(0, 1, 0)), 0.1)); pad.quaternion.copy(A.qPelvis); } }]; };
+    sp.partes = function (mats, A0, M) { /* revisión: cojín cilíndrico (rodillo) que se asienta en el pliegue de la cadera como la barra */ const pad = new THREE.Group(), rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.40, 20), mats.tapiz)); rod.rotation.z = Math.PI / 2; pad.add(rod); return [{ obj: pad, upd: (p, A) => { pad.position.copy(A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), M.frenteZ(-M.dyPecho) + M.dzPecho + 0.05 + 0.032 - 0.0145 + lerp(0.01, 0, suave(p)) + this.apoyoCadera(p)).addScaledVector(enPelvis(A, V(0, 1, 0)), this.apoyoArriba(p) + lerp(0.025, 0, suave(p)))); pad.quaternion.copy(A.qPelvis); } }]; };
     return conPila(sp, -0.9, 0.3, V(-0.9, 0.6, 0.3));
   }
   return sp;
@@ -784,7 +887,7 @@ function pantorrilla(o = {}) {
       return { pelvis: pelvisDe(M, hy, t.z - 0.02, pitch), pitch, curva: -2, cabeza: -4 };
     },
     manos(p, A, M) {
-      if (o.smith) { const b = A.detras(0.12, 0.022), r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.42, b.y, b.z), enPecho(A, V(0, 1, -0.15)), enPecho(A, V(0, 0, 1)), enPecho(A, V(s * 0.3, -1, -0.5))); return r; }
+      if (o.smith) { const b = A.detras(0.12, 0.022), r = {}; Object.assign(r, manosEspalda(A, b)); return r; }
       if (o.manc) return mancuernasColgando(this, A, { palma: V(-1, 0, 0) });
       if (o.sentado) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r[k] = mano(h.clone().add(V(s * 0.16, M.musloDelante + 0.12, M.muslo * 0.7)), n(0, 0, 1), V(-s, 0, 0), V(s * 0.4, -0.3, -1)); } return r; }
       const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.hombro[k]; r[k] = mano(h.clone().add(V(s * 0.12, 0.08, 0.16)), n(0, 1, 0.3), V(-s, 0, 0), V(s * 0.6, -1, 0.2)); } return r;
@@ -845,18 +948,16 @@ SPECS.thruster = {
     const t = suave(Math.max(0, (p - 0.45) / 0.55));
     const rackP = A.rack();
     const top = A.hombroM.clone().add(V(0, M.alc(176) * 0.97, -0.01));
-    const pos = rackP.clone().lerp(top, t);
-    // la barra rodea la cara por delante
-    const c = A.cabezaC, rr = A.cabezaR + 0.04, dy = pos.y - c.y;
-    if (Math.abs(dy) < rr) pos.z = Math.max(pos.z, c.z + Math.sqrt(rr * rr - dy * dy));
+    // v208: la barra rodea la cara por delante con un arco continuo (antes saltaba al salir de la zona de la cabeza)
+    const c = A.cabezaC, rr = A.cabezaR + 0.04, zMin = (y) => { const dy = y - c.y; return Math.abs(dy) < rr ? c.z + Math.sqrt(rr * rr - dy * dy) : -1e9; };
+    let amp = 0;
+    for (let i = 6; i < 40; i++) { const u = i / 40, q0 = rackP.clone().lerp(top, u); amp = Math.max(amp, (zMin(q0.y) - q0.z) / Math.sin(Math.PI * u)); }
+    const pos = rackP.clone().lerp(top, t); pos.z += Math.max(0, amp) * Math.sin(Math.PI * t);
     return { pos, eje: V(1, 0, 0) };
   },
   manos(p, A, M) {
     const b = this.barra(p, A, M).pos, t = suave(Math.max(0, (p - 0.45) / 0.55)), r = {};
-    for (const [k, s] of [['L', 1], ['R', -1]]) {
-      const dedos = enPecho(A, V(-s * 0.1, lerp(0.35, 1, t), lerp(-1, -0.15, t))), palma = enPecho(A, V(0, lerp(1, 0, t), lerp(0.2, 1, t)));
-      r[k] = mano(V(s * 0.27, b.y, b.z), dedos, palma, enPecho(A, V(s * lerp(0.25, 0.8, t), lerp(-0.1, -1, t), lerp(1, 0.2, t))), lerp(0.75, 1, t));
-    }
+    for (const k of ['L', 'R']) r[k] = manoRack(A, b, k, t);
     return r;
   },
   piernas() { return { pie: { L: pie(0.2, 0, dirAng(20, -6)), R: pie(-0.2, 0, dirAng(-20, -6)) }, rodilla: { L: dirAng(22, 0), R: dirAng(-22, 0) } }; },
@@ -876,7 +977,7 @@ SPECS.cargadaPotencia = {
     ]);
   },
   k(p) { return claves(p, this.K(this.M)); },
-  cuerpo(p, M) { const k = this.k(p); const c = caderaRod(M, 0, k.rod, k.dz, 0.16 - M.cadera.x, 0.085 + k.talon); return { pelvis: pelvisDe(M, c.y, c.z, k.pitch), pitch: k.pitch, curva: -4, cabeza: -k.pitch * 0.5 }; },
+  cuerpo(p, M) { const k = this.k(p); const c = caderaRod(M, 0, k.rod, k.dz, 0.16 - M.cadera.x, 0.085 + Math.max(0, k.talon)); return { pelvis: pelvisDe(M, c.y, c.z, k.pitch), pitch: k.pitch, curva: -4, cabeza: -k.pitch * 0.5 }; },
   manos(p, A, M) {
     const k = this.k(p);
     if (k.bar < 0.999) {
@@ -888,15 +989,18 @@ SPECS.cargadaPotencia = {
     }
     return this.rack(A);
   },
-  rack(A) { const b = A.rack(), r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.27, b.y, b.z), enPecho(A, V(-s * 0.1, 0.35, -1)), enPecho(A, V(0, 1, 0.2)), enPecho(A, V(s * 0.25, -0.1, 1)), 0.75); return r; },
+  rack(A) { const b = A.rack(); return { L: manoRack(A, b, 'L'), R: manoRack(A, b, 'R') }; },
   barra(p, A, M) { const m = this.manos(p, A, M); return { pos: centro(m), eje: V(1, 0, 0) }; },
-  piernas(p) { const k = this.k(p), t = k.talon; const d = n(0, -t * 4, 1), up = n(0, 1, t * 4); return { pie: { L: pieA(V(0.16, 0.085 + t * 1.2 + 0.0, 0), d.clone().add(V(0.1, 0, 0)), up), R: pieA(V(-0.16, 0.085 + t * 1.2, 0), d.clone().add(V(-0.1, 0, 0)), up) }, rodilla: { L: dirAng(12, 0), R: dirAng(-12, 0) } }; },
+  piernas(p, A, M) {
+    // revisión #62: el pie usaba un tobillo a 8.5 cm mientras la cadera se calculaba con el tobillo real del avatar (M.tobillo):
+    // la pierna quedaba 2 cm «larga», no llegaba en el segundo tirón y la punta atravesaba el suelo y volvía
+    const k = this.k(p), t = Math.max(0, k.talon), yT = (M || this.M).tobillo; const d = n(0, -t * 4, 1), up = n(0, 1, t * 4); return { pie: { L: pieA(V(0.16, yT + t * 1.2, 0), d.clone().add(V(0.1, 0, 0)), up), R: pieA(V(-0.16, yT + t * 1.2, 0), d.clone().add(V(-0.1, 0, 0)), up) }, rodilla: { L: dirAng(12, 0), R: dirAng(-12, 0) } }; },
   pies: PIES, vistas: VB, rom: [{ art: 'rodilla', lado: 'L', p1: [160, 180] }]
 };
 
 // burpee: plancha → pies a las manos → de pie → salto con los brazos arriba (la vuelta es el mismo camino)
 SPECS.burpees = {
-  equipo: { tipo: 'corporal' }, musculos: [['cuadriceps', 'pecho_med'], ['delt_ant'], ['abs_sup']], tempo: { con: 1.3, arriba: 0.2, exc: 1.3, abajo: 0.2 }, lineas: ['L', 'R', 'PL', 'PR'],
+  equipo: { tipo: 'corporal' }, musculos: [['cuadriceps', 'pecho_med'], ['delt_ant'], ['abs_sup']], tempo: { con: 2.2, arriba: 0.45, exc: 2.2, abajo: 0.45 }, lineas: ['L', 'R', 'PL', 'PR'], // revisión #63: más lento, cada fase se lee
   K() {
     return [
       { p: 0, x: 0 }, { p: 0.35, x: 1 }, { p: 0.75, x: 2 }, { p: 1, x: 3 }
@@ -916,8 +1020,9 @@ SPECS.burpees = {
       const pl = pelvisDe(M, hip.y, hip.z, pitch);
       return { pelvis: pl, pitch, curva: lerp(0, 12, t), cabeza: -12 };
     }
-    if (x <= 2) { const t = suave(x - 1); const c = caderaRod(M, -0.02, lerp(60, 176, t), lerp(-0.18, -0.01, t), 0.14 - M.cadera.x); const pitch = lerp(62, 2, Math.pow(t, 0.8)); return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: lerp(12, 0, t), cabeza: lerp(-12, 0, t) }; }
-    const t = Math.sin((x - 2) * Math.PI / 2), c = caderaRod(M, -0.02, 176, -0.01, 0.14 - M.cadera.x, 0.085 + 0.12 * t); return { pelvis: pelvisDe(M, c.y, c.z, 0), pitch: 0, curva: -3, cabeza: -4 };
+    // revisión #63: el arranque de la subida parte EXACTAMENTE de la pose agachada (antes la cadera saltaba ~30 cm)
+    if (x <= 2) { const t = suave(x - 1); const c = caderaRod(M, -0.02, lerp(60, 176, t), lerp(-0.18, -0.01, t), 0.14 - M.cadera.x); if (!this._c0 || this._c0M !== M) { this._c0M = M; this._c0 = caderaRod(M, -0.02, 60, -0.18, 0.14 - M.cadera.x); } c.y += (0.52 - this._c0.y) * (1 - t); c.z += (0.1 - this._c0.z) * (1 - t); const pitch = lerp(62, 2, Math.pow(t, 0.8)); return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: lerp(12, 0, t), cabeza: lerp(-12, 0, t) }; }
+    const t = Math.sin((x - 2) * Math.PI / 2), c = caderaRod(M, -0.02, 176, -0.01, 0.14 - M.cadera.x, 0.085 + 0.12 * t); const pt = lerp(2, 0, t); return { pelvis: pelvisDe(M, c.y, c.z, pt), pitch: pt, curva: lerp(0, -3, t), cabeza: lerp(0, -4, t) };
   },
   manos(p, A, M) {
     const x = this.est(p, M);
@@ -932,9 +1037,10 @@ SPECS.burpees = {
     if (x <= 1) z = lerp(-1.0, -0.02, suave(x));
     else if (x <= 2) z = -0.02;
     else { z = -0.02; y = 0.085 + 0.12 * Math.sin((x - 2) * Math.PI / 2); }
-    const prono = x < 0.6;
-    const toe = prono ? n(0, -1, 0.35) : n(0, -0.1 - (x > 2 ? 0.6 * Math.sin((x - 2) * Math.PI / 2) : 0), 1);
-    return { pie: { L: pieA(V(0.12, (prono ? 0.12 : y) + M.tobillo - 0.085, z), toe.clone().add(V(0.05, 0, 0)), prono ? V(0, 0.4, -1) : V(0, 1, 0)), R: pieA(V(-0.12, (prono ? 0.12 : y) + M.tobillo - 0.085, z), toe.clone().add(V(-0.05, 0, 0)), prono ? V(0, 0.4, -1) : V(0, 1, 0)) }, rodilla: { L: n(0.1, 0, 1), R: n(-0.1, 0, 1) } };
+    // revisión #63: de puntillas (plancha) a pie plano con una transición suave, sin cambio brusco a mitad del recorrido
+    const w = suave(Math.max(0, Math.min(1, (x - 0.35) / 0.5)));
+    const toe = n(0, -1, 0.35).lerp(n(0, -0.1 - (x > 2 ? 0.6 * Math.sin((x - 2) * Math.PI / 2) : 0), 1), w).normalize(), up = V(0, 0.4, -1).normalize().lerp(V(0, 1, 0), w).normalize(), yy = lerp(0.12, y, w);
+    return { pie: { L: pieA(V(0.12, yy + M.tobillo - 0.085, z), toe.clone().add(V(0.05, 0, 0)), up), R: pieA(V(-0.12, yy + M.tobillo - 0.085, z), toe.clone().add(V(-0.05, 0, 0)), up) }, rodilla: { L: n(0.1, 0, 1), R: n(-0.1, 0, 1) } };
   },
   props(mats) { const g = new THREE.Group(); g.add(esterilla(mats, -0.2)); return g; },
   pies: PIES, vistas: VISTAS.pie, rom: []

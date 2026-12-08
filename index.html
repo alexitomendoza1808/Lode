@@ -6448,7 +6448,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (eq === 'mancuernas' || eq === 'disco') {
       // «una»: ejercicio a una mano (remo con mancuerna…): el número es el de la única mancuerna
       const cada = eq === 'disco' || una ? t : t / 2;
-      return { tipo: 'mancuerna', kg: aKg(cada, u), una: !!una, aviso: '', etiqueta: !t ? 'Sin peso' : eq === 'disco' ? f(t) : una ? f(t) + (una === 'mancuerna' ? ' · una mancuerna' : ' · una mano') : f(cada) + ' por mano · ' + f(t) + ' total' };
+      return { tipo: 'mancuerna', kg: aKg(cada, u), una: !!una, aviso: '', etiqueta: !t ? 'Sin peso' : eq === 'disco' ? f(t) : una ? f(t) + (una === 'mancuerna' ? ' · una mancuerna' : una === 'kettlebell' ? ' · kettlebell' : ' · una mano') : f(cada) + ' por mano · ' + f(t) + ' total' };
     }
     if (eq === 'corporal') return { tipo: 'corporal', aviso: '', etiqueta: t ? 'Peso corporal + ' + f(t) + ' de lastre' : 'Peso corporal' };
     const paso = c3.paso[u], max = paso * 20;
@@ -6530,7 +6530,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function cargar3d(mostrado, u) {
     const r3 = reg3dActual();
-    const c = calcularCarga(vivo.eq, mostrado, u, (r3 && r3.una) || false);
+    // v208: máquinas cargadas con discos (prensa): el número son los discos (el carro no cuenta), repartidos en los dos cuernos
+    const c = calcularCarga(r3 && r3.carga === 'discos' ? 'smith' : vivo.eq, mostrado, u, (r3 && r3.una) || false);
     $('e3dRespaldoPeso').textContent = c.etiqueta;
     const av = $('e3dAviso');
     av.textContent = c.aviso; av.hidden = !c.aviso;

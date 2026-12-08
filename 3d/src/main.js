@@ -8,7 +8,7 @@ import { cargarAvatar } from './rig.js';
 import { crearDefs } from './biblioteca.js';
 import CFG_AVATAR from '../avatar/avatar.config.json';
 import { materialPiel, materialShort, materialPielAvatar, crearLinea, crearSombra, liberarSombra } from './materiales.js';
-import { crearMateriales, Barra, Mancuerna, DiscoSuelto, Pila, Cable, DISCO_KG, DISCO_LB, liberarGeos, liberar } from './equipo.js';
+import { crearMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, DISCO_KG, DISCO_LB, liberarGeos, liberar } from './equipo.js';
 import { CLIPS, fase, duracion } from './ejercicios.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -182,10 +182,10 @@ export function crearMotor(cont, op = {}) {
   // v207: equipo de la librería (avatar real): todo se coloca cada cuadro desde la definición del ejercicio
   function crearEquipoNuevo(def) {
     const e = def.eq, eq = { tipo: e.tipo === 'mancuernas' ? 'mancuerna' : e.tipo, nuevo: true, partes: [], cables: [] };
-    if (e.tipo === 'barra') { eq.obj = new Barra(mats); escena.add(eq.obj.grupo); }
+    if (e.tipo === 'barra') { eq.obj = new Barra(mats, { cuernos: e.cuernos }); escena.add(eq.obj.grupo); }
     else if (e.tipo === 'disco') { eq.obj = new DiscoSuelto(mats); escena.add(eq.obj.grupo); }
     else if (e.tipo === 'mancuernas') {
-      eq.manc = (e.manos || ['L', 'R']).map((k) => { const o = new Mancuerna(mats); escena.add(o.grupo); return { k, o }; });
+      eq.manc = (e.manos || ['L', 'R']).map((k) => { const o = e.kettlebell ? new Kettlebell(mats) : new Mancuerna(mats); escena.add(o.grupo); return { k, o }; });
       eq.obj = eq.manc[0].o;
     } else if (e.tipo === 'pila') {
       eq.obj = new Pila(mats, def.pila);
