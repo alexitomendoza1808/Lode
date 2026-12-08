@@ -14,6 +14,7 @@
 //   rom: [...]       -> rango de movimiento esperado (lo comprueba la revisión automática)
 import * as THREE from 'three';
 import { banco, rack, polea, caja } from './equipo.js';
+export { banco, rack, polea, caja };
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const n = (x, y, z) => V(x, y, z).normalize();
@@ -85,6 +86,10 @@ function anclas(rig, T) {
   r.nPecho = nP; r.uPecho = uP;
   // punto de la superficie delantera del tronco a la altura dy (respecto del hueso Spine2), separado «fuera» metros
   r.frente = (dy, fuera = 0) => r.pecho.clone().addScaledVector(uP, dy).addScaledVector(nP, M.frenteZ(dy) + fuera);
+  // punto de la superficie de la espalda a la altura dy (respecto de Spine2), separado «fuera» metros
+  r.detras = (dy, fuera = 0) => r.pecho.clone().addScaledVector(uP, dy).addScaledVector(nP, -(M.espaldaZ(dy) + fuera));
+  r.dyHombro = M.hombro.y - M.dyPecho; // altura de los hombros respecto de Spine2 (rack frontal, press)
+  r.rack = () => r.frente(r.dyHombro + 0.005, 0.045);  // barra apoyada delante de los hombros (sentadilla frontal, cargada)
   r.hombroM = r.hombro.L.clone().add(r.hombro.R).multiplyScalar(0.5);
   r.caderaM = r.cadera.L.clone().add(r.cadera.R).multiplyScalar(0.5);
   return r;
@@ -127,6 +132,224 @@ export function barraJalon(mats, ancho = 1.2) {
   const ojo = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 8, 16), mats.acero); ojo.position.y = 0.032; g.add(ojo);
   return g;
 }
+
+/* ====================================================================
+   HERRAMIENTAS PARA LAS FAMILIAS DEL CATÁLOGO (v207)
+   ==================================================================== */
+export const mir = (v) => V(-v.x, v.y, v.z);
+// mano derecha copiada de la izquierda en espejo: las barras quedan simétricas aunque los hombros del avatar difieran unos mm
+export const espejo = (m) => Object.assign({}, m, { grip: mir(m.grip), dir: mir(m.dir), eje: mir(m.eje).negate(), polo: mir(m.polo) });
+// dirección a partir de ángulos: az (0 = +z delante, 90 = +x lado izquierdo del avatar), el (+ arriba)
+export const dirAng = (az, el) => V(Math.sin(az * RAD) * Math.cos(el * RAD), Math.sin(el * RAD), Math.cos(az * RAD) * Math.cos(el * RAD));
+// vector expresado en el marco del pecho (x = izquierda del avatar, y = hacia la cabeza, z = hacia delante) → mundo
+export const enPecho = (A, v) => v.clone().applyQuaternion(A.qPecho);
+export const enPelvis = (A, v) => v.clone().applyQuaternion(A.qPelvis || A.qPecho);
+// brazo por cinemática directa: el codo y la muñeca quedan EXACTAMENTE donde se pide (el IK del rig los reproduce),
+// y el centro del puño (donde va la barra o el mango) sale de la muñeca real de la malla.
+//   dB: dirección del brazo (hombro → codo), dA: del antebrazo (codo → muñeca), palma: hacia dónde mira la palma
+export function brazoFK(sp, A, k, dB, dA, palma, o = {}) {
+  const M = sp.M, G = sp._rig.G[k], h = A.hombro[k], lg = M.largos[k];
+  const ub = dB.clone().normalize(), ua = dA.clone().normalize();
+  const codo = h.clone().addScaledVector(ub, lg[0] * 0.998);
+  const muneca = codo.clone().addScaledVector(ua, lg[1] * 0.998);
+  const dedos = (o.dedos || ua).clone().normalize();
+  const pal = palma.clone().addScaledVector(dedos, -palma.dot(dedos)).normalize();
+  const eje = dedos.clone().cross(pal).normalize(), zv = eje.clone().cross(dedos).normalize();
+  const grip = muneca.clone().addScaledVector(eje, G.x).addScaledVector(dedos, G.y).addScaledVector(zv, G.z);
+  let polo = codo.clone().sub(h.clone().lerp(muneca, 0.5));
+  if (polo.lengthSq() < 4e-4) polo = (o.polo || enPecho(A, V(0, 0, -1))).clone();
+  const m = mano(grip, dedos, pal, polo, o.cierre != null ? o.cierre : 1);
+  m.codoP = codo; m.muneca = muneca;
+  return m;
+}
+// dos manos en una barra: la izquierda por cinemática directa y la derecha en espejo
+export const parFK = (sp, A, dB, dA, palma, o) => { const L = brazoFK(sp, A, 'L', dB, dA, palma, o); return { L, R: espejo(L) }; };
+// centro entre las dos manos (dónde va la barra)
+export const centro = (m) => m.L.grip.clone().add(m.R.grip).multiplyScalar(0.5);
+// pierna en el plano sagital: tobillo en z, tibia inclinada «a»° hacia delante, muslo «b»° respecto de la vertical
+// (b = 90: muslo horizontal) → articulación de la cadera { y, z } y la rodilla
+export function cadera2D(M, zTob, a, b, yPie = 0.085) {
+  const yT = yPie + M.tobillo - 0.085;
+  const kz = zTob + M.tibia * Math.sin(a * RAD), ky = yT + M.tibia * Math.cos(a * RAD);
+  return { y: ky + M.muslo * Math.cos(b * RAD), z: kz - M.muslo * Math.sin(b * RAD), rod: V(0, ky, kz) };
+}
+// pelvis (hueso Hips) para que la articulación de la cadera quede en (y, z) con el tronco inclinado «pitch»
+export function pelvisDe(M, y, z, pitch = 0) {
+  const off = V(0, M.cadera.y, M.cadera.z).applyQuaternion(qEje(EX, pitch));
+  return V(0, y - off.y, z - off.z);
+}
+// cadera sobre un tobillo con la rodilla a «rod»° (180 = recta), la cadera «dz» por delante (− atrás) y «dx» hacia dentro
+export function caderaRod(M, zTob, rod, dz, dx = 0, yPie = 0.085) {
+  const d2 = M.muslo ** 2 + M.tibia ** 2 - 2 * M.muslo * M.tibia * Math.cos(rod * RAD);
+  return { y: yPie + M.tobillo - 0.085 + Math.sqrt(Math.max(1e-4, d2 - dz * dz - dx * dx)), z: zTob + dz };
+}
+export const largoTronco = (M) => Math.hypot(M.hombro.y, M.hombro.z);
+// de pie: altura de la pelvis con las rodillas casi rectas (flex = grados de flexión de rodilla)
+export function dePie(M, pitch = 0, flex = 4, zTob = 0) { const c = cadera2D(M, zTob, flex / 2, flex / 2); return pelvisDe(M, c.y, c.z, pitch); }
+// pies apoyados a «sep» del centro, en z, con las puntas abiertas «abre»°
+export function pies(sep = 0.12, z = 0, abre = 8, polo = null) {
+  return {
+    pie: { L: pie(sep, z, dirAng(abre, -8)), R: pie(-sep, z, dirAng(-abre, -8)) },
+    rodilla: { L: polo ? polo.clone() : dirAng(abre + 4, 0), R: polo ? mir(polo) : dirAng(-abre - 4, 0) }
+  };
+}
+// inclinación del tronco para que un punto a «alto» metros sobre la cadera quede encima de zObj (equilibrio sobre el pie)
+export function pitchEquilibrio(zCadera, zObj, alto) { const s = (zObj - zCadera) / alto; return Math.asin(Math.max(-0.95, Math.min(0.95, s))) / RAD; }
+// mano colgando con mancuerna (brazo casi recto junto al cuerpo)
+export const colgando = (sp, A, k, palma, o = {}) => { const s = k === 'L' ? 1 : -1; const d = enPecho(A, V(s * (o.abre || 0.08), -1, o.adelante || 0)); return brazoFK(sp, A, k, d, d, palma || enPecho(A, V(-s, 0, 0)), o); };
+
+// los dos brazos por cinemática directa con vectores en el marco del pecho dados para el lado IZQUIERDO (el derecho en espejo)
+export function brazosP(sp, A, dB, dA, palma, o = {}) {
+  const r = {};
+  for (const [k, s] of [['L', 1], ['R', -1]]) {
+    const f = (v) => enPecho(A, V(s * v.x, v.y, v.z));
+    r[k] = brazoFK(sp, A, k, f(dB), f(dA), f(palma), Object.assign({}, o, o.dedos ? { dedos: f(o.dedos) } : {}));
+  }
+  return r;
+}
+// manos sin equipo: «cintura», «pecho» (cruzadas), «delante» (brazos al frente), «lados» (colgando), «nuca»
+export function manosLibres(sp, A, estilo = 'lados') {
+  const E = {
+    lados: [V(0.12, -1, 0), V(0.05, -1, 0.1), V(-1, 0, 0.2), 0.35],
+    cintura: [V(0.6, -0.6, -0.35), V(-0.3, -0.5, 0.5), V(-1, 0, 0), 0.3],
+    pecho: [V(0.25, -0.6, 0.55), V(-0.9, 0.35, 0.15), V(0, 0, -1), 0.45],
+    delante: [V(0.1, 0, 1), V(0.05, 0, 1), V(-0.2, -1, 0), 0.25],
+    nuca: [V(0.8, 0.55, 0.05), V(-0.5, 0.3, -0.8), V(0, -0.2, -1), 0.4]
+  }[estilo];
+  return brazosP(sp, A, E[0], E[1], E[2], { cierre: E[3] });
+}
+// pie con el tobillo exacto (la articulación) y orientación libre: dir = hacia la punta, arriba = empeine
+export const pieA = (tob, dir, arriba = V(0, 1, 0)) => ({ tobillo: tob.clone(), dir: dir.clone().normalize(), arriba: arriba.clone().normalize(), alto: 0.085 });
+// pie apoyado en una superficie inclinada: «suela» = punto bajo el tobillo, «normal» = hacia fuera de la superficie
+export const pieSobre = (M, suela, normal, dir) => pieA(suela.clone().addScaledVector(normal, M.tobillo), dir, normal);
+// interpola claves [{p, ...valores numéricos o Vector3}] en p
+export function claves(p, L) {
+  let i = 0; while (i < L.length - 2 && p > L[i + 1].p) i++;
+  const a = L[i], b = L[i + 1], t = suave(Math.max(0, Math.min(1, (p - a.p) / (b.p - a.p || 1))));
+  const r = {};
+  for (const k in a) { if (k === 'p') continue; const x = a[k], y = b[k] != null ? b[k] : x; r[k] = x && x.isVector3 ? x.clone().lerp(y, t) : typeof x === 'number' ? lerp(x, y, t) : (t < 0.5 ? x : y); }
+  return r;
+}
+// recorrido s ≥ 0 a lo largo de «u» desde P para que |P + s·u − Q| = d
+export function recorrido(P, u, Q, d) {
+  const w = P.clone().sub(Q), b = w.dot(u), c = w.lengthSq() - d * d, D = b * b - c;
+  if (D < 0) return Math.max(0, -b);
+  const s1 = -b - Math.sqrt(D), s2 = -b + Math.sqrt(D);
+  return s1 >= 0 ? s1 : Math.max(0, s2); // el primer cruce hacia delante
+}
+export const distRod = (M, rod) => Math.sqrt(M.muslo ** 2 + M.tibia ** 2 - 2 * M.muslo * M.tibia * Math.cos(rod * RAD));
+
+/* ---------- muebles y máquinas genéricos ---------- */
+// Smith cuya guía pasa por la barra en p = 0 y p = 1 (la barra corre recta por ella): devuelve { props, barra(p) }
+export function smithGuia(b0, b1) {
+  const incl = Math.atan2(b1.z - b0.z, b1.y - b0.y), z0 = b0.z - Math.tan(incl) * b0.y;
+  return { incl, z0, en: (y) => z0 + Math.tan(incl) * y };
+}
+// marca una pieza que toca el cuerpo a propósito: «apoyo» (almohadillas: la revisión tolera 1,8 cm) o «contacto»
+// (tobilleras, cuerdas entre las piernas: la revisión no la mira)
+export const apoyo = (o) => { o.userData.apoyo = true; return o; };
+export const contacto = (o) => { o.userData.contacto = true; return o; };
+// respaldo plano apoyado en la espalda medida (toca la parte que más sobresale), desde encima del asiento hasta los hombros
+export function respaldo(mats, A0, M, o = {}) {
+  const g = apoyo(caja(mats, 'tapiz', o.ancho || 0.42, 1, 0.07, 0, 0, 0, 0.025));
+  colocarRespaldo(g, A0, M, o);
+  return g;
+}
+export function colocarRespaldo(g, A, M, o = {}) {
+  const b = o.desde != null ? o.desde : -M.dyPecho + 0.06, t = o.hasta != null ? o.hasta : 0.2;
+  let maxE = 0; for (const [y, z] of M.espalda) if (y > b && y < t) maxE = Math.max(maxE, z);
+  g.scale.y = t - b + (o.extra || 0);
+  g.position.copy(A.pecho.clone().addScaledVector(A.uPecho, (b + t) / 2 + (o.extra || 0) / 2).addScaledVector(A.nPecho, -(maxE + 0.035 + (o.hueco != null ? o.hueco : 0.006))));
+  g.quaternion.copy(A.qPecho);
+}
+// pecho apoyado (remo en máquina, curl araña): almohadilla delante del pecho
+export function pechera(mats, A0, M, o = {}) {
+  const dy = o.dy != null ? o.dy : -0.02;
+  const g = apoyo(caja(mats, 'tapiz', o.ancho || 0.36, o.largo || 0.42, 0.07, 0, 0, 0, 0.025));
+  g.position.copy(A0.frente(dy, 0.035 + 0.008)); g.quaternion.copy(A0.qPecho);
+  return g;
+}
+// cuerpo boca abajo sobre un banco: pecho y cadera apoyados (inclinación que deja los dos tocando)
+export function bocaAbajo(M, banco, z = 0) {
+  const fH = M.frenteZ(-M.dyPecho) + M.dzPecho, fP = M.frenteZ(-0.02);
+  let mejor = 90, err = 9;
+  for (let t = 75; t <= 105; t += 0.25) {
+    const r = t * RAD, yP = banco + fH * Math.sin(r);
+    const yC = yP + M.dyPecho * Math.cos(r) - M.dzPecho * Math.sin(r) - fP * Math.sin(r);
+    if (Math.abs(yC - banco) < err) { err = Math.abs(yC - banco); mejor = t; }
+  }
+  return { pelvis: V(0, banco + fH * Math.sin(mejor * RAD) + 0.006, z), pitch: mejor };
+}
+// banco con respaldo inclinado: asiento horizontal y respaldo a «ang» grados (0 = plano, + inclinado, - declinado)
+export function bancoInclinado(mats, ang, alto = 0.44, zAsiento = 0.15) {
+  const g = new THREE.Group();
+  const asiento = caja(mats, 'tapiz', 0.3, 0.07, 0.34, 0, alto - 0.035, zAsiento, 0.025); g.add(asiento);
+  const resp = new THREE.Group(); resp.position.set(0, alto, zAsiento - 0.17); resp.rotation.x = ang * RAD;
+  const pad = caja(mats, 'tapiz', 0.3, 0.07, 0.95, 0, -0.035, -0.475, 0.025); resp.add(pad);
+  g.add(resp);
+  g.add(caja(mats, 'marco', 0.08, alto - 0.07, 0.08, 0, (alto - 0.07) / 2, zAsiento - 0.15));
+  g.add(caja(mats, 'marco', 0.42, 0.04, 0.08, 0, 0.02, zAsiento - 0.15));
+  const h = Math.max(0.08, alto + Math.sin(ang * RAD) * 0.75 - 0.08);
+  g.add(caja(mats, 'marco', 0.07, h, 0.07, 0, h / 2, zAsiento - 0.17 - Math.cos(ang * RAD) * 0.75));
+  g.add(caja(mats, 'marco', 0.42, 0.04, 0.08, 0, 0.02, zAsiento - 0.17 - Math.cos(ang * RAD) * 0.75));
+  return g;
+}
+// Smith: dos guías verticales con la barra entre ellas (la barra solo sube y baja)
+export function smith(mats, z = 0, alto = 2.1, incl = 0) {
+  const g = new THREE.Group();
+  for (const s of [1, -1]) {
+    g.add(caja(mats, 'marco', 0.07, alto, 0.07, s * 0.72, alto / 2, z - 0.1));
+    const gu = caja(mats, 'acero', 0.03, alto - 0.1, 0.03, s * 0.62, alto / 2, z + Math.tan(incl) * alto / 2); gu.rotation.x = incl; g.add(gu);
+    g.add(caja(mats, 'marco', 0.1, 0.04, 0.5, s * 0.67, 0.02, z));
+  }
+  g.add(caja(mats, 'marco', 1.5, 0.07, 0.07, 0, alto, z - 0.1));
+  return g;
+}
+// barra fija para dominadas / colgarse
+export function barraFija(mats, y, z = 0, ancho = 1.3) {
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, ancho, 16), mats.acero); b.rotation.z = Math.PI / 2; b.position.set(0, y, z); g.add(b);
+  for (const s of [1, -1]) { g.add(caja(mats, 'marco', 0.07, y + 0.1, 0.07, s * (ancho / 2 + 0.04), (y + 0.1) / 2, z)); g.add(caja(mats, 'marco', 0.1, 0.04, 0.9, s * (ancho / 2 + 0.04), 0.02, z)); }
+  return g;
+}
+// paralelas para fondos
+export function paralelas(mats, y, sep = 0.27, z = 0) {
+  const g = new THREE.Group();
+  for (const s of [1, -1]) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 16), mats.acero); b.rotation.x = Math.PI / 2; b.position.set(s * sep, y, z); g.add(b);
+    for (const zz of [-0.26, 0.26]) g.add(caja(mats, 'marco', 0.05, y, 0.05, s * sep, y / 2, z + zz));
+  }
+  return g;
+}
+// caja / step
+export const cajon = (mats, alto, x = 0, z = 0, ancho = 0.5, fondo = 0.4) => caja(mats, 'tapiz', ancho, alto, fondo, x, alto / 2, z, 0.02);
+// esterilla
+export const esterilla = (mats, z = 0, largo = 1.8) => caja(mats, 'tapiz', 0.6, 0.012, largo, 0, 0.006, z, 0.004);
+// columna de polea con su pila: devuelve { grupo, pila (posición de la pila), polea (punto de salida del cable) }
+export function columnaPolea(mats, zPila, yPolea, xPila = 0) {
+  const g = new THREE.Group();
+  for (const s of [1, -1]) g.add(caja(mats, 'marco', 0.07, 2.3, 0.07, xPila + s * 0.2, 1.15, zPila + 0.1));
+  g.add(caja(mats, 'marco', 0.47, 0.07, 0.07, xPila, 2.27, zPila + 0.1));
+  g.add(caja(mats, 'marco', 0.5, 0.04, 0.4, xPila, 0.02, zPila));
+  const pl = polea(mats); pl.position.set(xPila, 2.18, zPila); pl.rotation.y = Math.PI / 2; g.add(pl);
+  return g;
+}
+// palanca de máquina: un brazo que gira alrededor de «pivote» (eje x) y apunta al punto que devuelve punto(p, A, ag)
+export function palanca(mats, pivote, punto, o = {}) {
+  const g = new THREE.Group(); g.position.copy(pivote);
+  const largo = o.largo || 0.5;
+  const brazo = caja(mats, 'marco', 0.05, 0.05, largo, o.x || 0, 0, largo / 2); g.add(brazo);
+  if (o.rodillo !== false) { const r = new THREE.Mesh(new THREE.CylinderGeometry(o.r || 0.05, o.r || 0.05, o.ancho || 0.3, 20), mats.tapiz); r.rotation.z = Math.PI / 2; r.position.set(0, 0, largo); g.add(r); }
+  const eje = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.1, 16), mats.acero); eje.rotation.z = Math.PI / 2; eje.position.x = o.x || 0; g.add(eje);
+  return { obj: g, upd: (p, A, ag) => { const q = punto(p, A, ag); const d = q.clone().sub(pivote); g.rotation.x = Math.atan2(-d.y, d.z); const s = d.length() / largo; brazo.scale.z = s; brazo.position.z = largo * s / 2; if (g.children[1] && o.rodillo !== false) g.children[1].position.z = largo * s; } };
+}
+// vistas de cámara por defecto según la postura
+export const VISTAS = {
+  pie: { lado: { az: 90, el: 10 }, frente: { az: 25, el: 12 }, atras: { az: 200, el: 18 }, arriba: { az: 60, el: 55 } },
+  tumbado: { lado: { az: 90, el: 18 }, frente: { az: 20, el: 25 }, atras: { az: 200, el: 30 }, arriba: { az: 90, el: 72 } },
+  sentado: { lado: { az: 90, el: 10 }, frente: { az: 30, el: 14 }, atras: { az: 190, el: 18 }, arriba: { az: 115, el: 60 } }
+};
+export const TEMPO = { normal: { con: 1, arriba: 0.3, exc: 1.8, abajo: 0.3 }, lento: { con: 1.2, arriba: 0.5, exc: 2, abajo: 0.4 }, aislado: { con: 1, arriba: 0.5, exc: 1.6, abajo: 0.3 }, explosivo: { con: 0.6, arriba: 0.2, exc: 1.2, abajo: 0.3 } };
 
 /* ====================================================================
    PILOTO (corregido tras la revisión de v206)
@@ -297,6 +520,12 @@ SPECS.jalonPecho = {
 };
 // puntos del cuerpo en p = 0 sin depender del orden de las llamadas (se recalcula con el rig guardado en la spec)
 function definirA0(spec, M) { return spec._rig ? anclas(spec._rig, tronco(spec.cuerpo(0, M))) : null; }
+// puntos del cuerpo en otra fase (memorizado por spec): p. ej. la barra del Smith sigue la vertical de la fase 1
+export function anclasEn(spec, p) {
+  const c = spec.__ac || (spec.__ac = new Map());
+  if (!c.has(p)) c.set(p, anclas(spec._rig, tronco(spec.cuerpo(p, spec.M))));
+  return c.get(p);
+}
 
 /* ---------- registro de clips del avatar: se construyen al pedirlos (no al cargar) ---------- */
 export function crearDefs(rig) {

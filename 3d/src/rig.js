@@ -100,6 +100,9 @@ export function crearRig(raiz, cfg) {
     sentado: 0.12
   };
   M.alcance = M.brazo + M.antebrazo + M.mano;
+  M.pieLargo = R.LeftToeBase ? Math.hypot(R.LeftToeBase.p.z - R.LeftFoot.p.z, R.LeftToeBase.p.y - R.LeftFoot.p.y) : 0.13; // tobillo → bola del pie
+  M.largos = { L: [M.brazo, M.antebrazo], R: [dist('RightArm', 'RightForeArm'), dist('RightForeArm', 'RightHand')] };
+  M.piernaLargos = { L: [M.muslo, M.tibia], R: [dist('RightUpLeg', 'RightLeg'), dist('RightLeg', 'RightFoot')] };
   // distancia hombro -> centro del puño con el codo a «grados» (180 = brazo recto); con la mano que menos alcanza
   M.alc = (grados = 175) => Math.sqrt(M.brazo ** 2 + M.antebrazo ** 2 - 2 * M.brazo * M.antebrazo * Math.cos(grados * Math.PI / 180)) + Math.min(G.L.y, G.R.y);
   M.dzPecho = R.Spine2.p.z - R.Hips.p.z; M.dyPecho = R.Spine2.p.y - R.Hips.p.y;
@@ -192,7 +195,8 @@ export function crearRig(raiz, cfg) {
     const cadera = H[l + 'UpLeg'].getWorldPosition(V(0, 0, 0));
     const arriba = pie.arriba || Y;
     const tob = pie.tobillo.clone().addScaledVector(arriba, (pie.alto != null ? pie.alto : M.tobillo) - 0.085);
-    const { medio, fin } = ik2(cadera, tob, M.muslo, M.tibia, rodilla);
+    const lp = M.piernaLargos[l[0]];
+    const { medio, fin } = ik2(cadera, tob, lp[0], lp[1], rodilla);
     fijar(l + 'UpLeg', baseQ(medio.clone().sub(cadera), rodilla));
     fijar(l + 'Leg', baseQ(fin.clone().sub(medio), rodilla));
     fijar(l + 'Foot', baseQ(pie.dir, arriba));
@@ -229,10 +233,11 @@ export function crearRig(raiz, cfg) {
     posarTronco(P);
     const q = H.Spine2.getWorldQuaternion(new THREE.Quaternion()).multiply(_q.copy(O.Spine2).invert());
     const qc = H.Head.getWorldQuaternion(new THREE.Quaternion()).multiply(_q.copy(O.Head).invert());
+    const qp = H.Hips.getWorldQuaternion(new THREE.Quaternion()).multiply(_q.copy(O.Hips).invert());
     return {
       hombro: { L: wp('LeftArm'), R: wp('RightArm') }, cadera: { L: wp('LeftUpLeg'), R: wp('RightUpLeg') },
       cuello: wp('Neck'), cabeza: wp('Head'), pecho: wp('Spine2'), pelvis: wp('Hips'),
-      qPecho: q, qCabeza: qc
+      qPecho: q, qCabeza: qc, qPelvis: qp
     };
   }
   // en vivo (después del mixer): la mano vuelve exacta a su agarre aunque el clip venga de otra fuente

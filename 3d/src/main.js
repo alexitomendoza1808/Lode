@@ -8,7 +8,7 @@ import { cargarAvatar } from './rig.js';
 import { crearDefs } from './biblioteca.js';
 import CFG_AVATAR from '../avatar/avatar.config.json';
 import { materialPiel, materialShort, materialPielAvatar, crearLinea, crearSombra, liberarSombra } from './materiales.js';
-import { crearMateriales, Barra, Mancuerna, Pila, Cable, DISCO_KG, DISCO_LB, liberarGeos, liberar } from './equipo.js';
+import { crearMateriales, Barra, Mancuerna, DiscoSuelto, Pila, Cable, DISCO_KG, DISCO_LB, liberarGeos, liberar } from './equipo.js';
 import { CLIPS, fase, duracion } from './ejercicios.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -102,7 +102,7 @@ export function crearMotor(cont, op = {}) {
       const mat = materialPielAvatar(mallas[0].material.normalMap, CFG_AVATAR.piel);
       mallas.forEach((o) => { o.material.dispose(); o.material = mat; });
       avatarReal = { raiz, mallas, mat };
-      const previo = act && act.cfg;
+      const previo = (act && act.cfg) || pedido;
       if (act) desmontar();
       mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz);
       escena.remove(maniqui.raiz);
@@ -118,13 +118,14 @@ export function crearMotor(cont, op = {}) {
   }
   const mats = crearMateriales();
 
-  const lineas = { L: crearLinea(), R: crearLinea() };
-  escena.add(lineas.L, lineas.R);
+  // líneas neón: L/R siguen los brazos; PL/PR las piernas (ejercicios de pierna)
+  const lineas = { L: crearLinea(), R: crearLinea(), PL: crearLinea(), PR: crearLinea() };
+  escena.add(lineas.L, lineas.R, lineas.PL, lineas.PR);
   const sombrasPies = [crearSombra(0.09, 0.15, 0.6), crearSombra(0.09, 0.15, 0.6)];
   sombrasPies.forEach((s) => escena.add(s));
 
   /* ---------- estado ---------- */
-  let act = null;           // ejercicio actual { cfg, def, T, accion, props, eq, sombras }
+  let act = null, pedido = null; // pedido: último ejercicio pedido (aunque el maniquí no lo tenga: se monta al llegar el avatar)           // ejercicio actual { cfg, def, T, accion, props, eq, sombras }
   let carga = null;         // última carga recibida
   let estilo = { discos: 'negro', etiqueta: true };
   const clips = new Map();
@@ -182,6 +183,7 @@ export function crearMotor(cont, op = {}) {
   function crearEquipoNuevo(def) {
     const e = def.eq, eq = { tipo: e.tipo === 'mancuernas' ? 'mancuerna' : e.tipo, nuevo: true, partes: [], cables: [] };
     if (e.tipo === 'barra') { eq.obj = new Barra(mats); escena.add(eq.obj.grupo); }
+    else if (e.tipo === 'disco') { eq.obj = new DiscoSuelto(mats); escena.add(eq.obj.grupo); }
     else if (e.tipo === 'mancuernas') {
       eq.manc = (e.manos || ['L', 'R']).map((k) => { const o = new Mancuerna(mats); escena.add(o.grupo); return { k, o }; });
       eq.obj = eq.manc[0].o;
@@ -195,7 +197,7 @@ export function crearMotor(cont, op = {}) {
   }
   const _qe = new THREE.Quaternion();
   function moverEquipoNuevo(def, eq, p, ag, dt) {
-    if (eq.tipo === 'barra') {
+    if (eq.tipo === 'barra' || eq.tipo === 'disco') {
       const b = def.barra(p);
       eq.obj.grupo.position.copy(b.pos);
       eq.obj.grupo.quaternion.setFromUnitVectors(V(1, 0, 0), b.eje.clone().normalize());
@@ -240,6 +242,8 @@ export function crearMotor(cont, op = {}) {
       const T = carga.unidad === 'lb' ? DISCO_LB : DISCO_KG;
       eq.obj.carga.estilo = estilo.discos;
       eq.obj.poner(carga.discos.filter((k) => T[k]).map((k) => ({ kg: k, d: T[k][0], g: T[k][1], color: T[k][2] })), anim);
+    } else if (eq.tipo === 'disco' && carga.tipo === 'mancuerna') {
+      eq.obj.poner(carga.kg);
     } else if (eq.tipo === 'mancuerna' && carga.tipo === 'mancuerna') {
       for (const o of eq.manc ? eq.manc.map((m) => m.o) : [eq.obj]) { o.carga.estilo = 'negro'; o.poner(carga.kg, anim); }
     } else if (eq.tipo === 'pila' && carga.tipo === 'pila') {
@@ -510,15 +514,21 @@ export function crearMotor(cont, op = {}) {
     // líneas neón: suben en la concéntrica y se apagan al terminar la repetición
     const alfa = f.etapa === 0 ? Math.min(1, f.k * 1.6) : f.etapa === 1 ? 1 : f.etapa === 2 ? Math.max(0, 1 - f.k * 1.4) : 0;
     cuerpo.H.Spine1.getWorldPosition(centro);
-    for (const k of ['L', 'R']) {
+    for (const k of ['L', 'R', 'PL', 'PR']) {
       const ln = lineas[k];
       ln.visible = def.lineas.includes(k) && alfa > 0.01;
       if (!ln.visible) continue;
-      const lado = k === 'L' ? 'Left' : 'Right';
+      const lado = k.endsWith('L') ? 'Left' : 'Right';
       const u = ln.material.uniforms;
-      puntoLinea(lado + 'Arm', 0.06, u.uA.value);
-      puntoLinea(lado + 'ForeArm', 0.055, u.uB.value);
-      puntoLinea(lado + 'Hand', 0.05, u.uC.value);
+      if (k.length === 1) {
+        puntoLinea(lado + 'Arm', 0.06, u.uA.value);
+        puntoLinea(lado + 'ForeArm', 0.055, u.uB.value);
+        puntoLinea(lado + 'Hand', 0.05, u.uC.value);
+      } else {
+        puntoLinea(lado + 'UpLeg', 0.09, u.uA.value);
+        puntoLinea(lado + 'Leg', 0.07, u.uB.value);
+        puntoLinea(lado + 'Foot', 0.06, u.uC.value);
+      }
       u.uAlfa.value = alfa * (reducido ? 0.7 : 1);
       u.uTiempo.value = ahora / 1000;
     }
@@ -580,6 +590,7 @@ export function crearMotor(cont, op = {}) {
   }
   /* ---------- API ---------- */
   function ejercicio(cfg) {
+    pedido = cfg;
     const def = defs[cfg.clip];
     if (!def) return false;
     const T = Object.assign({}, def.tempo, cfg.tempo || {});

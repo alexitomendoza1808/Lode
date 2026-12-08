@@ -12,10 +12,10 @@ function cargaDemo(e) {
     return { tipo: 'barra', unidad: 'kg', discos, total: real, etiqueta: (lado ? f(lado) + ' × lado · ' : 'Barra sola · ') + f(real) + (lado ? ' total' : '') };
   }
   if (e.e === 'M' || e.e === 'D') {
-    if (e.una || e.e === 'D') return { tipo: 'mancuerna', kg: t, total: t, etiqueta: f(t) + (e.e === 'D' ? '' : ' · una mano') };
+    if (e.una || e.e === 'D') return { tipo: 'mancuerna', kg: t, total: t, etiqueta: f(t) + (e.e === 'D' ? '' : e.una === 'mancuerna' ? ' · una mancuerna' : ' · una mano') };
     return { tipo: 'mancuerna', kg: t / 2, total: t, etiqueta: f(t / 2) + ' por mano · ' + f(t) + ' total' };
   }
-  if (e.e === 'C') return { tipo: 'corporal', total: t, etiqueta: t ? 'Lastre · ' + f(t) : 'Peso corporal' };
+  if (e.e === 'C') return { tipo: 'corporal', total: t, etiqueta: t ? 'Peso corporal + ' + f(t) + ' de lastre' : 'Peso corporal' };
   const sel = Math.round(t / 5);
   return { tipo: 'pila', sel, total: sel * 5, etiqueta: sel ? 'Pin en la placa ' + sel + ' · ' + f(sel * 5) : 'Sin placas' };
 }

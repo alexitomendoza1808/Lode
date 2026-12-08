@@ -167,6 +167,30 @@ export class Mancuerna {
   dispose() { this.carga.dispose(); }
 }
 
+/* ---------- disco suelto sostenido con las manos (crunch con peso, russian twist): tamaño real según el peso ---------- */
+export class DiscoSuelto {
+  constructor(mats) {
+    const g = geos();
+    this.grupo = new THREE.Group();
+    this.cuerpo = new THREE.Mesh(g.disco, mats.placa);
+    this.canto = new THREE.Mesh(g.canto, mats.acero);
+    this.grupo.add(this.cuerpo, this.canto);
+    this.carga = { lista: [] };
+    this.poner(10);
+  }
+  poner(kg) {
+    const ks = Object.keys(DISCO_KG).map(Number).sort((a, b) => a - b);
+    const k = ks.find((x) => x >= kg - 1e-6) || ks[ks.length - 1];
+    const [d, gr] = DISCO_KG[k];
+    this.r = d / 2; this.g = gr;
+    for (const m of [this.cuerpo, this.canto]) m.scale.set(gr, d / 2, d / 2);
+    this.carga.lista = [{ lado: 0, x: 0, d, g: gr }];
+  }
+  actualizar() { return false; }
+  ancla(out) { return out.set(0, this.r + 0.04, 0).applyMatrix4(this.grupo.matrixWorld); }
+  dispose() {}
+}
+
 /* ---------- pila de placas con pin; las placas elegidas suben con el cable ---------- */
 export class Pila {
   constructor(mats, pos, nPlacas = 20) {

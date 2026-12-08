@@ -3,10 +3,81 @@
 // El peso de ejemplo es lo que anotaría el usuario (total con barra; mancuernas = las dos, salvo «una»: una sola).
 // Varios nombres pueden compartir clip (son el mismo movimiento con otro nombre).
 import { SPECS } from './biblioteca.js';
+import './familias/piernas.js';
 
 export const GRUPOS = ['piernas', 'pecho', 'espalda', 'hombros', 'brazos', 'abdomen'];
 const L = {
-  piernas: [],
+  piernas: [
+    // cuádriceps
+    ['Sentadilla', 'B', 'sentadilla', 100],
+    ['Sentadilla frontal', 'B', 'sentadillaFrontal', 80],
+    ['Sentadilla en Smith', 'S', 'sentadillaSmith', 80],
+    ['Sentadilla búlgara con mancuernas', 'M', 'bulgara', 30],
+    ['Zancada búlgara con mancuernas', 'M', 'bulgara', 30],
+    ['Búlgaras con mancuernas', 'M', 'bulgara', 30],
+    ['Sentadilla búlgara en Smith', 'S', 'bulgaraSmith', 50],
+    ['Sentadilla goblet', 'M', 'sentadillaGoblet', 24, { una: 'mancuerna' }],
+    ['Sentadilla hack', 'MQ', 'sentadillaHack', 60],
+    ['Sentadilla pendular', 'MQ', 'sentadillaPendular', 50],
+    ['Sentadilla sissy', 'C', 'sentadillaSissy', 0],
+    ['Sentadilla con peso corporal', 'C', 'sentadillaCorporal', 0],
+    ['Prensa de piernas', 'MQ', 'prensa', 100],
+    ['Prensa inclinada', 'MQ', 'prensa', 100],
+    ['Extensión de cuádriceps', 'EP', 'extensionCuadriceps', 45],
+    ['Extensión de pierna', 'EP', 'extensionCuadriceps', 45],
+    ['Extensión de piernas', 'EP', 'extensionCuadriceps', 45],
+    ['Extensión de pierna a una pierna', 'EP', 'extensionUnaPierna', 20],
+    ['Zancadas con mancuernas', 'M', 'zancadaMancuernas', 30],
+    ['Zancadas caminando', 'M', 'zancadaMancuernas', 30],
+    ['Zancadas con barra', 'B', 'zancadaBarra', 60],
+    ['Zancadas en Smith', 'S', 'zancadaSmith', 50],
+    ['Step up con mancuernas', 'M', 'stepUp', 20],
+    // isquios
+    ['Peso muerto rumano', 'B', 'pesoMuertoRumano', 80],
+    ['Peso muerto rumano con barra', 'B', 'pesoMuertoRumano', 80],
+    ['Peso muerto rumano con mancuernas', 'M', 'rumanoMancuernas', 40],
+    ['Peso muerto rumano en Smith', 'S', 'rumanoSmith', 70],
+    ['Peso muerto piernas rígidas', 'B', 'piernasRigidas', 60],
+    ['Buenos días', 'B', 'buenosDias', 40],
+    ['Curl femoral', 'CP', 'curlFemoralTumbado', 35],
+    ['Curl femoral tumbado', 'CP', 'curlFemoralTumbado', 35],
+    ['Curl femoral acostado', 'CP', 'curlFemoralTumbado', 35],
+    ['Curl de pierna', 'CP', 'curlFemoralTumbado', 35],
+    ['Curl femoral sentado', 'CP', 'curlFemoralSentado', 40],
+    ['Curl femoral de pie', 'CP', 'curlFemoralDePie', 15],
+    ['Curl femoral con mancuerna', 'M', 'curlFemoralMancuerna', 10, { una: 'mancuerna' }],
+    ['Curl nórdico', 'C', 'curlNordico', 0],
+    // glúteos
+    ['Hip thrust', 'B', 'hipThrust', 100],
+    ['Hip thrust con barra', 'B', 'hipThrust', 100],
+    ['Hip thrust en Smith', 'S', 'hipThrustSmith', 80],
+    ['Hip thrust en máquina', 'MQ', 'hipThrustMaquina', 60],
+    ['Puente de glúteo', 'C', 'puenteGluteo', 0],
+    ['Patada de glúteo en polea', 'PB', 'patadaGluteoPolea', 10],
+    ['Patada de glúteo en máquina', 'MQ', 'patadaGluteoMaquina', 30],
+    ['Abducción de cadera en máquina', 'MQ', 'abduccionMaquina', 45],
+    ['Abducción de cadera en polea', 'PB', 'abduccionPolea', 5],
+    ['Pull through en polea', 'PB', 'pullThrough', 25],
+    ['Peso muerto sumo', 'B', 'pesoMuertoSumo', 120],
+    ['Kettlebell swing', 'M', 'kettlebellSwing', 20, { una: 'mancuerna' }],
+    // pantorrillas
+    ['Elevación de pantorrillas', 'MQ', 'pantorrillaDePie', 80],
+    ['Elevación de pantorrillas de pie', 'MQ', 'pantorrillaDePie', 80],
+    ['Gemelos en máquina', 'MQ', 'pantorrillaDePie', 80],
+    ['Elevación de gemelos de pie', 'MQ', 'pantorrillaDePie', 80],
+    ['Elevación de pantorrillas sentado', 'MQ', 'pantorrillaSentado', 40],
+    ['Elevación de pantorrillas en Smith', 'S', 'pantorrillaSmith', 60],
+    ['Elevación de pantorrillas en prensa', 'MQ', 'pantorrillaPrensa', 100],
+    ['Elevación de pantorrillas con mancuernas', 'M', 'pantorrillaMancuernas', 30],
+    // aductores
+    ['Aducción de cadera en máquina', 'MQ', 'aduccionMaquina', 45],
+    ['Aducción de cadera en polea', 'PB', 'aduccionPolea', 10],
+    ['Sentadilla sumo con mancuerna', 'M', 'sentadillaSumoMancuerna', 24, { una: 'mancuerna' }],
+    // cuerpo completo
+    ['Thruster con barra', 'B', 'thruster', 40],
+    ['Cargada de potencia', 'B', 'cargadaPotencia', 60],
+    ['Burpees', 'C', 'burpees', 0]
+  ],
   pecho: [
     ['Press de banca', 'B', 'pressBanca', 70],
     ['Press plano con barra', 'B', 'pressBanca', 70],

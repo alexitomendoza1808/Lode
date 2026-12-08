@@ -31,14 +31,15 @@ function revisarEnPagina(op) {
     raiz.updateMatrixWorld(true);
     raiz.traverse((o) => {
       if (!o.isMesh || !o.visible || o.isInstancedMesh) return;
-      let vis = true; o.traverseAncestors((a) => { if (a.visible === false) vis = false; }); if (!vis) return;
+      let vis = true, ap = !!o.userData.apoyo, ct = !!o.userData.contacto; o.traverseAncestors((a) => { if (a.visible === false) vis = false; if (a.userData.apoyo) ap = true; if (a.userData.contacto) ct = true; }); if (!vis || ct) return;
+      const tp = ap ? 'mueble' : tipo, mrg = ap ? Math.max(margen, 0.018) : margen;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       const b = o.geometry.boundingBox.clone();
       const s = new T(); o.matrixWorld.decompose(new T(), new Q(), s);
-      const mg = new T(margen / Math.abs(s.x || 1), margen / Math.abs(s.y || 1), margen / Math.abs(s.z || 1));
+      const mg = new T(mrg / Math.abs(s.x || 1), mrg / Math.abs(s.y || 1), mrg / Math.abs(s.z || 1));
       b.min.add(mg); b.max.sub(mg);
       if (b.min.x >= b.max.x || b.min.y >= b.max.y || b.min.z >= b.max.z) return;
-      r.push({ inv: o.matrixWorld.clone().invert(), b, tipo, nombre: o.name || o.geometry.type });
+      r.push({ inv: o.matrixWorld.clone().invert(), b, tipo: tp, nombre: o.name || o.geometry.type });
     });
     return r;
   }
@@ -94,7 +95,10 @@ function revisarEnPagina(op) {
     }
     for (const [kk, nn] of Object.entries(cuenta)) {
       const [tipo, z] = kk.split('|');
-      const lim = tipo === 'mueble' ? (z === 'tronco' || z === 'piernas' ? 25 : 6) : 3;
+      // la barra o la mancuerna que roza los muslos / las espinillas al subir pegada (rumano, peso muerto) o el antebrazo en el
+      // rack frontal es técnica correcta: se tolera un roce ligero (≤ 16 puntos); un disco que roza el muslo, ≤ 8
+      const roce = (z === 'piernas' || z === 'antebrazo');
+      const lim = tipo === 'mueble' ? (z === 'tronco' || z === 'piernas' ? 25 : 6) : tipo === 'disco' ? (def.toleraDisco ? 1e9 : roce ? 8 : 3) : roce ? 16 : 3;
       const det = Object.entries(detalle).filter(([k]) => k.startsWith(kk + '|')).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, x]) => k.split('|')[2] + ' ×' + x).join(', ');
       if (nn > lim) add({ tipo: 'colision', que: (tipo === 'mueble' ? 'cuerpo dentro del mueble' : tipo === 'disco' ? 'disco' : 'equipo') + ' · ' + z, p, puntos: nn, detalle: det });
     }
