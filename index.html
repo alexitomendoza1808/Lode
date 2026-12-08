@@ -48,7 +48,99 @@
       o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + .25);
     });
   }
-  window.LODE_SONIDO = { tocar: tocar, precargar: precargar, pitido: pitido, activo: activo };
+  /* Efectos sintetizados (sin archivos): cristal, aire y un grave cálido, con una reverb corta de sala.
+     Todo pasa por un compresor suave, así que nunca suena fuerte ni «clipea». */
+  function impulso(c, seg, caida) {
+    var n = Math.floor(c.sampleRate * seg), b = c.createBuffer(2, n, c.sampleRate), pre = Math.floor(c.sampleRate * .012);
+    for (var ch = 0; ch < 2; ch++) { var d = b.getChannelData(ch), prev = 0; for (var i = pre; i < n; i++) { prev = prev * .55 + (Math.random() * 2 - 1) * .45; d[i] = prev * Math.pow(1 - (i - pre) / (n - pre), caida); } }
+    return b;
+  }
+  function cadena(c) {
+    if (c.__lode) return c.__lode;
+    var comp = c.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.knee.value = 14; comp.ratio.value = 3; comp.attack.value = .004; comp.release.value = .3;
+    var sal = c.createGain(); sal.gain.value = .85; comp.connect(sal); sal.connect(c.destination);
+    var seco = c.createGain(); seco.connect(comp);
+    var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380;
+    var conv = c.createConvolver(); conv.buffer = impulso(c, 2.3, 3);
+    var hum = c.createGain(); hum.gain.value = .3;
+    hp.connect(conv); conv.connect(hum); hum.connect(comp);
+    var ruido = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), rd = ruido.getChannelData(0);
+    for (var i = 0; i < rd.length; i++) rd[i] = Math.random() * 2 - 1;
+    return (c.__lode = { seco: seco, envio: hp, ruido: ruido });
+  }
+  function salida(c, nodo, pan, envio) { // nodo → paneo → seco + reverb
+    var k = cadena(c), fin = nodo;
+    if (pan && c.createStereoPanner) { var p = c.createStereoPanner(); p.pan.value = pan; nodo.connect(p); fin = p; }
+    fin.connect(k.seco);
+    if (envio) { var e = c.createGain(); e.gain.value = envio; fin.connect(e); e.connect(k.envio); }
+  }
+  function tono(c, t, f, dur, vol, op) {
+    op = op || {};
+    var o = c.createOscillator(), g = c.createGain(), at = op.ataque || .005;
+    o.type = op.forma || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); salida(c, g, op.pan, op.envio == null ? .8 : op.envio);
+    o.start(t); o.stop(t + dur + .05);
+  }
+  function campana(c, t, f, dur, vol, pan) { // cristal: parciales suaves que se apagan antes cuanto más agudos, y un gemelo desafinado que «brilla»
+    [[1, 1, 1], [2, .22, .55], [3.01, .07, .35], [4.17, .035, .22]].forEach(function (p) {
+      if (f * p[0] < 15000) tono(c, t, f * p[0], dur * p[2], vol * p[1], { pan: pan });
+    });
+    tono(c, t, f * 1.0032, dur * .8, vol * .3, { pan: -(pan || 0) });
+  }
+  function grave(c, t, f, dur, vol) { // cuerpo cálido que entra despacio (se siente más que se oye)
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .28); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); salida(c, g, 0, .2); o.start(t); o.stop(t + dur + .05);
+  }
+  function soplo(c, t, dur, f0, f1, vol, pan) { // aire filtrado que sube (acompaña el gesto hacia arriba)
+    var k = cadena(c), s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = k.ruido; bp.type = 'bandpass'; bp.Q.value = .9;
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .6); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(bp); bp.connect(g); salida(c, g, pan, .6);
+    s.start(t, Math.random() * .8); s.stop(t + dur + .05);
+  }
+  var EFECTOS = {
+    // Récord / insignia: un soplo que sube y florece en un acorde de cristal (Re mayor add9), con destellos finos.
+    // Récord doble: una nota más arriba y más destellos. Si además subes de rango: un segundo acorde, más alto.
+    record: function (c, t, op) {
+      var doble = op && op.tipo === 'ambos';
+      soplo(c, t, .5, 450, 4200, .085, -.2);
+      grave(c, t + .2, 146.83, 2, .11);
+      tono(c, t + .3, 293.66, 2, .055, { envio: .4 });
+      [[587.33, -.25], [739.99, .15], [880, -.08], [1318.51, .3]].forEach(function (n, i) { campana(c, t + .3 + i * .05, n[0], 2.4, .075, n[1]); });
+      if (doble) campana(c, t + .52, 1760, 2.2, .05, -.3);
+      var ch = [2637.02, 2349.32, 2959.96, 3520, 2637.02, 3135.96, 2349.32, 3951.07, 2959.96], nch = doble ? 9 : 6;
+      for (var i = 0; i < nch; i++) tono(c, t + .46 + i * .085, ch[i], .5, .022 * (1 - i / 11), { pan: i % 2 ? .45 : -.45, envio: 1 });
+      if (op && op.rango) {
+        soplo(c, t + 1.05, .45, 700, 5200, .06, .2);
+        [[880, -.2], [1108.73, .2], [1318.51, -.1], [1760, .25]].forEach(function (n, i) { campana(c, t + 1.45 + i * .055, n[0], 2.2, .06, n[1]); });
+      }
+    },
+    // Bienvenida → Inicio: aire que sube con la pantalla y, al llegar, dos notas de cristal sobre un grave suave.
+    entrada: function (c, t) {
+      soplo(c, t, .62, 240, 3000, .075, -.3);
+      soplo(c, t + .04, .58, 380, 4200, .05, .3);
+      grave(c, t + .3, 110, 1.5, .09);
+      campana(c, t + .42, 880, 1.7, .055, -.15);
+      campana(c, t + .5, 1318.51, 1.6, .04, .2);
+      tono(c, t + .42, 440, 1.4, .03, { envio: .5 });
+    }
+  };
+  function efecto(nombre, op) {
+    if (!activo() || !EFECTOS[nombre]) return;
+    var c = contexto(); if (!c) return;
+    try { EFECTOS[nombre](c, c.currentTime + .03, op || {}); } catch (e) { /* nada */ }
+  }
+  function grabar(nombre, op, seg) { // para escuchar/probar un efecto fuera del teléfono (OfflineAudioContext)
+    var C = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new C(2, Math.ceil(44100 * (seg || 3)), 44100);
+    EFECTOS[nombre](c, .02, op || {});
+    return c.startRendering();
+  }
+  window.LODE_SONIDO = { tocar: tocar, precargar: precargar, pitido: pitido, efecto: efecto, grabar: grabar, activo: activo };
 })();
 </script>
 <meta name="theme-color" content="#000000">
@@ -1965,8 +2057,6 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 (function () {
   var bv = document.getElementById('bienvenida'), b = document.getElementById('bvEntrar');
   var APARECE = 1.65; // la flecha empieza a aparecer a este tiempo (más su entrada de .35 s: visible a los 2 s)
-  var SONIDO = 'entrada.mp3'; // burbujas y acorde
-  if (window.LODE_SONIDO && LODE_SONIDO.activo()) LODE_SONIDO.precargar(SONIDO);
   document.documentElement.classList.add('con-bienvenida');
   var adn = null;
   try { adn = window.LODE_ADN ? LODE_ADN.crear(document.getElementById('bvAdn'), bv) : null; } catch (e) { adn = null; }
@@ -1992,7 +2082,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     document.addEventListener('click', bloquear, true);
     setTimeout(function () { document.removeEventListener('click', bloquear, true); }, 750);
     bv.classList.add('saliendo'); bv.classList.remove('arrastrando');
-    if (window.LODE_SONIDO) LODE_SONIDO.tocar(SONIDO, .8);
+    if (window.LODE_SONIDO) LODE_SONIDO.efecto('entrada');
     try { window.dispatchEvent(new Event('lode-entrando')); } catch (e) { /* nada */ }
     H = window.innerHeight || 800;
     pintar(-H * 1.08, 'transform .62s cubic-bezier(.22, .8, .24, 1), border-radius .62s ease, box-shadow .62s ease');
@@ -3873,7 +3963,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     usoEv('record');
     const info = TIPO_INSIGNIA[tipo];
     const R = rangoDe(puntosUsuario());
-    if (window.LODE_SONIDO) LODE_SONIDO.tocar('record.mp3', .7);
+    if (window.LODE_SONIDO) LODE_SONIDO.efecto('record', { tipo: tipo, rango: R.i > rangoAntes });
     try { if (navigator.vibrate) navigator.vibrate([60, 40, 120]); } catch (e) { /* nada */ }
     const capa = el('div', null, 'festejo');
     capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-label', info.nombre);
@@ -9999,7 +10089,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v197', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v198', tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
