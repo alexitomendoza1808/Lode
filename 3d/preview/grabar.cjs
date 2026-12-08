@@ -25,6 +25,7 @@ const FPS = +fpsArg;
   // un video por clip (los nombres que comparten movimiento usan el mismo video)
   const vistos = new Set();
   lista = lista.filter((e) => (vistos.has(e.clip) ? false : vistos.add(e.clip)));
+  if (process.env.SALTAR) lista = lista.filter((e) => !fs.existsSync(path.join(out, e.clip + '.mp4'))); // reanudar sin repetir
   for (const e of lista) {
     const t0 = Date.now();
     const pag = await nav.newPage({ viewport: { width: 720, height: 720 }, deviceScaleFactor: 1 });

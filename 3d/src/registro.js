@@ -4,6 +4,7 @@
 // Varios nombres pueden compartir clip (son el mismo movimiento con otro nombre).
 import { SPECS } from './biblioteca.js';
 import './familias/piernas.js';
+import './familias/pecho.js';
 
 export const GRUPOS = ['piernas', 'pecho', 'espalda', 'hombros', 'brazos', 'abdomen'];
 const L = {
@@ -81,7 +82,30 @@ const L = {
   pecho: [
     ['Press de banca', 'B', 'pressBanca', 70],
     ['Press plano con barra', 'B', 'pressBanca', 70],
-    ['Press plano con barra (libre)', 'B', 'pressBanca', 70]
+    ['Press plano con barra (libre)', 'B', 'pressBanca', 70],
+    ['Press de banca inclinado', 'B', 'pressInclinado', 60],
+    ['Press de banca declinado', 'B', 'pressDeclinado', 70],
+    ['Press de banca en Smith', 'S', 'pressBancaSmith', 60],
+    ['Press inclinado en Smith', 'S', 'pressInclinadoSmith', 50],
+    ['Press declinado en Smith', 'S', 'pressDeclinadoSmith', 60],
+    ['Press de banca con mancuernas', 'M', 'pressMancuernas', 50],
+    ['Press inclinado con mancuernas', 'M', 'pressInclinadoMancuernas', 44],
+    ['Press declinado con mancuernas', 'M', 'pressDeclinadoMancuernas', 50],
+    ['Aperturas con mancuernas', 'M', 'aperturas', 24],
+    ['Aperturas inclinadas con mancuernas', 'M', 'aperturasInclinadas', 20],
+    ['Aperturas declinadas con mancuernas', 'M', 'aperturasDeclinadas', 24],
+    ['Pullover con mancuerna', 'M', 'pullover', 24, { una: 'mancuerna' }],
+    ['Pec deck', 'PD', 'pecDeck', 50],
+    ['Aperturas en máquina', 'PD', 'pecDeck', 50],
+    ['Contractora de pecho', 'PD', 'pecDeck', 50],
+    ['Cruce de poleas', 'PA', 'crucePoleas', 25],
+    ['Cruce de poleas bajo', 'PB', 'crucePoleasBajo', 20],
+    ['Aperturas en polea baja', 'PB', 'crucePoleasBajo', 20],
+    ['Press de pecho en máquina', 'MQ', 'pressPechoMaquina', 60],
+    ['Press inclinado en máquina', 'MQ', 'pressInclinadoMaquina', 50],
+    ['Flexiones', 'C', 'flexiones', 0],
+    ['Flexiones declinadas', 'C', 'flexionesDeclinadas', 0],
+    ['Fondos en paralelas', 'C', 'fondos', 0]
   ],
   espalda: [
     ['Remo con mancuerna', 'M', 'remoMancuerna', 22.5, { una: true }],
