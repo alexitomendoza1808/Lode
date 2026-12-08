@@ -117,7 +117,7 @@ const L = {
     ['Peso muerto', 'B', 'pesoMuerto', 100],
     ['Rack pull', 'B', 'rackPull', 120],
     ['Hiperextensiones', 'C', 'hiperextension', 0],
-    ['Extensión lumbar en máquina', 'MQ', 'hiperextension', 30],
+    ['Extensión lumbar en máquina', 'MQ', 'extensionLumbarMaquina', 30],
     // trapecio
     ['Encogimientos con barra', 'B', 'encogimientoBarra', 80],
     ['Encogimientos con mancuernas', 'M', 'encogimientoMancuernas', 50],

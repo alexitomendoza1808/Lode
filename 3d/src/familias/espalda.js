@@ -396,14 +396,14 @@ SPECS.remoInvertido = {
 SPECS.hiperextension = {
   equipo: { tipo: 'corporal' }, musculos: [['gluteos', 'isquios'], ['dorsal']], tempo: TEMPO.lento,
   pierna(M) { const e = 45 * RAD; const tob = V(0, 0.32, -0.55); return { tob, cad: tob.clone().add(V(0, Math.sin(e) * (M.pierna - 0.01), Math.cos(e) * (M.pierna - 0.01))) }; },
-  cuerpo(p, M) { const c = this.pierna(M).cad, a = lerp(150, 45, suave(p)), pitch = a - fi(M); return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: lerp(8, -2, p), cabeza: lerp(-10, -20, p) }; },
+  cuerpo(p, M) { const c = this.pierna(M).cad, a = lerp(140, 45, suave(p)), pitch = a - fi(M); return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: lerp(8, -2, p), cabeza: lerp(-10, -20, p) }; },
   manos(p, A) { return manosLibres(this, A, 'pecho'); },
   piernas(p, A, M) { const t = this.pierna(M).tob, e = 45 * RAD; const r = { pie: {}, rodilla: { L: n(0, -Math.cos(e), Math.sin(e)), R: n(0, -Math.cos(e), Math.sin(e)) } }; for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = pieA(t.clone().add(V(s * 0.1, 0, 0)), n(0, -0.4, 1), n(0, 1, 0.4)); return r; },
   props(mats, A0, M) {
     const g = new THREE.Group(), e = 45 * RAD, d = V(0, Math.sin(e), Math.cos(e)), nn = V(0, Math.cos(e), -Math.sin(e)).negate();
     const c = this.pierna(M).cad;
     // almohadilla bajo la parte alta de los muslos (delante de las caderas) y rodillo detrás de los tobillos
-    const pad = apoyo(caja(mats, 'tapiz', 0.4, 0.3, 0.07, 0, 0, 0, 0.025)); pad.position.copy(c.clone().addScaledVector(d, -0.12).addScaledVector(nn, -(M.musloDelante + 0.035 + 0.04))); pad.rotation.x = -e; g.add(pad);
+    const pad = apoyo(caja(mats, 'tapiz', 0.4, 0.24, 0.07, 0, 0, 0, 0.025)); pad.position.copy(c.clone().addScaledVector(d, -0.27).addScaledVector(nn, M.musloDelante + 0.035 + 0.012)); pad.rotation.x = Math.PI / 2 - e; g.add(pad); // ronda 3 #119: almohadilla a lo largo del muslo, por delante y por debajo del pliegue de la cadera
     const t = this.pierna(M).tob, rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.36, 16), mats.tapiz)); rod.rotation.z = Math.PI / 2; rod.position.copy(t.clone().add(V(0, 0.09, -0.06))); g.add(rod);
     const viga = caja(mats, 'marco', 0.07, 0.07, 1.25, 0, 0.35, -0.25); viga.rotation.x = -0.35; g.add(viga);
     g.add(caja(mats, 'marco', 0.5, 0.04, 1.0, 0, 0.02, -0.25));
@@ -411,6 +411,30 @@ SPECS.hiperextension = {
   },
   pies: [], vistas: VISTAS.pie, rom: []
 };
+
+// ronda 3 #120: extensión lumbar en MÁQUINA: sentado con la cadera sujeta, el rodillo apoyado en la parte alta de la espalda;
+// el tronco pasa de inclinado adelante (≈40°) a recto/ligeramente atrás empujando el rodillo, brazos cruzados sobre el pecho
+SPECS.extensionLumbarMaquina = conPila({
+  musculos: [['dorsal'], ['gluteos', 'isquios']], tempo: TEMPO.lento,
+  cuerpo(p, M) { const q = suave(p); return { pelvis: sentado(M, 0.48), pitch: lerp(38, -6, q), curva: lerp(6, -2, q), cabeza: lerp(-12, 0, q) }; },
+  manos(p, A) { return manosLibres(this, A, 'pecho'); },
+  piernas(p, A, M) { const z = A.caderaM.z + M.muslo * 0.95; return { pie: { L: pie(0.15, z, n(0.08, 0, 1)), R: pie(-0.15, z, n(-0.08, 0, 1)) }, rodilla: { L: n(0.08, 1, 0.5), R: n(-0.08, 1, 0.5) } }; },
+  rodillo(A) { return A.detras(-0.06, 0.055); },
+  puntoCable(p, A) { return this.rodillo(A).clone().add(V(0, 0.05, -0.08)); },
+  partes(mats, A0, M) {
+    const g = new THREE.Group(), rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.42, 18), mats.tapiz)); rod.rotation.z = Math.PI / 2; g.add(rod);
+    const brazos = [1, -1].map((s) => { const b = caja(mats, 'marco', 0.035, 0.035, 1, 0, 0, 0, 0.01); g.add(b); return [s, b]; });
+    const piv = A0.caderaM.clone().add(V(0, 0.02, -0.16));
+    return [{ obj: g, upd: (p, A) => { const r = this.rodillo(A); rod.position.copy(r); for (const [s, b] of brazos) { const e = r.clone().add(V(s * 0.24, 0, 0)), o = piv.clone().add(V(s * 0.24, 0, 0)); b.position.copy(o.clone().lerp(e, 0.5)); b.scale.z = o.distanceTo(e); b.lookAt(e); } } }];
+  },
+  props(mats, A0, M) {
+    const g = new THREE.Group(), h = A0.caderaM;
+    g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.07, 0.4, 0, 0.48 - 0.035, h.z + 0.06, 0.025)));
+    g.add(caja(mats, 'marco', 0.25, 0.41, 0.3, 0, 0.205, h.z));
+    return g;
+  },
+  pies: PIES, vistas: VISTAS.sentado, rom: []
+}, 0, -0.9, V(0, 1.3, -0.6));
 
 /* =====================================================================
    TRAPECIO: encogimientos (barra, mancuernas, Smith, polea; de pie o sentado)

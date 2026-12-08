@@ -522,8 +522,9 @@ function pesoMuerto(o = {}) {
       // tronco: de inclinado (abajo) a vertical; cadera atrás lo que pide el equilibrio
       // v208: desde el suelo hasta las rodillas el tronco mantiene casi su ángulo (cadera y hombros suben juntos y las rodillas se
       // apartan de la barra); después, la cadera se extiende
-      const p0 = sumo ? 40 : (o.rack ? 42 : 55), pR = o.rack ? p0 : p0 - 8, k0 = o.rack ? 0 : 0.42;
-      const pitch = q < k0 ? lerp(p0, pR, q / k0) : lerp(pR, 2, suave((q - k0) / (1 - k0)));
+      const p0 = sumo ? 40 : (o.rack ? 42 : 68), pR = o.rack ? p0 : p0 - 8, k0 = o.rack ? 0 : 0.42;
+      // ronda 3 #117: una sola curva suave (antes dos tramos con un quiebro a la altura de las rodillas que se veía como un «brinco»)
+      const pitch = k0 ? lerp(p0, 2, Math.pow(q, 2.4)) : lerp(pR, 2, suave(q));
       const zH = zBar - L * Math.sin(pitch * RAD) * 0.98 - (sumo ? 0 : 0.02);
       const yH = this.yBar(p, M) + M.alc(178) - L * Math.cos(pitch * RAD) * 0.99 - (M.hombro.y - L) * 0;
       return { pelvis: pelvisDe(M, yH + 0.0, zH, pitch), pitch, curva: -4, cabeza: -pitch * 0.45, esc: { L: [-0.01 * (1 - q), 0.01], R: [-0.01 * (1 - q), 0.01] } };
