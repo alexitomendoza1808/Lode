@@ -27,6 +27,7 @@ export function crearMotor(cont, op = {}) {
   renderer.setClearColor(0x121316, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   cont.prepend(canvas);
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (op.alPerder) setTimeout(op.alPerder, 0); });
 
   const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const gamaBaja = !!(navigator.deviceMemory && navigator.deviceMemory <= 4);
@@ -62,7 +63,12 @@ export function crearMotor(cont, op = {}) {
   const camara = new THREE.PerspectiveCamera(34, 1, 0.05, 40);
 
   /* ---------- postprocesado: bloom por umbral (solo brilla lo emisivo) + viñeta + ACES, en una sola pasada ---------- */
-  const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 4 });
+  // v197: el tipo de búfer y el antialiasing se deciden UNA vez según el dispositivo y nunca se cambian en marcha
+  // (recrear búferes con la animación corriendo hacía parpadear la escena en algunos iPhone).
+  const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ext = renderer.extensions;
+  const flotante = ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float');
+  const composer = new EffectComposer(renderer, { frameBufferType: flotante ? THREE.HalfFloatType : THREE.UnsignedByteType, multisampling: esIOS || gamaBaja ? 0 : 4 });
   composer.addPass(new RenderPass(escena, camara));
   const bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.25, luminanceSmoothing: 0.3, intensity: 1.5, radius: 0.72, levels: 6 });
   const vineta = () => new VignetteEffect({ offset: 0.32, darkness: 0.62 });
@@ -253,17 +259,28 @@ export function crearMotor(cont, op = {}) {
     const atras = f.m.some((m) => ESPALDA.has(m));
     busto.cam.position.set(0, 1.38, atras ? -2.0 : 2.0);
     busto.cam.lookAt(0, 1.33, 0);
-    const w = 48, h = 62, pr = renderer.getPixelRatio();
-    const tm = renderer.toneMapping;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.setRenderTarget(null);
-    renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true);
+    const w = 48, h = 62, pr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.round(w * pr), ph = Math.round(h * pr);
+    // v197: se pinta en un búfer aparte (no en el lienzo de la pantalla): sin recortes ni viewports que puedan quedarse puestos
+    if (!busto.rt || busto.rt.width !== pw) { if (busto.rt) busto.rt.dispose(); busto.rt = new THREE.WebGLRenderTarget(pw, ph, { type: THREE.UnsignedByteType, depthBuffer: true }); }
+    const previo = renderer.getRenderTarget();
+    renderer.setRenderTarget(busto.rt);
+    renderer.clear();
     renderer.render(busto.s, busto.cam);
+    const px = new Uint8Array(pw * ph * 4);
+    renderer.readRenderTargetPixels(busto.rt, 0, 0, pw, ph, px);
+    renderer.setRenderTarget(previo);
+    // tono (ACES aproximado) y sRGB a mano, dando la vuelta a las filas
     const c2 = document.createElement('canvas');
-    c2.width = Math.round(w * pr); c2.height = Math.round(h * pr);
-    c2.getContext('2d').drawImage(canvas, 0, canvas.height - c2.height, c2.width, c2.height, 0, 0, c2.width, c2.height);
-    renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
-    renderer.toneMapping = tm;
+    c2.width = pw; c2.height = ph;
+    const x2 = c2.getContext('2d'), img = x2.createImageData(pw, ph);
+    const lut = new Uint8ClampedArray(256);
+    for (let i = 0; i < 256; i++) { const v = (i / 255) * 1.35; const a = (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14); lut[i] = Math.round(255 * Math.pow(Math.min(1, Math.max(0, a)), 1 / 2.2)); }
+    for (let y = 0; y < ph; y++) {
+      const o = (ph - 1 - y) * pw * 4, d = y * pw * 4;
+      for (let k = 0; k < pw * 4; k += 4) { img.data[d + k] = lut[px[o + k]]; img.data[d + k + 1] = lut[px[o + k + 1]]; img.data[d + k + 2] = lut[px[o + k + 2]]; img.data[d + k + 3] = 255; }
+    }
+    x2.putImageData(img, 0, 0);
     let url = c2.toDataURL('image/webp', 0.9);
     if (!url.startsWith('data:image/webp')) url = c2.toDataURL('image/png');
     return url;
@@ -311,10 +328,9 @@ export function crearMotor(cont, op = {}) {
   }
 
   /* ---------- calidad adaptativa: bloom → sombras → resolución ---------- */
-  let nivel = 0, acum = 0, cuadros = 0, ultCambio = 0, fpsMedido = 60, msMedio = 16.7, msCPU = 0;
+  let nivel = 0, acum = 0, cuadros = 0, ultCambio = 0, fpsMedido = 60, msMedio = 16.7, msCPU = 0, base = 0, ventanas = 0;
   function aplicarNivel(n) {
     nivel = Math.max(0, Math.min(5, n));
-    composer.multisampling = nivel >= 1 ? 0 : 4;
     bloom.resolution.scale = nivel >= 1 ? 0.35 : 0.5;
     pasoBloom.enabled = nivel < 2; pasoSin.enabled = nivel >= 2;
     pasoBloom.renderToScreen = pasoBloom.enabled; pasoSin.renderToScreen = pasoSin.enabled;
@@ -331,8 +347,14 @@ export function crearMotor(cont, op = {}) {
       acum = 0; cuadros = 0;
       if (!medidor.hidden) medidor.textContent = fpsMedido.toFixed(0) + ' fps · ' + msMedio.toFixed(1) + ' ms (CPU ' + msCPU.toFixed(1) + ') · nivel ' + nivel + ' · ' + renderer.info.render.calls + ' llamadas · ' + (renderer.info.render.triangles / 1000).toFixed(0) + 'k tri';
       if (op.calidadFija) return;
-      if (msMedio > 19.5 && nivel < 5) { aplicarNivel(nivel + 1); ultCambio = ahora; }
-      else if (msMedio < 15 && nivel > 0 && ahora - ultCambio > 20000) { aplicarNivel(nivel - 1); ultCambio = ahora; }
+      // el ritmo «normal» del teléfono (60, 90, 120 o 30 fps en ahorro de batería) es la mejor ventana vista; solo se baja
+      // calidad si se va claramente por debajo de ese ritmo, y nunca en los primeros segundos (carga y compilación)
+      ventanas++;
+      if (ventanas <= 1) return;
+      base = base ? Math.min(base, msMedio) : msMedio;
+      const lento = msMedio > 40 || msMedio > Math.max(19.5, base * 1.35);
+      if (lento && nivel < 5 && ahora - ultCambio > 4000) { aplicarNivel(nivel + 1); ultCambio = ahora; }
+      else if (!lento && msMedio < base * 1.1 && nivel > 0 && ahora - ultCambio > 20000) { aplicarNivel(nivel - 1); ultCambio = ahora; }
     }
   }
 
@@ -371,7 +393,10 @@ export function crearMotor(cont, op = {}) {
     if (act) paso(dt, ahora);
     composer.render(dt);
     msCPU += (performance.now() - c0 - msCPU) * 0.05;
-    if (pendientes.length) { const f = pendientes.shift(); f.img = miniDe(f); const b = pista.children[focos.indexOf(f)]; if (b) b.firstChild.src = f.img; }
+    if (pendientes.length) {
+      const f = pendientes.shift();
+      try { f.img = miniDe(f); const b = pista.children[focos.indexOf(f)]; if (b) b.firstChild.src = f.img; } catch (e) { /* sin miniatura: el resto sigue */ }
+    }
     medir(dt, ahora);
     if (op.alCuadro) op.alCuadro();
     seguir();
@@ -516,7 +541,7 @@ export function crearMotor(cont, op = {}) {
       mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz);
       if (act) quitarEquipo(act.eq);
       escena.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); });
-      if (busto) busto.mp.dispose();
+      if (busto) { busto.mp.dispose(); if (busto.rt) busto.rt.dispose(); }
       Object.values(mats).forEach((m) => m.dispose());
       liberarGeometrias(); liberarGeos(); liberarSombra();
       env.dispose();
