@@ -277,19 +277,42 @@ SPECS.curlMunecaMancuerna = munecas({ manc: true });
 SPECS.curlMunecaInverso = munecas({ inverso: true });
 SPECS.curlMunecaPolea = munecas({ polea: true });
 
-// paseo del granjero: mancuernas colgando y marcha (una rodilla y luego la otra)
+// ronda 3 #172: paseo del granjero con MARCHA REAL en bucle (cinta): cada pie apoya talón → planta → punta (60 % del ciclo) y
+// vuelve por el aire (40 %); la pelvis baja en el doble apoyo y sube en el apoyo simple, se desplaza hacia la pierna de apoyo y
+// los brazos (mancuernas pesadas) se balancean poco y al revés que las piernas. El suelo se desplaza a la velocidad del pie de apoyo.
+const MARCHA = { paso: 0.504, apoyo: 0.6, raya: 0.28 };
+function piePaso(c, x, M) {
+  const { paso, apoyo } = MARCHA, k = (a, b, t) => suave(Math.max(0, Math.min(1, (t - a) / (b - a))));
+  let z, y = 0, punta = 0, talon = 0;
+  if (c < apoyo) { z = paso / 2 - paso * (c / apoyo); talon = 14 * (1 - k(0, 0.1, c)); punta = 30 * k(0.42, apoyo, c); }
+  else { const s = (c - apoyo) / (1 - apoyo); z = -paso / 2 + paso * suave(s); y = 0.065 * Math.sin(Math.PI * s); punta = 30 * (1 - k(0, 0.45, s)); talon = 14 * k(0.55, 1, s); }
+  const a = (punta - talon) * RAD; // > 0: talón levantado (gira sobre la punta); < 0: punta arriba (gira sobre el talón)
+  const alto = a > 0 ? Math.sin(a) * 0.13 : Math.sin(-a) * 0.035;
+  return pieA(V(x, M.tobillo + y + alto, z), n(x * 0.4, -Math.sin(a), Math.cos(a)), n(0, Math.cos(a), Math.sin(a)));
+}
 SPECS.paseoGranjero = {
-  equipo: { tipo: 'mancuernas' }, musculos: [['antebrazo', 'trap_sup'], ['abs_sup']], tempo: { con: 0.55, arriba: 0.05, exc: 0.55, abajo: 0.05 },
-  cuerpo(p, M) { const q = suave(p); return { pelvis: dePie(M, 0, 6).add(V(0, -0.01 * Math.sin(q * Math.PI), 0)), pitch: 0, roll: lerp(-2, 2, q), curva: -2, cabeza: 0 }; },
-  manos(p, A) { return { L: colgando(this, A, 'L', null, { abre: 0.16 }), R: colgando(this, A, 'R', null, { abre: 0.16 }) }; },
-  piernas(p, A, M) {
-    const q = suave(p), sL = Math.max(0, (q - 0.5) * 2), sR = Math.max(0, (0.5 - q) * 2);
-    return {
-      pie: { L: pie(0.13, 0.08 * sL, n(0.1, -0.6 * sL, 1), 0.085 + 0.11 * sL), R: pie(-0.13, 0.08 * sR, n(-0.1, -0.6 * sR, 1), 0.085 + 0.11 * sR) },
-      rodilla: { L: n(0.1, 0, 1), R: n(-0.1, 0, 1) }
-    };
+  equipo: { tipo: 'mancuernas' }, musculos: [['antebrazo', 'trap_sup'], ['abs_sup']], tempo: { con: 0.6, arriba: 0, exc: 0.6, abajo: 0, ciclo: 1 },
+  fase(p) { return ((p % 1) + 1) % 1; },
+  cuerpo(p, M) {
+    const c = this.fase(p), bob = (1 - Math.cos(4 * Math.PI * (c - 0.05))) / 2, lat = Math.cos(2 * Math.PI * (c - 0.3));
+    return { pelvis: dePie(M, 0, 6).add(V(0.018 * lat, -0.042 + 0.026 * bob, 0)), pitch: 1, roll: 2 * lat, curva: -2, cabeza: 0 };
   },
-  pies: PIES, vistas: VISTAS.pie, rom: codosROM([160, 180], [160, 180])
+  manos(p, A) {
+    const w = Math.cos(2 * Math.PI * this.fase(p));
+    return { L: colgando(this, A, 'L', null, { abre: 0.16, adelante: -0.09 * w }), R: colgando(this, A, 'R', null, { abre: 0.16, adelante: 0.09 * w }) };
+  },
+  piernas(p, A, M) {
+    M = M || this.M; const c = this.fase(p);
+    return { pie: { L: piePaso(c, 0.12, M), R: piePaso((c + 0.5) % 1, -0.12, M) }, rodilla: { L: n(0.06, 0, 1), R: n(-0.06, 0, 1) } };
+  },
+  partes(mats) {
+    // franjas del suelo que se desplazan hacia atrás a la velocidad del pie apoyado (sin patinar); el ciclo avanza 3 franjas
+    const g = new THREE.Group(), v = MARCHA.paso / MARCHA.apoyo;
+    for (let i = -8; i <= 8; i++) { const f = caja(mats, 'marco', 1.1, 0.004, 0.035, 0, 0.002, i * MARCHA.raya, 0.001); f.userData.contacto = true; g.add(f); }
+    return [{ obj: g, upd: (p) => { g.position.z = -((v * this.fase(p)) % MARCHA.raya); } }];
+  },
+  pies: [], vistas: { lado: { az: 90, el: 10 }, frente: { az: 28, el: 12 }, atras: { az: 205, el: 18 }, arriba: { az: 70, el: 55 } },
+  rom: codosROM([160, 180], [160, 180])
 };
 
 // rodillo de muñeca: brazos al frente, las muñecas giran el rodillo y la cuerda enrolla el disco
