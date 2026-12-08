@@ -1560,21 +1560,19 @@
   .e3d-respaldo b { font-size: 1.25rem; font-weight: 700; color: #fff; }
   .e3d-respaldo small { color: #8d929a; font-size: .76rem; }
   .e3d-escenario.listo .e3d-respaldo { display: none; }
-  .e3d-tira { position: absolute; top: 10px; left: 50%; width: min(calc(100% - 20px), 440px); translate: -50% 0; height: 88px; border-radius: 16px; overflow: hidden; z-index: 2;
-    background: linear-gradient(180deg, rgba(58,60,66,.55), rgba(36,37,41,.45)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
-  .e3d-pista { display: flex; align-items: center; justify-content: center; gap: 8px; height: 72px; padding: 0 10px; }
-  #vistaEntrenar .e3d-mini { position: relative; flex: 0 1 64px; width: 64px; height: 48px; padding: 0; margin: 0; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.08); background: #1b1c1f; overflow: hidden;
-    filter: grayscale(.7) brightness(.75); opacity: .6; transition: opacity .35s, filter .35s, border-color .35s, box-shadow .35s, transform .35s cubic-bezier(.3,1.5,.5,1); min-height: 0; box-shadow: none; }
-  #vistaEntrenar .e3d-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* v204: las 4 vistas flotan sobre la animación, sin caja ni textos; bordes difuminados que se tiñen de verde al elegir */
+  .e3d-tira { position: absolute; top: 8px; left: 50%; width: min(calc(100% - 16px), 400px); translate: -50% 0; height: 70px; z-index: 2; }
+  .e3d-pista { display: flex; align-items: center; justify-content: center; gap: 4px; height: 100%; }
+  #vistaEntrenar .e3d-mini { position: relative; flex: 0 1 76px; width: 76px; height: 58px; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 0;
+    opacity: .6; filter: saturate(.6) brightness(.85); transition: opacity .35s, filter .35s, transform .35s cubic-bezier(.3,1.5,.5,1); -webkit-tap-highlight-color: transparent; }
+  #vistaEntrenar .e3d-mini::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .45s;
+    background: radial-gradient(closest-side, rgba(57,255,136,.55), rgba(57,255,136,.22) 64%, transparent); filter: blur(6px); }
+  #vistaEntrenar .e3d-mini img { position: relative; width: 100%; height: 100%; object-fit: cover; display: block;
+    -webkit-mask-image: radial-gradient(closest-side, #000 52%, rgba(0,0,0,.6) 74%, transparent); mask-image: radial-gradient(closest-side, #000 52%, rgba(0,0,0,.6) 74%, transparent); }
   #vistaEntrenar .e3d-mini img:not([src]) { visibility: hidden; }
-  #vistaEntrenar .e3d-mini span { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 0 2px; font-family: var(--mono); font-size: .5rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #fff;
-    background: linear-gradient(transparent, rgba(0,0,0,.75)); }
   #vistaEntrenar .e3d-mini:active { transform: scale(.94); }
-  #vistaEntrenar .e3d-mini.activo { filter: none; opacity: 1; border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 14px var(--c); transform: translateY(-1px); }
-  .e3d-foco { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-family: var(--mono); font-weight: 700; font-size: .58rem; letter-spacing: .16em;
-    text-transform: uppercase; color: #fff; text-shadow: 0 0 8px var(--c, #fff); }
-  .e3d-foco.brillo { animation: e3dBrillo 1.1s ease-out; }
-  @keyframes e3dBrillo { 0% { opacity: 0; letter-spacing: .34em; filter: blur(3px); } 55% { opacity: 1; filter: blur(0); text-shadow: 0 0 16px var(--c), 0 0 3px #fff; } 100% { letter-spacing: .16em; } }
+  #vistaEntrenar .e3d-mini.activo { opacity: 1; filter: none; }
+  #vistaEntrenar .e3d-mini.activo::before { opacity: 1; }
   .e3d-etiqueta { position: absolute; left: 12px; bottom: 14px; z-index: 3; pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .3s; max-width: calc(100% - 70px); overflow: hidden; text-overflow: ellipsis;
     font-family: var(--mono); font-size: .68rem; font-weight: 600; color: #eafff3; padding: 5px 10px; border-radius: 999px;
     background: rgba(8,14,11,.6); border: 1px solid rgba(57,255,136,.6); box-shadow: 0 0 12px rgba(57,255,136,.35), inset 0 0 8px rgba(57,255,136,.15); }
@@ -1583,7 +1581,7 @@
   #vistaEntrenar .e3d-aj-btn { position: absolute; right: 10px; bottom: 10px; z-index: 3; width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.05rem; line-height: 1;
     background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; box-shadow: none; }
   /* técnica: columna a la izquierda de la animación (la escena 3D se centra en el hueco que queda a la derecha) */
-  .e3d-tecnica { position: absolute; z-index: 2; left: 0; top: 100px; bottom: 48px; width: min(41%, 230px); padding: 6px 8px 6px 14px; overflow: hidden; pointer-events: none;
+  .e3d-tecnica { position: absolute; z-index: 2; left: 0; top: 82px; bottom: 48px; width: min(41%, 230px); padding: 6px 8px 6px 14px; overflow: hidden; pointer-events: none;
     display: flex; flex-direction: column; justify-content: safe center; gap: 6px;
     background: linear-gradient(90deg, rgba(6,8,10,.55), rgba(6,8,10,.28) 70%, transparent); }
   .e3d-tecnica[hidden] { display: none; }
@@ -1608,7 +1606,7 @@
   #vistaEntrenar .e3d-panel button[aria-pressed="true"] { background: rgba(57,255,136,.14); border-color: rgba(57,255,136,.6); color: #eafff3; }
   .con3d .como, .con3d .vista-previa { display: none !important; }
   .con3d .como-fila { grid-template-columns: 1fr; }
-  @media (prefers-reduced-motion: reduce) { .e3d-foco.brillo { animation: none; } .e3d-tecnica li { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .e3d-tecnica li { animation: none; } }
   .ej-foto { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .ej-foto img { width: 132px; height: 80px; object-fit: cover; border: 1px solid var(--line); }
   #formEj { overflow-y: auto; flex: 1; padding-right: 4px; }
@@ -6305,7 +6303,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      v196 · VISTA 3D DEL EJERCICIO (piloto: press de banca, remo con mancuerna y jalón al pecho)
      Registro: añadir un ejercicio = añadir una entrada (clip, tipo de equipo, músculos foco con su color, tempo y cámaras opcionales).
      ==================================================================== */
-  const VERSION_3D = '202';
+  const VERSION_3D = '204';
   const FOCOS_3D = {
     pecho: { m: ['pecho_sup', 'pecho_med', 'pecho_inf'], t: 'Pecho', c: '#ff4d6d' },
     triceps: { m: ['triceps'], t: 'Tríceps', c: '#4d8dff' },
@@ -10281,7 +10279,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v203', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v204', tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }

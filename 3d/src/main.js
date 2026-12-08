@@ -182,8 +182,7 @@ export function crearMotor(cont, op = {}) {
   /* ---------- DOM: selector de enfoque y etiqueta flotante ---------- */
   const tira = document.createElement('div'); tira.className = 'e3d-tira';
   const pista = document.createElement('div'); pista.className = 'e3d-pista';
-  const rotulo = document.createElement('div'); rotulo.className = 'e3d-foco';
-  tira.append(pista, rotulo);
+  tira.append(pista);
   const etiqueta = document.createElement('div'); etiqueta.className = 'e3d-etiqueta';
   const medidor = document.createElement('div'); medidor.className = 'e3d-medidor'; medidor.hidden = localStorage.getItem('lode.fps3d') !== '1';
   cont.append(tira, etiqueta, medidor);
@@ -202,8 +201,7 @@ export function crearMotor(cont, op = {}) {
       b.setAttribute('aria-label', 'Ver de ' + v.t.toLowerCase());
       const im = document.createElement('img'); im.alt = ''; im.decoding = 'async';
       if (v.img) im.src = v.img;
-      const nm = document.createElement('span'); nm.textContent = v.t;
-      b.append(im, nm);
+      b.append(im);
       b.addEventListener('click', () => { if (i !== iVista) ponerVista(i); });
       pista.append(b);
     });
@@ -215,9 +213,6 @@ export function crearMotor(cont, op = {}) {
     [...pista.children].forEach((b, k) => { b.classList.toggle('activo', k === iVista); b.setAttribute('aria-pressed', String(k === iVista)); });
     const v = vistas[iVista];
     if (!v) return;
-    rotulo.textContent = 'Vista · ' + v.t;
-    rotulo.style.setProperty('--c', VERDE);
-    rotulo.classList.remove('brillo'); void rotulo.offsetWidth; if (!reducido) rotulo.classList.add('brillo');
   }
   function ponerVista(i) {
     iVista = i;
@@ -237,11 +232,11 @@ export function crearMotor(cont, op = {}) {
   /* ---------- fotos de las pestañas: se pintan con el mismo renderer en un búfer aparte (cero lienzos extra) ---------- */
   const pendientes = [];
   let rtFoto = null;
-  const camFoto = new THREE.PerspectiveCamera(34, 64 / 48, 0.05, 40);
+  const camFoto = new THREE.PerspectiveCamera(34, 76 / 58, 0.05, 40);
   const LUT = new Uint8ClampedArray(256);
   for (let i = 0; i < 256; i++) { const v = (i / 255) * 1.35; const a = (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14); LUT[i] = Math.round(255 * Math.pow(Math.min(1, Math.max(0, a)), 1 / 2.2)); }
   function fotoVista(v) {
-    const w = 64, h = 48, pr = Math.min(2, window.devicePixelRatio || 1);
+    const w = 76, h = 58, pr = Math.min(2, window.devicePixelRatio || 1);
     const pw = Math.round(w * pr), ph = Math.round(h * pr);
     if (!rtFoto || rtFoto.width !== pw) { if (rtFoto) rtFoto.dispose(); rtFoto = new THREE.WebGLRenderTarget(pw, ph, { type: THREE.UnsignedByteType, depthBuffer: true }); }
     const r = v.dist * Math.pow(0.98 / (w / h), 0.85) * (w / h < 0.98 ? 1 : 0.92);
