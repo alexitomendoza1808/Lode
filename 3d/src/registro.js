@@ -110,7 +110,7 @@ const L = {
     ['Remo en Smith', 'S', 'remoSmith', 50],
     ['Remo con mancuernas en banco inclinado', 'M', 'remoBancoInclinado', 36],
     ['Remo en polea cerrado', 'PB', 'remoPoleaBaja', 50],
-    ['Remo unilateral en polea baja', 'PB', 'remoPoleaBaja', 25],
+    ['Remo unilateral en polea baja', 'PB', 'remoPoleaUnilateral', 25],
     ['Remo en polea abierto', 'PB', 'remoPoleaAbierto', 45],
     ['Remo en máquina', 'MQ', 'remoMaquina', 50],
     ['Remo invertido', 'C', 'remoInvertido', 0],

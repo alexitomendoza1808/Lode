@@ -14,6 +14,7 @@
 //   rom: [...]       -> rango de movimiento esperado (lo comprueba la revisión automática)
 import * as THREE from 'three';
 import { banco, rack, polea, caja } from './equipo.js';
+import { ik2 } from './cuerpo.js';
 export { banco, rack, polea, caja };
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -162,6 +163,34 @@ export function brazoFK(sp, A, k, dB, dA, palma, o = {}) {
   m.codoP = codo; m.muneca = muneca;
   return m;
 }
+// ronda 3: brazo que lleva el puño a un PUNTO con IK de dos huesos (largos reales del avatar) y el codo hacia «polo».
+// El codo se dobla en su plano natural (sin giros falsos); la muñeca se corrige para que el centro del puño caiga en «grip».
+export function brazoHacia(sp, A, k, grip, polo, palma, o = {}) {
+  const h = A.hombro[k], lg = sp.M.largos[k];
+  const w = grip.clone();
+  let m = null;
+  for (let i = 0; i < 4; i++) {
+    const { medio, fin } = ik2(h, w, lg[0] * 0.998, lg[1] * 0.998, polo);
+    m = brazoFK(sp, A, k, medio.clone().sub(h), fin.clone().sub(medio), palma, Object.assign({ polo }, o));
+    w.add(grip.clone().sub(m.grip));
+  }
+  // brazo casi recto: el polo de la cinemática directa es ruido → se mezcla de forma continua con el polo pedido
+  {
+    const u = m.muneca.clone().sub(h).normalize(), e = m.codoP.clone().sub(h), perp = e.addScaledVector(u, -e.dot(u)), L = perp.length(), f = Math.min(1, L / 0.05);
+    const pp = polo.clone().addScaledVector(u, -polo.dot(u)).normalize();
+    m.polo = pp.multiplyScalar(1 - f).add(L > 1e-6 ? perp.normalize().multiplyScalar(f) : V(0, 0, 0)).normalize();
+  }
+  return m;
+}
+// ronda 3: trayectoria de un remo: del agarre colgando (brazo extendido) al punto final pegado al tronco, con un arco «alto»
+// (en metros, hacia fuera del tronco) para no rozar piernas ni abdomen por el camino
+export function caminoRemo(ini, fin, q, fuera, arco = 0.04) {
+  return ini.clone().lerp(fin, q).addScaledVector(fuera, arco * Math.sin(Math.PI * q));
+}
+// abajo el codo queda apenas flexionado (≈ 96 % del alcance): sin bloquear y sin que el IK se vuelva hipersensible al arrancar
+// ronda 3: punto delante del OMBLIGO (≈ 12 cm por encima de la línea de las caderas, sobre la superficie del abdomen)
+export const ombligo = (A, fuera = 0, sobre = 0.12) => A.frente(A.caderaM.clone().addScaledVector(A.uPecho, sobre).sub(A.pecho).dot(A.uPecho), fuera);
+export const sinBloquear = (A, k, g, f = 0.96) => A.hombro[k].clone().lerp(g, f);
 // dos manos en una barra: la izquierda por cinemática directa y la derecha en espejo
 export const parFK = (sp, A, dB, dA, palma, o) => { const L = brazoFK(sp, A, 'L', dB, dA, palma, o); return { L, R: espejo(L) }; };
 // centro entre las dos manos (dónde va la barra)

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {
   SPECS, V, n, lerp, suave, mano, pie, pieA, mir, enPecho, brazosP, centro, sentado, anclasEn, colgando,
   banco, caja, smith, smithGuia, barraFija, esterilla, palanca, polea, columnaPolea, barraJalon, VISTAS, TEMPO,
-  apoyo, respaldo, pechera, dePie, pelvisDe, caderaRod, manosLibres, largoTronco, pegarAPiernas
+  apoyo, respaldo, pechera, dePie, pelvisDe, caderaRod, manosLibres, largoTronco, pegarAPiernas, brazoHacia, caminoRemo, sinBloquear, ombligo
 } from '../biblioteca.js';
 const RAD = Math.PI / 180;
 const qX = (g) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), g * RAD);
@@ -209,15 +209,29 @@ function remoBarra(o = {}) {
     equipo: { tipo: 'barra' }, musculos: [['dorsal', 'romboides'], ['trap_med', 'delt_post'], ['biceps']],
     tempo: o.pendlay ? { con: 0.7, arriba: 0.2, exc: 1.2, abajo: 0.6 } : { con: 1, arriba: 0.4, exc: 1.6, abajo: 0.3 },
     cuerpo(p, M) { const c = caderaRod(M, 0, o.pendlay ? 140 : 155, -0.2 - (o.pendlay ? 0.08 : 0), st - M.cadera.x - 0.02); return { pelvis: pelvisDe(M, c.y, c.z, th), pitch: th, curva: -3, cabeza: -th * 0.45, esc: { L: [0, lerp(0.025, -0.02, suave(p))], R: [0, lerp(0.025, -0.02, suave(p))] } }; },
+    // ronda 3: el agarre recorre una trayectoria (colgando → ombligo; Pendlay → parte baja del pecho) y el codo se resuelve con IK
+    // de dos huesos hacia atrás y algo afuera: se dobla de forma natural, sin giros falsos, y no atraviesa piernas ni abdomen
+    extremos(p, A, M) {
+      const c = Math.cos(th * RAD), s = Math.sin(th * RAD);
+      const cuelga = V(0.14, -c, s);
+      const ini = pegarAPiernas(this, p, A, M, brazosP(this, A, cuelga, cuelga, V(0, -s, -c), { cierre: 1 }));
+      const fin = {};
+      for (const [k, sg] of [['L', 1], ['R', -1]]) { const f = o.pendlay ? A.frente(-M.dyPecho * 0.3, 0.0145 + 0.012) : ombligo(A, 0.0145 + 0.012); f.x = sg * (Math.abs(A.hombro[k].x) + 0.03); fin[k] = f; }
+      return { ini, fin, c, s };
+    },
     manos(p, A, M) {
-      const q = suave(p), c = Math.cos(th * RAD), s = Math.sin(th * RAD);
-      const cuelga = V(0.14, -c, s + (o.smith ? 0.1 : 0)), dB = cuelga.clone().lerp(V(0.32, -0.56, -0.74), q), dA = cuelga.clone().lerp(V(0.05, -c, s), q);
-      const r = pegarAPiernas(this, p, A, M || this.M, brazosP(this, A, dB, dA, V(0, -s, -c), { cierre: 1 })); // v208: nunca a través de muslos ni cadera
-      if (o.smith && this._g) for (const k of ['L', 'R']) r[k].grip.z = this._g.z0; // guía vertical: las manos siguen la barra
+      M = M || this.M;
+      const q = suave(p), e = this.extremos(p, A, M), r = {};
+      for (const [k, sg] of [['L', 1], ['R', -1]]) {
+        const g = caminoRemo(sinBloquear(A, k, e.ini[k].grip), e.fin[k], q, A.nPecho, 0.03);
+        if (o.smith) g.z = this.guia(M).z0;
+        r[k] = brazoHacia(this, A, k, g, enPecho(A, V(sg * 0.35, -0.5, -1)), V(0, -e.s, -e.c), { cierre: 1 });
+      }
       return r;
     },
-    barra(p, A, M) { const m = this.manos(p, A, M); const b = centro(m); if (o.smith) { const g = this.guia(M); b.z = g.en(b.y); } return { pos: b, eje: V(1, 0, 0) }; },
-    guia(M) { if (!this._g || this._gM !== M) { this._gM = M; this._g = null; const b0 = centro(this.manos(0, anclasEn(this, 0), M)), b1 = centro(this.manos(1, anclasEn(this, 1), M)); const z = (b0.z + b1.z) / 2; this._g = { incl: 0, z0: z, en: () => z }; } return this._g; },
+    barra(p, A, M) { const m = this.manos(p, A, M); const b = centro(m); if (o.smith) b.z = this.guia(M || this.M).z0; return { pos: b, eje: V(1, 0, 0) }; },
+    // Smith: carril vertical en la z más adelantada de los dos extremos (así no atraviesa muslos abajo ni abdomen arriba)
+    guia(M) { if (!this._g || this._gM !== M) { this._gM = M; const e0 = this.extremos(0, anclasEn(this, 0), M), e1 = this.extremos(1, anclasEn(this, 1), M); const z = Math.max(centro(e0.ini).z, (e1.fin.L.z + e1.fin.R.z) / 2); this._g = { incl: 0, z0: z, en: () => z }; } return this._g; },
     piernas() { return { pie: { L: pie(st, 0, n(0.12, -0.05, 1)), R: pie(-st, 0, n(-0.12, -0.05, 1)) }, rodilla: { L: n(0.12, 0, 1), R: n(-0.12, 0, 1) } }; },
     props(mats, A0, M) { const g = new THREE.Group(); if (o.smith) { const gu = this.guia(M); g.add(smith(mats, gu.z0, 2.1, gu.incl)); } return g; },
     pies: PIES, vistas: { lado: { az: 90, el: 10 }, frente: { az: 35, el: 14 }, atras: { az: 205, el: 20 }, arriba: { az: 70, el: 55 } },
@@ -230,10 +244,17 @@ SPECS.remoPendlay = remoBarra({ pendlay: true });
 SPECS.remoSmith = remoBarra({ smith: true });
 // remo en T (barra anclada en un extremo, agarre neutro estrecho): el tronco más inclinado, las manos juntas
 SPECS.remoT = Object.assign(remoBarra({ th: 50 }), {
+  // ronda 3: agarre neutro estrecho; el mango sube por una trayectoria hasta la parte baja del pecho/abdomen y los codos se
+  // doblan con IK hacia atrás, pegados al cuerpo
   manos(p, A, M) {
-    const q = suave(p), c = Math.cos(50 * RAD), s = Math.sin(50 * RAD);
-    const cuelga = V(-0.02, -c, s), dB = cuelga.clone().lerp(V(0.25, -0.55, -0.8), q), dA = cuelga.clone().lerp(V(-0.05, -c, s), q);
-    return brazosP(this, A, dB, dA, V(-1, 0, 0), { cierre: 1 });
+    M = M || this.M;
+    const q = suave(p), c = Math.cos(50 * RAD), s = Math.sin(50 * RAD), cuelga = V(-0.02, -c, s);
+    const ini = pegarAPiernas(this, p, A, M, brazosP(this, A, cuelga, cuelga, V(-1, 0, 0), { cierre: 1 })), r = {};
+    for (const [k, sg] of [['L', 1], ['R', -1]]) {
+      const f = ombligo(A, 0.05, 0.2); f.x = sg * 0.06;
+      r[k] = brazoHacia(this, A, k, caminoRemo(sinBloquear(A, k, ini[k].grip), f, q, A.nPecho, 0.03), enPecho(A, V(sg * 0.15, -0.5, -1)), V(-sg, 0, 0), { cierre: 1 });
+    }
+    return r;
   },
   barra(p, A, M) { const m = this.manos(p, A, M); return { pos: centro(m), eje: V(1, 0, 0) }; }
 });
@@ -242,10 +263,16 @@ SPECS.remoT = Object.assign(remoBarra({ th: 50 }), {
 SPECS.remoBancoInclinado = {
   equipo: { tipo: 'mancuernas' }, musculos: [['dorsal', 'romboides'], ['delt_post', 'trap_med'], ['biceps']], tempo: { con: 1, arriba: 0.4, exc: 1.6, abajo: 0.3 },
   cuerpo(p, M) { const pitch = 55; const c = caderaRod(M, -0.32, 150, 0.22, 0.12 - M.cadera.x); return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: -2, cabeza: -18, esc: { L: [0, lerp(0.025, -0.02, suave(p))], R: [0, lerp(0.025, -0.02, suave(p))] } }; },
-  manos(p, A) {
-    const q = suave(p), c = Math.cos(55 * RAD), s = Math.sin(55 * RAD);
-    const cuelga = V(0.12, -c, s), dB = cuelga.clone().lerp(V(0.45, -0.45, -0.75), q), dA = cuelga.clone().lerp(V(0.05, -c, s), q);
-    return brazosP(this, A, dB, dA, V(-1, 0, 0), { cierre: 1 });
+  // ronda 3 #109: las mancuernas suben por una trayectoria hasta los lados de la cintura (codos atrás, pegados) con IK
+  manos(p, A, M) {
+    M = M || this.M;
+    const q = suave(p), c = Math.cos(55 * RAD), s = Math.sin(55 * RAD), cuelga = V(0.12, -c, s);
+    const ini = brazosP(this, A, cuelga, cuelga, V(-1, 0, 0), { cierre: 1 }), r = {};
+    for (const [k, sg] of [['L', 1], ['R', -1]]) {
+      const f = A.hombro[k].clone().addScaledVector(A.uPecho, -0.24).add(V(0, -0.18, 0)); f.x = sg * 0.30;
+      r[k] = brazoHacia(this, A, k, caminoRemo(sinBloquear(A, k, ini[k].grip), f, q, V(sg, 0, 0), 0.03), enPecho(A, V(sg * 0.2, -0.5, -1)), V(-sg, 0, 0), { cierre: 1 });
+    }
+    return r;
   },
   piernas() { return { pie: { L: pie(0.14, -0.32, n(0.1, 0, 1)), R: pie(-0.14, -0.32, n(-0.1, 0, 1)) }, rodilla: { L: n(0.1, 0, 1), R: n(-0.1, 0, 1) } }; },
   props(mats, A0, M) {
@@ -264,19 +291,27 @@ function remoPolea(o = {}) {
   const sp = {
     musculos: o.abierto ? [['romboides', 'trap_med'], ['delt_post'], ['dorsal']] : [['dorsal'], ['romboides', 'trap_med'], ['biceps']], tempo: { con: 1, arriba: 0.4, exc: 1.6, abajo: 0.3 },
     cuerpo(p, M) { const pitch = lerp(18, -6, suave(p)); return { pelvis: sentado(M, asiento, -0.05), pitch, curva: -3, cabeza: -pitch * 0.3, esc: { L: [0, lerp(0.03, -0.02, suave(p))], R: [0, lerp(0.03, -0.02, suave(p))] } }; },
-    manos(p, A) {
-      const q = suave(p);
-      if (o.abierto) {
-        const dB = V(0.2, -0.2, 1).lerp(V(0.75, -0.1, -0.65), q), dA = V(0.05, -0.1, 1).lerp(V(0.05, 0, 1), q);
-        return brazosP(this, A, dB, dA, V(0, -1, 0), { cierre: 1 });
+    // ronda 3 (#110–#114): el agarre va del brazo estirado al OMBLIGO por un arco que pasa por encima de las rodillas; codos con
+    // IK (cerrado: pegados al cuerpo; abierto: hacia fuera). Unilateral: solo trabaja el brazo izquierdo, el derecho descansa.
+    manos(p, A, M) {
+      M = M || this.M;
+      const q = suave(p), r = {}, uni = !!o.unilateral;
+      for (const [k, sg] of [['L', 1], ['R', -1]]) {
+        if (uni && k === 'R') { r.R = mano(V(A.cadera.R.x - 0.02, A.cadera.R.y + 0.12, A.caderaM.z + M.muslo * 0.55), n(-0.1, -0.5, 1), V(0, -1, 0), V(-0.6, 0.3, -0.4), 0.3); continue; }
+        const xi = o.abierto ? 0.28 : uni ? Math.abs(A.hombro.L.x) - 0.02 : 0.06;
+        const h = A.hombro[k], ini = h.clone().add(n(0, -0.22, 1).multiplyScalar(M.alc(170) * 0.96)); ini.x = sg * xi;
+        const fin = ombligo(A, o.abierto ? 0.06 : 0.05); fin.x = sg * (o.abierto ? 0.28 : uni ? Math.abs(A.hombro.L.x) - 0.02 : 0.06);
+        const g = caminoRemo(ini, fin, q, V(0, 1, 0), 0.06);
+        const polo = o.abierto ? V(sg * 0.9, -0.1, -0.6) : V(sg * 0.3, -0.4, -1);
+        r[k] = brazoHacia(this, A, k, g, polo, o.abierto ? V(0, -1, 0) : V(-sg, 0, 0), { cierre: 1 });
       }
-      const dB = V(0.06, -0.25, 1).lerp(V(0.25, -0.65, -0.6), q), dA = V(-0.05, -0.15, 1).lerp(V(-0.1, -0.3, 1), q);
-      return brazosP(this, A, dB, dA, V(-1, 0, 0), { cierre: 1 });
+      return r;
     },
     piernas(p, A, M) { const h = A.caderaM, z = h.z + M.pierna * 0.92; return { pie: { L: pieA(V(0.13, 0.22, z), n(0.05, 0.6, 1), n(0, 1, -0.6)), R: pieA(V(-0.13, 0.22, z), n(-0.05, 0.6, 1), n(0, 1, -0.6)) }, rodilla: { L: n(0.1, 1, 0.1), R: n(-0.1, 1, 0.1) } }; },
-    puntoCable(p, A) { return centro(this.manos(p, A)); },
+    puntoCable(p, A) { const m = this.manos(p, A); return o.unilateral ? m.L.grip.clone() : centro(m); },
     partes(mats, A0, M) {
       if (o.abierto) return [barraCorta(mats, 0.8)];
+      if (o.unilateral) { const d = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.008, 8, 20), mats.acero); return [{ obj: d, upd: (p, A, ag) => { d.position.copy(ag.L.grip).add(V(0, 0, 0.04)); } }]; }
       const g = new THREE.Group();
       for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.13, 12), mats.acero); m.position.x = s * 0.06; g.add(m); }
       return [{ obj: g, upd: (p, A, ag) => g.position.copy(centro(ag)) }];
@@ -294,6 +329,7 @@ function remoPolea(o = {}) {
 }
 SPECS.remoPoleaBaja = remoPolea();
 SPECS.remoPoleaAbierto = remoPolea({ abierto: true });
+SPECS.remoPoleaUnilateral = Object.assign(remoPolea({ unilateral: true }), { lineas: ['L'], rom: codosROM([140, 180], [50, 110], ['L']) });
 
 // remo en máquina: sentado con el pecho en la almohadilla, mangos neutros
 SPECS.remoMaquina = conPila({
