@@ -162,7 +162,7 @@ const L = {
     ['Curl martillo en polea (cuerda)', 'PB', 'curlPoleaCuerda', 25],
     ['Curl araña', 'B', 'curlArana', 25],
     // antebrazo
-    ['Curl invertido con barra', 'B', 'curlInvertido', 25],
+    ['Curl invertido con barra', 'B', 'curlInvertido', 30],
     ['Curl de muñeca con barra', 'B', 'curlMuneca', 30],
     ['Curl de muñeca con mancuerna', 'M', 'curlMunecaMancuerna', 20],
     ['Curl de muñeca inverso', 'B', 'curlMunecaInverso', 25],

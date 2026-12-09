@@ -262,20 +262,34 @@ SPECS.pecDeckInverso = conPila({
   pies: PIES, vistas: { lado: { az: 70, el: 14 }, frente: { az: 200, el: 20 }, atras: { az: 160, el: 30 }, arriba: { az: 0, el: 70 } },
   rom: codosROM([140, 180], [140, 180])
 }, 0, 1.05, V(0, 2.2, 0.8));
+// ronda 4: FACE PULL (tirón a la cara) rehecho: polea alta a la altura de la cara, cuerda con dos cabos de largo fijo. Al tirar,
+// los codos suben y se abren a la altura de los hombros, los antebrazos giran hacia arriba (rotación externa) y las manos se
+// separan y acaban a los lados de la cabeza. El nudo de la cuerda queda siempre delante de la cara: cada cabo mide CABO y
+// el nudo está en la recta hacia la polea, así los cabos pasan por delante y nunca por la cabeza.
+const CABO = 0.3;
 SPECS.facePull = conPila({
   musculos: [['delt_post'], ['trap_med', 'romboides']], tempo: TEMPO.aislado,
-  cuerpo(p, M) { return { pelvis: dePie(M, -4, 10, 0), pitch: -4, curva: -2, cabeza: 0 }; },
+  cuerpo(p, M) { const q = suave(p); return { pelvis: dePie(M, -4, 10, 0), pitch: lerp(-3, -6, q), curva: -2, cabeza: 0, esc: { L: [0.01 * q, -0.025 * q], R: [0.01 * q, -0.025 * q] } }; },
   manos(p, A) {
-    const q = suave(p);
-    const dB = V(lerp(0.15, 0.95, q), lerp(0.2, 0.12, q), lerp(1, -0.25, q)), dA = V(lerp(0.0, -0.2, q), lerp(0.15, 0.7, q), lerp(1, 0.7, q));
-    return brazosP(this, A, dB, dA, V(-1, 0, 0).lerp(V(-0.3, -0.3, 1), q), { cierre: 1 });
+    const q = suave(p), r = Math.max(0, (q - 0.35) / 0.65), rr = r * r * (3 - 2 * r); // la rotación externa llega en la 2.ª mitad
+    // brazo: delante a la altura de la cara → abierto a los lados a la altura del hombro (codo alto y algo por detrás)
+    const dB = V(lerp(0.2, 1, q), lerp(0.22, 0.1, q), lerp(1, -0.22, q));
+    // antebrazo: sigue al brazo → hacia arriba, hacia dentro y algo adelante: manos a la altura de las orejas y por delante de la cara
+    const dA = V(lerp(0.12, -0.55, rr), lerp(0.18, 0.6, rr), lerp(1, 0.58, rr));
+    // palma: mirándose (agarre neutro de la cuerda) → hacia delante y hacia dentro (rotación externa)
+    return brazosP(this, A, dB, dA, V(lerp(-1, -0.45, rr), lerp(-0.25, 0, rr), lerp(0.1, 1, rr)), { cierre: 1, dedos: V(lerp(0.05, -0.15, rr), lerp(-0.1, 1, rr), lerp(1, 0.1, rr)) });
   },
   piernas() { return { pie: { L: pie(0.14, 0.12, n(0.1, 0, 1)), R: pie(-0.14, -0.15, n(-0.1, 0, 1)) }, rodilla: { L: n(0.1, 0, 1), R: n(-0.1, 0, 1) } }; },
-  puntoCable(p, A) { const m = this.manos(p, A); return centro(m).add(V(0, 0, 0.15)); },
-  partes(mats, A0, M) { return [cuerda(mats, (p, A) => this.puntoCable(p, A))]; },
+  nudo(p, A) {
+    const m = this.manos(p, A), c = centro(m), medio = m.L.grip.distanceTo(m.R.grip) / 2;
+    const hacia = this._polea1.clone().sub(c).normalize();
+    return c.addScaledVector(hacia, Math.sqrt(Math.max(0.0025, CABO * CABO - medio * medio)));
+  },
+  puntoCable(p, A) { return this.nudo(p, A); },
+  partes(mats, A0, M) { return [cuerda(mats, (p, A) => this.nudo(p, A))]; },
   pies: PIES, vistas: { lado: { az: 90, el: 10 }, frente: { az: 200, el: 14 }, atras: { az: 160, el: 22 }, arriba: { az: 60, el: 60 } },
-  rom: codosROM([140, 180], [50, 110])
-}, 0, 1.35, V(0, 1.75, 1.2));
+  rom: codosROM([140, 180], [60, 110]).concat([{ art: 'hombro', lado: 'L', p1: [75, 110] }])
+}, 0, 1.45, V(0, 1.68, 1.3));
 
 /* ---------- remo al mentón: la barra sube pegada al cuerpo hasta el pecho alto, los codos por encima de las manos ---------- */
 function remoMenton(o = {}) {

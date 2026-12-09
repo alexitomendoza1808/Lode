@@ -3594,6 +3594,14 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     'Face pull con cuerda': 'Face pull en polea',
     'Face pulls en polea (cuerda)': 'Face pull en polea',
     'Face pull en polea alta (cuerda)': 'Face pull en polea',
+    // ronda 4: mismo ejercicio con otro nombre
+    'Tirón a la cara': 'Face pull en polea',
+    'Tirón a la cara en polea': 'Face pull en polea',
+    'Tirón a la cara con cuerda': 'Face pull en polea',
+    'Jalón a un brazo': 'Jalón al pecho unilateral',
+    'Jalón a una mano': 'Jalón al pecho unilateral',
+    'Jalón al pecho a un brazo': 'Jalón al pecho unilateral',
+    'Jalón unilateral': 'Jalón al pecho unilateral',
     'Curl predicador con barra': 'Curl predicador',
     'Extensión de tríceps en polea': 'Extensión de tríceps con barra',
     'Extensión de tríceps con barra en polea': 'Extensión de tríceps con barra',
@@ -3619,6 +3627,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     try { const k = 'lode.fusiones.v1', c = JSON.parse(localStorage.getItem(k) || '{}'); c.n = (c.n || 0) + n; c.ultima = Date.now(); localStorage.setItem(k, JSON.stringify(c)); } catch (e) { /* nada */ }
   }
   // lo guardado (este dispositivo o lo que llegó de la nube): migra y vuelve a guardar solo si algo cambió
+  const K_EJ_F = 'lode.ejercicios.v1';
   function migrarFusiones() {
     let total = 0;
     try {
@@ -3626,6 +3635,10 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
       const ruts = leer('lode.rutinas.v1', []); n = renombrarFusionados(null, ruts); if (n) { escribir('lode.rutinas.v1', ruts); total += n; }
       const act = leer('lode.activa.v1', null);
       if (act && Array.isArray(act.ejercicios)) { n = renombrarFusionados(act.ejercicios, null); if (n) { escribir('lode.activa.v1', act); total += n; } }
+      // ronda 4: un ejercicio propio con el nombre de un duplicado fusionado (p. ej. «Jalón a un brazo») sobra: sus registros ya
+      // pasan al del catálogo. Se quita solo si no tiene foto propia (con foto se conserva para no perderla).
+      const pro = leer(K_EJ_F, null);
+      if (Array.isArray(pro)) { const q = pro.filter((x) => !(x && typeof x.n === 'string' && FUSION_MAP.has(normalizar(x.n)) && !x.img)); if (q.length !== pro.length) { escribir(K_EJ_F, q); total += pro.length - q.length; } }
       const aj = leer('lode.ajustes.v1', null);
       if (aj && aj.unidades && typeof aj.unidades === 'object') {
         n = 0;
@@ -6907,7 +6920,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      v196 · VISTA 3D DEL EJERCICIO (piloto: press de banca, remo con mancuerna y jalón al pecho)
      Registro: añadir un ejercicio = añadir una entrada (clip, tipo de equipo, músculos foco con su color, tempo y cámaras opcionales).
      ==================================================================== */
-  const VERSION_3D = '210';
+  const VERSION_3D = '212';
   const FOCOS_3D = {
     pecho: { m: ['pecho_sup', 'pecho_med', 'pecho_inf'], t: 'Pecho', c: '#ff4d6d' },
     triceps: { m: ['triceps'], t: 'Tríceps', c: '#4d8dff' },
@@ -8851,7 +8864,7 @@ void main(){
     'cable fly crossovers||Cruce de poleas', 'cable crossover||Cruce de poleas', 'cable fly||Cruce de poleas', 'low cable fly crossovers||Aperturas en polea baja', 'low cable fly||Aperturas en polea baja',
     'pullover|mancuernas|Pullover con mancuerna', 'push up||Flexiones', 'decline push up||Flexiones declinadas', 'diamond push up||Flexiones diamante',
     'chest dip||Fondos en paralelas', 'triceps dip||Fondos', 'dips||Fondos', 'bench dip||Fondos en banco',
-    'pull up||Dominadas', 'pull up|maquina|Dominadas asistidas', 'chin up||Dominadas supinas', 'lat pulldown||Jalón al pecho abierto en polea', 'lat pulldown close grip||Jalón al pecho cerrado en polea',
+    'pull up||Dominadas', 'pull up|maquina|Dominadas asistidas', 'chin up||Dominadas supinas', 'lat pulldown||Jalón al pecho abierto en polea', 'lat pulldown close grip||Jalón al pecho cerrado en polea', 'single arm lat pulldown||Jalón al pecho unilateral', 'one arm lat pulldown||Jalón al pecho unilateral',
     'reverse grip lat pulldown||Jalón al pecho agarre supino', 'straight arm lat pulldown||Pullover en polea (barra corta)', 'seated cable row||Remo en polea baja', 'seated row||Remo en máquina',
     'bent over row||Remo con barra de pie', 'bent over row|mancuernas|Remo con mancuerna', 'dumbbell row||Remo con mancuerna', 'pendlay row||Remo con barra de pie', 't bar row||Remo con barra de pie',
     'chest supported incline row|mancuernas|Remo con mancuernas en banco inclinado', 'inverted row||Remo invertido',
@@ -10915,7 +10928,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v211'; // igual que APP en sw.js
+  const VERSION_APP = 'v212'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {

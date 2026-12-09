@@ -8,7 +8,8 @@
 //   5. rango de movimiento: ángulos de codo, rodilla, cadera y hombro al principio y al final (def.rom)
 //   6. (v208) penetración: el equipo (barra, mancuerna, mango, disco) ATRAVIESA piernas o cadera (núcleo del equipo, 0 tolerancia)
 //   7. (v208) barra por la cara: ningún punto de la cabeza dentro de una barra, mango o barra fija (también los muebles)
-//   8. (v208) saltos: recorre el tiempo del clip entero (incluido el punto de bucle) y busca huesos que saltan de un frame al siguiente
+//   9. (ronda 4) cable: la ruta del cable de la polea no pasa por la cabeza ni por el tronco (a menos de 6 mm de la piel)
+//   8. (v212) saltos de un fotograma: cambios bruscos de pose entre cuadros consecutivos y en el punto de bucle (huesos y equipo)
 // Uso: node 3d/preview/revisar.cjs <salida.json> [SOLO=clip1,clip2] [GRUPO=pecho]
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -96,6 +97,11 @@ function revisarEnPagina(op) {
     if (eq.obj && eq.obj.grupo && eq.tipo !== 'pila') paraCabeza.push(...cajas(eq.obj.grupo, 0.006, 'equipo'));
     for (const x of eq.partes || []) paraCabeza.push(...cajas(x.obj, 0.006, 'equipo'));
     paraCabeza.push(...cajas(act.props, 0.006, 'mueble').filter((c) => /Cylinder/.test(c.nombre)));
+    // ronda 4: cables de polea (segmentos de la ruta) para comprobar que no pasan por la cabeza ni por el tronco
+    const segs = [];
+    if (def.cables) for (const ruta of def.cables(p)) { const pts = ruta.map((q) => q || (eq.obj && eq.obj.arriba ? eq.obj.arriba(new T()) : null)).filter(Boolean); for (let i = 0; i + 1 < pts.length; i++) segs.push([pts[i], pts[i + 1]]); }
+    const dSeg = (x, a, b) => { const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, x.clone().sub(a).dot(ab) / Math.max(1e-9, ab.lengthSq()))); return x.distanceTo(a.clone().addScaledVector(ab, t)); };
+    let cab = 0, cabDet = {};
     let pen = 0, penDet = {}, cara = 0, caraDet = {};
     const cuenta = {}, detalle = {};
     for (let n = 0; n < idx.length; n++) {
@@ -111,6 +117,7 @@ function revisarEnPagina(op) {
       const pierna = z === 'piernas' || hueso[n] === 'Hips';
       if (pierna) for (const c of nucleos) { w.copy(v).applyMatrix4(c.inv); if (dentro(c, w)) { pen++; const k2 = hueso[n] + '>' + c.nombre; penDet[k2] = (penDet[k2] || 0) + 1; } }
       if (pierna) for (const c of ds) { const r = v.clone().sub(c.centro), a = r.dot(c.eje); if (Math.abs(a) < c.medio - 0.006 && r.addScaledVector(c.eje, -a).length() < c.radio - 0.01) { pen++; penDet[hueso[n] + '>disco'] = (penDet[hueso[n] + '>disco'] || 0) + 1; } }
+      if (segs.length && (z === 'cabeza' || z === 'tronco')) for (const [sa, sb] of segs) if (dSeg(v, sa, sb) < 0.006) { cab++; cabDet[z] = (cabDet[z] || 0) + 1; }
       if (z === 'cabeza') for (const c of paraCabeza) { w.copy(v).applyMatrix4(c.inv); if (dentro(c, w)) { cara++; caraDet[c.nombre] = (caraDet[c.nombre] || 0) + 1; } }
       if (!agarrando) for (const c of ds) {
         const r = v.clone().sub(c.centro), a = r.dot(c.eje);
@@ -120,6 +127,7 @@ function revisarEnPagina(op) {
     const top3 = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, x]) => k + ' ×' + x).join(', ');
     if (pen > 2) add({ tipo: 'penetracion', que: 'equipo atraviesa piernas o cadera', p, puntos: pen, detalle: top3(penDet) });
     if (cara > 0) add({ tipo: 'cara', que: 'barra atraviesa la cabeza', p, puntos: cara, detalle: top3(caraDet) });
+    if (cab > 2) add({ tipo: 'cable', que: 'el cable de la polea atraviesa el cuerpo', p, puntos: cab, detalle: top3(cabDet) });
     for (const [kk, nn] of Object.entries(cuenta)) {
       const [tipo, z] = kk.split('|');
       // la barra o la mancuerna que roza los muslos / las espinillas al subir pegada (rumano, peso muerto) o el antebrazo en el
@@ -157,20 +165,33 @@ function revisarEnPagina(op) {
       angulos[p]['hombro' + k] = Math.acos(Math.max(-1, Math.min(1, a('ForeArm').sub(a('Arm')).normalize().dot(up.clone().negate())))) * 180 / Math.PI;
     }
   }
-  // 8. saltos a lo largo del clip entero (tiempo real, incluido el punto de bucle)
+  // 8. saltos de un fotograma (v212): recorre el tiempo real del clip (360 muestras, incluido el punto de bucle) y busca, hueso a
+  //    hueso: (a) ida y vuelta: un cuadro que se aleja de sus dos vecinos mientras los vecinos casi coinciden (pose por defecto o
+  //    hueso volteado un cuadro); (b) paso imposible: más de 8 m/s (≥ 5 cm por cuadro); (c) pico: paso > 3 × la mediana de sus vecinos;
+  //    (d) bucle: el último cuadro ≠ el primero. También mira el equipo (barra/mancuernas/partes) con el mismo criterio.
   {
     const a = act.accion, dur = a.getClip().duration, N = 360, ks = Object.keys(H), pos = [];
-    for (let i = 0; i <= N; i++) { a.time = (i / N) * dur * 0.99999; a.paused = false; m.avanzar(0); d.cuerpo.raiz.updateMatrixWorld(true); pos.push(ks.map((k) => P(k))); }
-    const pasos = [];
-    for (let i = 1; i <= N; i++) { let mx = 0, km = ''; ks.forEach((k, j) => { const st = pos[i][j].distanceTo(pos[i - 1][j]); if (st > mx) { mx = st; km = k; } }); pasos.push([i / N, mx, km]); }
-    const med = pasos.map((x) => x[1]).sort((x, y) => x - y)[N >> 1] || 1e-4;
-    // un salto es un pico respecto de los pasos vecinos (no un tramo rápido): paso > 3 × la mediana de los 6 vecinos
-    const pico = pasos.map((x, i) => { const vec = []; for (let j = -3; j <= 3; j++) if (j) vec.push(pasos[(i + j + N) % N][1]); vec.sort((a, b) => a - b); return [x[0], x[1] / Math.max(1e-4, (vec[2] + vec[3]) / 2), x[2], x[1]]; });
-    const peor0 = pico.reduce((x, y) => (y[1] > x[1] ? y : x)), peor = [peor0[0], peor0[3], peor0[2]];
-    medidas.salto = { max: +peor[1].toFixed(3), ratio: +peor0[1].toFixed(1), mediana: +med.toFixed(4), t: +peor[0].toFixed(3), hueso: peor[2] };
-    if (peor[1] > 0.012 && peor0[1] > 3) add({ tipo: 'salto', que: (peor[0] > 0.995 ? 'en el punto de bucle' : 'a mitad del clip') + ' · ' + peor[2], t: +peor[0].toFixed(3), dist: +peor[1].toFixed(3) });
-    let wrap = 0; ks.forEach((k, j) => { wrap = Math.max(wrap, pos[N][j].distanceTo(pos[0][j])); });
-    if (wrap > Math.max(0.012, 4 * med)) add({ tipo: 'salto', que: 'en el punto de bucle (fin ≠ inicio)', dist: +wrap.toFixed(3) });
+    const objs = []; const eq0 = act.eq; if (eq0.obj && eq0.obj.grupo) objs.push(['equipo', eq0.obj.grupo]); for (const x of eq0.manc || []) objs.push(['mancuerna ' + x.k, x.o.grupo]); for (const x of eq0.partes || []) if (!x.obj.userData.periodico) objs.push(['parte', x.obj]);
+    const nombres = ks.concat(objs.map((o) => o[0]));
+    for (let i = 0; i <= N; i++) { a.time = (i / N) * dur * 0.99999; a.paused = false; m.avanzar(0); d.cuerpo.raiz.updateMatrixWorld(true); pos.push(ks.map((k) => P(k)).concat(objs.map((o) => o[1].getWorldPosition(new T())))); }
+    const nb = nombres.length, at = (i) => pos[((i % N) + N) % N];
+    const paso = (i, j) => at(i)[j].distanceTo(at(i - 1)[j]);
+    let peor = { d: 0 }, medT = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j < nb; j++) {
+      const d1 = paso(i, j), d2 = paso(i + 1, j), dv = at(i + 1)[j].distanceTo(at(i - 1)[j]);
+      medT.push(d1);
+      const vec = []; for (let q = -3; q <= 3; q++) if (q) vec.push(paso(i + q, j)); vec.sort((x, y) => x - y); const mv = Math.max(4e-4, (vec[2] + vec[3]) / 2);
+      const ida = Math.min(d1, d2) > 0.012 && dv < 0.5 * Math.min(d1, d2);
+      const imposible = d1 > Math.max(0.05, (8 * dur) / N); // más de 8 m/s (un brazo al saltar va a ~7 m/s sin ser un salto)
+      const pico = d1 > 0.012 && d1 / mv > 3;
+      if ((ida || imposible || pico) && d1 > peor.d) peor = { d: d1, t: i / N, que: nombres[j], tipo: ida ? 'ida y vuelta' : imposible ? 'paso imposible' : 'pico', r: d1 / mv };
+    }
+    medT.sort((x, y) => x - y);
+    const med = medT[medT.length >> 1] || 1e-4;
+    medidas.salto = peor.d ? { max: +peor.d.toFixed(3), t: +peor.t.toFixed(3), hueso: peor.que, tipo: peor.tipo, ratio: +peor.r.toFixed(1) } : { max: 0 };
+    if (peor.d) add({ tipo: 'salto', que: peor.tipo + (peor.t < 0.004 || peor.t > 0.995 ? ' en el punto de bucle' : ' a mitad del clip') + ' · ' + peor.que, t: +peor.t.toFixed(3), dist: +peor.d.toFixed(3) });
+    let wrap = 0, wk = ''; for (let j = 0; j < nb; j++) { const x = pos[N][j].distanceTo(pos[0][j]); if (x > wrap) { wrap = x; wk = nombres[j]; } }
+    if (wrap > Math.max(0.012, 4 * med)) add({ tipo: 'salto', que: 'en el punto de bucle (fin ≠ inicio) · ' + wk, dist: +wrap.toFixed(3) });
   }
   // 4. discos y etiqueta
   const est = m.estado(), car = window.__carga;

@@ -302,7 +302,7 @@ function remoPolea(o = {}) {
       for (const [k, sg] of [['L', 1], ['R', -1]]) {
         if (uni && k === 'R') { r.R = mano(V(A.cadera.R.x - 0.02, A.cadera.R.y + 0.12, A.caderaM.z + M.muslo * 0.55), n(-0.1, -0.5, 1), V(0, -1, 0), V(-0.6, 0.3, -0.4), 0.3); continue; }
         const xi = o.abierto ? 0.28 : uni ? Math.abs(A.hombro.L.x) - 0.02 : 0.06;
-        const h = A.hombro[k], ini = h.clone().add(n(0, -0.22, 1).multiplyScalar(M.alc(170) * 0.96)); ini.x = sg * xi;
+        const h = A.hombro[k], ini = h.clone().add(n(0, -0.22, 1).multiplyScalar(M.alc(158) * 0.97)); // ronda 4: codo nunca del todo recto (el plano del codo giraba de golpe al empezar: salto de 4 cm) ini.x = sg * xi;
         const fin = ombligo(A, o.abierto ? 0.06 : 0.05); fin.x = sg * (o.abierto ? 0.28 : uni ? Math.abs(A.hombro.L.x) - 0.02 : 0.06);
         const g = caminoRemo(ini, fin, q, V(0, 1, 0), 0.06);
         const polo = o.abierto ? V(sg * 0.9, -0.1, -0.6) : V(sg * 0.3, -0.4, -1);

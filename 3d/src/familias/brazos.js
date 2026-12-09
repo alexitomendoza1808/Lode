@@ -74,9 +74,12 @@ function curl(o = {}) {
     tempo: TEMPO.aislado,
     cuerpo(p, M) { return { pelvis: dePie(M, -1, 6), pitch: -1, curva: -2, cabeza: 0 }; },
     manos(p, A) {
-      const q = suave(p), t = lerp(8, ag === 'prono' ? 128 : 136, q) * RAD;
-      const x = manc ? 0.1 : o.polea === 'cuerda' ? 0.0 : 0.12; // ronda 3 #163: con cuerda las manos van juntas (agarre martillo en los extremos)
-      const dB = V(x, -1, lerp(0.03, 0.2, q)), dA = V(manc ? 0.1 : 0.02, -Math.cos(t), Math.sin(t));
+      const pr = ag === 'prono' && !o.polea; // ronda 4: curl invertido con barra
+      const q = suave(p), t = lerp(pr ? 14 : 8, ag === 'prono' ? 124 : 136, q) * RAD;
+      const x = manc ? 0.1 : o.polea === 'cuerda' ? 0.0 : pr ? 0.07 : 0.12; // ronda 3 #163: con cuerda las manos van juntas (agarre martillo en los extremos)
+      // ronda 4: curl invertido: codos pegados al tronco y quietos (el brazo apenas avanza 3°), la barra empieza unos cm por
+      // delante de los muslos para no atravesarlos; muñeca recta (los dedos siguen al antebrazo)
+      const dB = V(x, -1, pr ? lerp(0.07, 0.1, q) : lerp(0.03, 0.2, q)), dA = V(manc ? 0.1 : pr ? 0.0 : 0.02, -Math.cos(t), Math.sin(t));
       let palma = supina(t);
       if (ag === 'martillo') palma = V(-1, 0, 0);
       else if (ag === 'prono') palma = palma.negate();
@@ -363,10 +366,12 @@ function empuje(o = {}) {
   const cu = !!o.cuerda;
   const sp = {
     musculos: [['triceps']], tempo: TEMPO.aislado,
-    cuerpo(p, M) { return { pelvis: dePie(M, 10, 10), pitch: 10, curva: 2, cabeza: 4 }; },
+    cuerpo(p, M) { return { pelvis: dePie(M, 14, 14), pitch: 14, curva: 2, cabeza: 6 }; }, // ronda 4: algo más inclinado: la barra acaba delante de los muslos sin chocar
     manos(p, A) {
-      const q = suave(p), t = lerp(98, 6, q) * RAD;
-      const dB = V(0.08, -1, lerp(0.18, 0.06, q)), dA = V(cu ? lerp(-0.12, 0.32, q) : -0.14, -Math.cos(t), Math.sin(t));
+      // ronda 4: codos FIJOS pegados al costado (antes el brazo iba de 0,18 a 0,06 hacia atrás: el codo se desplazaba) y
+      // extensión completa abajo (antes ~165° medidos en el avatar, ahora ~175°)
+      const q = suave(p), t = lerp(96, 3, q) * RAD;
+      const dB = V(0.06, -1, 0.06), dA = V(cu ? lerp(-0.12, 0.32, q) : lerp(-0.14, -0.04, q), -Math.cos(t), Math.sin(t));
       const palma = cu ? V(-1, 0, 0) : V(0, -Math.sin(t), -Math.cos(t));
       return brazosP(this, A, dB, dA, palma, { cierre: 1 });
     },
@@ -377,7 +382,7 @@ function empuje(o = {}) {
     pies: PIES, vistas: { lado: { az: 80, el: 10 }, frente: { az: 25, el: 14 }, atras: { az: 200, el: 18 }, arriba: { az: 60, el: 55 } },
     rom: codosROM([70, 110], [155, 180])
   };
-  return conPila(sp, 0, 0.6, V(0, 2.05, 0.5));
+  return conPila(sp, 0, 0.72, V(0, 2.05, 0.62)); // ronda 4: polea más adelantada: el cable baja por delante del pecho sin tocarlo
 }
 SPECS.tricepsCuerda = empuje({ cuerda: true });
 SPECS.tricepsPolea = empuje();
@@ -392,9 +397,10 @@ function nuca(o = {}) {
       return { pelvis: dePie(M, 22, 12), pitch: 22, curva: -3, cabeza: -6 };
     },
     manos(p, A) {
-      const q = suave(p), g = (B - (180 - lerp(48, 172, q))) * RAD;
+      const q = suave(p), g = (B - (180 - lerp(48, 179, q))) * RAD; // ronda 4: extensión completa arriba (antes ~166° medidos)
       // ronda 3 #183: con la mancuerna, las DOS manos la sujetan juntas (brazos cerrados, codos al frente)
-      const dB = V(una ? -0.42 : 0.1, Math.cos(B * RAD), Math.sin(B * RAD)), dA = V(una ? -0.5 : cu ? lerp(-0.02, 0.12, q) : -0.06, Math.cos(g), Math.sin(g));
+      // ronda 4: con barra, codos cerrados a la anchura de los hombros (brazo y antebrazo en el mismo plano sagital: sin abrirse)
+      const dB = V(una ? -0.42 : cu ? 0.07 : 0.0, Math.cos(B * RAD), Math.sin(B * RAD)), dA = V(una ? -0.5 : cu ? lerp(-0.02, 0.12, q) : -0.015, Math.cos(g), Math.sin(g));
       const palma = cu || una ? V(-1, 0, 0) : V(0, -Math.sin(g), Math.cos(g));
       const r = brazosP(this, A, dB, dA, palma, { cierre: 1 });
       return r;
@@ -413,7 +419,7 @@ function nuca(o = {}) {
     sp.puntoCable = function (p, A) { return this.enganche(p, A); };
     sp.partes = function (mats) { return cu ? [cuerda(mats, (p, A) => this.enganche(p, A))] : [barraCorta(mats, 0.4)]; };
     // ronda 3 #178–#180: polea ALTA detrás (por encima de la cabeza): el cable va de la polea a las manos sin tocar la espalda
-    return conPila(sp, 0, -0.85, V(0, 1.95, -0.7));
+    return conPila(sp, 0, -0.85, V(0, 2.2, -0.7)); // ronda 4: polea más alta: con los brazos estirados el cable pasa por encima de la cabeza
   }
   return sp;
 }
@@ -428,7 +434,7 @@ function frances(o = {}) {
     equipo: o.manc ? { tipo: 'mancuernas' } : { tipo: 'barra' }, musculos: [['triceps']], tempo: TEMPO.aislado,
     cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, curva: -2, cabeza: 0 }; },
     manos(p, A) {
-      const q = suave(p), g = (B + (180 - lerp(80, 172, q))) * RAD; // abajo la barra (o las mancuernas) baja DETRÁS de la cabeza, a la altura de la coronilla
+      const q = suave(p), g = (B + (180 - lerp(80, 179, q))) * RAD; // ronda 4: extensión completa (antes ~167° medidos) // abajo la barra (o las mancuernas) baja DETRÁS de la cabeza, a la altura de la coronilla
       const dB = V(o.manc ? 0.12 : 0.07, Math.sin(B * RAD), Math.cos(B * RAD)), dA = V(o.manc ? 0.02 : -0.05, Math.sin(g), Math.cos(g));
       const palma = o.manc ? V(-1, 0, 0) : V(0, -Math.cos(g), Math.sin(g));
       return brazosP(this, A, dB, dA, palma, { cierre: 1 });
