@@ -8,7 +8,7 @@ import { cargarAvatar } from './rig.js';
 import { crearDefs } from './biblioteca.js';
 import CFG_AVATAR from '../avatar/avatar.config.json';
 import { materialPiel, materialShort, materialPielAvatar, crearLinea, crearSombra, liberarSombra } from './materiales.js';
-import { crearMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, medidasDisco, liberarGeos, liberar } from './equipo.js';
+import { crearMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, medidasDisco, liberarGeos, liberar, ESTUDIO } from './equipo.js';
 import { CLIPS, fase, duracion } from './ejercicios.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -21,6 +21,7 @@ export function soportado() {
 }
 
 export function crearMotor(cont, op = {}) {
+  ESTUDIO.on = !!op.estudio; // v210: animación de discos del estudio (solo el creador mientras está en pruebas)
   /* ---------- lienzo único y renderer ---------- */
   const canvas = document.createElement('canvas');
   canvas.className = 'e3d-lienzo';
@@ -634,6 +635,7 @@ export function crearMotor(cont, op = {}) {
     _dbg: { escena, camara, renderer, get cuerpo() { return cuerpo; }, get defs() { return defs; }, composer, get act() { return act; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; } },
     ejercicio,
     carga(c) { carga = c; aplicarCarga(); },
+    estudio(b) { ESTUDIO.on = !!b; },
     estilo(e) { estilo = Object.assign(estilo, e); etiqueta.hidden = !estilo.etiqueta; aplicarCarga(); },
     pausar(b) { pausado = !!b; seguir(); },
     vista(i) { if (vistas[i]) ponerVista(i); },

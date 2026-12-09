@@ -1554,6 +1554,107 @@
   .como-fila .musculos-linea { margin: 0; }
   /* v196: vista 3D del ejercicio (un solo lienzo WebGL; el código 3D se carga aparte) */
   .escena3d { margin: 2px 0 12px; }
+  /* ===== v210 · ESTUDIO: la pestaña en vivo es la escena del avatar (solo el creador mientras está en pruebas) ===== */
+  body.estudio { background: #0d0e10; }
+  body.estudio .fondo-estrias { display: none; }
+  body.estudio #vistaEntrenar { background: radial-gradient(130% 70% at 50% 22%, #17181c 0%, #111215 45%, #0b0b0d 100%); margin: 0 calc(50% - 50vw); padding: 0 max(12px, calc(50vw - 50%)); min-height: 100svh; }
+  body.estudio #vivoTitulo, body.estudio #vivoEjercicioBox { display: none; }
+  .estudio-raiz { color: #e8eaee; }
+  .est-escena { position: relative; height: 58svh; min-height: 330px; margin: 0 calc(-1 * max(12px, calc(50vw - 50%))); transition: height .32s cubic-bezier(.2, .8, .2, 1); z-index: 6; background: #121316; }
+  @supports not (height: 1svh) { .est-escena { height: 58vh; } }
+  .est-slot, .est-slot > .escena3d { position: absolute; inset: 0; margin: 0; }
+  .est-slot .e3d-escenario { height: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; background: #121316; box-shadow: none; }
+  .est-slot .como-fila, .est-slot .vista-previa { position: relative; z-index: 1; padding: 70px 16px 0; }
+  .est-velo { position: absolute; left: 0; right: 0; bottom: -1px; height: 64px; pointer-events: none; z-index: 2; background: linear-gradient(rgba(17,18,21,0), #111215 92%); }
+  .est-escena .e3d-tecnica { top: 112px; bottom: 64px; }
+  .est-slot .escena3d:not([hidden]) ~ :is(.como-fila, .vista-previa) { display: none; }
+  /* barra de arriba: cronómetros y Fin en vidrio oscuro */
+  .est-arriba { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 10px; right: 10px; }
+  #vistaEntrenar .est-arriba .barra-sesion { position: static; margin: 0; display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,.12);
+    background: rgba(12,13,16,.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  #vistaEntrenar .est-arriba .barra-sesion::before, #vistaEntrenar .est-arriba .barra-sesion::after { display: none; }
+  #vistaEntrenar .est-arriba .crono { display: flex; align-items: baseline; gap: 6px; background: none; border: 0; padding: 0; min-width: 0; }
+  #vistaEntrenar .est-arriba .crono .etiqueta { font-size: .52rem; letter-spacing: .16em; color: #8d93a0; }
+  #vistaEntrenar .est-arriba .crono strong { font-size: 1.02rem; font-variant-numeric: tabular-nums; color: #fff; }
+  #vistaEntrenar .est-arriba .crono.descanso { flex: 1; justify-content: center; }
+  #vistaEntrenar .est-arriba .crono.descanso > div:first-child { display: flex; align-items: baseline; gap: 6px; }
+  #vistaEntrenar .est-arriba .crono.descanso:not(.activo):not(.listo) .crono-btns { display: none; }
+  #vistaEntrenar .est-arriba .crono.descanso.activo strong { color: #39ff88; text-shadow: 0 0 12px rgba(57,255,136,.6); }
+  #vistaEntrenar .est-arriba .crono-btns { display: flex; gap: 4px; margin-left: 6px; }
+  /* botones flotantes */
+  .est-lado { position: absolute; z-index: 4; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 58px); display: grid; gap: 8px; justify-items: end; }
+  .est-pie { position: absolute; z-index: 4; left: 10px; right: 60px; top: calc(env(safe-area-inset-top, 0px) + 58px); display: flex; align-items: center; gap: 6px; }
+  #vistaEntrenar .est-ico, #vistaEntrenar .est-slot .e3d-aj-btn { width: 38px; height: 38px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; flex: none;
+    background: rgba(12,13,16,.55); border: 1px solid rgba(255,255,255,.14); color: #e8eaee; box-shadow: 0 0 0 0 rgba(57,255,136,0); transition: box-shadow .2s, border-color .2s; }
+  #vistaEntrenar .est-ico:active, #vistaEntrenar .est-slot .e3d-aj-btn:active { border-color: rgba(57,255,136,.8); box-shadow: 0 0 14px rgba(57,255,136,.45); }
+  #vistaEntrenar .est-ico:disabled { opacity: .3; }
+  .est-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .est-ico svg circle { fill: currentColor; stroke: none; }
+  #vistaEntrenar .est-slot .e3d-aj-btn { position: absolute; right: 10px; bottom: 12px; }
+  .est-nombre { flex: 1; min-width: 0; text-align: left; padding: 2px 4px; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
+  .est-nombre b { display: block; font-size: .9rem; font-weight: 650; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .est-nombre small { font-size: .62rem; letter-spacing: .14em; color: #39ff88; }
+  #vistaEntrenar .est-pie .est-ico { width: 32px; height: 32px; }
+  /* botones del estudio: vidrio oscuro con borde fino y acento neón (sustituyen al estilo «cristal» general solo aquí) */
+  #vistaEntrenar .estudio-raiz :is(.est-boton, .est-ok, .est-borrar) { min-height: 0; height: 38px; padding: 0 12px; border-radius: 12px; font: 600 .8rem -apple-system, system-ui, sans-serif; letter-spacing: .01em;
+    color: #e8eaee; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); box-shadow: none; text-transform: none; }
+  #vistaEntrenar .estudio-raiz .est-boton.acid { color: #b9ffd6; border-color: rgba(57,255,136,.45); box-shadow: 0 0 12px rgba(57,255,136,.12) inset; }
+  #vistaEntrenar .estudio-raiz .est-boton.peligro { color: #ff9a9a; border-color: rgba(255,90,90,.4); }
+  #vistaEntrenar .estudio-raiz :is(.est-boton, .est-ok, .est-borrar):active { transform: scale(.96); border-color: rgba(57,255,136,.8); }
+  #vistaEntrenar .estudio-raiz :is(.est-boton, .est-ok, .est-borrar):disabled { opacity: .35; }
+  #vistaEntrenar .est-arriba .est-boton { height: 30px; padding: 0 10px; border-radius: 999px; font-size: .72rem; }
+  #vistaEntrenar .est-arriba #btnVivoTerminar { color: #ff9a9a; border-color: rgba(255,90,90,.5); }
+  #vistaEntrenar .est-registro .serie-fila > .est-ok { width: 52px; height: 44px; padding: 0; font-size: 1.3rem; color: #39ff88; border-color: rgba(57,255,136,.55); background: rgba(57,255,136,.08); box-shadow: 0 0 14px rgba(57,255,136,.18); }
+  #vistaEntrenar .est-registro .serie-fila > .est-borrar { width: 52px; height: 44px; padding: 0; font-size: .95rem; color: #ff8a80; border-color: rgba(255,120,110,.25); background: transparent; }
+  #vistaEntrenar .est-lado .unidad-sel { display: grid; margin: 0; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; overflow: hidden; background: rgba(12,13,16,.55); }
+  #vistaEntrenar .est-lado .unidad-sel button { min-height: 0; height: 30px; width: 38px; padding: 0; font-size: .64rem; letter-spacing: .08em; background: none; border: 0; color: #8d93a0; box-shadow: none; border-radius: 0; }
+  #vistaEntrenar .est-lado .unidad-sel button[aria-pressed="true"] { color: #39ff88; background: rgba(57,255,136,.12); text-shadow: 0 0 8px rgba(57,255,136,.6); }
+  /* registro de series: compacto, oscuro, a una mano */
+  .est-registro { position: relative; z-index: 5; padding: 6px 0 4px; }
+  /* el aviso de «no cuadra» flota sobre la escena (encima de la etiqueta del peso): no empuja las series */
+  #vistaEntrenar .est-registro .e3d-aviso { position: absolute; z-index: 6; left: 10px; right: 60px; bottom: calc(100% + 46px); margin: 0; padding: 6px 10px; border-radius: 12px; font-size: .74rem; line-height: 1.3; color: #ffd98a; background: rgba(12,13,16,.72); border: 1px solid rgba(255,207,107,.35); }
+  #vistaEntrenar .est-registro .serie-cab { grid-template-columns: 34px 1fr 1fr 52px; color: #8d93a0; font-size: .62rem; letter-spacing: .14em; padding: 0 4px; }
+  #vistaEntrenar .est-registro .serie-fila { grid-template-columns: 34px 1fr 1fr 52px; gap: 8px; padding: 5px 4px; border: 0; border-radius: 14px; margin-bottom: 4px; background: rgba(255,255,255,.03); }
+  #vistaEntrenar .est-registro .serie-fila.hecha { background: rgba(57,255,136,.07); }
+  #vistaEntrenar .est-registro .serie-fila input { min-height: 44px; height: 44px; padding: 0 8px; text-align: center; font-size: 1.15rem; font-weight: 600; border-radius: 12px; caret-color: transparent;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: #fff; box-shadow: none; -webkit-user-select: none; user-select: none; }
+  #vistaEntrenar .est-registro .serie-fila input.tc-activo { border-color: #39ff88; box-shadow: 0 0 0 1px #39ff88, 0 0 16px rgba(57,255,136,.35); }
+  #vistaEntrenar .est-registro .serie-fila input:disabled { opacity: .75; background: transparent; border-color: transparent; }
+  #vistaEntrenar .est-registro .serie-num { min-height: 0; height: 34px; width: 34px; padding: 0; border-radius: 50%; font-size: .8rem; }
+  #vistaEntrenar .est-registro .acciones { margin: 6px 0 0 !important; display: flex; gap: 8px; }
+  #vistaEntrenar .est-registro .acciones button { flex: 1; min-height: 0; height: 38px; padding: 0 8px; font-size: .78rem; border-radius: 12px; }
+  /* resto de la información */
+  .est-info { display: grid; gap: 10px; padding: 12px 0 120px; }
+  .est-caja { padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); }
+  .est-caja h4 { margin: 0 0 6px; font-size: .62rem; letter-spacing: .16em; color: #8d93a0; font-weight: 600; text-transform: uppercase; }
+  .est-caja p { margin: 0; font-size: .86rem; color: #dfe2e7; }
+  .est-hist { display: grid; gap: 6px; }
+  .est-hist div { display: flex; justify-content: space-between; gap: 10px; font-size: .82rem; color: #c9cdd4; }
+  .est-hist b { color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  #vistaEntrenar .est-info :is(.caja, .vivo-ajustes) { background: rgba(255,255,255,.035); border-color: rgba(255,255,255,.08); }
+  /* mientras se escribe: el avatar se queda arriba en versión compacta; nada se mueve solo */
+  body.estudio.tc-abierto .est-escena { position: sticky; top: 0; height: 36svh; min-height: 220px; }
+  body.estudio.tc-abierto .est-lado, body.estudio.tc-abierto .est-escena .e3d-tecnica { opacity: 0; pointer-events: none; }
+  body.estudio.tc-abierto .est-info { padding-bottom: 360px; }
+  body.estudio.tc-abierto .tabs, body.estudio.tc-abierto #miniVivo { visibility: hidden; }
+  .teclado { position: fixed; z-index: 90; left: 0; right: 0; bottom: 0; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px;
+    background: rgba(13,14,17,.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid rgba(255,255,255,.12); box-shadow: 0 -10px 40px rgba(0,0,0,.5);
+    transform: translateY(0); transition: transform .26s cubic-bezier(.2, .8, .2, 1); touch-action: manipulation; -webkit-user-select: none; user-select: none; max-width: 560px; margin: 0 auto; }
+  .teclado.oculto { transform: translateY(105%); }
+  .tc-cab { display: flex; align-items: baseline; gap: 8px; padding: 0 4px; }
+  .tc-cab span:first-child { flex: 1; font-size: .66rem; letter-spacing: .14em; color: #8d93a0; text-transform: uppercase; }
+  .tc-cab output { font-size: 1.6rem; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(57,255,136,.35); }
+  .tc-cab span:last-child { font-size: .8rem; color: #39ff88; }
+  .tc-pasos, .tc-teclas, .tc-acc { display: grid; gap: 6px; }
+  .tc-pasos { grid-template-columns: repeat(4, 1fr); }
+  .tc-teclas { grid-template-columns: repeat(3, 1fr); }
+  .tc-acc { grid-template-columns: 1fr 1.3fr 1fr; }
+  .teclado button { min-height: 0; height: 46px; padding: 0; border-radius: 12px; font: 600 1.2rem -apple-system, system-ui, sans-serif; color: #fff; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); box-shadow: none; }
+  .teclado .tc-pasos button { height: 36px; font-size: .86rem; color: #39ff88; background: rgba(57,255,136,.07); border-color: rgba(57,255,136,.25); }
+  .teclado .tc-acc button { height: 44px; font-size: .9rem; }
+  .teclado #tcHecha { color: #06140c; background: #39ff88; border-color: #39ff88; box-shadow: 0 0 18px rgba(57,255,136,.4); }
+  .teclado button:active { transform: scale(.96); background: rgba(255,255,255,.14); }
+  @media (prefers-reduced-motion: reduce) { .est-escena, .teclado { transition: none; } }
   .e3d-escenario { position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 62vh; border-radius: 22px; overflow: hidden; isolation: isolate;
     background: radial-gradient(120% 85% at 50% 38%, #26282d 0%, #141518 58%, #0b0b0d 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
   @media (orientation: landscape) and (max-height: 620px) { .e3d-escenario { aspect-ratio: 16 / 10; max-height: 82vh; max-width: calc(82vh * 1.6); margin-inline: auto; } }
@@ -2601,6 +2702,40 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
             <p class="estado" id="estadoVivo" role="status"></p>
             <div class="respuesta" id="respuestaVivo" hidden></div>
           </section>
+        </div>
+      </div>
+
+      <!-- v210 · ESTUDIO (solo el creador con «Ver animaciones 3D (solo yo)»): la pestaña entera es la escena del avatar.
+           Los nodos de siempre se MUEVEN aquí (mismos ids y mismos eventos) y vuelven a su sitio al salir. -->
+      <div id="estudio" class="estudio-raiz" hidden>
+        <div class="est-escena" id="estEscena">
+          <div class="est-slot" id="estSlotEscena"></div>
+          <div class="est-velo" aria-hidden="true"></div>
+          <div class="est-arriba" id="estArriba"></div>
+          <div class="est-lado" id="estLado">
+            <button type="button" class="est-ico" id="estLista" aria-label="Ver los ejercicios del entreno"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
+            <button type="button" class="est-ico" id="estCambiar" aria-label="Reemplazar este ejercicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></button>
+          </div>
+          <div class="est-pie" id="estPie">
+            <button type="button" class="est-ico" id="estAnt" aria-label="Ejercicio anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <div class="est-nombre" id="estNombre"></div>
+            <button type="button" class="est-ico" id="estSig" aria-label="Siguiente ejercicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+        </div>
+        <div class="est-registro" id="estRegistro"></div>
+        <div class="est-info" id="estInfo">
+          <section class="est-caja" id="estSiguiente"></section>
+          <section class="est-caja" id="estHistorial" aria-label="Historial del ejercicio"></section>
+        </div>
+      </div>
+      <div class="teclado" id="teclado" role="dialog" aria-label="Teclado numérico" hidden>
+        <div class="tc-cab"><span id="tcEtq"></span><output id="tcValor" aria-live="polite"></output><span id="tcUd"></span></div>
+        <div class="tc-pasos" id="tcPasos"></div>
+        <div class="tc-teclas" id="tcTeclas"></div>
+        <div class="tc-acc">
+          <button type="button" id="tcOtro">Reps</button>
+          <button type="button" id="tcHecha" aria-label="Marcar la serie como hecha">✓ Hecha</button>
+          <button type="button" id="tcListo">Listo</button>
         </div>
       </div>
 
@@ -6083,6 +6218,215 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   const numero = (v) => parseFloat(String(v).replace(',', '.'));
 
+  /* ====================================================================
+     v210 · ESTUDIO del entreno en vivo (solo el creador con «Ver animaciones 3D (solo yo)» hasta que lo apruebe)
+     - Los nodos de siempre (mismos ids y eventos) se mueven a la estructura del estudio y vuelven a su sitio al salir:
+       así guardar, editar, borrar, temporizador, historial y kg/lb funcionan igual.
+     - Teclado numérico propio: el del sistema no se abre, así el iPhone no empuja la página y el avatar no se pierde.
+     ==================================================================== */
+  let estudioMontado = false, estudioFila = null;
+  const estHuecos = [], estClases = [];
+  function estudioActivo() { try { return esCreador() && localStorage.getItem('lode.avatar3d') === '1'; } catch (e) { return false; } }
+  function estMover(nodo, destino) { if (!nodo) return; const h = document.createComment('estudio'); nodo.before(h); estHuecos.push([h, nodo]); destino.append(nodo); }
+  function montarEstudio() {
+    const panel = $('vivoEjercicioBox').querySelector('section.panel');
+    estMover(document.querySelector('.barra-sesion'), $('estArriba'));
+    estMover($('escena3d'), $('estSlotEscena'));
+    estMover(panel.querySelector('.como-fila'), $('estSlotEscena'));
+    estMover(panel.querySelector('.vista-previa'), $('estSlotEscena'));
+    estMover(panel.querySelector('.unidad-sel'), $('estLado'));
+    $('estLado').append($('estLista'), $('estCambiar'));
+    estMover($('e3dAviso'), $('estRegistro'));
+    estMover(panel.querySelector('.serie-cab'), $('estRegistro'));
+    estMover($('vivoFilas'), $('estRegistro'));
+    estMover($('btnVivoAdd').parentNode, $('estRegistro'));
+    estMover($('errorVivo'), $('estRegistro'));
+    const info = $('estInfo');
+    estMover($('vivoChips'), info);
+    info.append($('estSiguiente'));
+    estMover($('e3dPanel'), info);
+    info.append($('estHistorial'));
+    estMover($('vivoEjercicioBox').querySelector('.coach'), info);
+    estMover(panel.querySelector('.vivo-nav'), info);
+    estMover($('vivoAjustes'), info);
+    estMover(panel.querySelector('.pista'), info);
+    // fuera el estilo «cristal» general dentro del estudio; se devuelve tal cual al salir
+    $('estudio').querySelectorAll('.btn-sec, .btn-borrar, .btn-anotar, .mini').forEach((b) => {
+      if (b.closest('#vivoFilas')) return;
+      estClases.push([b, b.className]);
+      b.className = 'est-boton' + (/\bacid\b|btn-anotar/.test(b.className) ? ' acid' : '') + (/btn-borrar/.test(b.className) ? ' peligro' : '');
+    });
+    $('estudio').hidden = false;
+    estudioMontado = true;
+    if (motor3d) motor3d.estudio(true);
+    filasEstudio();
+  }
+  function desmontarEstudio() {
+    cerrarTeclado();
+    while (estClases.length) { const [b, c] = estClases.pop(); b.className = c; }
+    while (estHuecos.length) { const [h, n] = estHuecos.pop(); h.replaceWith(n); }
+    $('estudio').hidden = true;
+    estudioMontado = false;
+    if (motor3d) motor3d.estudio(false);
+    if (vivo && vivo.ej && vivo.filas[vivo.idx]) pintarFilas(); // filas con sus botones y campos de siempre
+  }
+  function revisarEstudio() {
+    const quiere = !!vivo && !!(vivo.ejercicios && vivo.ejercicios.length) && !$('entrenoVivo').hidden && $('vivoResumen').hidden && estudioActivo();
+    if (quiere && !estudioMontado) montarEstudio();
+    if (!quiere && estudioMontado) desmontarEstudio();
+    const ver = estudioMontado && $('tabEntrenar').getAttribute('aria-selected') === 'true';
+    if (document.body.classList.contains('estudio') !== ver) {
+      document.body.classList.toggle('estudio', ver);
+      if (!ver && window.LODE_FONDO) LODE_FONDO.medir();
+    }
+    if (estudioMontado) pintarEstudio();
+  }
+  function pintarEstudio() {
+    if (!vivo || !vivo.ej) return;
+    const n = vivo.ejercicios.length;
+    const nom = $('estNombre'); nom.textContent = '';
+    nom.append(el('b', vivo.ej.nombre), el('small', (vivo.idx + 1) + ' / ' + n));
+    $('estAnt').disabled = vivo.idx === 0;
+    $('estSig').disabled = vivo.idx >= n - 1;
+    // siguiente ejercicio
+    const sg = $('estSiguiente'); sg.textContent = '';
+    const sig = vivo.ejercicios[vivo.idx + 1];
+    sg.append(el('h4', 'Siguiente'), el('p', sig ? sig.nombre + (sig.series ? ' · ' + sig.series + ' × ' + (sig.reps || '—') : '') : 'Es el último ejercicio del entreno.'));
+    // historial: las 3 últimas sesiones de este ejercicio, en su unidad
+    const h = $('estHistorial'); h.textContent = '';
+    h.append(el('h4', 'Historial'));
+    const u = unidadDe(vivo.ej.nombre), k = normalizar(vivo.ej.nombre), ses = new Map();
+    for (const r of registros) {
+      if (normalizar(r.nombre) !== k || r.sesion === vivo.sesion) continue;
+      const c = r.sesion || 'r' + r.id;
+      if (!ses.has(c)) { if (ses.size >= 3) continue; ses.set(c, []); }
+      ses.get(c).push(r);
+    }
+    if (!ses.size) { h.append(el('p', 'Aún no tienes series anteriores de este ejercicio.')); return; }
+    const lista = el('div', null, 'est-hist');
+    ses.forEach((rs) => {
+      const orden = rs.slice().sort((a, b) => a.fecha - b.fecha);
+      const linea = el('div');
+      linea.append(el('span', fechaCorta(orden[0].fecha)), el('b', orden.map((r) => r.reps + '×' + fmt.format(aUnidad(r.peso, u))).join('  ') + ' ' + u));
+      lista.append(linea);
+    });
+    h.append(lista);
+  }
+  // Las filas usan el teclado propio: campos de solo lectura (sin teclado del sistema) que abren el teclado al tocarlos
+  function filasEstudio() {
+    $('vivoFilas').querySelectorAll('.serie-fila').forEach((fila, i) => {
+      const ins = fila.querySelectorAll('input');
+      ins.forEach((inp, j) => { inp.readOnly = true; inp.inputMode = 'none'; inp.dataset.k = j === 0 ? 'reps' : 'peso'; inp.dataset.i = i; });
+      const b = fila.querySelector(':scope > .btn-sec.acid, :scope > .btn-borrar');
+      if (b) { const ok = b.classList.contains('acid'); b.className = ok ? 'est-ok' : 'est-borrar'; b.textContent = ok ? '✓' : '✕'; }
+    });
+    if (tc.inp) { // tras repintar, el teclado sigue en el mismo campo
+      const nuevo = $('vivoFilas').querySelector('input[data-i="' + tc.i + '"][data-k="' + tc.k + '"]');
+      if (nuevo && !nuevo.disabled) { tc.inp = nuevo; nuevo.classList.add('tc-activo'); } else cerrarTeclado();
+    }
+  }
+  const tc = { inp: null, i: -1, k: '', txt: '', fresco: true };
+  function abrirTeclado(inp) {
+    if (inp.disabled) return;
+    if (tc.inp) tc.inp.classList.remove('tc-activo');
+    tc.inp = inp; tc.i = +inp.dataset.i; tc.k = inp.dataset.k; tc.txt = String(inp.value || ''); tc.fresco = true;
+    estudioFila = (vivo.filas[vivo.idx] || [])[tc.i] || null;
+    inp.classList.add('tc-activo');
+    const u = unidadDe(vivo.ej.nombre);
+    $('tcEtq').textContent = (tc.k === 'peso' ? 'Peso' : 'Repeticiones') + ' · serie ' + (tc.i + 1);
+    $('tcUd').textContent = tc.k === 'peso' ? u : 'reps';
+    $('tcOtro').textContent = tc.k === 'peso' ? 'Reps' : 'Peso';
+    const pasos = tc.k === 'reps' ? [-2, -1, 1, 2] : u === 'lb' ? [-10, -5, 5, 10] : [-5, -2.5, 2.5, 5];
+    const cp = $('tcPasos'); cp.textContent = '';
+    pasos.forEach((d) => { const b = el('button', (d > 0 ? '+' : '−') + fmt.format(Math.abs(d))); b.type = 'button'; b.dataset.d = d; cp.append(b); });
+    pintarValorTc();
+    const t = $('teclado');
+    if (t.hidden) { t.hidden = false; t.classList.add('oculto'); requestAnimationFrame(() => t.classList.remove('oculto')); }
+    document.body.classList.add('tc-abierto');
+    if (motor3d) motor3d.reservar(null); // vista compacta: el texto de técnica se oculta y el avatar con su barra se centran
+    if (tc.k === 'peso') actualizarSvgVivo(); // la barra muestra la serie que estás editando
+    // que la serie quede a la vista entre el avatar (fijo arriba) y el teclado, sin que el sistema mueva nada
+    requestAnimationFrame(() => setTimeout(() => {
+      const r = inp.getBoundingClientRect(), arriba = $('estEscena').getBoundingClientRect().bottom + 8, abajo = window.innerHeight - t.offsetHeight - 8;
+      if (r.top < arriba) window.scrollBy({ top: r.top - arriba, behavior: 'smooth' });
+      else if (r.bottom > abajo) window.scrollBy({ top: r.bottom - abajo, behavior: 'smooth' });
+    }, 340));
+  }
+  function cerrarTeclado() {
+    if (tc.inp) tc.inp.classList.remove('tc-activo');
+    tc.inp = null; estudioFila = null;
+    const t = $('teclado');
+    if (!t.hidden) { t.classList.add('oculto'); setTimeout(() => { if (!tc.inp) t.hidden = true; }, 260); }
+    if (document.body.classList.contains('tc-abierto') && motor3d) setTimeout(() => motor3d && motor3d.reservar($('e3dTecnica')), 340);
+    document.body.classList.remove('tc-abierto');
+  }
+  function pintarValorTc() { $('tcValor').textContent = tc.txt === '' ? '0' : tc.txt.replace('.', ','); }
+  function escribirTc(txt) {
+    tc.txt = txt; pintarValorTc();
+    if (!tc.inp) return;
+    tc.inp.value = txt.replace(/\.$/, '');
+    tc.inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function teclaTc(k) {
+    let t = tc.fresco ? '' : tc.txt;
+    if (k === '⌫') t = (tc.fresco ? tc.txt : t).slice(0, -1);
+    else if (k === ',') { if (tc.k === 'reps' || t.includes('.')) return; t = (t || '0') + '.'; }
+    else { if (t === '0') t = ''; if (t.replace('.', '').length >= 5 || (t.includes('.') && t.split('.')[1].length >= 2)) return; t += k; }
+    tc.fresco = false;
+    escribirTc(t);
+  }
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'].forEach((k) => {
+    const b = el('button', k); b.type = 'button'; b.dataset.t = k;
+    if (k === '⌫') b.setAttribute('aria-label', 'Borrar');
+    $('tcTeclas').append(b);
+  });
+  // pointerdown + preventDefault: el foco nunca llega a un campo, así no aparece el teclado del sistema ni se desplaza la página
+  $('teclado').addEventListener('pointerdown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+  $('tcTeclas').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) teclaTc(b.dataset.t); });
+  $('tcPasos').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const v = numero(tc.txt), d = +b.dataset.d;
+    let nv = (Number.isFinite(v) ? v : 0) + d;
+    nv = Math.max(tc.k === 'reps' ? 1 : 0, Math.round(nv * 100) / 100);
+    tc.fresco = false;
+    escribirTc(String(nv));
+  });
+  $('tcOtro').addEventListener('click', () => {
+    if (!tc.inp) return;
+    const otro = $('vivoFilas').querySelector('input[data-i="' + tc.i + '"][data-k="' + (tc.k === 'peso' ? 'reps' : 'peso') + '"]');
+    if (otro) abrirTeclado(otro);
+  });
+  $('tcHecha').addEventListener('click', () => {
+    if (!tc.inp) return;
+    const i = tc.i, fila = tc.inp.closest('.serie-fila');
+    const b = fila && fila.querySelector('.est-ok');
+    cerrarTeclado();
+    if (b) b.click();
+    // si quedó otra serie por hacer, el teclado salta a su peso
+    const sig = $('vivoFilas').querySelector('input[data-k="peso"]:not(:disabled)');
+    if (sig && +sig.dataset.i > i && estudioMontado && !(vivo.descansoFin)) abrirTeclado(sig);
+  });
+  $('tcListo').addEventListener('click', cerrarTeclado);
+  $('vivoFilas').addEventListener('pointerdown', (e) => {
+    const inp = e.target.closest('input');
+    if (!estudioMontado || !inp) return;
+    e.preventDefault();
+    abrirTeclado(inp);
+  });
+  $('vivoFilas').addEventListener('focusin', (e) => { // teclado físico o lector de pantalla: mismo teclado propio
+    const inp = e.target.closest('input');
+    if (estudioMontado && inp && tc.inp !== inp) abrirTeclado(inp);
+  });
+  // tocar fuera del registro y del teclado lo cierra
+  document.addEventListener('pointerdown', (e) => {
+    if (!tc.inp || e.target.closest('#teclado, #vivoFilas')) return;
+    cerrarTeclado();
+  }, true);
+  $('estAnt').addEventListener('click', () => $('btnVivoAnterior').click());
+  $('estSig').addEventListener('click', () => $('btnVivoSiguiente').click());
+  $('estLista').addEventListener('click', () => { const c = $('vivoChips'); window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' }); });
+  $('estCambiar').addEventListener('click', () => $('btnVivoCambiarEj').click());
+
   /* --- Abrir y cerrar sesiones --- */
   function abrirSesion(datos) {
     usoEv('entreno_inicio');
@@ -6343,6 +6687,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     clearTimeout(vp._t);
     vp._t = setTimeout(() => vp.classList.remove('anim'), 1700);
     actualizarSvgVivo();
+    revisarEstudio();
   }
 
   function descripcionCargaLb(eq, lb) { // lo mismo que descripcionCarga, pero en libras (barra olímpica de 45 lb)
@@ -6406,12 +6751,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     pintarMensajes($('vivoMensajes'), msgs);
   }
 
-  function actualizarSvgVivo() {
-    const f = filaActiva();
+  function actualizarSvgVivo(diferir) {
+    const f = estudioFila || filaActiva();
     const u = unidadDe(vivo.ej.nombre);
     const p = f ? numero(f.peso) : 0;
     const mostrado = Number.isFinite(p) && p >= 0 ? p : 0;
-    if (reg3dActual()) { cargar3d(mostrado, u); return; }
+    if (reg3dActual()) { cargar3d(mostrado, u, diferir); return; }
     const peso = aKg(mostrado, u);
     const info = dibujar($('svgVivo'), vivo.eq, peso);
     let txt = descripcionCarga(vivo.eq, peso, info);
@@ -6423,7 +6768,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      v196 · VISTA 3D DEL EJERCICIO (piloto: press de banca, remo con mancuerna y jalón al pecho)
      Registro: añadir un ejercicio = añadir una entrada (clip, tipo de equipo, músculos foco con su color, tempo y cámaras opcionales).
      ==================================================================== */
-  const VERSION_3D = '209';
+  const VERSION_3D = '210';
   const FOCOS_3D = {
     pecho: { m: ['pecho_sup', 'pecho_med', 'pecho_inf'], t: 'Pecho', c: '#ff4d6d' },
     triceps: { m: ['triceps'], t: 'Tríceps', c: '#4d8dff' },
@@ -6580,7 +6925,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     cargarModulo3d().then((m) => {
       if (!vivo) return;
       if (!motor3d) {
-        motor3d = m.crearMotor($('e3dEscenario'), { calidadFija: !!window.__calidad3d, avatar: avatarNuevo() ? './assets/3d/avatar.glb?v=' + VERSION_3D : null, alPerder: () => { destruir3d(); setTimeout(() => { if (vivo) pintar3d(); }, 400); } });
+        motor3d = m.crearMotor($('e3dEscenario'), { estudio: estudioMontado, calidadFija: !!window.__calidad3d, avatar: avatarNuevo() ? './assets/3d/avatar.glb?v=' + VERSION_3D : null, alPerder: () => { destruir3d(); setTimeout(() => { if (vivo) pintar3d(); }, 400); } });
         if (!motor3d) throw new Error('WebGL no disponible');
         window.__escena3d = motor3d;
       }
@@ -6600,7 +6945,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('e3dEscenario').classList.remove('listo');
     $('e3dRespaldoNota').textContent = sinWebgl ? 'Tu dispositivo no puede mostrar la animación 3D.' : 'Cargando la vista 3D…';
   }
-  function cargar3d(mostrado, u) {
+  function cargar3d(mostrado, u, diferir) {
+    // v210 (estudio): al escribir se espera a que dejes de teclear (~420 ms) para no poner y quitar discos a cada tecla
+    clearTimeout(cargar3d.t);
+    if (diferir && estudioMontado) { cargar3d.t = setTimeout(() => { if (vivo && vivo.ej) cargar3d(mostrado, u, false); }, 420); return; }
     const r3 = reg3dActual();
     // v208: máquinas cargadas con discos (prensa): el número son los discos (el carro no cuenta), repartidos en los dos cuernos
     const c = calcularCarga(r3 && r3.carga === 'discos' ? 'smith' : vivo.eq, mostrado, u, (r3 && r3.una) || false);
@@ -6730,7 +7078,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const c = $('vivoFilas');
     c.textContent = '';
     const filas = vivo.filas[vivo.idx];
-    const alCambiar = () => { errorVivo(''); actualizarSvgVivo(); coachVivo(ultimaSesionDe(vivo.ej.nombre, vivo.sesion)); };
+    const alCambiar = () => { errorVivo(''); actualizarSvgVivo(true); coachVivo(ultimaSesionDe(vivo.ej.nombre, vivo.sesion)); };
     filas.forEach((f, i) => {
       if (!f.rec) pesoSonado.set(f, numero(f.peso));
       const fila = el('div', null, 'serie-fila' + (f.rec ? ' hecha' : ''));
@@ -6761,6 +7109,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       }
       c.append(fila);
     });
+    if (estudioMontado) filasEstudio();
   }
 
   function guardarFila(i) {
@@ -6964,6 +7313,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('vivoChips').hidden = true;
     document.querySelector('.barra-sesion').hidden = true;
     $('vivoResumen').hidden = false;
+    revisarEstudio();
     const c = $('vivoResumenDatos');
     c.textContent = '';
     if (!hechos.length) { c.append(el('p', 'No guardaste ninguna serie en esta sesión.', 'nota')); return; }
@@ -6994,6 +7344,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   $('btnVivoSalir').addEventListener('click', () => {
     vivo = null;
+    revisarEstudio();
     destruir3d();
     pararTick();
     $('entrenoVivo').hidden = true;
@@ -10422,7 +10773,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v209'; // igual que APP en sw.js
+  const VERSION_APP = 'v210'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -10536,6 +10887,7 @@ void main(){
     try { localStorage.setItem('lode.avatar3d', e.target.checked ? '1' : '0'); } catch (err) { /* nada */ }
     $('admEstado').textContent = e.target.checked ? 'Listo: abre un entreno y verás las animaciones 3D nuevas.' : 'Desactivado: vuelves a ver el maniquí de siempre.';
     recargar3d();
+    if (typeof revisarEstudio === 'function') revisarEstudio();
   });
   $('admPub3d').addEventListener('change', async (e) => {
     const quiere = e.target.checked;
@@ -11498,6 +11850,7 @@ void main(){
     heroActualizar();
     if (typeof pieActualizar === 'function') pieActualizar();
     document.body.classList.toggle('en-sesion', cual === 'entrenar' && !!vivo && !$('entrenoVivo').hidden && $('vivoResumen').hidden);
+    revisarEstudio();
     if (cual === 'entrenar' && !vivo) { renderRutinas(); pintarBanner(); }
     if (cual === 'inicio') { pintarInicio(); requestAnimationFrame(() => typeof ajustarHero === 'function' && ajustarHero()); }
     if (cual === 'progreso') renderProgreso();
