@@ -137,12 +137,14 @@ SPECS.crunchPolea = conPila({
   manos(p, A) {
     const r = {}, x = enPecho(A, V(1, 0, 0));
     for (const [k, s] of [['L', 1], ['R', -1]]) {
-      const g = A.cabezaC.clone().addScaledVector(x, s * 0.13).addScaledVector(A.uPecho, -0.1).addScaledVector(A.nPecho, 0.1);
+      const g = A.cabezaC.clone().addScaledVector(x, s * 0.2).addScaledVector(A.uPecho, -0.06).addScaledVector(A.nPecho, 0.13);
       r[k] = mano(g, A.uPecho.clone(), x.clone().multiplyScalar(-s), A.nPecho.clone().addScaledVector(A.uPecho, -0.8).addScaledVector(x, s * 0.4));
     }
     return r;
   },
-  enganche(p, A) { return A.cabezaC.clone().addScaledVector(A.uPecho, 0.1).addScaledVector(A.nPecho, 0.2); },
+  // ronda 5: el nudo de la cuerda queda en la línea cabeza → polea (por encima de la frente), no debajo de la cabeza: al
+  // encogerse, el cable subía desde debajo de la barbilla y atravesaba la cabeza
+  enganche(p, A) { const c = A.cabezaC; return c.clone().addScaledVector(this._polea1.clone().sub(c).normalize(), A.cabezaR + 0.15); },
   puntoCable(p, A) { return this.enganche(p, A); },
   partes(mats) { return [cuerda(mats, (p, A) => this.enganche(p, A))]; },
   piernas(p, A, M) {

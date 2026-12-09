@@ -2,7 +2,7 @@
 // pec deck, cruces de polea, press en máquina, flexiones y fondos. p = 0 estirado (abajo) … 1 contraído.
 import * as THREE from 'three';
 import {
-  SPECS, V, n, lerp, suave, mano, pie, pieA, mir, enPecho, brazosP, brazoFK, centro, tumbado, sentado, alturaBloqueo, anclasEn,
+  SPECS, V, n, lerp, suave, mano, pie, pieA, mir, enPecho, brazosP, brazoFK, brazoHacia, centro, tumbado, sentado, alturaBloqueo, anclasEn,
   banco, rack, caja, smith, smithGuia, paralelas, esterilla, cajon, palanca, polea, columnaPolea, VISTAS, TEMPO,
   apoyo, respaldo, largoTronco, dePie
 } from '../biblioteca.js';
@@ -75,26 +75,22 @@ function press(o = {}) {
     musculos: ang > 0 ? [['pecho_sup'], ['delt_ant'], ['triceps']] : ang < 0 ? [['pecho_inf', 'pecho_med'], ['triceps']] : [['pecho_med', 'pecho_inf'], ['triceps'], ['delt_ant']],
     tempo: { con: 1, arriba: 0.3, exc: 1.8, abajo: 0.25 },
     cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3 - 2 * p, cabeza: ang > 0 ? 0 : 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
-    // abajo (v208): brazo por cinemática directa — codo a «abd»° del tronco (45-70°), algo por debajo del plano del pecho, y
-    // el antebrazo VERTICAL hasta la barra; la profundidad del codo se busca para que la barra toque el pecho (media-baja)
-    // o, con mancuernas, que la mancuerna quede a la altura del pecho al lado. El ancho del agarre sale de ahí.
+    // abajo (ronda 5): la barra toca el pecho (media-baja) o la mancuerna queda a la altura del pecho, al lado. El agarre es
+    // ~1,5× el ancho de hombros y la muñeca va algo extendida (la barra en la base de la palma, sobre el antebrazo), y el codo
+    // se resuelve con IK a «abd»° del tronco y algo por debajo del plano del pecho. Antes el antebrazo se forzaba vertical con la
+    // muñeca recta: el puño quedaba 11 cm sobre la muñeca, la muñeca casi encima del hombro y el codo se cerraba a 23-36°.
+    dedos(p, A) { return V(0, 1, 0).multiplyScalar(0.62 + 0.25 * suave(p)).addScaledVector(A.uPecho, 0.78 - 0.45 * suave(p)).normalize(); },
+    palma(p, A) { const d = this.dedos(p, A); return V(0, 1, 0).sub(A.uPecho).addScaledVector(d, -V(0, 1, 0).sub(A.uPecho).dot(d)).normalize(); },
     fondo(M) {
       if (this._fondo && this._fondoM === M) return this._fondo;
-      const A = anclasEn(this, 0), abd = o.abd || (o.manc ? 62 : 60), fuera = o.manc ? 0.06 : 0.0145 + 0.006;
-      const arriba = V(0, 1, 0);
-      const sol = (d) => {
-        const dB = enPecho(A, V(Math.sin(abd * RAD) * Math.cos(d * RAD), -Math.cos(abd * RAD) * Math.cos(d * RAD), -Math.sin(d * RAD)));
-        const m = brazoFK(this, A, 'L', dB, arriba, n(0, 0.3, 1), { dedos: n(0, 1, -0.3) });
-        // altura de la superficie del pecho donde cae la barra (o junto a la mancuerna)
-        const dy = m.grip.clone().sub(A.pecho).dot(A.uPecho);
-        const sup = A.frente(o.manc ? dy : Math.max(dyAbajo - 0.03, Math.min(dyAbajo + 0.03, dy)), fuera);
-        return { m, err: m.grip.clone().sub(sup).dot(A.nPecho), dy };
-      };
-      let lo = -10, hi = 75;
-      for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (sol(mid).err > 0) lo = mid; else hi = mid; }
-      const r = sol((lo + hi) / 2), m = r.m;
+      const A = anclasEn(this, 0), abd = o.abd || (o.manc ? 62 : 58), fuera = o.manc ? 0.06 : 0.0145 + 0.006;
+      const sup = A.frente(dyAbajo, fuera);
+      const ancho = Math.abs(A.hombro.L.x) + (o.manc ? 0.1 : 0.15) + (ang > 0 ? 0.025 : 0);
+      const grip = V(ancho, sup.y, sup.z);
+      const polo = enPecho(A, V(Math.sin(abd * RAD), -Math.cos(abd * RAD), -0.7)).normalize();
+      const m = brazoHacia(this, A, 'L', grip, polo, this.palma(0, A), { dedos: this.dedos(0, A) });
       this._fondoM = M;
-      this._fondo = { ancho: Math.abs(m.grip.x), bar: V(0, m.grip.y, m.grip.z), polo: m.codoP.clone().sub(A.hombro.L.clone().lerp(m.muneca, 0.5)).normalize(), m };
+      this._fondo = { ancho, bar: V(0, sup.y, sup.z), polo: m.polo.clone(), m };
       return this._fondo;
     },
     ancho(A) { return this.fondo(this.M).ancho; },
@@ -104,7 +100,7 @@ function press(o = {}) {
       const zTop = o.smith ? abajo.z : sh.z + 0.01;
       let yTop = 9;
       for (const [k, s] of [['L', 1], ['R', -1]]) {
-        const mn = mano(V(0, 0, 0), n(0, 1, -0.3), n(0, 0.3, 1), V(1, 0, 0));
+        const mn = mano(V(0, 0, 0), this.dedos(1, A), this.palma(1, A), V(1, 0, 0));
         yTop = Math.min(yTop, alturaBloqueo(this, k, A.hombro[k], mn, s * (o.manc ? ancho * 0.72 : ancho), zTop, 172));
       }
       return { abajo, arriba: V(0, yTop, zTop) };
@@ -120,7 +116,7 @@ function press(o = {}) {
         const x = o.manc ? s * lerp(ancho, ancho * 0.72, suave(p)) : s * ancho;
         // el codo sigue el plano de abajo (45-70° del tronco) y se abre algo al bloquear
         const polo = f ? V(s * f.polo.x, f.polo.y, f.polo.z).lerp(n(s * 0.8, -1, 0.35), suave(p) * 0.6).normalize() : n(s * 0.8, -1, 0.5);
-        r[k] = mano(V(x, b.y, b.z), n(0, 1, -0.3), n(0, 0.3, 1), polo);
+        r[k] = mano(V(x, b.y, b.z), this.dedos(p, A), this.palma(p, A), polo);
       }
       return r;
     },
@@ -191,8 +187,12 @@ SPECS.pullover = {
     // p = 0 brazos estirados detrás de la cabeza (casi en línea con el tronco), p = 1 sobre el pecho
     const d = V(-0.12, lerp(0.95, 0.05, q), lerp(0.25, 1, q)), da = V(-0.36, lerp(1, 0.1, q), lerp(0.15, 1, q)); // v208: antebrazos convergen, las dos manos juntas bajo el disco de arriba
     const r = brazosP(this, A, d, da, V(-1, 0, 0), { cierre: 0.75 });
+    // ronda 5: mientras la mancuerna pasa por encima de la cara, las manos la cogen por la parte de DENTRO y la mancuerna sigue
+    // la línea de los brazos hacia fuera; ya sobre el pecho cuelga hacia abajo como siempre. Antes colgaba hacia la cabeza todo
+    // el recorrido y el disco de abajo tocaba la cara (con los brazos del avatar la cabeza queda a 34 cm del hombro).
     const m = centro(r), ax = enPecho(A, da.clone().setX(0).normalize());
-    r.G = { grip: m.addScaledVector(ax, -0.07), dir: enPecho(A, V(0, -1, 0)), eje: ax, polo: enPecho(A, V(0, 0, -1)) };
+    const t = Math.min(1, Math.max(0, (q - 0.6) / 0.4)), off = lerp(0.075, -0.07, t * t * (3 - 2 * t));
+    r.G = { grip: m.addScaledVector(ax, off), dir: enPecho(A, V(0, -1, 0)), eje: ax, polo: enPecho(A, V(0, 0, -1)) };
     return r;
   },
   piernas(p, A, M) { return piernasPostura(p, A, M, 0); },
@@ -253,7 +253,8 @@ function cruce(o = {}) {
       return brazosP(this, A, dB, dA, bajo ? V(lerp(-0.3, -1, q), 1, 0) : V(lerp(0, -1, q), -0.3, lerp(1, 0.2, q)), { cierre: 1 });
     },
     piernas() { return { pie: { L: pie(0.13, 0.2, n(0.15, 0, 1)), R: pie(-0.15, -0.18, n(-0.15, 0, 1)) }, rodilla: { L: n(0.1, 0, 1), R: n(-0.1, 0, 1) } }; },
-    cables(p, A, M, ag) { return [['L', 1], ['R', -1]].map(([k, s]) => [ag[k].grip.clone(), V(s * xP, yP, -0.05), V(s * (xP + 0.25), 2.23, -0.15), null]); },
+    // ronda 5: cada cable baja por SU columna (el de la izquierda iba de su columna a la pila de la derecha, cruzando el cuerpo)
+    cables(p, A, M, ag) { return [['L', 1], ['R', -1]].map(([k, s]) => [ag[k].grip.clone(), V(s * xP, yP, -0.05), V(s * (xP + 0.25), 2.23, -0.15), s < 0 ? null : V(s * (xP + 0.25), 1.2, -0.15)]); },
     subida(p, A, M) { const ag0 = this.manos(0, anclasEn(this, 0)), ag = this.manos(p, A); return Math.max(0, ag[ 'L'].grip.distanceTo(V(xP, yP, -0.05)) - ag0.L.grip.distanceTo(V(xP, yP, -0.05))) * this.ratio; },
     partes(mats) { return mangos(mats); },
     props(mats) {
@@ -303,11 +304,13 @@ function flexiones(o = {}) {
     equipo: { tipo: 'corporal' }, musculos: o.diamante ? [['triceps'], ['pecho_med']] : [['pecho_med', 'pecho_inf'], ['triceps'], ['delt_ant']], tempo: TEMPO.normal,
     geo(p, M) {
       // largo tobillo → hombro con el cuerpo recto; altura del hombro arriba (brazos rectos) y abajo (pecho a 5 cm del suelo)
-      const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = yPie + (o.decl ? 0.14 : 0.1);
+      // ronda 5: el tobillo sube para que la bola del pie apoye y los dedos se doblan sobre el apoyo (antes las puntas
+      // atravesaban el suelo 11 cm, o el cajón en las declinadas)
+      const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = yPie + 0.155;
       const yBot = M.frenteZ(M.hombro.y - M.dyPecho) + 0.13;
       const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + (o.diamante ? -0.09 : 0.02); // ronda 3 #192: en diamante las manos van bajo el esternón
       // v208: arriba el hombro no puede pasar del alcance real del brazo (antes las manos se despegaban del suelo y daban un salto)
-      const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = 0.99 * (M.brazo + M.antebrazo), yW = M.palma + 0.032; // muñeca con la mano plana en el suelo
+      const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = (o.decl ? 0.99 : 0.998) * (M.brazo + M.antebrazo), yW = M.palma + 0.032; // muñeca con la mano plana en el suelo
       let lo = yBot, hi = yBot + 1;
       for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2, dz = zDe(mid) - zH; if (Math.hypot(dx, mid - yW, dz) < R) lo = mid; else hi = mid; }
       const yTop = lo, y = lerp(yBot, yTop, suave(p)), th = Math.asin(Math.min(0.99, (y - yT) / Lb));
@@ -316,7 +319,9 @@ function flexiones(o = {}) {
     cuerpo(p, M) {
       const g = this.geo(p, M), pitch = 90 - g.th / RAD - Math.atan2(M.hombro.z - M.cadera.z, M.hombro.y - M.cadera.y) / RAD;
       const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch));
-      return { pelvis: V(0, g.y - off.y, g.zS - 0.5 - off.z), pitch, curva: 0, cabeza: -10 };
+      // ronda 5: giro −2,4° como en el press: el tronco del avatar viene algo girado y el hombro derecho quedaba 2 cm más bajo
+      // (el brazo derecho no llegaba a estirarse arriba: codo a 138°)
+      return { pelvis: V(0, g.y - off.y, g.zS - 0.5 - off.z), pitch, giro: -2.4, curva: 0, cabeza: -10 };
     },
     manos(p, A, M) {
       const g = this.geo(0, M), r = {}, x = o.diamante ? 0.07 : Math.abs(A.hombro.L.x) * 1.45;
@@ -325,7 +330,7 @@ function flexiones(o = {}) {
     },
     piernas(p, A, M) {
       const g = this.geo(p, M), r = { pie: {}, rodilla: { L: V(0, -1, 0), R: V(0, -1, 0) } };
-      for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = pieA(V(s * 0.1, g.yT, -0.5), n(0, -1, -0.15), n(0, -0.15, 1));
+      for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = Object.assign(pieA(V(s * 0.1, g.yT, -0.5), n(0, -1, -0.15), n(0, -0.15, 1)), { punta: V(0, 0, 1), puntaArriba: V(0, 1, 0) });
       return r;
     },
     props(mats) { const g = new THREE.Group(); g.add(esterilla(mats, -0.1)); if (o.decl) g.add(apoyo(cajon(mats, 0.45, 0, -0.56, 0.5, 0.3))); return g; },
