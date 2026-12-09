@@ -127,7 +127,7 @@
     'Pecho arriba',
     'Baja la barra a la parte alta del pecho',
     'Codos hacia abajo, sube lento']);
-  a('Jalón al pecho unilateral', [
+  a('Jalón al pecho unilateral;Jalón a un brazo;Jalón a una mano;Jalón al pecho a un brazo;Jalón unilateral', [
     'Un brazo, torso estable',
     'Tira con el codo hacia la cadera',
     'Lleva la mano junto al hombro',
@@ -269,7 +269,7 @@
     'Brazos casi rectos',
     'Abre hacia atrás',
     'Vuelve lento sin soltar tensión']);
-  a('Face pull;Face pull con cuerda;Face pulls en polea (cuerda);Face pull en polea alta (cuerda);Face pull en polea', [
+  a('Face pull;Face pull con cuerda;Face pulls en polea (cuerda);Face pull en polea alta (cuerda);Face pull en polea;Tirón a la cara;Tirón a la cara en polea;Tirón a la cara con cuerda', [
     'Polea a la altura de la cara',
     'Tira la cuerda hacia la frente',
     'Separa las manos al final',

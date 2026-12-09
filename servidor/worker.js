@@ -125,7 +125,7 @@ function limpiarDatos(d) {
     rango: { n: texto(r.n, 30), i: entero(r.i, 0, 99), c: /^#[0-9a-f]{6}$/i.test(r.c) ? r.c : '#9a9a8f' },
     puntos: entero(d.puntos, 0, 1e7),
     insignias: { peso: entero(d.insignias && d.insignias.peso, 0, 1e5), reps: entero(d.insignias && d.insignias.reps, 0, 1e5), ambos: entero(d.insignias && d.insignias.ambos, 0, 1e5) },
-    sesiones: entero(d.sesiones, 0, 1e5), dias30: entero(d.dias30, 0, 31), racha: entero(d.racha, 0, 5000),
+    sesiones: entero(d.sesiones, 0, 1e5), dias30: entero(d.dias30, 0, 31), racha: entero(d.racha, 0, 5000), volumen: entero(d.volumen, 0, 1e9),
     desde: entero(d.desde, 0, 4102444800000), objetivo: texto(d.objetivo, 20), bio: texto(d.bio, 140)
   };
   if (GROSERIAS.test(out.bio)) out.bio = '';
@@ -154,11 +154,40 @@ async function dueño(req, env) {
   if (c.length !== 20) return null;
   return env.DB.prepare('SELECT * FROM perfiles WHERE token = ?').bind(await sha(c)).first();
 }
+/* ---------- Medios del perfil: clip de video corto y foto de la tarjeta de búsqueda ---------- */
+const MEDIO = { video: { max: 1900000, tipos: /^video\/(mp4|webm|quicktime)$/ }, tarjeta: { max: 160000, tipos: /^image\/(jpeg|webp)$/ } };
+let mediosListo = false;
+async function mediosTabla(env) {
+  if (mediosListo) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS medios (usuario TEXT NOT NULL, tipo TEXT NOT NULL, mime TEXT NOT NULL, datos BLOB NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (usuario, tipo))').run();
+  mediosListo = true;
+}
+async function mediosDe(env, usuarios) { // { usuario: { video: ts, tarjeta: ts } }
+  const o = {};
+  if (!usuarios.length) return o;
+  await mediosTabla(env);
+  const { results } = await env.DB.prepare('SELECT usuario, tipo, ts FROM medios WHERE usuario IN (' + usuarios.map(() => '?').join(',') + ')').bind(...usuarios).all();
+  results.forEach((m) => { (o[m.usuario] = o[m.usuario] || {})[m.tipo] = m.ts; });
+  return o;
+}
+function desDataUrl(s) { // data:image/jpeg;base64,... → { mime, bytes }
+  const m = /^data:(image\/(?:jpeg|webp|png));base64,(.+)$/.exec(s || '');
+  if (!m) return null;
+  return { mime: m[1], bytes: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)) };
+}
+function binario(req, mime, bytes, ts) {
+  const h = cors(req);
+  h['Content-Type'] = mime; h['Cache-Control'] = 'public, max-age=600'; h['Access-Control-Allow-Origin'] = '*'; h['Cross-Origin-Resource-Policy'] = 'cross-origin';
+  if (ts) h.ETag = '"' + ts + '"';
+  return new Response(bytes, { status: 200, headers: h });
+}
 const publicoDe = (p, completo) => {
   const d = JSON.parse(p.datos || '{}');
   const o = { usuario: p.usuario, nombre: p.nombre, rango: d.rango, puntos: d.puntos || 0 };
   if (completo) return Object.assign(o, { foto: p.foto, portada: p.portada || '', datos: d, actualizado: p.actualizado });
   o.mini = p.mini || '';
+  o.sesiones = d.sesiones || 0;
+  if (p.conPortada !== undefined) o.portada = !!p.conPortada;
   return o;
 };
 /* ---------- Social: seguidores, likes y avisos al dueño del perfil ---------- */
@@ -196,11 +225,26 @@ async function rutaPerfil(req, env, ruta) {
     if (!await limite(env, 'b|' + await ipHash(req), 90, 60000)) return resp(req, { error: 'demasiadas búsquedas, espera un momento' }, 429);
     const q = texto(url.searchParams.get('q') || '', 30).toLowerCase().replace(/^@/, '').replace(/[%_\\]/g, '');
     const sql = q
-      ? 'SELECT usuario, nombre, mini, datos FROM perfiles WHERE publico = 1 AND oculto = 0 AND (usuario LIKE ? OR lower(nombre) LIKE ?) ORDER BY (usuario = ?) DESC, puntos DESC LIMIT 25'
-      : 'SELECT usuario, nombre, mini, datos FROM perfiles WHERE publico = 1 AND oculto = 0 ORDER BY puntos DESC LIMIT 25';
+      ? 'SELECT usuario, nombre, mini, datos, length(portada) > 0 AS conPortada FROM perfiles WHERE publico = 1 AND oculto = 0 AND (usuario LIKE ? OR lower(nombre) LIKE ?) ORDER BY (usuario = ?) DESC, puntos DESC LIMIT 25'
+      : 'SELECT usuario, nombre, mini, datos, length(portada) > 0 AS conPortada FROM perfiles WHERE publico = 1 AND oculto = 0 ORDER BY puntos DESC LIMIT 25';
     const st = q ? env.DB.prepare(sql).bind(q + '%', '%' + q + '%', q) : env.DB.prepare(sql);
     const { results } = await st.all();
-    return resp(req, { ok: true, perfiles: results.map((p) => publicoDe(p, false)) });
+    const md = await mediosDe(env, results.map((p) => p.usuario));
+    return resp(req, { ok: true, perfiles: results.map((p) => Object.assign(publicoDe(p, false), { medios: md[p.usuario] || {} })) });
+  }
+  if (req.method === 'GET' && ruta.startsWith('/perfil/medio/')) {
+    // /perfil/medio/<usuario>/<video|tarjeta>: solo de perfiles públicos; la tarjeta cae a la portada o a la foto
+    const [u0, tipo] = ruta.slice(14).split('/');
+    const u = decodeURIComponent(u0 || '').toLowerCase();
+    if (!USUARIO_RE.test(u) || !MEDIO[tipo]) return resp(req, { error: 'no existe' }, 404);
+    if (!await limite(env, 'm|' + await ipHash(req), 600, 60000)) return resp(req, { error: 'espera un momento' }, 429);
+    const p = await env.DB.prepare('SELECT portada, foto, actualizado FROM perfiles WHERE usuario = ? AND publico = 1 AND oculto = 0').bind(u).first();
+    if (!p) return resp(req, { error: 'no existe o es privado' }, 404);
+    await mediosTabla(env);
+    const m = await env.DB.prepare('SELECT mime, datos, ts FROM medios WHERE usuario = ? AND tipo = ?').bind(u, tipo).first();
+    if (m) return binario(req, m.mime, m.datos, m.ts);
+    if (tipo === 'tarjeta') { const im = desDataUrl(p.portada) || desDataUrl(p.foto); if (im) return binario(req, im.mime, im.bytes, p.actualizado); }
+    return resp(req, { error: 'sin medio' }, 404);
   }
   if (req.method === 'GET' && ruta.startsWith('/perfil/u/')) {
     const u = decodeURIComponent(ruta.slice(10)).toLowerCase();
@@ -210,6 +254,7 @@ async function rutaPerfil(req, env, ruta) {
     const perfil = publicoDe(p, true);
     perfil.seguidores = await contarSeguidores(env, u);
     perfil.siguiendo = await contarSiguiendo(env, u);
+    perfil.medios = (await mediosDe(env, [u]))[u] || {};
     const { results: lk } = await env.DB.prepare('SELECT item, COUNT(*) AS n FROM likes WHERE usuario = ? GROUP BY item').bind(u).all();
     perfil.likes = {};
     lk.forEach((x) => { perfil.likes[x.item] = x.n; });
@@ -253,6 +298,24 @@ async function rutaPerfil(req, env, ruta) {
     const lk = await env.DB.prepare('SELECT COUNT(*) AS n FROM likes WHERE usuario = ?').bind(p.usuario).first();
     return resp(req, { ok: true, usuario: p.usuario, seguidores: await contarSeguidores(env, p.usuario), siguiendo: await contarSiguiendo(env, p.usuario), likes: lk ? lk.n : 0,
       actividad: results.map((x) => ({ tipo: x.tipo, de: x.de, item: x.item, ts: x.ts, mini: x.mini || '', nombre: x.nombre || '' })) });
+  }
+  if (req.method === 'POST' && ruta === '/perfil/medio') {
+    // cuerpo binario: el clip (video) o la foto de la tarjeta; cuerpo vacío = borrar
+    const tipo = new URL(req.url).searchParams.get('tipo'), cfg = MEDIO[tipo];
+    if (!cfg) return resp(req, { error: 'tipo' }, 400);
+    if ((+req.headers.get('Content-Length') || 0) > cfg.max) return resp(req, { error: 'demasiado grande' }, 413);
+    const yo = await dueño(req, env);
+    if (!yo) return resp(req, { error: 'código no válido' }, 401);
+    if (!await limite(env, 'v|' + yo.usuario, 30, 3600000)) return resp(req, { error: 'espera un poco antes de volver a subirlo' }, 429);
+    await mediosTabla(env);
+    const buf = new Uint8Array(await req.arrayBuffer());
+    if (!buf.length) { await env.DB.prepare('DELETE FROM medios WHERE usuario = ? AND tipo = ?').bind(yo.usuario, tipo).run(); return resp(req, { ok: true, ts: 0 }); }
+    const mime = (req.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+    if (buf.length > cfg.max) return resp(req, { error: 'demasiado grande' }, 413);
+    if (!cfg.tipos.test(mime)) return resp(req, { error: 'formato no válido' }, 400);
+    const ts = Date.now();
+    await env.DB.prepare('INSERT INTO medios (usuario, tipo, mime, datos, ts) VALUES (?, ?, ?, ?, ?) ON CONFLICT(usuario, tipo) DO UPDATE SET mime = excluded.mime, datos = excluded.datos, ts = excluded.ts').bind(yo.usuario, tipo, mime, buf, ts).run();
+    return resp(req, { ok: true, ts });
   }
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
   if ((+req.headers.get('Content-Length') || 0) > 360000) return resp(req, { error: 'demasiado grande' }, 413);
@@ -352,6 +415,8 @@ async function rutaPerfil(req, env, ruta) {
       env.DB.prepare('UPDATE notifs SET de = ? WHERE de = ?').bind(u, v),
       env.DB.prepare('UPDATE perfil_push SET usuario = ? WHERE usuario = ?').bind(u, v)
     ]);
+    await mediosTabla(env);
+    await env.DB.prepare('UPDATE OR REPLACE medios SET usuario = ? WHERE usuario = ?').bind(u, v).run();
     return resp(req, { ok: true, usuario: u });
   }
   if (ruta === '/perfil/borrar') {
@@ -364,6 +429,8 @@ async function rutaPerfil(req, env, ruta) {
       env.DB.prepare('DELETE FROM notifs WHERE usuario = ? OR de = ?').bind(v, v),
       env.DB.prepare('DELETE FROM perfil_push WHERE usuario = ?').bind(v)
     ]);
+    await mediosTabla(env);
+    await env.DB.prepare('DELETE FROM medios WHERE usuario = ?').bind(v).run();
     return resp(req, { ok: true });
   }
   return resp(req, { error: 'ruta' }, 404);

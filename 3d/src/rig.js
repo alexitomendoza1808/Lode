@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { baseQ, baseQX, ik2 } from './cuerpo.js';
+import { baseQ, baseQX, ik2, ejeEstable } from './cuerpo.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const Y = V(0, 1, 0), Z = V(0, 0, 1);
@@ -169,8 +169,9 @@ export function crearRig(raiz, cfg) {
     const muneca = m.grip.clone().sub(g.clone().applyQuaternion(qM));
     const zM = V(0, 0, 1).applyQuaternion(qM);
     const lb = LARGO[l] || (LARGO[l] = [dist(l + 'Arm', l + 'ForeArm'), dist(l + 'ForeArm', l + 'Hand')]); // cada brazo con sus propios largos
-    const { medio: codo, fin } = ik2(hombro, muneca, lb[0], lb[1], polo);
-    fijar(l + 'Arm', baseQ(codo.clone().sub(hombro), ant));
+    const { medio: codo, fin, plano } = ik2(hombro, muneca, lb[0], lb[1], polo);
+    const dB = codo.clone().sub(hombro);
+    fijar(l + 'Arm', baseQ(dB, ejeEstable(dB, ant, plano.clone().negate())));
     const df = fin.clone().sub(codo).normalize();
     fijar(l + 'ForeArm', baseQ(df, mezclaGiro(df, ant, zM)));
     fijar(l + 'Hand', qM);
@@ -196,9 +197,10 @@ export function crearRig(raiz, cfg) {
     const arriba = pie.arriba || Y;
     const tob = pie.tobillo.clone().addScaledVector(arriba, (pie.alto != null ? pie.alto : M.tobillo) - 0.085);
     const lp = M.piernaLargos[l[0]];
-    const { medio, fin } = ik2(cadera, tob, lp[0], lp[1], rodilla);
-    fijar(l + 'UpLeg', baseQ(medio.clone().sub(cadera), rodilla));
-    fijar(l + 'Leg', baseQ(fin.clone().sub(medio), rodilla));
+    const { medio, fin, plano } = ik2(cadera, tob, lp[0], lp[1], rodilla);
+    const dM = medio.clone().sub(cadera), dT = fin.clone().sub(medio);
+    fijar(l + 'UpLeg', baseQ(dM, ejeEstable(dM, rodilla, plano)));
+    fijar(l + 'Leg', baseQ(dT, ejeEstable(dT, rodilla, plano)));
     fijar(l + 'Foot', baseQ(pie.dir, arriba));
   }
   // P: { pelvis, up, fwd, spine, chest, chestFwd, head, clav:{L,R}, mano:{L,R}:{grip,dir,eje?,cierre?}, codo:{L,R}, pie:{L,R}:{tobillo,dir}, rodilla:{L,R} }

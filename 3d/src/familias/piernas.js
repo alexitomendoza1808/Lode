@@ -246,7 +246,8 @@ function zancadaCaminando() {
       return { zH, yH, zD, yD, zT, yT, puntillas };
     },
     cuerpo(p, M) { const e = this.est(p), w = this.mundo(e.s, M), pitch = 4; return { pelvis: pelvisDe(M, w.yH, w.zH - e.cam, pitch), pitch, curva: -3, cabeza: -4 }; },
-    manos(p, A) { return mancuernasColgando(this, A, { palma: V(-1, 0, 0) }); },
+    // ronda 4: por fuera de los muslos (la pierna de atrás, al pasar, empujaba la mancuerna 4 cm en un cuadro)
+    manos(p, A) { return mancuernasColgando(this, A, { palma: V(-1, 0, 0), abre: 0.22 }); },
     piernas(p, A, M) {
       const e = this.est(p), w = this.mundo(e.s, M || this.M), del = e.lado, tra = del === 'L' ? 'R' : 'L', x = (k) => (k === 'L' ? 0.12 : -0.12);
       const r = { pie: {}, rodilla: { L: n(0.06, -0.15, 1), R: n(-0.06, -0.15, 1) } };
@@ -259,6 +260,7 @@ function zancadaCaminando() {
       // franjas del suelo que avanzan con el paso (la cámara sigue al avatar)
       const g = new THREE.Group();
       for (let i = -8; i <= 8; i++) { const f = contacto(caja(mats, 'marco', 1.1, 0.004, 0.035, 0, 0.002, i * SP, 0.001)); g.add(f); }
+      g.userData.periodico = true; // las franjas se repiten cada SP: volver atrás SP no se ve (la revisión de saltos lo ignora)
       return [{ obj: g, upd: (p) => { const e = this.est(p); g.position.z = -((2 * PASO * e.c) % SP); } }];
     },
     pies: PIES, vistas: { lado: { az: 90, el: 10 }, frente: { az: 28, el: 12 }, atras: { az: 205, el: 18 }, arriba: { az: 70, el: 55 } },
@@ -278,7 +280,9 @@ SPECS.stepUp = {
     const pitch = lerp(20, 3, q);
     return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: -3, cabeza: -6 };
   },
-  manos(p, A) { return mancuernasColgando(this, A, { palma: V(-1, 0, 0) }); },
+  // ronda 4: las mancuernas cuelgan por fuera de los muslos (antes el muslo de la pierna que sube empujaba la mancuerna derecha
+  // hacia delante en pocos cuadros: salto de 5 cm)
+  manos(p, A) { return mancuernasColgando(this, A, { palma: V(-1, 0, 0), abre: 0.2 }); },
   piernas(p, A, M) {
     const t = suave(Math.max(0, (p - 0.45) / 0.55));
     // pie derecho: del suelo (atrás) sube describiendo un arco hasta el cajón
@@ -897,7 +901,7 @@ function pantorrilla(o = {}) {
     barra(p, A) { return { pos: A.detras(0.12, 0.022), eje: V(1, 0, 0) }; },
     piernas(p, A, M) {
       const a = this.a(p), d = V(0, -Math.sin(a), Math.cos(a)), up = V(0, Math.cos(a), Math.sin(a));
-      const r = { pie: {}, rodilla: { L: V(0.05, 0, 1), R: V(-0.05, 0, 1) } };
+      const r = { pie: {}, rodilla: o.sentado ? { L: n(0.08, 1, 0.45), R: n(-0.08, 1, 0.45) } : { L: V(0.05, 0, 1), R: V(-0.05, 0, 1) } }; // v212: sentado, la rodilla mira arriba (con +z el muslo horizontal quedaba indeterminado y daba un salto)
       for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = pieA(this.tobillo(p, M, s), d, up);
       return r;
     },
@@ -1029,9 +1033,12 @@ SPECS.burpees = {
   manos(p, A, M) {
     const x = this.est(p, M);
     if (x <= 1.4) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const sh = A.hombro[k]; r[k] = mano(V(s * 0.2, M.palma + 0.012, x <= 1 ? 0.42 - 0.0 * x : 0.42), n(0, -0.15, 1), V(0, -1, 0), V(s * 0.6, 0.2, -0.5), 0); } if (x > 1) { const t = (x - 1) / 0.4; const l = manosLibres(this, A, 'lados'); for (const k of ['L', 'R']) { r[k].grip.lerp(l[k].grip, suave(t)); } } return r; }
-    if (x <= 2) return manosLibres(this, A, 'lados');
-    const t = Math.sin((x - 2) * Math.PI / 2);
-    return brazosP(this, A, V(0.12, -1, 0).lerp(V(0.25, 1, 0.1), t), V(0.05, -1, 0.1).lerp(V(0.2, 1, 0.1), t), V(-1, 0, 0.2).lerp(V(-0.2, 0, 1), t), { cierre: 0.25 });
+    if (x <= 1.6) return manosLibres(this, A, 'lados');
+    const t = suave((x - 1.6) / 1.4); // ronda 4: los brazos empiezan a subir mientras se incorpora (más tiempo: sin latigazo) // ronda 4: arranca y frena suave (con el seno empezaba a velocidad máxima desde parado)
+    // ronda 4: los brazos suben girando por delante a velocidad angular constante (antes se interpolaban dos vectores opuestos:
+    // pasaban casi por cero y la mano saltaba ~30 cm en un cuadro)
+    const g = Math.PI * t, arco = (x0, x1, z0) => V(lerp(x0, x1, t), -Math.cos(g), Math.sin(g) * 0.7 + z0);
+    return brazosP(this, A, arco(0.12, 0.25, 0.1 * t), arco(0.05, 0.2, 0.1), V(-1, 0, 0.2).lerp(V(-0.2, 0, 1), t), { cierre: lerp(0.35, 0.25, t) });
   },
   piernas(p, A, M) {
     const x = this.est(p, M);

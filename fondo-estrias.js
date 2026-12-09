@@ -70,7 +70,8 @@
 
   // dedos: la luz se aparta de ellos
   var dedos = {}, fuerza = 0, ultimaToque = 0;
-  function oculto() { return document.hidden; }
+  // v210: en el «estudio» del entreno en vivo el fondo es el del avatar: este lienzo se oculta y no se dibuja
+  function oculto() { return document.hidden || document.body.classList.contains('estudio'); }
   document.addEventListener('pointerdown', function (e) { dedos[e.pointerId] = { x: e.clientX, y: e.clientY }; ultimaToque = performance.now(); pedir(); }, { passive: true });
   document.addEventListener('pointermove', function (e) { if (dedos[e.pointerId]) { dedos[e.pointerId].x = e.clientX; dedos[e.pointerId].y = e.clientY; ultimaToque = performance.now(); pedir(); } }, { passive: true });
   ['pointerup', 'pointercancel'].forEach(function (n) { document.addEventListener(n, function (e) { var d = dedos[e.pointerId]; if (d) { delete dedos[e.pointerId]; soltados.push({ x: d.x, y: d.y }); } pedir(); }, { passive: true }); });

@@ -200,7 +200,16 @@ export function ik2(A, C, a, b, polo) {
   if (p.lengthSq() < 1e-8) p.set(0, 1, 0);
   p.normalize();
   const medio = A.clone().addScaledVector(dir, x).addScaledVector(p, h);
-  return { medio, fin: A.clone().addScaledVector(dir, d) };
+  return { medio, fin: A.clone().addScaledVector(dir, d), plano: p };
+}
+// v212: eje secundario estable de un hueso: si la referencia (rodilla/codo) se alinea con el hueso, baseQ queda indeterminado
+// y el hueso gira de golpe entre dos cuadros; se mezcla suavemente con el plano de flexión del IK (siempre ⟂ a la línea)
+export function ejeEstable(y, ref, plano) {
+  const yn = y.clone().normalize(), r = ref.clone().normalize(), c = Math.abs(yn.dot(r));
+  const w = Math.min(1, Math.max(0, (c - 0.75) / 0.2)), k = w * w * (3 - 2 * w);
+  if (k <= 0) return ref;
+  const pl = plano.clone().multiplyScalar(Math.sign(plano.dot(r)) || 1);
+  return r.multiplyScalar(1 - k).addScaledVector(pl, k);
 }
 
 // P: { pelvis, up, fwd, spine, chest, chestFwd, head, clav:{L,R} (local), mano:{L,R}:{grip, dir, eje?}, codo:{L,R}, pie:{L,R}:{tobillo, dir}, rodilla:{L,R} }

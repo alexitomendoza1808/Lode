@@ -53,11 +53,34 @@ export function liberarGeos() { if (G) { Object.values(G).forEach((g) => g.dispo
 const _o = new THREE.Object3D();
 const suave = (dt, v) => 1 - Math.exp(-dt * v);
 
+/* ---------- v210 · «estudio» (solo el creador mientras está en pruebas): los discos entran flotando por el aire, uno tras
+   otro, se deslizan por la manga y se asientan como un imán; los que sobran salen flotando y se desvanecen. El collarín
+   se retira antes y se vuelve a cerrar al final. Sin librerías: curvas de easing propias, todo dentro del bucle de render. */
+export const ESTUDIO = { on: false };
+const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
+const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const iman = (t) => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }; // llega, se pasa un poco y se asienta
+const T_ENTRA = 0.82, T_SALE = 0.62, ESCALON = 0.14; // segundos
+// material con opacidad por instancia (atributo aAlfa): permite el desvanecido sin un draw call por disco
+function materialAlfa(base) {
+  const m = base.clone();
+  m.transparent = true; m.depthWrite = true;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAlfa;\nvarying float vAlfa;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlfa = aAlfa;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlfa;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= vAlfa;');
+  };
+  m.customProgramCacheKey = () => 'lode-alfa-inst';
+  return m;
+}
+
 /* ---------- cargador: discos sobre un manguito, a los dos lados de x = 0; entran y salen deslizando ---------- */
 class Cargador {
   constructor(mats, cap, x0, fin) {
     const g = geos();
-    this.x0 = x0; this.fin = fin; this.lista = []; this.estilo = 'negro';
+    this.x0 = x0; this.fin = fin; this.lista = []; this.estilo = 'negro'; this.mats = mats; this.reloj = 0; this.finAnim = 0; this.morph = false;
     this.cuerpo = new THREE.InstancedMesh(g.disco, mats.disco, cap);
     this.canto = new THREE.InstancedMesh(g.canto, mats.acero, cap);
     this.buje = new THREE.InstancedMesh(g.buje, mats.acero, cap);
@@ -70,6 +93,7 @@ class Cargador {
   }
   // discos: [{d, g, color}] de dentro hacia fuera (por lado)
   poner(discos, animar = true) {
+    if (ESTUDIO.on) return this.ponerEstudio(discos, animar);
     const viejos = this.lista.filter((x) => !x.sale);
     const nuevos = [];
     let x = this.x0;
@@ -88,7 +112,110 @@ class Cargador {
     this.borde = x; // donde va el collarín
     this.actualizar(animar ? 0 : 1e3);
   }
+  // ---- modo estudio ----
+  activarAlfa() {
+    if (this.alfa) return;
+    const cap = this.cap;
+    this.alfa = new THREE.InstancedBufferAttribute(new Float32Array(cap).fill(1), 1);
+    this.alfa.setUsage(THREE.DynamicDrawUsage);
+    for (const m of [this.cuerpo, this.canto, this.buje]) {
+      m.geometry = m.geometry.clone(); m.geometry.setAttribute('aAlfa', this.alfa);
+      m.material = materialAlfa(m.material);
+      this.propios = (this.propios || []).concat([m.geometry, m.material]);
+    }
+  }
+  ponerEstudio(discos, animar) {
+    this.activarAlfa();
+    const ahora = this.reloj;
+    const viejos = this.lista.filter((x) => !x.sale);
+    const nuevos = [], entran = [];
+    let x = this.x0;
+    discos.forEach((d, i) => {
+      const xc = x + d.g / 2;
+      x += d.g + 0.0015;
+      for (const lado of [1, -1]) {
+        // mancuerna (morph): se reutiliza el disco de esa posición aunque cambie de tamaño; barra: solo si es el mismo disco
+        const v = viejos.find((o) => !o.usado && o.lado === lado && o.i === i && (this.morph || (o.d === d.d && o.g === d.g)));
+        if (v) { v.usado = true; v.xObj = xc; v.dObj = d.d; v.gObj = d.g; v.color = d.color; v.kg = d.kg; nuevos.push(v); continue; }
+        const n = { i, lado, kg: d.kg, d: d.d, g: d.g, dObj: d.d, gObj: d.g, color: d.color, x: xc, xObj: xc, e: 1, eObj: 1, a: 1, y: 0, z: 0, rot: 0, usado: true };
+        if (animar) { n.anim = 'entra'; n.a = 0; entran.push(n); }
+        nuevos.push(n);
+      }
+    });
+    // los que sobran salen primero, del de fuera hacia dentro; los nuevos llegan después, de dentro hacia fuera, uno tras otro
+    const salen = viejos.filter((v) => !v.usado).sort((a, b) => b.i - a.i);
+    const pasos = new Set(salen.map((v) => v.i)).size;
+    const ordenSale = [...new Set(salen.map((v) => v.i))];
+    salen.forEach((v) => { v.sale = true; v.anim = animar ? 'sale' : null; v.t0 = ahora + ordenSale.indexOf(v.i) * ESCALON * 0.8; v.x0a = v.x; if (!animar) v.a = 0; nuevos.push(v); });
+    const tSalida = salen.length ? (pasos - 1) * ESCALON * 0.8 + T_SALE * 0.55 : 0;
+    const iesEntran = [...new Set(entran.map((v) => v.i))].sort((a, b) => a - b);
+    entran.forEach((v) => { v.t0 = ahora + tSalida + iesEntran.indexOf(v.i) * ESCALON; });
+    viejos.forEach((v) => { v.usado = false; });
+    nuevos.forEach((v) => { v.usado = false; });
+    // los que ya estaban saliendo terminan su salida
+    this.lista = nuevos.concat(this.lista.filter((v) => v.sale && v.anim === 'sale')).filter((v) => !(v.sale && !animar)).slice(0, this.cap);
+    this.borde = x;
+    this.finAnim = animar && (entran.length || salen.length) ? ahora + tSalida + (iesEntran.length ? (iesEntran.length - 1) * ESCALON + T_ENTRA : 0) : 0;
+    this.cambio = !!(entran.length || salen.length);
+    this.actualizar(animar ? 0 : 1e3);
+  }
+  actualizarEstudio(dt) {
+    this.reloj += dt;
+    const ahora = this.reloj, k = suave(dt, 14), fin = this.fin;
+    let n = 0, mov = false;
+    this.lista = this.lista.filter((v) => !(v.sale && v.anim === 'sale' && ahora - v.t0 > T_SALE) && !(v.sale && !v.anim));
+    for (const v of this.lista) {
+      let x = v.x, y = 0, z = 0, rot = 0, a = 1, esc = 1;
+      if (this.morph) { v.d += (v.dObj - v.d) * suave(dt, 10); v.g += (v.gObj - v.g) * suave(dt, 10); }
+      if (v.anim === 'entra') {
+        const t = (ahora - v.t0) / T_ENTRA;
+        if (t >= 1) { v.anim = null; v.x = v.xObj; x = v.xObj; }
+        else if (this.morph) { // mancuerna: el disco nuevo crece en su sitio
+          const u = easeOut(clamp01(t)); esc = u; a = clamp01(t * 2); x = v.xObj;
+        } else {
+          const ent = fin + 0.035, S = { x: fin + 0.34, y: 0.3, z: 0.24 };
+          if (t < 0) { x = S.x; y = S.y; z = S.z; a = 0; rot = 0.8; }
+          else if (t < 0.58) { // flota por el aire hasta la punta de la manga, girando suave
+            const u = easeIO(t / 0.58);
+            x = S.x + (ent - S.x) * u; y = S.y * (1 - u) + Math.sin(u * Math.PI) * 0.035; z = S.z * (1 - u); rot = 0.8 * (1 - u); a = clamp01(t / 0.58 * 2.2);
+          } else { const w = (t - 0.58) / 0.42; x = ent + (v.xObj - ent) * iman(w); } // se desliza y se asienta
+          v.x = x;
+        }
+        mov = true;
+      } else if (v.anim === 'sale') {
+        const t = (ahora - v.t0) / T_SALE;
+        if (this.morph) { const u = clamp01(t); esc = 1 - easeIO(u); a = 1 - u; x = v.x; }
+        else {
+          const ent = fin + 0.035, D = { x: fin + 0.3, y: 0.26, z: 0.2 };
+          if (t < 0) x = v.x0a;
+          else if (t < 0.4) x = v.x0a + (ent - v.x0a) * easeIO(t / 0.4);
+          else { const u = easeIO((t - 0.4) / 0.6); x = ent + (D.x - ent) * u; y = D.y * u; z = D.z * u; rot = -0.9 * u; a = 1 - u; }
+        }
+        mov = true;
+      } else {
+        v.x += (v.xObj - v.x) * k; x = v.x;
+        if (Math.abs(v.xObj - v.x) > 1e-4 || (this.morph && Math.abs(v.dObj - v.d) > 1e-4)) mov = true;
+      }
+      const r = v.d / 2 * (this.morph ? Math.max(0.05, esc) : 1), gr = v.g * Math.max(0.05, esc);
+      _o.position.set(v.lado * x, y, v.lado * 0 + z);
+      _o.rotation.set(0, v.lado * rot * 0.5, rot * 0.35);
+      _o.scale.set(gr, r, r);
+      _o.updateMatrix();
+      this.cuerpo.setMatrixAt(n, _o.matrix); this.canto.setMatrixAt(n, _o.matrix); this.buje.setMatrixAt(n, _o.matrix);
+      this.color.setHex(this.estilo === 'iwf' ? v.color : this.estilo === 'goma' ? 0x0a0a0b : 0x161618);
+      this.cuerpo.setColorAt(n, this.color);
+      this.alfa.setX(n, a);
+      n++;
+    }
+    _o.rotation.set(0, 0, 0);
+    for (const m of [this.cuerpo, this.canto, this.buje]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+    if (this.cuerpo.instanceColor) this.cuerpo.instanceColor.needsUpdate = true;
+    this.alfa.needsUpdate = true;
+    this.canto.visible = this.estilo !== 'goma';
+    return mov;
+  }
   actualizar(dt) {
+    if (this.alfa) return this.actualizarEstudio(dt);
     const k = suave(dt, 16);
     let n = 0;
     this.lista = this.lista.filter((v) => !(v.sale && v.e < 0.03));
@@ -112,7 +239,7 @@ class Cargador {
     this.canto.visible = this.estilo !== 'goma';
     return this.lista.some((v) => Math.abs(v.xObj - v.x) > 1e-4 || Math.abs(v.eObj - v.e) > 1e-3);
   }
-  dispose() { [this.cuerpo, this.canto, this.buje].forEach((m) => m.dispose()); }
+  dispose() { [this.cuerpo, this.canto, this.buje].forEach((m) => m.dispose()); (this.propios || []).forEach((x) => x.dispose()); }
 }
 
 /* ---------- barra olímpica (2,2 m; manguitos de 41,5 cm) ---------- */
@@ -141,12 +268,29 @@ export class Barra {
     this.collar = [1, -1].map((s) => { const m = add(g.cil, mats.marco, 0.032, 0.036, 0.036); m.userData.s = s; return m; });
     this.cxObj = x0 + 0.035; this.cx = x0 + 0.035;
   }
-  poner(discos, animar) { this.carga.poner(discos, animar); this.cxObj = this.carga.borde + 0.018; if (!animar) this.cx = this.cxObj; }
+  poner(discos, animar) {
+    this.carga.poner(discos, animar);
+    this.cxObj = this.carga.borde + 0.018;
+    if (!animar) this.cx = this.cxObj;
+    // estudio: el collarín sale antes de que lleguen o se vayan discos y se vuelve a cerrar al final
+    if (ESTUDIO.on && animar && this.carga.cambio) { this.collarHasta = this.carga.finAnim; this.collarDesde = this.carga.reloj; }
+  }
   actualizar(dt) {
     const mov = this.carga.actualizar(dt);
-    this.cx += (this.cxObj - this.cx) * suave(dt, 16);
-    this.collar.forEach((m) => { m.position.x = m.userData.s * this.cx; });
-    return mov;
+    let esc = 1;
+    if (ESTUDIO.on && this.collarHasta) {
+      const ahora = this.carga.reloj, fuera = this.carga.fin + 0.05;
+      if (ahora < this.collarHasta) { // retirado: se desliza fuera y se encoge
+        const u = easeOut(clamp01((ahora - this.collarDesde) / 0.22));
+        this.cx += (fuera - this.cx) * suave(dt, 18); esc = 1 - u;
+      } else { // vuelve y se asienta con un pequeño rebote
+        const w = clamp01((ahora - this.collarHasta) / 0.38);
+        if (w < 1) { this.cx = fuera + (this.cxObj - fuera) * iman(w); esc = easeOut(Math.min(1, w * 2)); }
+        else { this.collarHasta = 0; this.cx = this.cxObj; }
+      }
+    } else this.cx += (this.cxObj - this.cx) * suave(dt, 16);
+    this.collar.forEach((m) => { m.position.x = m.userData.s * this.cx; m.scale.set(0.032, 0.036 * Math.max(0.001, esc), 0.036 * Math.max(0.001, esc)); m.visible = esc > 0.01; });
+    return mov || !!this.collarHasta;
   }
   ancla(out) { return out.set(this.cx + 0.08, 0.05, 0).applyMatrix4(this.grupo.matrixWorld); }
   dispose() { this.carga.dispose(); }
@@ -162,6 +306,7 @@ export class Mancuerna {
     this.eje = [1, -1].map((s) => { const m = new THREE.Mesh(g.cil, mats.acero); m.scale.set(0.1, 0.0125, 0.0125); this.grupo.add(m); m.userData.s = s; return m; });
     this.tuerca = [1, -1].map((s) => { const m = new THREE.Mesh(g.cil, mats.marco); m.scale.set(0.022, 0.03, 0.03); this.grupo.add(m); m.userData.s = s; return m; });
     this.carga = new Cargador(mats, 16, 0.086, 0.24);
+    this.carga.morph = true; // estudio: los discos cambian de tamaño suavemente en vez de cambiarse
     this.grupo.add(this.carga.grupo);
     this.tx = 0.1; this.txObj = 0.1;
   }
@@ -180,7 +325,7 @@ export class Mancuerna {
   }
   actualizar(dt) {
     const mov = this.carga.actualizar(dt);
-    this.tx += (this.txObj - this.tx) * suave(dt, 16);
+    this.tx += (this.txObj - this.tx) * suave(dt, ESTUDIO.on ? 9 : 16);
     this.tuerca.forEach((m) => { m.position.x = m.userData.s * this.tx; });
     this.eje.forEach((m) => { m.scale.x = Math.max(0.02, this.tx - 0.08); m.position.x = m.userData.s * (0.08 + m.scale.x / 2); });
     return mov;
@@ -264,20 +409,27 @@ export class Pila {
     this.poner(0);
   }
   topY() { return this.base + this.n * this.alto; }
-  poner(sel) { this.sel = Math.max(0, Math.min(this.n, sel)); }
+  poner(sel) { this.sel = Math.max(0, Math.min(this.n, sel)); if (!ESTUDIO.on || this.selF == null) this.selF = this.sel; }
   actualizar(subida) {
     this.subida = subida;
+    // estudio: el pin sale, viaja a la placa nueva y vuelve a entrar
+    const ahora = performance.now() / 1000, dt = Math.min(0.1, this.tPrev ? ahora - this.tPrev : 0); this.tPrev = ahora;
+    if (this.selF == null) this.selF = this.sel;
+    const lejos = Math.abs(this.sel - this.selF);
+    if (ESTUDIO.on) this.selF += (this.sel - this.selF) * suave(dt, 7); else this.selF = this.sel;
+    if (Math.abs(this.sel - this.selF) < 0.02) this.selF = this.sel;
+    const selVis = Math.round(this.selF), saca = ESTUDIO.on ? Math.min(1, lejos * 1.5) : 0;
     for (let i = 0; i < this.n; i++) { // i = 0 es la placa de arriba
-      const y = this.base + (this.n - 1 - i) * this.alto + this.alto / 2 + (i < this.sel ? subida : 0);
+      const y = this.base + (this.n - 1 - i) * this.alto + this.alto / 2 + (i < selVis ? subida : 0);
       _o.position.set(0, y, 0); _o.scale.set(1, 1, 1); _o.updateMatrix();
       this.placas.setMatrixAt(i, _o.matrix);
     }
     this.placas.instanceMatrix.needsUpdate = true;
-    const top = this.topY() + (this.sel > 0 ? subida : 0);
+    const top = this.topY() + (selVis > 0 ? subida : 0);
     this.tapa.position.set(0, top + 0.02, 0);
     this.vastago.position.set(0, top - 0.25, 0);
-    this.pin.visible = this.sel > 0;
-    if (this.sel > 0) this.pin.position.set(0.12, this.base + (this.n - this.sel) * this.alto + this.alto / 2 + subida, 0.0);
+    this.pin.visible = this.selF > 0.05;
+    if (this.pin.visible) this.pin.position.set(0.12 + saca * 0.09, this.base + (this.n - Math.max(1, this.selF)) * this.alto + this.alto / 2 + (selVis > 0 ? subida : 0), 0.0);
   }
   arriba(out) { return out.set(0, this.topY() + (this.sel > 0 ? this.subida : 0) + 0.04, 0).add(this.grupo.position); }
   ancla(out) { return out.set(0.2, this.topY() + 0.06, 0).add(this.grupo.position); }
