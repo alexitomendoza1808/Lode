@@ -414,6 +414,12 @@
   .btn-sec.peq { padding: 6px 10px; font-size: .78rem; }
   /* ---------- Rango e insignias ---------- */
   #vistaPerfil .panel:first-child { transition: background .6s ease; }
+  .pf-admin { --hilo: 255, 90, 60; }
+  .pf-admin-nota { font-size: 12px; opacity: .65; margin: 4px 0 10px; }
+  #pfAdmin .pp-sw { display: flex; align-items: center; gap: 12px; padding: 10px 2px; cursor: pointer; font: 500 1rem -apple-system, system-ui, sans-serif !important; letter-spacing: normal !important; text-transform: none !important; opacity: 1 !important; margin: 0 !important; }
+  #pfAdmin .pp-sw input:disabled + span { opacity: .5; }
+  .pf-version { text-align: center; font-size: 12px; opacity: .6; margin: 18px 0 8px; }
+  .pf-version button { background: none; border: 0; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; padding: 4px; }
   .rango-card { margin: 4px 0 16px; padding: 14px 14px 12px; border: 2px solid var(--rango, #6b6b63); background: rgba(0, 0, 0, .25); }
   .rango-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .rango-etq { font: 600 .72rem var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
@@ -2720,6 +2726,16 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
           <summary id="tRegistro"><span>Registro de entrenos</span><i class="pr-flecha" aria-hidden="true"></i></summary>
           <div id="perfilRegistro"></div>
         </details>
+        <section class="caja pf-admin" id="pfAdmin" aria-labelledby="tAdmin" hidden>
+          <h3 id="tAdmin">Administrador</h3>
+          <p class="pf-admin-nota">Solo tú ves esta sección (perfil @alejandro_mendoza con su código en este teléfono).</p>
+          <div class="pp-sws">
+            <label class="pp-sw"><input type="checkbox" id="admVer3d"><span></span><em>Ver animaciones 3D (solo yo)</em></label>
+            <label class="pp-sw"><input type="checkbox" id="admPub3d"><span></span><em>Publicar animaciones 3D para todos</em></label>
+          </div>
+          <p class="estado" id="admEstado" role="status"></p>
+        </section>
+        <p class="pf-version" id="pfVersion">LODE · versión <b id="pfVersionNum"></b> <button type="button" id="pfBuscarAct">Buscar actualización</button></p>
       </div>
     </div>
   </div>
@@ -6612,7 +6628,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (motor3d) motor3d.estilo({ discos: b.dataset.v });
   });
   // v206 · avatar real con rig de Mixamo: solo para el creador mientras está en pruebas; los demás siguen con el maniquí
-  function avatarNuevo() { return esCreador() && localStorage.getItem('lode.avatar3d') === '1'; }
+  // v208 · el creador puede publicarlo para todos desde Perfil → Administrador (bandera en el servidor, guardada aquí)
+  function avatarNuevo() { return localStorage.getItem('lode.publico3d') === '1' || (esCreador() && localStorage.getItem('lode.avatar3d') === '1'); }
   $('e3dAvatar').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !esCreador()) return;
     try { localStorage.setItem('lode.avatar3d', b.dataset.v); } catch (err) { /* nada */ }
@@ -10087,7 +10104,7 @@ void main(){
   const K_PP = 'lode.perfil-publico.v1';
   let pp = leer(K_PP, null);
   if (!pp || typeof pp !== 'object' || !pp.usuario || !pp.codigo) pp = null;
-  const guardarPP = () => (pp ? escribir(K_PP, pp) : localStorage.removeItem(K_PP));
+  const guardarPP = () => { const r = pp ? escribir(K_PP, pp) : localStorage.removeItem(K_PP); if (typeof revisarAdmin === 'function') try { revisarAdmin(); } catch (e) { /* aún no está listo */ } return r; };
   async function apiPerfil(ruta, opc) {
     opc = opc || {};
     const h = {};
@@ -10353,6 +10370,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
+  const VERSION_APP = 'v208'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -10408,7 +10426,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v207', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: VERSION_APP, tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -10439,7 +10457,58 @@ void main(){
     if (si && typeof rutinaDelCreador === 'function') rutinaDelCreador();
     $('latAdmin').hidden = !si;
     LAT.extra = si ? 70 : 0;
+    pintarPfAdmin();
   }
+  /* v208 · Perfil → Administrador (solo el creador) y número de versión al final del perfil */
+  function pintarPfAdmin() {
+    const si = esCreador();
+    $('pfAdmin').hidden = !si;
+    $('pfVersionNum').textContent = VERSION_APP;
+    if (!si) return;
+    $('admVer3d').checked = localStorage.getItem('lode.avatar3d') === '1';
+    $('admPub3d').checked = localStorage.getItem('lode.publico3d') === '1';
+  }
+  function recargar3d() { if (typeof motor3d !== 'undefined' && motor3d) { destruir3d(); pintar3d(); } }
+  async function leerConfig() {
+    try {
+      const r = await fetch(PERFIL_API + '/config', { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      const antes = localStorage.getItem('lode.publico3d') === '1';
+      localStorage.setItem('lode.publico3d', d.publico3d ? '1' : '0');
+      if (antes !== !!d.publico3d) { pintarPfAdmin(); recargar3d(); }
+    } catch (e) { /* sin conexión: se usa lo guardado */ }
+  }
+  $('admVer3d').addEventListener('change', (e) => {
+    if (!esCreador()) return;
+    try { localStorage.setItem('lode.avatar3d', e.target.checked ? '1' : '0'); } catch (err) { /* nada */ }
+    $('admEstado').textContent = e.target.checked ? 'Listo: abre un entreno y verás las animaciones 3D nuevas.' : 'Desactivado: vuelves a ver el maniquí de siempre.';
+    recargar3d();
+  });
+  $('admPub3d').addEventListener('change', async (e) => {
+    const quiere = e.target.checked;
+    if (!esCreador()) { e.target.checked = !quiere; return; }
+    if (quiere && !confirm('¿Publicar las animaciones 3D nuevas para todos los usuarios?')) { e.target.checked = false; return; }
+    e.target.disabled = true; $('admEstado').textContent = 'Guardando…';
+    try {
+      const r = await fetch(PERFIL_API + '/config', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pp.codigo }, body: JSON.stringify({ publico3d: quiere }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) throw new Error(r.status === 404 ? 'el servidor aún no tiene esta opción' : (d.error || 'error ' + r.status));
+      localStorage.setItem('lode.publico3d', quiere ? '1' : '0');
+      $('admEstado').textContent = quiere ? 'Publicado: todos verán las animaciones 3D nuevas al abrir la app.' : 'Retirado: solo tú las ves (si tienes activada la primera opción).';
+      recargar3d();
+    } catch (err) {
+      e.target.checked = !quiere;
+      $('admEstado').textContent = 'No se pudo guardar: ' + err.message + '.';
+    } finally { e.target.disabled = false; }
+  });
+  $('pfBuscarAct').addEventListener('click', async () => {
+    const b = $('pfBuscarAct'); b.disabled = true; b.textContent = 'Buscando…';
+    try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { /* nada */ }
+    setTimeout(() => { b.disabled = false; b.textContent = 'Buscar actualización'; }, 2500);
+  });
+  leerConfig();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) leerConfig(); });
   revisarAdmin();
   /* v193 · Rutina personal de Alejandro: se añade UNA sola vez y solo en el teléfono del creador (perfil @alejandro_mendoza
      con su código, que solo existe en su dispositivo). Si la borra, no vuelve a aparecer. */
@@ -11690,7 +11759,8 @@ void main(){
       const recargar = () => { if (recargada) return; recargada = true; location.reload(); };
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (recargada) return;
-        if (bienvenidaVisible()) recargar(); else pendiente = true;
+        // v208: se recarga al momento (antes solo si se veía la bienvenida); solo se espera si hay un entreno en curso
+        if (bienvenidaVisible() || !vivo) recargar(); else pendiente = true;
       });
       document.addEventListener('visibilitychange', () => { if (document.hidden && pendiente && !vivo) recargar(); });
     });
