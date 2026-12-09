@@ -404,6 +404,19 @@ html body:not(#_):not(#__) .festejo-rayos { top: 98px; opacity: .2; }
 .adm-riel { height: 8px; margin-top: 4px; border-radius: 4px; background: rgba(255, 255, 255, .06); overflow: hidden; }
 .adm-riel i { display: block; height: 100%; border-radius: 4px; background: #3aa6ff; }
 .adm-fila small { font-size: .7rem; color: #8d9bb0; }
+.adm-rep { padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, .08); }
+.adm-rep-cab { display: flex; align-items: center; gap: 10px; }
+.adm-rep-av { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; display: grid; place-items: center; background: rgba(255, 255, 255, .08); font-size: .8rem; }
+.adm-rep-av img { width: 100%; height: 100%; object-fit: cover; }
+.adm-rep-quien { flex: 1; min-width: 0; display: grid; }
+.adm-rep-quien strong { font-size: .9rem; color: #f4f8ff; overflow: hidden; text-overflow: ellipsis; }
+.adm-rep-quien small { font-size: .72rem; color: #8d9bb0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-rep .adm-sub { margin: 6px 0 0 46px; }
+.adm-rep-acc { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0 46px; }
+.adm-rep-acc button { min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); color: #d8e2f0; font: 600 .8rem -apple-system, system-ui, sans-serif; cursor: pointer; }
+.adm-rep-acc button.si { color: #2ee08a; border-color: rgba(46, 224, 138, .5); }
+.adm-rep-acc button.mal { color: #ff4a3d; border-color: rgba(255, 74, 61, .5); }
+.adm-rep-acc button:disabled { opacity: .45; }
 .adm-tabla-caja { overflow-x: auto; margin-top: 6px; -webkit-overflow-scrolling: touch; }
 .adm-tabla { width: 100%; border-collapse: collapse; font-size: .76rem; color: #dfe7f3; white-space: nowrap; }
 .adm-tabla th { text-align: left; font-weight: 600; color: #9fb0c8; padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, .16); }
