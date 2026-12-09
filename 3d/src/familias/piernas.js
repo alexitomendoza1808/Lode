@@ -249,11 +249,17 @@ function zancadaCaminando() {
     // ronda 4: por fuera de los muslos (la pierna de atrás, al pasar, empujaba la mancuerna 4 cm en un cuadro)
     manos(p, A) { return mancuernasColgando(this, A, { palma: V(-1, 0, 0), abre: 0.22 }); },
     piernas(p, A, M) {
-      const e = this.est(p), w = this.mundo(e.s, M || this.M), del = e.lado, tra = del === 'L' ? 'R' : 'L', x = (k) => (k === 'L' ? 0.12 : -0.12);
+      const M0 = M || this.M, e = this.est(p), w = this.mundo(e.s, M0), del = e.lado, tra = del === 'L' ? 'R' : 'L', x = (k) => (k === 'L' ? 0.12 : -0.12);
       const r = { pie: {}, rodilla: { L: n(0.06, -0.15, 1), R: n(-0.06, -0.15, 1) } };
       r.pie[del] = pieA(V(x(del), 0.085 + w.yD, w.zD - e.cam), n(x(del) * 0.4, 0, 1), V(0, 1, 0));
       const a = w.puntillas * 48 * RAD; // el pie de atrás se apoya en la punta
       r.pie[tra] = pieA(V(x(tra), 0.085 + w.yT + Math.sin(a) * 0.13, w.zT - e.cam), n(0, -Math.sin(a), Math.cos(a)), n(0, Math.cos(a), Math.sin(a)));
+      // ronda 4b: al apoyar el pie delantero la cadera aún está atrás y el tobillo quedaba fuera del alcance de la pierna: el IK
+      // la dejaba recta y la rodilla daba un tirón de 4 cm al volver a doblarse. Límite suave: la pierna nunca pasa del 99 %
+      for (const k of ['L', 'R']) {
+        const L = M0.piernaLargos[k][0] + M0.piernaLargos[k][1], h = A.cadera[k], v = r.pie[k].tobillo.clone().sub(h), d = v.length(), d0 = 0.95 * L, w0 = 0.04 * L;
+        if (d > d0) r.pie[k].tobillo = h.clone().addScaledVector(v, (d0 + w0 * (1 - Math.exp(-(d - d0) / w0))) / d);
+      }
       return r;
     },
     partes(mats) {
@@ -972,25 +978,25 @@ SPECS.thruster = {
 
 // cargada de potencia: del suelo a los hombros (posición de rack) con una extensión explosiva y recepción en media sentadilla
 SPECS.cargadaPotencia = {
-  equipo: { tipo: 'barra' }, musculos: [['gluteos', 'isquios'], ['trap_sup'], ['cuadriceps']], tempo: { con: 1.1, arriba: 0.5, exc: 1.4, abajo: 0.5 }, lineas: ['L', 'R', 'PL', 'PR'],
+  equipo: { tipo: 'barra' }, musculos: [['gluteos', 'isquios'], ['trap_sup'], ['cuadriceps']], tempo: { con: 1.7, arriba: 0.5, exc: 1.6, abajo: 0.5 }, lineas: ['L', 'R', 'PL', 'PR'], // ronda 4b: más lento, la barra superaba 8 m/s en la recepción
   K(M) {
     return this._K || (this._K = [
       { p: 0, rod: 92, dz: -0.24, pitch: 55, bar: 0, talon: 0 },
-      { p: 0.38, rod: 150, dz: -0.17, pitch: 30, bar: 0.5, talon: 0 },
-      { p: 0.55, rod: 175, dz: -0.02, pitch: -4, bar: 0.68, talon: 0.07 },
-      { p: 0.78, rod: 118, dz: -0.1, pitch: 12, bar: 1, talon: 0 },
+      { p: 0.34, rod: 150, dz: -0.17, pitch: 30, bar: 0.5, talon: 0 },
+      { p: 0.5, rod: 170, dz: -0.02, pitch: -4, bar: 0.68, talon: 0.07 }, // ronda 4b: 175° + talón: la pierna no llegaba al pie
+      { p: 0.8, rod: 118, dz: -0.1, pitch: 12, bar: 1, talon: 0 },
       { p: 1, rod: 176, dz: -0.01, pitch: 3, bar: 1, talon: 0 }
     ]);
   },
   k(p) { return claves(p, this.K(this.M)); },
-  cuerpo(p, M) { const k = this.k(p); const c = caderaRod(M, 0, k.rod, k.dz, 0.16 - M.cadera.x, 0.085 + Math.max(0, k.talon)); return { pelvis: pelvisDe(M, c.y, c.z, k.pitch), pitch: k.pitch, curva: -4, cabeza: -k.pitch * 0.5 }; },
+  cuerpo(p, M) { const k = this.k(p); const c = caderaRod(M, 0, k.rod, k.dz, 0.16 - M.cadera.x, 0.085 + Math.max(0, k.talon)); return { pelvis: pelvisDe(M, c.y, c.z, k.pitch), pitch: k.pitch, curva: -4, cabeza: -k.pitch * 0.5 }; }, // ronda 4b: los pies suben «talon» exacto (antes ×1.2: la pierna no llegaba y la punta temblaba)
   manos(p, A, M) {
     const k = this.k(p);
     if (k.bar < 0.999) {
       // tirón: brazos rectos colgando (al final, codos altos por fuera)
       const t = Math.max(0, (k.bar - 0.5) / 0.5), dL = V(0.27 - A.hombro.L.x, -0.62, 0.02).normalize();
       const L = brazoFK(this, A, 'L', dL.clone().lerp(V(0.7, -0.1, -0.2), t * 0.9), dL.clone().lerp(V(-0.4, 0.6, 0.6), t * 0.85), V(0, lerp(0, 1, t), -1), {});
-      if (k.bar > 0.75) { const rk = this.rack(A); const w = (k.bar - 0.75) / 0.25; L.grip.lerp(rk.L.grip, w); L.dir.lerp(rk.L.dir, w).normalize(); L.eje.lerp(rk.L.eje, w).normalize(); L.polo.lerp(rk.L.polo, w).normalize(); }
+      if (k.bar > 0.68) { const rk = this.rack(A); const w = suave((k.bar - 0.68) / 0.32); L.grip.lerp(rk.L.grip, w); L.dir.lerp(rk.L.dir, w).normalize(); L.eje.lerp(rk.L.eje, w).normalize(); L.polo.lerp(rk.L.polo, w).normalize(); } // ronda 4b: antes desde 0.75 y lineal (la barra subía 37 cm en 0.07 s)
       return { L, R: espejo(L) };
     }
     return this.rack(A);
@@ -1000,7 +1006,7 @@ SPECS.cargadaPotencia = {
   piernas(p, A, M) {
     // revisión #62: el pie usaba un tobillo a 8.5 cm mientras la cadera se calculaba con el tobillo real del avatar (M.tobillo):
     // la pierna quedaba 2 cm «larga», no llegaba en el segundo tirón y la punta atravesaba el suelo y volvía
-    const k = this.k(p), t = Math.max(0, k.talon), yT = (M || this.M).tobillo; const d = n(0, -t * 4, 1), up = n(0, 1, t * 4); return { pie: { L: pieA(V(0.16, yT + t * 1.2, 0), d.clone().add(V(0.1, 0, 0)), up), R: pieA(V(-0.16, yT + t * 1.2, 0), d.clone().add(V(-0.1, 0, 0)), up) }, rodilla: { L: dirAng(12, 0), R: dirAng(-12, 0) } }; },
+    const k = this.k(p), t = Math.max(0, k.talon), yT = (M || this.M).tobillo; const d = n(0, -t * 4, 1), up = n(0, 1, t * 4); return { pie: { L: pieA(V(0.16, yT + t, 0), d.clone().add(V(0.1, 0, 0)), up), R: pieA(V(-0.16, yT + t, 0), d.clone().add(V(-0.1, 0, 0)), up) }, rodilla: { L: dirAng(12, 0), R: dirAng(-12, 0) } }; },
   pies: PIES, vistas: VB, rom: [{ art: 'rodilla', lado: 'L', p1: [160, 180] }]
 };
 
@@ -1046,9 +1052,10 @@ SPECS.burpees = {
     if (x <= 1) z = lerp(-1.0, -0.02, suave(x));
     else if (x <= 2) z = -0.02;
     else { z = -0.02; y = 0.085 + 0.12 * Math.sin((x - 2) * Math.PI / 2); }
+    // ronda 4b: el empeine es la punta girada 90° en el plano sagital (antes se interpolaba casi opuesto a ella y el pie se volteaba)
     // revisión #63: de puntillas (plancha) a pie plano con una transición suave, sin cambio brusco a mitad del recorrido
     const w = suave(Math.max(0, Math.min(1, (x - 0.35) / 0.5)));
-    const toe = n(0, -1, 0.35).lerp(n(0, -0.1 - (x > 2 ? 0.6 * Math.sin((x - 2) * Math.PI / 2) : 0), 1), w).normalize(), up = V(0, 0.4, -1).normalize().lerp(V(0, 1, 0), w).normalize(), yy = lerp(0.12, y, w);
+    const toe = n(0, -1, 0.35).lerp(n(0, -0.1 - (x > 2 ? 0.6 * Math.sin((x - 2) * Math.PI / 2) : 0), 1), w).normalize(), up = V(0, toe.z, -toe.y).normalize(), yy = lerp(0.12, y, w);
     return { pie: { L: pieA(V(0.12, yy + M.tobillo - 0.085, z), toe.clone().add(V(0.05, 0, 0)), up), R: pieA(V(-0.12, yy + M.tobillo - 0.085, z), toe.clone().add(V(-0.05, 0, 0)), up) }, rodilla: { L: n(0.1, 0, 1), R: n(-0.1, 0, 1) } };
   },
   props(mats) { const g = new THREE.Group(); g.add(esterilla(mats, -0.2)); return g; },

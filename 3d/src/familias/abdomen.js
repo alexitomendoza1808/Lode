@@ -33,11 +33,14 @@ function cuerda(mats, enganche) {
 }
 const largoPierna = (M) => (M.muslo + M.tibia) * 0.985;
 // pierna tumbado boca arriba (el cuerpo hacia −z, las piernas hacia +z): muslo a «f»° del suelo, la tibia hacia «sh» (y, z)
-function piernaTumbado(A, M, k, f, sy, sz) {
+function piernaTumbado(A, M, k, f, sy, sz, polo) {
   const s = k === 'L' ? 1 : -1, h = A.cadera[k];
   const kn = h.clone().add(V(s * 0.03, M.muslo * Math.sin(f * RAD), M.muslo * Math.cos(f * RAD)));
   const d = V(0, sy, sz).normalize();
-  return { pie: pieA(kn.clone().addScaledVector(d, M.tibia * 0.97), V(0, d.z, -d.y), d), rodilla: n(s * 0.1, 1, 0.3) };
+  // ronda 4b: con el muslo vertical el polo fijo (0.1,1,0.3) queda paralelo al muslo y la pierna gira de golpe;
+  // 'bisectriz' apunta la rodilla hacia fuera del ángulo muslo-tibia, que nunca es paralelo al muslo
+  const rod = polo === 'bisectriz' ? V(0, Math.sin(f * RAD), Math.cos(f * RAD)).sub(d).normalize().add(V(s * 0.1, 0, 0)).normalize() : n(s * 0.1, 1, 0.3);
+  return { pie: pieA(kn.clone().addScaledVector(d, M.tibia * 0.97), V(0, d.z, -d.y), d), rodilla: rod };
 }
 const juntar = (L, R) => ({ pie: { L: L.pie, R: R.pie }, rodilla: { L: L.rodilla, R: R.rodilla } });
 // rodillas dobladas y pies apoyados en el suelo (tumbado)
@@ -104,7 +107,7 @@ SPECS.crunchInverso = {
   equipo: { tipo: 'corporal' }, musculos: [['abs_inf'], ['abs_sup']], tempo: { con: 1, arriba: 0.4, exc: 1.6, abajo: 0.3 },
   cuerpo(p, M) { const t = tumbado(M, SUELO), q = suave(p); return { pelvis: t.pelvis.clone().add(V(0, 0.09 * q, -0.06 * q)), pitch: t.pitch - lerp(0, 24, q), curva: lerp(0, 24, q), cabeza: 4 }; }, // ronda 3 #209: los glúteos se despegan del suelo
   manos(p, A) { return brazosP(this, A, V(0.2, -1, -0.05), V(0.15, -1, -0.1), V(0, 0, -1), { cierre: 0.1 }); },
-  piernas(p, A, M) { const q = suave(p), f = lerp(72, 118, q); return juntar(piernaTumbado(A, M, 'L', f, -0.3, 1), piernaTumbado(A, M, 'R', f, -0.3, 1)); }, // rodillas al pecho, talones cerca de los glúteos
+  piernas(p, A, M) { const q = suave(p), f = lerp(72, 118, q); return juntar(piernaTumbado(A, M, 'L', f, -0.3, 1, 'bisectriz'), piernaTumbado(A, M, 'R', f, -0.3, 1, 'bisectriz')); }, // rodillas al pecho, talones cerca de los glúteos
   props: mat(-0.25), pies: [], vistas: VSUELO, rom: []
 };
 

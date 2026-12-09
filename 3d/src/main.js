@@ -137,7 +137,7 @@ export function crearMotor(cont, op = {}) {
   function hornear(nombre, def, T) {
     const clave = (cuerpo.real ? 'R:' : 'M:') + nombre + '|' + [T.con, T.arriba, T.exc, T.abajo, T.ciclo || 1].join(',');
     if (clips.has(clave)) return clips.get(clave);
-    const dur = duracion(T), M = 90 * (T.ciclo || 1);
+    const dur = duracion(T), M = Math.max(90 * (T.ciclo || 1), Math.ceil(dur * 40)); // ronda 4b: ≥ 40 poses/s (con 90 por repetición, en clips lentos la interpolación entre poses movía el tobillo de una pierna casi recta)
     const times = new Float32Array(M + 1);
     const qs = cuerpo.huesos.map(() => new Float32Array((M + 1) * 4));
     const hp = new Float32Array((M + 1) * 3);

@@ -7,6 +7,7 @@ import {
 } from '../biblioteca.js';
 const RAD = Math.PI / 180;
 const PIES = [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]];
+const Z1 = new THREE.Vector3(0, 0, 1);
 const codosROM = (a, b, k = ['L', 'R']) => k.map((l) => ({ art: 'codo', lado: l, p0: a, p1: b }));
 
 function conPila(sp, xPila, zPila, polea1) {
@@ -122,7 +123,7 @@ SPECS.pressHombrosMaquina = conPila(Object.assign(press({ sentado: true, manc: t
     const r = mangos(mats, ['L', 'R'], 0.14);
     for (const [k, s] of [['L', 1], ['R', -1]]) {
       const b = caja(mats, 'marco', 0.04, 0.04, 1, 0, 0, 0, 0.01), piv = A0.hombro[k].clone().add(V(s * 0.22, -0.1, -0.35));
-      r.push({ obj: b, upd: (p, A, ag) => { const h = ag[k].grip.clone().add(V(s * 0.07, 0, 0)); b.position.copy(piv.clone().lerp(h, 0.5)); b.scale.z = piv.distanceTo(h); b.lookAt(h); } });
+      r.push({ obj: b, upd: (p, A, ag) => { const h = ag[k].grip.clone().add(V(s * 0.07, 0, 0)); b.position.copy(piv.clone().lerp(h, 0.5)); b.scale.z = piv.distanceTo(h); b.quaternion.setFromUnitVectors(Z1, h.clone().sub(piv).normalize()); } }); // ronda 4b: lookAt giraba la barra de golpe
     }
     return r;
   }
@@ -232,7 +233,8 @@ SPECS.pecDeckInverso = conPila({
   manos(p, A) {
     const q = suave(p);
     const dB = V(lerp(0.12, 1, q), -0.08, lerp(1, -0.05, q)), dA = V(lerp(0.0, 0.95, q), -0.05, lerp(1, 0.15, q));
-    return brazosP(this, A, dB, dA, V(lerp(-1, 0, q), 0, lerp(0, -1, q)), { cierre: 1, dedos: V(lerp(0.05, 0.9, q), 0, lerp(1, 0.25, q)) });
+    const dd = V(lerp(0.05, 0.9, q), 0, lerp(1, 0.25, q)); // ronda 4b: palma siempre ⟂ a los dedos (antes a mitad casi paralelas: la mano se volteaba)
+    return brazosP(this, A, dB, dA, V(-dd.z, 0, dd.x), { cierre: 1, dedos: dd });
   },
   piernas(p, A, M) { return piernasSentado(A, M); },
   puntoCable(p, A) { return A.hombroM.clone().add(V(0, 0.3, 0.6)); },
@@ -243,7 +245,7 @@ SPECS.pecDeckInverso = conPila({
     const r = mangos(mats, ['L', 'R'], 0.16);
     for (const k of ['L', 'R']) {
       const b = caja(mats, 'marco', 0.04, 0.04, 1, 0, 0, 0, 0.01), piv = this.pivote(A0, k);
-      r.push({ obj: b, upd: (p, A, ag) => { const h = ag[k].grip.clone().add(V(0, 0.09, 0)); b.position.copy(piv.clone().lerp(h, 0.5)); b.scale.z = piv.distanceTo(h); b.lookAt(h); } });
+      r.push({ obj: b, upd: (p, A, ag) => { const h = ag[k].grip.clone().add(V(0, 0.09, 0)); b.position.copy(piv.clone().lerp(h, 0.5)); b.scale.z = piv.distanceTo(h); b.quaternion.setFromUnitVectors(Z1, h.clone().sub(piv).normalize()); } }); // ronda 4b: lookAt giraba la barra de golpe
     }
     return r;
   },
