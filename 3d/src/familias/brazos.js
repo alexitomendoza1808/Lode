@@ -75,11 +75,11 @@ function curl(o = {}) {
     cuerpo(p, M) { return { pelvis: dePie(M, -1, 6), pitch: -1, curva: -2, cabeza: 0 }; },
     manos(p, A) {
       const pr = ag === 'prono' && !o.polea; // ronda 4: curl invertido con barra
-      const q = suave(p), t = lerp(pr ? 14 : 8, ag === 'prono' ? 124 : 136, q) * RAD;
-      const x = manc ? 0.1 : o.polea === 'cuerda' ? 0.0 : pr ? 0.07 : 0.12; // ronda 3 #163: con cuerda las manos van juntas (agarre martillo en los extremos)
+      const q = suave(p), t = lerp(pr ? 14 : manc ? 26 : 16, ag === 'prono' ? 124 : 136, q) * RAD; // ronda 4b: 8° → 16°: con el brazo casi recto el IK movía el codo 4 cm en dos cuadros
+      const x = manc ? 0.2 : o.polea === 'cuerda' ? 0.0 : pr ? 0.07 : 0.12; // ronda 3 #163: con cuerda las manos van juntas (agarre martillo en los extremos)
       // ronda 4: curl invertido: codos pegados al tronco y quietos (el brazo apenas avanza 3°), la barra empieza unos cm por
       // delante de los muslos para no atravesarlos; muñeca recta (los dedos siguen al antebrazo)
-      const dB = V(x, -1, pr ? lerp(0.07, 0.1, q) : lerp(0.03, 0.2, q)), dA = V(manc ? 0.1 : pr ? 0.0 : 0.02, -Math.cos(t), Math.sin(t));
+      const dB = V(x, -1, pr ? lerp(0.07, 0.1, q) : lerp(0.03, 0.2, q)), dA = V(manc ? 0.14 : pr ? 0.0 : 0.02, -Math.cos(t), Math.sin(t));
       let palma = supina(t);
       if (ag === 'martillo') palma = V(-1, 0, 0);
       else if (ag === 'prono') palma = palma.negate();
@@ -105,7 +105,7 @@ function curl(o = {}) {
 }
 SPECS.curlBarra = curl();
 SPECS.curlBarraZ = Object.assign(curl({ agarre: 'semi' }), { equipo: { tipo: 'barra', ez: true } }); // ronda 3 #153: barra Z, agarre semisupino
-SPECS.curlMancuernas = curl({ manc: true });
+SPECS.curlMancuernas = Object.assign(curl({ manc: true }), { libreMuslos: true }); // ronda 4b: mancuernas por fuera de los muslos y sin el empuje automático (frenaba la mancuerna y el codo saltaba 5 cm)
 SPECS.curlMartillo = curl({ manc: true, agarre: 'martillo' });
 SPECS.curlInvertido = curl({ agarre: 'prono' });
 SPECS.curlPolea = curl({ polea: 'barra' });
@@ -320,6 +320,7 @@ SPECS.paseoGranjero = {
     // franjas del suelo que se desplazan hacia atrás a la velocidad del pie apoyado (sin patinar); el ciclo avanza 3 franjas
     const g = new THREE.Group(), v = MARCHA.paso / MARCHA.apoyo;
     for (let i = -8; i <= 8; i++) { const f = caja(mats, 'marco', 1.1, 0.004, 0.035, 0, 0.002, i * MARCHA.raya, 0.001); f.userData.contacto = true; g.add(f); }
+    g.userData.periodico = true; // ronda 4b: el salto de una franja al volver es invisible
     return [{ obj: g, upd: (p) => { g.position.z = -((v * this.fase(p)) % MARCHA.raya); } }];
   },
   pies: [], vistas: { lado: { az: 90, el: 10 }, frente: { az: 28, el: 12 }, atras: { az: 205, el: 18 }, arriba: { az: 70, el: 55 } },
@@ -451,14 +452,14 @@ SPECS.pressFrancesMancuernas = frances({ manc: true });
 
 // patada de tríceps con mancuerna: la postura del remo a una mano; el brazo pegado al tronco y el antebrazo se estira atrás
 SPECS.patadaTriceps = Object.assign(Object.create(SPECS.remoMancuerna), {
-  musculos: [['triceps']], tempo: TEMPO.aislado,
+  musculos: [['triceps']], tempo: TEMPO.aislado, libreMuslos: true, // ronda 4b: el empuje contra el muslo frenaba la mancuerna y soltaba el codo de golpe
   cuerpo(p, M) { const c = SPECS.remoMancuerna.cuerpo.call(this, 0, M); c.giro = 0; return c; },
   manos(p, A, M) {
     const base = SPECS.remoMancuerna.manos.call(this, 0, A, M), q = suave(p), t = lerp(6, 92, q) * RAD;
     // ronda 3 #184: el brazo queda PARALELO al tronco (codo alto, junto a las costillas) y solo se mueve el antebrazo:
     // de vertical hacia el suelo a estirado en línea con el brazo; agarre neutro constante (sin torsiones de la malla)
     const dB = A.uPecho.clone().negate().addScaledVector(A.nPecho, -0.12).add(V(0.16, 0, 0)).normalize();
-    const dA = V(0, -1, 0).lerp(dB, suave(p)).normalize();
+    const dA = V(0, -1, 0).lerp(dB, 0.93 * suave(p)).normalize(); // ronda 4b: sin bloquear del todo el codo (singularidad del IK)
     const R = brazoFK(this, A, 'R', dB, dA, V(1, 0, 0), { cierre: 1 });
     return { L: base.L, R };
   },
