@@ -1,0 +1,223 @@
+# LODE · contexto para Claude
+
+Lee esto entero antes de tocar nada. Responde siempre en español.
+
+## 1. Qué es Lode
+
+PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Mendoza (usuario `alejandro_mendoza`, el «creador»). Está pensada para quien entrena en el gimnasio y la usa sobre todo en iPhone, instalada en la pantalla de inicio.
+
+**Funciones principales**
+- Rutinas y entreno en vivo: series, repeticiones, peso, descanso, récords y gemas (plata, oro y diamante).
+- Catálogo de 174 ejercicios con técnica resumida (`tecnica.js`), mapa corporal de músculos y ejercicios propios con foto.
+- Unidades por ejercicio (kg o lb), con inventario de discos configurable.
+- Vista 3D del ejercicio con el peso real: barra con discos, mancuernas o pila con pin (sección 3).
+- Nutrición, academia (`academia.js`) y el juego de preguntas entre descansos (`juego.js`).
+- Perfil público con usuario y código de recuperación: búsqueda de atletas, seguir, likes, reportes y videos cortos.
+- Avisos diarios por notificación push.
+- Panel de estadísticas y sección Administrador, solo para el creador.
+
+## 2. Stack y arquitectura
+
+**Stack.** JavaScript puro, sin framework ni bundler en la app. `three` y `postprocessing` solo se usan dentro del módulo 3D.
+
+**Ramas y publicación.**
+- `gh-pages` es la rama real: contiene la app entera, GitHub Pages publica desde ella (https://alexitomendoza1808.github.io/Lode) y es la base de todos los PR.
+- `main` solo tiene el README y esta copia de CLAUDE.md.
+
+### Dónde vive cada cosa
+
+| Ruta | Qué contiene |
+|---|---|
+| `index.html` | La app completa: HTML, CSS y JS en línea, ~12 000 líneas. Ahí están el catálogo (`CATALOGO_TXT`), las fusiones (`FUSIONADOS`, `migrarFusiones`), el calculador de carga, la sección Administrador y `VERSION_APP`. |
+| `sw.js` | Service worker: caché por versión (`APP = 'lode-app-vNNN'`) y notificaciones. |
+| `secciones-lux.js/.css`, `secciones-datos.js`, `pulido.js/.css`, `estilo-glass.css`, `boton-liquido*.js`, `fondo-*.js`, `adn-*.js`, `inicio-hero.js` | Secciones y efectos visuales. |
+| `tecnica.js` | Técnica de cada ejercicio, con alias. |
+| `ejercicio3d.js` | **Compilado** del módulo 3D. Se genera; no se edita a mano. |
+| `3d/` | Fuente del 3D: `src/`, `avatar/` y `preview/` (sección 3). |
+| `assets/3d/` | `avatar.glb`, `clips.glb` y `anatomia/` (modelo fuente con rig). |
+| `servidor/worker.js` | Cloudflare Worker `lode-avisos` con base de datos D1. |
+
+**Rutas del worker.** `https://lode-avisos.alexitomendoza1808.workers.dev`, con estas rutas:
+- avisos: `/suscribir`, `/baja`, `/prueba`;
+- configuración: `/config`, que incluye `publico3d`;
+- estadísticas: `/uso`, `/uso/resumen`;
+- perfil: `/perfil/crear`, `yo`, `guardar`, `buscar`, `seguir`, `like`, `social`, `push`, `renombrar`, `borrar`, `reportar`, `moderar`, `medio`.
+
+### Versiones
+Cada publicación sube **a la vez**:
+- `VERSION_APP` en `index.html` (ahora `'v214'`);
+- `APP` en `sw.js` (`'lode-app-v214'`).
+
+Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'213'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
+
+### Flujo de trabajo
+1. `git fetch` y comprobar `HEAD..origin/gh-pages` antes de hacer commit: otra sesión puede haber publicado.
+2. Rama `claude/<tema>` desde `gh-pages`, PR contra `gh-pages`.
+3. **El PR solo se fusiona con permiso explícito de Alejandro.**
+
+### Compilar el 3D
+```bash
+cd 3d && npm install && npm run build
+```
+Eso escribe `../ejercicio3d.js` con esbuild. En el contenedor de Claude, `npm i` dentro del repo puede estar bloqueado: instala las dependencias en el scratchpad y compila desde allí con el mismo comando de esbuild.
+
+### Pruebas
+- **Herramienta:** Playwright con el Chromium preinstalado.
+- **Servidor local:** se sirve el repo con un servidor local o con un `route` de Playwright que sirva los archivos.
+- **Nunca se tocan datos reales del servidor:** en las pruebas, `https://lode-avisos.alexitomendoza1808.workers.dev/**` se simula siempre con `route`.
+- **Qué comprobar:**
+  - cero `pageerror`;
+  - capturas a tamaño iPhone;
+  - que la carga inicial no crezca.
+
+### Servidor
+El despliegue es con Wrangler y lo autoriza Alejandro explícitamente.
+
+| Secreto | Dónde vive |
+|---|---|
+| Token de Cloudflare | Solo en el secreto de red del entorno |
+| Clave privada VAPID | Solo como secreto del worker; nunca en el repo |
+| `CLAVE_CREADOR` | Secreto del worker; la usa el panel de estadísticas |
+
+## 3. Sistema 3D
+
+Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
+
+**Avatar temporal**
+- Origen: «Male Anatomy» de leofinearts (Sketchfab, CC BY 4.0, https://sketchfab.com/3d-models/male-anatomy-f894fbc990374e49bf0c055989779b6a), modificado para LODE.
+- Proceso: retopología a ~35 000 triángulos, cabeza lisa, normal map horneado y rig de Mixamo.
+- Fuente: `assets/3d/anatomia/LodeAvatar_animado.glb`.
+- Es provisional: Alejandro lo va a cambiar.
+
+**Cambiar de avatar**
+1. Pon un GLB o FBX con rig estándar de Mixamo y escribe su ruta en `3d/avatar/avatar.config.json` → `fuente`. Ese archivo también define:
+   - el nombre de cada hueso;
+   - el centro del puño y el cierre de los dedos (`mano`);
+   - el short y la piel;
+   - el límite de triángulos y de textura;
+   - el crédito.
+2. Corre `3d/avatar/rehacer.sh`. Usa Blender headless (`bpy`) y `@gltf-transform/cli`, y genera:
+   - `avatar.glb`: la malla con los músculos pintados, comprimida con meshopt y texturas WebP;
+   - `clips.glb`.
+3. Las zonas de músculo se describen en `3d/avatar/musculos.config.json` en coordenadas del cuerpo, no en metros. Son los 21 ids de `MUSCULOS`. `3d/avatar/preparar.py` las vuelve a pintar sobre cualquier malla.
+
+**Animaciones (procedurales)**
+- No salen de mocap: cada ejercicio es una «spec» en `3d/src/familias/*.js` (piernas, pecho, espalda, hombros, brazos y abdomen).
+- Cada spec define:
+  - `cuerpo(p)`: pelvis, inclinación y curva de la espalda;
+  - `manos(p)`: agarres;
+  - `piernas(p)`: pies y polo de rodilla;
+  - `tempo`, `props`, `partes`, `rom` y `vistas`.
+- `p` va de 0 a 1 en el recorrido.
+- `3d/src/biblioteca.js` tiene las herramientas comunes: `brazoFK`, `brazoHacia`, `claves`, `caderaRod`, `noAtravesarMuslos`, `conPila`…
+- `3d/src/rig.js` lo aplica a cualquier rig de Mixamo con IK analítico de dos huesos y `ejeEstable`, que evita giros bruscos cuando el polo se alinea con el hueso.
+- `main.js` hornea cada clip en un `AnimationClip` con al menos 40 poses por segundo.
+- `3d/src/registro.js` asigna a cada ejercicio del catálogo su clip, su código de equipo y su peso de demostración.
+- Los clips de Mixamo de `clips.glb` quedan como reserva.
+
+**Equipo procedural y peso real** (`3d/src/equipo.js` + `calcularCarga` en `index.html`)
+- El número de la fila es siempre el TOTAL:
+
+| Equipo | Qué significa el total |
+|---|---|
+| Barra | Barra incluida: 20 kg, o 45 lb en libras |
+| Smith | Solo discos |
+| Mancuernas | La suma de las dos; a una mano, la de esa mancuerna |
+| Pila | Lo que marca el pin |
+| Corporal | Lastre |
+
+- **Reparto de discos (`mejoresDiscos`):** busca la combinación por lado más cercana al objetivo sin pasarse y, a igualdad, con menos discos. Si no cuadra, avisa y en la barra solo se ve lo que sí se puede cargar; nunca un peso falso.
+- **Inventario por defecto:**
+  - kg: 25, 20, 15, 10, 5, 2,5 y 1,25;
+  - lb: 45, 35, 25, 10, 5 y 2,5.
+- **Discos personalizados:** hasta 8 por unidad, de 0,1 a 100.
+- **Ajustes de discos:** estilo negro, IWF o goma.
+- **Pila:** paso de placa configurable y pin en la placa correcta.
+- **Mancuernas:** el tamaño es proporcional al peso.
+- **Poleas:** el cable se recalcula en cada cuadro desde la roldana hasta el maneral.
+- Los discos van en `InstancedMesh` y entran o salen con una animación.
+
+**Revisión automática** (`3d/preview/revisar.cjs`; córrela después de cada cambio en animaciones)
+- Uso: `node 3d/preview/revisar.cjs salida.json`, con `SOLO=clip1,clip2` o `GRUPO=pecho`. Necesita la app servida en `URL` (por defecto `http://localhost:8765`).
+- Comprueba:
+  - agarres;
+  - rangos articulares (`rom`);
+  - colisiones y penetración de equipo y muebles;
+  - barra por la cara;
+  - pies en el suelo;
+  - cable que atraviesa el cuerpo;
+  - saltos de un fotograma, en 360 muestras. Hay tres tipos: ida y vuelta, paso imposible (más de 8 m/s) y pico. Las partes con `userData.periodico` se ignoran.
+
+**Vistas previas para Alejandro**
+- `node 3d/preview/grabar.cjs <carpeta> 12 1` graba MP4, GIF y hoja de contacto de cada ejercicio en 4 vistas: lado, frente, atrás y arriba.
+- La galería de revisión es un artifact privado de Claude: «Revisión 3D LODE · ronda 4» (https://claude.ai/artifact/Y9DjpvT5DekW1mTpGifBKX), con numeración 1–174 y una nota por ejercicio corregido.
+
+**Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
+
+## 4. Estado actual (v214, 9 dic 2026)
+
+**Publicado en gh-pages**
+- v207–v212: catálogo 3D completo (174 ejercicios) en cuatro rondas de correcciones y revisión automática.
+- v208: sección Administrador.
+- v209: técnica en todos los ejercicios y discos personalizados.
+- v210: entreno en vivo tipo «estudio» con el avatar 3D.
+- v211: perfil público y búsqueda rediseñados, y videos cortos.
+- v213: clave del panel (#1) y moderación de reportes (#2).
+- v214: corrección de los últimos saltos de un fotograma.
+
+**Detrás del interruptor de administrador** (Perfil → Administrador; solo se ve si `esCreador()`)
+- «Ver animaciones 3D (solo yo)» guarda `localStorage['lode.avatar3d']='1'` y activa `estudioActivo()` y `avatarNuevo()`. Con él se ven el catálogo 3D nuevo, el estudio del entreno en vivo y el perfil y la búsqueda nuevos.
+- «Publicar animaciones 3D para todos» pone `publico3d` en el servidor (`/config`), y cada cliente lo copia a `lode.publico3d`. **Solo se activa cuando Alejandro apruebe.**
+- Sin el interruptor, los usuarios ven el piloto antiguo (`REGISTRO_3D` de 3 ejercicios) o la figura de siempre.
+
+**Servidor**
+- El `worker.js` del repo incluye #1 y #2, **pero no se ha desplegado** porque el despliegue no está autorizado aún.
+- Antes de desplegar hay que poner el secreto `CLAVE_CREADOR` (16 caracteres o más). Sin él, el panel de estadísticas no abre.
+
+**PRs abiertos**
+- #5 (`claude/project-thread-4ubz67`, «Avatar 3D: FBX de Mixamo + GLB optimizado con 18 clips»): ha quedado reemplazado por el trabajo posterior. Está pendiente de que Alejandro lo cierre sin fusionar.
+
+## 5. Pendientes
+- **Entreno en vivo «estudio»** (v210): está hecho detrás del interruptor. Falta la revisión de Alejandro, ajustar lo que pida y publicarlo para todos.
+- **Perfil público y búsqueda** (v211): mismo caso. Faltan la revisión, los ajustes y la publicación, y además desplegar el worker para la moderación (#2) y la clave del panel (#1).
+- **Animaciones con fallos conocidos** (anteriores a la ronda 4; la revisión los marca):
+  - press de banca, inclinado, declinado, en Smith y con mancuernas: el codo abajo queda a 23–36°, y se esperan 45–100°;
+  - pullover: el equipo toca la cabeza;
+  - cruce de poleas bajo, crunch en polea y pantorrilla sentado: el cable atraviesa el torso o la cabeza;
+  - pantorrilla sentado y flexiones declinadas: el cuerpo se mete en el mueble;
+  - flexiones: el codo llega a 138° arriba;
+  - hip thrust en máquina y abducción en máquina: el equipo atraviesa los muslos.
+- **Avatares definitivos:** uno masculino y uno femenino. Hacen falta modelos con licencia comercial y rig de Mixamo; se cambian con `avatar.config.json` + `rehacer.sh` sin tocar las animaciones. Para el femenino hay que revisar medidas, agarres y zonas de músculo, y añadir un selector en la app.
+- **Rendimiento del 3D en un iPhone real:** medirlo con el medidor de rendimiento de los ajustes ⚙ de la vista 3D, que solo ve el creador (`lode.fps3d`).
+- **Documentación del 3D:** `3d/LEEME.md` todavía menciona `REGISTRO_3D` en `index.html` y `src/clips.js`. Hoy el registro completo está en `3d/src/registro.js` y las specs en `3d/src/familias/`. Hay que actualizarlo.
+
+## 6. Reglas de trabajo de Alejandro
+- Respóndele siempre en español.
+- Trabaja solo desde el navegador (Windows 7) y prueba en iPhone. No puede instalar nada ni abrir archivos 3D: mándale siempre vistas previas en GIF o MP4.
+- Elige tú las librerías y herramientas que mejor encajen; no esperes a que te las nombre.
+- Lo nuevo va detrás de su interruptor de administrador hasta que lo apruebe.
+- Al fusionar ejercicios, migra las referencias de los usuarios sin perder datos: historial, rutinas, entreno en curso, unidades y ejercicios propios. Se hace con `FUSIONADOS` + `migrarFusiones` en `index.html` y los alias de `tecnica.js`.
+- Corre `revisar.cjs` después de cada cambio en animaciones.
+- No fusiones PRs sin su permiso.
+- Prioriza el rendimiento en iPhone sobre los efectos.
+
+**Seguridad (además de lo anterior)**
+- Nunca pegues tokens ni claves en el chat ni en el código.
+- No uses su email ni datos personales en peticiones externas.
+- El código de recuperación del perfil nunca se registra ni se muestra.
+- Las acciones que publican o despliegan (worker, cerrar PRs…) necesitan su autorización explícita.
+
+## 7. Decisiones importantes y por qué
+- **Texturas WebP y no KTX2.** Pesaban menos y se veían igual, y además ahorran el transcoder Basis (~200 KB). La piel satinada, las fibras y el fresnel se calculan en el shader, y la máscara de músculos va como atributo de vértice.
+- **Three.js puro y no React Three Fiber.** La app no usa React.
+- **El 3D es un chunk aparte (`ejercicio3d.js`) que se carga con `import()`.** Solo se pide al abrir un ejercicio, así que la carga inicial no crece. Se sube compilado porque GitHub Pages no tiene paso de build.
+- **Un solo `WebGLRenderer` y un solo lienzo, reutilizados.** El bucle de render se pausa fuera de pantalla o con la pestaña oculta. La calidad es adaptativa: primero se baja el bloom y luego la resolución.
+- **Bloom por umbral (pmndrs `postprocessing`) y no bloom selectivo.** Así no hace falta un render extra.
+- **Malla comprimida con meshopt y no Draco.** El decoder es más pequeño y más rápido.
+- **Animaciones procedurales con IK propio, en lugar de mocap.** Mixamo casi no tiene ejercicios de gimnasio. Las specs son independientes del avatar y el peso real manda: las manos siguen a la barra o al maneral en cada cuadro.
+- **Horneado a 40 poses por segundo o más.** Con 90 poses por repetición, la interpolación movía las piernas casi rectas.
+- **El dato de peso es el TOTAL** (ver la tabla de la sección 3). Si no cuadra con los discos, se avisa; nunca se muestra un peso falso.
+- **Cómo se reconoce al administrador:**
+  - en el cliente, `esCreador()` = perfil público con usuario `alejandro_mendoza` y código de recuperación guardado;
+  - el panel de estadísticas exige además la clave `X-Clave-Creador`, que el worker compara con el secreto `CLAVE_CREADOR` usando hash y tiempo constante, con un límite de 10 intentos fallidos por hora.
+- **Ejercicios fusionados.** Los duplicados se unen bajo un nombre (por ejemplo, «Jalón a un brazo» pasa a «Jalón al pecho unilateral») y los datos del usuario se migran al abrir la app.
