@@ -414,6 +414,12 @@
   .btn-sec.peq { padding: 6px 10px; font-size: .78rem; }
   /* ---------- Rango e insignias ---------- */
   #vistaPerfil .panel:first-child { transition: background .6s ease; }
+  .pf-admin { --hilo: 255, 90, 60; }
+  .pf-admin-nota { font-size: 12px; opacity: .65; margin: 4px 0 10px; }
+  #pfAdmin .pp-sw { display: flex; align-items: center; gap: 12px; padding: 10px 2px; cursor: pointer; font: 500 1rem -apple-system, system-ui, sans-serif !important; letter-spacing: normal !important; text-transform: none !important; opacity: 1 !important; margin: 0 !important; }
+  #pfAdmin .pp-sw input:disabled + span { opacity: .5; }
+  .pf-version { text-align: center; font-size: 12px; opacity: .6; margin: 18px 0 8px; }
+  .pf-version button { background: none; border: 0; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; padding: 4px; }
   .rango-card { margin: 4px 0 16px; padding: 14px 14px 12px; border: 2px solid var(--rango, #6b6b63); background: rgba(0, 0, 0, .25); }
   .rango-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .rango-etq { font: 600 .72rem var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
@@ -2720,6 +2726,16 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
           <summary id="tRegistro"><span>Registro de entrenos</span><i class="pr-flecha" aria-hidden="true"></i></summary>
           <div id="perfilRegistro"></div>
         </details>
+        <section class="caja pf-admin" id="pfAdmin" aria-labelledby="tAdmin" hidden>
+          <h3 id="tAdmin">Administrador</h3>
+          <p class="pf-admin-nota">Solo tú ves esta sección (perfil @alejandro_mendoza con su código en este teléfono).</p>
+          <div class="pp-sws">
+            <label class="pp-sw"><input type="checkbox" id="admVer3d"><span></span><em>Ver animaciones 3D (solo yo)</em></label>
+            <label class="pp-sw"><input type="checkbox" id="admPub3d"><span></span><em>Publicar animaciones 3D para todos</em></label>
+          </div>
+          <p class="estado" id="admEstado" role="status"></p>
+        </section>
+        <p class="pf-version" id="pfVersion">LODE · versión <b id="pfVersionNum"></b> <button type="button" id="pfBuscarAct">Buscar actualización</button></p>
       </div>
     </div>
   </div>
@@ -3249,6 +3265,111 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     return r && typeof r.id === 'string' && typeof r.nombre === 'string' &&
       Number.isFinite(r.series) && Number.isFinite(r.reps) && Number.isFinite(r.peso);
   }
+  /* v208 · Ejercicios FUSIONADOS (duplicados del catálogo): nombre antiguo → el que se queda. Las referencias guardadas
+     (historial, rutinas, entreno en curso y unidades por ejercicio) se renombran al abrir la app, al llegar datos de la
+     nube, al restaurar una copia y al importar, sin perder ningún dato. */
+  const FUSIONADOS = {
+    'Zancada búlgara con mancuernas': 'Sentadilla búlgara con mancuernas',
+    'Búlgaras con mancuernas': 'Sentadilla búlgara con mancuernas',
+    'Prensa inclinada': 'Prensa de piernas',
+    'Extensión de cuádriceps': 'Extensión de piernas',
+    'Extensión de pierna': 'Extensión de piernas',
+    'Peso muerto rumano': 'Peso muerto rumano con barra',
+    'Curl femoral': 'Curl de piernas',
+    'Curl femoral tumbado': 'Curl de piernas',
+    'Curl femoral acostado': 'Curl de piernas',
+    'Curl de pierna': 'Curl de piernas',
+    'Hip thrust': 'Hip thrust con barra',
+    'Elevación de pantorrillas': 'Elevación de gemelos de pie',
+    'Elevación de pantorrillas de pie': 'Elevación de gemelos de pie',
+    'Gemelos en máquina': 'Elevación de gemelos de pie',
+    'Press de banca': 'Press de banca con barra',
+    'Press plano con barra': 'Press de banca con barra',
+    'Press plano con barra (libre)': 'Press de banca con barra',
+    'Pec deck': 'Aperturas en Pec Deck',
+    'Aperturas en máquina': 'Aperturas en Pec Deck',
+    'Contractora de pecho': 'Aperturas en Pec Deck',
+    'Cruce de poleas bajo': 'Aperturas en polea baja',
+    'Jalón al pecho': 'Jalón al pecho abierto en polea',
+    'Jalón al pecho en polea': 'Jalón al pecho abierto en polea',
+    'Jalón al pecho agarre cerrado': 'Jalón al pecho cerrado en polea',
+    'Jalón al pecho en polea (triángulo cerrado)': 'Jalón al pecho cerrado en polea',
+    'Jalón con brazos rectos': 'Pullover en polea (barra corta)',
+    'Pullover en polea alta': 'Pullover en polea (barra corta)',
+    'Pullover en polea alta (barra corta)': 'Pullover en polea (barra corta)',
+    'Remo con barra': 'Remo con barra de pie',
+    'Remo Pendlay': 'Remo con barra de pie',
+    'Remo en T': 'Remo con barra de pie',
+    // ronda 3
+    'Remo en polea baja': 'Remo en polea cerrado',
+    'Remo en polea baja (triángulo)': 'Remo en polea cerrado',
+    'Remo en polea baja agarre abierto': 'Remo en polea abierto',
+    'Remo sentado en polea baja (barra)': 'Remo en polea abierto',
+    'Encogimiento de hombros en polea baja (barra)': 'Encogimientos con polea baja',
+    'Encogimientos en máquina': 'Encogimientos con polea baja',
+    'Encogimientos con barra en polea': 'Encogimientos con polea baja',
+    'Press de hombros con mancuernas': 'Press militar con mancuernas sentado',
+    'Face pull': 'Face pull en polea',
+    'Face pull con cuerda': 'Face pull en polea',
+    'Face pulls en polea (cuerda)': 'Face pull en polea',
+    'Face pull en polea alta (cuerda)': 'Face pull en polea',
+    'Curl predicador con barra': 'Curl predicador',
+    'Extensión de tríceps en polea': 'Extensión de tríceps con barra',
+    'Extensión de tríceps con barra en polea': 'Extensión de tríceps con barra',
+    'Extensión de tríceps tras nuca en polea': 'Tríceps encima de la cabeza (cuerda)',
+    'Extensión de tríceps por encima de la cabeza en polea (cuerda)': 'Tríceps encima de la cabeza (cuerda)',
+    'Curl en polea con cuerda': 'Curl martillo en polea (cuerda)',
+    'Extensión de tríceps por encima de la cabeza con polea': 'Tríceps encima de la cabeza (barra)',
+    'Crunch en polea': 'Crunch en polea alta',
+    'Abdominal en polea': 'Crunch en polea alta'
+  };
+  const FUSION_MAP = new Map(Object.keys(FUSIONADOS).map((a) => [normalizar(a), FUSIONADOS[a]]));
+  function nombreFusionado(n) { return (typeof n === 'string' && FUSION_MAP.get(normalizar(n))) || n; }
+  // renombra en listas en memoria (registros y rutinas); devuelve cuántas referencias cambió
+  function renombrarFusionados(regs, ruts) {
+    let n = 0;
+    const ren = (o) => { if (o && typeof o.nombre === 'string') { const v = nombreFusionado(o.nombre); if (v !== o.nombre) { o.nombre = v; n++; } } };
+    (Array.isArray(regs) ? regs : []).forEach(ren);
+    (Array.isArray(ruts) ? ruts : []).forEach((rt) => (rt && Array.isArray(rt.ejercicios) ? rt.ejercicios : []).forEach(ren));
+    return n;
+  }
+  function contarFusion(n) {
+    if (!n) return;
+    try { const k = 'lode.fusiones.v1', c = JSON.parse(localStorage.getItem(k) || '{}'); c.n = (c.n || 0) + n; c.ultima = Date.now(); localStorage.setItem(k, JSON.stringify(c)); } catch (e) { /* nada */ }
+  }
+  // lo guardado (este dispositivo o lo que llegó de la nube): migra y vuelve a guardar solo si algo cambió
+  function migrarFusiones() {
+    let total = 0;
+    try {
+      const regs = leer(CLAVE, []); let n = renombrarFusionados(regs, null); if (n) { escribir(CLAVE, regs); total += n; }
+      const ruts = leer('lode.rutinas.v1', []); n = renombrarFusionados(null, ruts); if (n) { escribir('lode.rutinas.v1', ruts); total += n; }
+      const act = leer('lode.activa.v1', null);
+      if (act && Array.isArray(act.ejercicios)) { n = renombrarFusionados(act.ejercicios, null); if (n) { escribir('lode.activa.v1', act); total += n; } }
+      const aj = leer('lode.ajustes.v1', null);
+      if (aj && aj.unidades && typeof aj.unidades === 'object') {
+        n = 0;
+        Object.keys(aj.unidades).forEach((k) => { const v = FUSION_MAP.get(k); if (v) { const nk = normalizar(v); if (aj.unidades[nk] == null) aj.unidades[nk] = aj.unidades[k]; delete aj.unidades[k]; n++; } });
+        if (n) { escribir('lode.ajustes.v1', aj); total += n; }
+      }
+    } catch (e) { /* nada: los datos siguen como estaban */ }
+    contarFusion(total);
+    contarEliminados();
+    return total;
+  }
+  // ronda 3: ejercicios quitados del catálogo. Los datos del usuario NO se tocan (el historial y las rutinas conservan el nombre);
+  // solo se cuentan las referencias para decidir a qué ejercicio migrarlos. Propuesta: el que se indica aquí.
+  const ELIMINADOS = { 'Curl en polea alta': 'Curl en polea' };
+  function contarEliminados() {
+    try {
+      const objetivo = new Map(Object.keys(ELIMINADOS).map((a) => [normalizar(a), a])), c = {};
+      const ver = (o, tipo) => { const a = o && typeof o.nombre === 'string' && objetivo.get(normalizar(o.nombre)); if (a) { c[a] = c[a] || { registros: 0, rutinas: 0, propuesta: ELIMINADOS[a] }; c[a][tipo]++; } };
+      leer(CLAVE, []).forEach((o) => ver(o, 'registros'));
+      leer('lode.rutinas.v1', []).forEach((rt) => (rt && Array.isArray(rt.ejercicios) ? rt.ejercicios : []).forEach((o) => ver(o, 'rutinas')));
+      localStorage.setItem('lode.eliminados.v1', JSON.stringify(c));
+      return c;
+    } catch (e) { return {}; }
+  }
+  migrarFusiones();
   let registros = (() => { const d = leer(CLAVE, []); return Array.isArray(d) ? d.filter(esValido) : []; })();
   const guardar = () => escribir(CLAVE, registros);
 
@@ -3264,49 +3385,46 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
      ==================================================================== */
   const CATALOGO_TXT = [
     // Pecho
-    'Press de banca|B|pecho|triceps,hombros|1', 'Press de banca inclinado|B|pecho|hombros,triceps|1',
+    'Press de banca con barra|B|pecho|triceps,hombros|1', 'Press de banca inclinado|B|pecho|hombros,triceps|1',
     'Press de banca declinado|B|pecho|triceps|1', 'Press de banca en Smith|S|pecho|triceps,hombros|1',
     'Press inclinado en Smith|S|pecho|hombros,triceps|1', 'Press declinado en Smith|S|pecho|triceps|1',
     'Press de banca con mancuernas|M|pecho|triceps,hombros|1', 'Press inclinado con mancuernas|M|pecho|hombros,triceps|1',
     'Press declinado con mancuernas|M|pecho|triceps|1', 'Aperturas con mancuernas|M|pecho|hombros|0',
     'Aperturas inclinadas con mancuernas|M|pecho|hombros|0', 'Pullover con mancuerna|M|pecho|espalda,triceps|0',
-    'Pec deck|PD|pecho|hombros|0', 'Aperturas en máquina|PD|pecho|hombros|0', 'Contractora de pecho|PD|pecho|hombros|0',
-    'Cruce de poleas|PA|pecho|hombros|0', 'Cruce de poleas bajo|PB|pecho|hombros|0', 'Aperturas en polea baja|PB|pecho|hombros|0',
+    'Aperturas en Pec Deck|PD|pecho|hombros|0', 
+    'Cruce de poleas|PA|pecho|hombros|0', 'Aperturas en polea baja|PB|pecho|hombros|0',
     'Press de pecho en máquina|MQ|pecho|triceps,hombros|1', 'Press inclinado en máquina|MQ|pecho|hombros,triceps|1',
     'Flexiones|C|pecho|triceps,hombros|1', 'Flexiones declinadas|C|pecho|hombros,triceps|1',
     'Fondos en paralelas|C|pecho|triceps,hombros|1',
     // Espalda
     'Dominadas|C|espalda|biceps|1', 'Dominadas supinas|C|espalda|biceps|1', 'Dominadas lastradas|C|espalda|biceps|1',
-    'Dominadas asistidas|MQ|espalda|biceps|1', 'Jalón al pecho|PA|espalda|biceps|1', 'Jalón al pecho en polea|PA|espalda|biceps|1',
-    'Jalón al pecho agarre cerrado|PA|espalda|biceps|1', 'Jalón al pecho agarre supino|PA|espalda|biceps|1',
-    'Jalón tras nuca|PA|espalda|biceps,hombros|1', 'Jalón con brazos rectos|PA|espalda|triceps|0',
-    'Pullover en polea alta|PA|espalda|triceps|0', 'Remo con barra|B|espalda|biceps,hombros|1', 'Remo Pendlay|B|espalda|biceps,hombros|1',
-    'Remo en T|B|espalda|biceps|1', 'Remo en Smith|S|espalda|biceps|1', 'Remo con mancuerna|M|espalda|biceps|1',
-    'Remo con mancuernas en banco inclinado|M|espalda|biceps,hombros|1', 'Remo en polea baja|PB|espalda|biceps|1',
-    'Remo en polea baja agarre abierto|PB|espalda|hombros,biceps|1', 'Remo en máquina|MQ|espalda|biceps|1',
+    'Dominadas asistidas|MQ|espalda|biceps|1', 'Jalón al pecho abierto en polea|PA|espalda|biceps|1', 
+    'Jalón al pecho cerrado en polea|PA|espalda|biceps|1', 'Jalón al pecho agarre supino|PA|espalda|biceps|1',
+    'Jalón tras nuca|PA|espalda|biceps,hombros|1', 
+    'Remo en Smith|S|espalda|biceps|1', 'Remo con mancuerna|M|espalda|biceps|1',
+    'Remo con mancuernas en banco inclinado|M|espalda|biceps,hombros|1', 'Remo en polea cerrado|PB|espalda|biceps|1',
+    'Remo en polea abierto|PB|espalda|hombros,biceps|1', 'Remo en máquina|MQ|espalda|biceps|1',
     'Remo invertido|C|espalda|biceps|1', 'Peso muerto|B|espalda|isquios,gluteos,trapecio,antebrazo|1', 'Rack pull|B|espalda|gluteos,isquios|1',
     'Encogimientos con barra|B|trapecio|hombros|0', 'Encogimientos con mancuernas|M|trapecio|hombros|0',
     'Encogimientos en Smith|S|trapecio|hombros|0', 'Hiperextensiones|C|espalda|gluteos,isquios|0',
     'Extensión lumbar en máquina|MQ|espalda|gluteos|0',
     // Hombros
     'Press militar|B|hombros|triceps|1', 'Press militar sentado|B|hombros|triceps|1', 'Press militar en Smith|S|hombros|triceps|1',
-    'Press de hombros con mancuernas|M|hombros|triceps|1', 'Press Arnold|M|hombros|triceps|1',
+    'Press Arnold|M|hombros|triceps|1',
     'Press de hombros en máquina|MQ|hombros|triceps|1', 'Press tras nuca|B|hombros|triceps|1',
     'Elevaciones laterales con mancuernas|M|hombros||0', 'Elevaciones laterales en polea|PB|hombros||0',
     'Elevaciones laterales en máquina|MQ|hombros||0', 'Elevaciones frontales con mancuernas|M|hombros|pecho|0',
     'Elevaciones frontales en polea|PB|hombros|pecho|0', 'Elevaciones frontales con barra|B|hombros|pecho|0',
     'Pájaros con mancuernas|M|hombros|espalda|0', 'Pec deck inverso|PD|hombros|espalda|0',
-    'Face pull|PA|hombros|espalda,trapecio|0', 'Face pull con cuerda|PA|hombros|espalda|0',
-    'Remo al mentón|B|hombros|trapecio,biceps|1', 'Remo al mentón en polea|PB|hombros|trapecio|1',
+    'Face pull en polea|PA|hombros|espalda,trapecio|0', 'Remo al mentón|B|hombros|trapecio,biceps|1', 'Remo al mentón en polea|PB|hombros|trapecio|1',
     // Bíceps
     'Curl de bíceps con barra|B|biceps||0', 'Curl con barra Z|B|biceps||0', 'Curl de bíceps con mancuernas|M|biceps||0',
     'Curl martillo con mancuernas|M|biceps|antebrazo|0', 'Curl concentrado|M|biceps||0', 'Curl inclinado con mancuernas|M|biceps||0',
-    'Curl predicador con barra|B|biceps||0', 'Curl predicador con mancuerna|M|biceps||0', 'Curl predicador en máquina|MQ|biceps||0',
-    'Curl en polea|PB|biceps||0', 'Curl en polea con cuerda|PB|biceps||0', 'Curl en polea alta|PA|biceps||0',
-    'Curl araña|B|biceps||0', 'Curl invertido con barra|B|antebrazo|biceps|0',
+    'Curl predicador con mancuerna|M|biceps||0', 'Curl predicador en máquina|MQ|biceps||0',
+    'Curl en polea|PB|biceps||0', 'Curl martillo en polea (cuerda)|PB|biceps||0', 'Curl araña|B|biceps||0', 'Curl invertido con barra|B|antebrazo|biceps|0',
     // Tríceps
-    'Extensión de tríceps con cuerda|PA|triceps||0', 'Extensión de tríceps en polea|PA|triceps||0',
-    'Extensión de tríceps con barra en polea|PA|triceps||0', 'Extensión de tríceps tras nuca en polea|PB|triceps||0',
+    'Extensión de tríceps con cuerda|PA|triceps||0', 'Extensión de tríceps con barra|PA|triceps||0',
+    'Tríceps encima de la cabeza (cuerda)|PB|triceps||0',
     'Press francés|B|triceps||0', 'Press francés con mancuernas|M|triceps||0',
     'Extensión de tríceps tras nuca con mancuerna|M|triceps||0', 'Patada de tríceps con mancuerna|M|triceps||0',
     'Patada de tríceps en polea|PB|triceps||0', 'Extensión de tríceps en máquina|MQ|triceps||0',
@@ -3314,71 +3432,59 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     'Fondos|C|triceps|pecho,hombros|1', 'Fondos en banco|C|triceps|pecho,hombros|1', 'Fondos en máquina|MQ|triceps|pecho|1',
     'Flexiones diamante|C|triceps|pecho|1',
     // Abdomen
-    'Crunch|C|abdomen||0', 'Crunch en polea|PA|abdomen||0', 'Abdominal en polea|PA|abdomen||0', 'Crunch en máquina|MQ|abdomen||0',
+    'Crunch|C|abdomen||0', 'Crunch en polea alta|PA|abdomen||0', 'Crunch en máquina|MQ|abdomen||0',
     'Plancha|C|abdomen|hombros|0', 'Plancha lateral|C|abdomen||0', 'Elevación de piernas colgado|C|abdomen||0',
     'Elevación de piernas en banco|C|abdomen||0', 'Rueda abdominal|C|abdomen|espalda|0', 'Russian twist|C|abdomen||0',
     'Leñador en polea|PA|abdomen||0', 'Pallof press|PB|abdomen||0', 'Abdominales bicicleta|C|abdomen||0', 'Dead bug|C|abdomen||0',
     // Cuádriceps
     'Sentadilla|B|cuadriceps|gluteos,isquios|1', 'Sentadilla frontal|B|cuadriceps|gluteos,abdomen|1',
     'Sentadilla en Smith|S|cuadriceps|gluteos|1', 'Sentadilla búlgara con mancuernas|M|cuadriceps|gluteos|1',
-    'Zancada búlgara con mancuernas|M|cuadriceps|gluteos|1', 'Sentadilla búlgara en Smith|S|cuadriceps|gluteos|1',
+    'Sentadilla búlgara en Smith|S|cuadriceps|gluteos|1',
     'Sentadilla goblet|M|cuadriceps|gluteos|1', 'Sentadilla hack|MQ|cuadriceps|gluteos|1', 'Sentadilla pendular|MQ|cuadriceps|gluteos|1',
     'Sentadilla sissy|C|cuadriceps||0', 'Sentadilla con peso corporal|C|cuadriceps|gluteos|1',
-    'Prensa de piernas|MQ|cuadriceps|gluteos,isquios|1', 'Prensa inclinada|MQ|cuadriceps|gluteos|1',
-    'Extensión de cuádriceps|EP|cuadriceps||0', 'Extensión de pierna|EP|cuadriceps||0',
+    'Prensa de piernas|MQ|cuadriceps|gluteos,isquios|1', 
     'Extensión de pierna a una pierna|EP|cuadriceps||0', 'Zancadas con mancuernas|M|cuadriceps|gluteos|1',
     'Zancadas con barra|B|cuadriceps|gluteos|1', 'Zancadas en Smith|S|cuadriceps|gluteos|1',
     'Zancadas caminando|M|cuadriceps|gluteos|1', 'Step up con mancuernas|M|cuadriceps|gluteos|1',
     // Isquios
-    'Peso muerto rumano|B|isquios|gluteos,espalda|1', 'Peso muerto rumano con mancuernas|M|isquios|gluteos,espalda|1',
+    'Peso muerto rumano con mancuernas|M|isquios|gluteos,espalda|1',
     'Peso muerto rumano en Smith|S|isquios|gluteos|1', 'Peso muerto piernas rígidas|B|isquios|gluteos,espalda|1',
-    'Buenos días|B|isquios|espalda,gluteos|1', 'Curl femoral|CP|isquios||0', 'Curl femoral tumbado|CP|isquios|pantorrillas|0',
-    'Curl femoral sentado|CP|isquios||0', 'Curl femoral de pie|CP|isquios||0', 'Curl de pierna|CP|isquios||0',
+    'Buenos días|B|isquios|espalda,gluteos|1', 
+    'Curl femoral sentado|CP|isquios||0', 'Curl femoral de pie|CP|isquios||0', 'Curl de piernas|CP|isquios||0',
     'Curl nórdico|C|isquios||0', 'Curl femoral con mancuerna|M|isquios||0',
     // Glúteos
-    'Hip thrust|B|gluteos|isquios|1', 'Hip thrust en Smith|S|gluteos|isquios|1', 'Hip thrust en máquina|MQ|gluteos|isquios|1',
+    'Hip thrust en Smith|S|gluteos|isquios|1', 'Hip thrust en máquina|MQ|gluteos|isquios|1',
     'Puente de glúteo|C|gluteos|isquios|0', 'Patada de glúteo en polea|PB|gluteos|isquios|0',
     'Patada de glúteo en máquina|MQ|gluteos||0', 'Abducción de cadera en máquina|MQ|gluteos||0',
     'Abducción de cadera en polea|PB|gluteos||0', 'Pull through en polea|PB|gluteos|isquios|1',
     'Peso muerto sumo|B|gluteos|cuadriceps,isquios,espalda|1', 'Kettlebell swing|M|gluteos|isquios,espalda|1',
     // Pantorrillas
-    'Elevación de pantorrillas|MQ|pantorrillas||0', 'Elevación de pantorrillas de pie|MQ|pantorrillas||0',
     'Elevación de pantorrillas sentado|MQ|pantorrillas||0', 'Elevación de pantorrillas en Smith|S|pantorrillas||0',
     'Elevación de pantorrillas en prensa|MQ|pantorrillas||0', 'Elevación de pantorrillas con mancuernas|M|pantorrillas||0',
-    'Gemelos en máquina|MQ|pantorrillas||0',
     // Cuerpo completo
     'Burpees|C|cuadriceps|pecho,hombros|1', 'Thruster con barra|B|cuadriceps|hombros,gluteos|1',
     'Cargada de potencia|B|gluteos|isquios,espalda,hombros|1',
     // Trapecio y antebrazo
-    'Encogimientos en máquina|MQ|trapecio|hombros|0', 'Encogimientos con mancuernas sentado|M|trapecio||0',
+    'Encogimientos con mancuernas sentado|M|trapecio||0',
     'Curl de muñeca con barra|B|antebrazo||0', 'Curl de muñeca con mancuerna|M|antebrazo||0',
     'Curl de muñeca inverso|B|antebrazo||0', 'Curl de muñeca en polea|PB|antebrazo||0',
     'Paseo del granjero|M|antebrazo|trapecio,abdomen|1', 'Rodillo de muñeca|C|antebrazo||0', 'Colgarse de la barra|C|antebrazo|espalda|0',
     // Añadidos de la rutina de Alejandro
-    'Press plano con barra|B|pecho|triceps,hombros|1',
-    'Press plano con barra (libre)|B|pecho|triceps,hombros|1',
+    
     'Aperturas declinadas con mancuernas|M|pecho|hombros|0',
     'Press militar con mancuernas|M|hombros|triceps|1',
     'Press militar con mancuernas sentado|M|hombros|triceps|1',
-    'Face pulls en polea (cuerda)|PA|hombros|espalda|0',
-    'Face pull en polea alta (cuerda)|PA|hombros|espalda|0',
-    'Extensión de tríceps por encima de la cabeza con polea|PB|triceps||0',
-    'Extensión de tríceps por encima de la cabeza en polea (cuerda)|PB|triceps||0',
-    'Encogimiento de hombros en polea baja (barra)|PB|trapecio|hombros|0',
-    'Encogimientos con barra en polea|PB|trapecio|hombros|0',
+    'Tríceps encima de la cabeza (barra)|PB|triceps||0',
+    'Encogimientos con polea baja|PB|trapecio|hombros|0',
     'Jalón al pecho unilateral|PA|espalda|biceps|1',
-    'Jalón al pecho en polea (triángulo cerrado)|PA|espalda|biceps|1',
     'Remo con barra de pie|B|espalda|biceps,hombros|1',
-    'Remo en polea baja (triángulo)|PB|espalda|biceps|1',
     'Remo unilateral en polea baja|PB|espalda|biceps|1',
-    'Remo sentado en polea baja (barra)|PB|espalda|biceps|1',
-    'Pullover en polea alta (barra corta)|PA|espalda|triceps|0',
+    'Pullover en polea (barra corta)|PA|espalda|triceps|0', 'Pullover en polea con cuerda|PA|espalda|triceps|0',
     'Curl predicador|B|biceps||0',
     'Curl inverso con polea|PB|antebrazo|biceps|0',
     'Peso muerto rumano con barra|B|isquios|gluteos,espalda|1',
     'Extensión de piernas|EP|cuadriceps||0',
-    'Búlgaras con mancuernas|M|cuadriceps|gluteos|1',
-    'Curl femoral acostado|CP|isquios||0',
+    
     'Hip thrust con barra|B|gluteos|isquios|1',
     'Elevación de gemelos de pie|MQ|pantorrillas||0',
     'Crunch con peso|D|abdomen||0',
@@ -3441,7 +3547,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   const K_EJ = 'lode.ejercicios.v1';
   let EJ_PROPIOS = [];
   let PROPIO_MAP = new Map();
-  function buscarCatalogo(nombre) { const k = normalizar(nombre); return PROPIO_MAP.get(k) || CAT_MAP.get(k) || null; }
+  function buscarCatalogo(nombre) { const k = normalizar(nombre); return PROPIO_MAP.get(k) || CAT_MAP.get(k) || CAT_MAP.get(normalizar(nombreFusionado(nombre))) || null; }
   function limpiarEjPropio(x) {
     if (!x || typeof x.n !== 'string' || !x.n.trim()) return null;
     const af = afinarMusculos(x.n, x.p, Array.isArray(x.s) ? x.s : []);
@@ -5603,24 +5709,24 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const EJEMPLOS = {
     // Masa muscular: 5 días (empuje, tirón, pierna, torso, pierna B): cada músculo 2 veces por semana
     hipertrofia: [
-      ['Lunes · Empuje (pecho, hombros, tríceps)', 1, [['Press de banca', 3, 8], ['Press inclinado con mancuernas', 3, 10], ['Press de hombros con mancuernas', 3, 10], ['Cruce de poleas', 2, 12], ['Elevaciones laterales con mancuernas', 3, 15], ['Extensión de tríceps con cuerda', 3, 12], ['Extensión de tríceps tras nuca en polea', 2, 12]]],
-      ['Martes · Tirón (espalda, bíceps, trapecio)', 2, [['Jalón al pecho', 3, 10], ['Remo con barra', 3, 8], ['Remo en polea baja', 3, 10], ['Pullover en polea alta', 2, 12], ['Face pull con cuerda', 3, 15], ['Encogimientos con mancuernas', 2, 15], ['Curl inclinado con mancuernas', 3, 12], ['Curl martillo con mancuernas', 2, 12]]],
-      ['Miércoles · Pierna A (cuádriceps) y abdomen', 3, [['Sentadilla', 3, 8], ['Prensa de piernas', 3, 10], ['Peso muerto rumano', 3, 8], ['Extensión de cuádriceps', 3, 12], ['Curl femoral sentado', 3, 12], ['Elevación de pantorrillas de pie', 4, 15], ['Crunch en polea', 3, 15]]],
+      ['Lunes · Empuje (pecho, hombros, tríceps)', 1, [['Press de banca con barra', 3, 8], ['Press inclinado con mancuernas', 3, 10], ['Press militar con mancuernas sentado', 3, 10], ['Cruce de poleas', 2, 12], ['Elevaciones laterales con mancuernas', 3, 15], ['Extensión de tríceps con cuerda', 3, 12], ['Tríceps encima de la cabeza (cuerda)', 2, 12]]],
+      ['Martes · Tirón (espalda, bíceps, trapecio)', 2, [['Jalón al pecho abierto en polea', 3, 10], ['Remo con barra de pie', 3, 8], ['Remo en polea cerrado', 3, 10], ['Pullover en polea (barra corta)', 2, 12], ['Face pull en polea', 3, 15], ['Encogimientos con mancuernas', 2, 15], ['Curl inclinado con mancuernas', 3, 12], ['Curl martillo con mancuernas', 2, 12]]],
+      ['Miércoles · Pierna A (cuádriceps) y abdomen', 3, [['Sentadilla', 3, 8], ['Prensa de piernas', 3, 10], ['Peso muerto rumano con barra', 3, 8], ['Extensión de piernas', 3, 12], ['Curl femoral sentado', 3, 12], ['Elevación de gemelos de pie', 4, 15], ['Crunch en polea alta', 3, 15]]],
       ['Viernes · Torso', 5, [['Press inclinado en Smith', 3, 8], ['Remo con mancuerna', 3, 10], ['Fondos en paralelas', 3, 10], ['Jalón al pecho agarre supino', 3, 10], ['Elevaciones laterales en polea', 3, 15], ['Pec deck inverso', 2, 15], ['Curl en polea', 2, 12], ['Press francés con mancuernas', 2, 12]]],
-      ['Sábado · Pierna B (glúteo, femoral) y abdomen', 6, [['Hip thrust', 3, 8], ['Sentadilla búlgara con mancuernas', 3, 10], ['Curl femoral tumbado', 3, 12], ['Aducción de cadera en máquina', 2, 15], ['Abducción de cadera en máquina', 2, 15], ['Elevación de pantorrillas sentado', 3, 15], ['Elevación de piernas colgado', 3, 15], ['Pallof press', 2, 15]]]
+      ['Sábado · Pierna B (glúteo, femoral) y abdomen', 6, [['Hip thrust con barra', 3, 8], ['Sentadilla búlgara con mancuernas', 3, 10], ['Curl de piernas', 3, 12], ['Aducción de cadera en máquina', 2, 15], ['Abducción de cadera en máquina', 2, 15], ['Elevación de pantorrillas sentado', 3, 15], ['Elevación de piernas colgado', 3, 15], ['Pallof press', 2, 15]]]
     ],
     // Fuerza: 4 días torso/pierna, cada día gira alrededor de un básico pesado (sentadilla, banca, peso muerto, press militar)
     fuerza: [
-      ['Lunes · Pierna (sentadilla)', 1, [['Sentadilla', 5, 5], ['Peso muerto rumano', 3, 6], ['Prensa de piernas', 3, 8], ['Curl femoral sentado', 3, 8], ['Elevación de pantorrillas de pie', 3, 10], ['Rueda abdominal', 3, 10], ['Pallof press', 3, 10]]],
-      ['Martes · Torso (press de banca)', 2, [['Press de banca', 5, 5], ['Remo con barra', 4, 6], ['Press militar', 3, 6], ['Dominadas lastradas', 3, 6], ['Press francés', 3, 8], ['Curl con barra Z', 3, 8]]],
-      ['Jueves · Pierna (peso muerto)', 4, [['Peso muerto', 5, 3], ['Sentadilla frontal', 3, 5], ['Hip thrust', 3, 6], ['Curl nórdico', 3, 6], ['Aducción de cadera en máquina', 2, 10], ['Elevación de pantorrillas sentado', 3, 12], ['Elevación de piernas colgado', 3, 10]]],
-      ['Viernes · Torso (press militar)', 5, [['Press militar', 5, 5], ['Press inclinado con mancuernas', 3, 6], ['Remo Pendlay', 3, 5], ['Jalón al pecho', 3, 8], ['Fondos en paralelas', 3, 6], ['Elevaciones laterales con mancuernas', 3, 12], ['Face pull con cuerda', 3, 12], ['Encogimientos con barra', 3, 10]]]
+      ['Lunes · Pierna (sentadilla)', 1, [['Sentadilla', 5, 5], ['Peso muerto rumano con barra', 3, 6], ['Prensa de piernas', 3, 8], ['Curl femoral sentado', 3, 8], ['Elevación de gemelos de pie', 3, 10], ['Rueda abdominal', 3, 10], ['Pallof press', 3, 10]]],
+      ['Martes · Torso (press de banca)', 2, [['Press de banca con barra', 5, 5], ['Remo con barra de pie', 4, 6], ['Press militar', 3, 6], ['Dominadas lastradas', 3, 6], ['Press francés', 3, 8], ['Curl con barra Z', 3, 8]]],
+      ['Jueves · Pierna (peso muerto)', 4, [['Peso muerto', 5, 3], ['Sentadilla frontal', 3, 5], ['Hip thrust con barra', 3, 6], ['Curl nórdico', 3, 6], ['Aducción de cadera en máquina', 2, 10], ['Elevación de pantorrillas sentado', 3, 12], ['Elevación de piernas colgado', 3, 10]]],
+      ['Viernes · Torso (press militar)', 5, [['Press militar', 5, 5], ['Press inclinado con mancuernas', 3, 6], ['Remo con barra de pie', 3, 5], ['Jalón al pecho abierto en polea', 3, 8], ['Fondos en paralelas', 3, 6], ['Elevaciones laterales con mancuernas', 3, 12], ['Face pull en polea', 3, 12], ['Encogimientos con barra', 3, 10]]]
     ],
     // Resistencia: 3 días de cuerpo completo, más repeticiones y descansos cortos
     resistencia: [
-      ['Lunes · Cuerpo completo A', 1, [['Sentadilla goblet', 3, 15], ['Press de banca con mancuernas', 3, 15], ['Jalón al pecho', 3, 15], ['Peso muerto rumano con mancuernas', 3, 15], ['Press de hombros con mancuernas', 3, 15], ['Curl femoral', 2, 15], ['Elevación de pantorrillas de pie', 3, 20], ['Crunch', 3, 20]]],
-      ['Miércoles · Cuerpo completo B', 3, [['Prensa de piernas', 3, 20], ['Remo en polea baja', 3, 15], ['Press inclinado con mancuernas', 3, 15], ['Zancadas caminando', 3, 16], ['Hip thrust en máquina', 3, 15], ['Elevaciones laterales con mancuernas', 3, 20], ['Extensión de tríceps con cuerda', 2, 15], ['Elevación de piernas en banco', 3, 20]]],
-      ['Viernes · Cuerpo completo C', 5, [['Kettlebell swing', 3, 15], ['Flexiones declinadas', 3, 15], ['Remo con mancuerna', 3, 15], ['Sentadilla búlgara con mancuernas', 3, 12], ['Face pull con cuerda', 3, 20], ['Aducción de cadera en máquina', 2, 20], ['Curl martillo con mancuernas', 2, 15], ['Encogimientos con mancuernas', 2, 20], ['Russian twist', 3, 30]]]
+      ['Lunes · Cuerpo completo A', 1, [['Sentadilla goblet', 3, 15], ['Press de banca con mancuernas', 3, 15], ['Jalón al pecho abierto en polea', 3, 15], ['Peso muerto rumano con mancuernas', 3, 15], ['Press militar con mancuernas sentado', 3, 15], ['Curl de piernas', 2, 15], ['Elevación de gemelos de pie', 3, 20], ['Crunch', 3, 20]]],
+      ['Miércoles · Cuerpo completo B', 3, [['Prensa de piernas', 3, 20], ['Remo en polea cerrado', 3, 15], ['Press inclinado con mancuernas', 3, 15], ['Zancadas caminando', 3, 16], ['Hip thrust en máquina', 3, 15], ['Elevaciones laterales con mancuernas', 3, 20], ['Extensión de tríceps con cuerda', 2, 15], ['Elevación de piernas en banco', 3, 20]]],
+      ['Viernes · Cuerpo completo C', 5, [['Kettlebell swing', 3, 15], ['Flexiones declinadas', 3, 15], ['Remo con mancuerna', 3, 15], ['Sentadilla búlgara con mancuernas', 3, 12], ['Face pull en polea', 3, 20], ['Aducción de cadera en máquina', 2, 20], ['Curl martillo con mancuernas', 2, 15], ['Encogimientos con mancuernas', 2, 20], ['Russian twist', 3, 30]]]
     ]
   };
   const NOMBRE_OBJ = { fuerza: 'fuerza', hipertrofia: 'masa muscular', resistencia: 'resistencia' };
@@ -5628,38 +5734,38 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      Al cargar la rutina recomendada cada ejercicio se cambia al azar por uno de su grupo; las repeticiones se ajustan
      al rango ideal del ejercicio elegido. En fuerza, el básico con el que abre cada día no cambia. */
   const EQUIVALENTES = [
-    ['Press de banca', 'Press de banca con mancuernas', 'Press de pecho en máquina', 'Press de banca en Smith'],
+    ['Press de banca con barra', 'Press de banca con mancuernas', 'Press de pecho en máquina', 'Press de banca en Smith'],
     ['Press inclinado con mancuernas', 'Press de banca inclinado', 'Press inclinado en Smith', 'Press inclinado en máquina'],
     ['Fondos en paralelas', 'Press declinado con mancuernas', 'Press de banca declinado'],
-    ['Cruce de poleas', 'Pec deck', 'Aperturas con mancuernas', 'Aperturas en máquina'],
-    ['Press de hombros con mancuernas', 'Press Arnold', 'Press de hombros en máquina'],
+    ['Cruce de poleas', 'Aperturas en Pec Deck', 'Aperturas con mancuernas', 'Aperturas en Pec Deck'],
+    ['Press militar con mancuernas sentado', 'Press Arnold', 'Press de hombros en máquina'],
     ['Elevaciones laterales con mancuernas', 'Elevaciones laterales en polea', 'Elevaciones laterales en máquina'],
-    ['Face pull con cuerda', 'Pec deck inverso', 'Pájaros con mancuernas'],
-    ['Extensión de tríceps con cuerda', 'Extensión de tríceps en polea', 'Extensión de tríceps con barra en polea', 'Extensión de tríceps en máquina'],
-    ['Extensión de tríceps tras nuca en polea', 'Extensión de tríceps tras nuca con mancuerna', 'Press francés con mancuernas', 'Press francés'],
-    ['Jalón al pecho', 'Jalón al pecho agarre cerrado', 'Jalón al pecho agarre supino', 'Dominadas asistidas'],
-    ['Remo con barra', 'Remo Pendlay', 'Remo en T'],
-    ['Remo en polea baja', 'Remo en máquina', 'Remo en polea baja agarre abierto', 'Remo con mancuernas en banco inclinado'],
-    ['Remo con mancuerna', 'Remo unilateral en polea baja', 'Remo en polea baja (triángulo)'],
-    ['Pullover en polea alta', 'Jalón con brazos rectos'],
-    ['Encogimientos con mancuernas', 'Encogimientos con barra', 'Encogimientos en máquina', 'Encogimientos en Smith'],
-    ['Curl inclinado con mancuernas', 'Curl de bíceps con mancuernas', 'Curl con barra Z', 'Curl predicador con barra', 'Curl en polea', 'Curl de bíceps con barra', 'Curl predicador en máquina'],
+    ['Face pull en polea', 'Pec deck inverso', 'Pájaros con mancuernas'],
+    ['Extensión de tríceps con cuerda', 'Extensión de tríceps con barra', 'Extensión de tríceps con barra', 'Extensión de tríceps en máquina'],
+    ['Tríceps encima de la cabeza (cuerda)', 'Extensión de tríceps tras nuca con mancuerna', 'Press francés con mancuernas', 'Press francés'],
+    ['Jalón al pecho abierto en polea', 'Jalón al pecho cerrado en polea', 'Jalón al pecho agarre supino', 'Dominadas asistidas'],
+    ['Remo con barra de pie', 'Remo con barra de pie', 'Remo con barra de pie'],
+    ['Remo en polea cerrado', 'Remo en máquina', 'Remo en polea abierto', 'Remo con mancuernas en banco inclinado'],
+    ['Remo con mancuerna', 'Remo unilateral en polea baja', 'Remo en polea cerrado'],
+    ['Pullover en polea (barra corta)', 'Pullover en polea (barra corta)'],
+    ['Encogimientos con mancuernas', 'Encogimientos con barra', 'Encogimientos con polea baja', 'Encogimientos en Smith'],
+    ['Curl inclinado con mancuernas', 'Curl de bíceps con mancuernas', 'Curl con barra Z', 'Curl predicador', 'Curl en polea', 'Curl de bíceps con barra', 'Curl predicador en máquina'],
     ['Sentadilla', 'Sentadilla en Smith', 'Sentadilla hack', 'Sentadilla pendular'],
-    ['Prensa de piernas', 'Prensa inclinada', 'Sentadilla hack', 'Sentadilla pendular'],
+    ['Prensa de piernas', 'Prensa de piernas', 'Sentadilla hack', 'Sentadilla pendular'],
     ['Sentadilla goblet', 'Sentadilla en Smith', 'Prensa de piernas'],
-    ['Peso muerto rumano', 'Peso muerto rumano con mancuernas', 'Peso muerto piernas rígidas', 'Peso muerto rumano en Smith'],
-    ['Extensión de cuádriceps', 'Extensión de pierna a una pierna'],
-    ['Curl femoral sentado', 'Curl femoral tumbado', 'Curl femoral', 'Curl femoral de pie'],
-    ['Elevación de pantorrillas de pie', 'Elevación de pantorrillas en prensa', 'Elevación de pantorrillas en Smith', 'Elevación de pantorrillas con mancuernas'],
-    ['Hip thrust', 'Hip thrust en Smith', 'Hip thrust en máquina'],
+    ['Peso muerto rumano con barra', 'Peso muerto rumano con mancuernas', 'Peso muerto piernas rígidas', 'Peso muerto rumano en Smith'],
+    ['Extensión de piernas', 'Extensión de pierna a una pierna'],
+    ['Curl femoral sentado', 'Curl de piernas', 'Curl de piernas', 'Curl femoral de pie'],
+    ['Elevación de gemelos de pie', 'Elevación de pantorrillas en prensa', 'Elevación de pantorrillas en Smith', 'Elevación de pantorrillas con mancuernas'],
+    ['Hip thrust con barra', 'Hip thrust en Smith', 'Hip thrust en máquina'],
     ['Sentadilla búlgara con mancuernas', 'Zancadas con mancuernas', 'Zancadas caminando', 'Step up con mancuernas'],
     ['Aducción de cadera en máquina', 'Aducción de cadera en polea'],
     ['Abducción de cadera en máquina', 'Abducción de cadera en polea'],
     ['Kettlebell swing', 'Pull through en polea'],
-    ['Crunch en polea', 'Crunch en máquina', 'Abdominal en polea'],
+    ['Crunch en polea alta', 'Crunch en máquina'],
     ['Elevación de piernas colgado', 'Elevación de piernas en banco', 'Crunch inverso'],
     ['Pallof press', 'Leñador en polea']
-  ];
+  ].map((g) => [...new Set(g)]).filter((g) => g.length > 1); // v208: sin repetidos tras fusionar
   const al = (a) => a[Math.floor(Math.random() * a.length)];
   function variarRutinas(base, obj) {
     const todos = (ds) => ds.flatMap((d) => d[2].map((e) => e[0]));
@@ -6310,7 +6416,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      v196 · VISTA 3D DEL EJERCICIO (piloto: press de banca, remo con mancuerna y jalón al pecho)
      Registro: añadir un ejercicio = añadir una entrada (clip, tipo de equipo, músculos foco con su color, tempo y cámaras opcionales).
      ==================================================================== */
-  const VERSION_3D = '206';
+  const VERSION_3D = '207';
   const FOCOS_3D = {
     pecho: { m: ['pecho_sup', 'pecho_med', 'pecho_inf'], t: 'Pecho', c: '#ff4d6d' },
     triceps: { m: ['triceps'], t: 'Tríceps', c: '#4d8dff' },
@@ -6323,7 +6429,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   };
   const REGISTRO_3D = {
     'press de banca': { clip: 'pressBanca', eq: 'barra', focos: ['pecho', 'triceps', 'deltAnt'] },
-    'remo con mancuerna': { clip: 'remoMancuerna', eq: 'mancuerna', focos: ['dorsal', 'romboides', 'deltPost', 'biceps'] },
+    'remo con mancuerna': { clip: 'remoMancuerna', eq: 'mancuerna', una: true, focos: ['dorsal', 'romboides', 'deltPost', 'biceps'] },
     'jalon al pecho': { clip: 'jalonPecho', eq: 'pila', focos: ['dorsal', 'trapecio', 'biceps', 'deltPost'] }
   };
   // mismos movimientos con otro nombre (variantes que comparten clip)
@@ -6342,14 +6448,30 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       paso: { kg: PASOS_3D.kg.includes(a.pasoKg) ? a.pasoKg : 5, lb: PASOS_3D.lb.includes(a.pasoLb) ? a.pasoLb : 10 }
     };
   }
+  // v207: con el avatar real (solo creador) el registro viene del módulo 3D (3d/src/registro.js): todo el catálogo animado.
+  // Mientras el módulo carga se usa el registro del piloto; al llegar se repinta.
+  let REG_MOD = null;
+  function registroModulo() {
+    if (REG_MOD || !avatarNuevo()) return;
+    cargarModulo3d().then((m) => {
+      if (REG_MOD || !m.registro3d) return;
+      REG_MOD = new Map();
+      for (const e of m.registro3d().lista) { const k = normalizar(e.n) + '|' + normEq(COD_EQ[e.e] || e.e); if (!REG_MOD.has(k)) REG_MOD.set(k, e); }
+      if (vivo && vivo.ej) pintar3d();
+    }).catch(() => { /* sin 3D: se queda el piloto */ });
+  }
   function reg3dDe(nombre, eq) {
+    if (avatarNuevo()) {
+      registroModulo();
+      if (REG_MOD) return REG_MOD.get(normalizar(nombre) + '|' + normEq(eq)) || null;
+    }
     const r = REGISTRO_3D[normalizar(nombre)];
     return r && r.eq === TIPO_3D[normEq(eq)] ? r : null;
   }
   function reg3dActual() { return vivo && vivo.ej ? reg3dDe(vivo.ej.nombre, vivo.eq) : null; }
   // Calculador de carga: el dato de la app es el TOTAL (barra incluida; mancuernas = las dos; pila = lo que marca).
   // Greedy con el inventario de discos configurado; si no cuadra, se avisa y en 3D solo se ve lo que sí se puede cargar.
-  function calcularCarga(eq, total, u) {
+  function calcularCarga(eq, total, u, una) {
     const c3 = ajustes3d();
     const f = (v) => fmt.format(Math.round(v * 100) / 100) + ' ' + u;
     const t = Number.isFinite(total) && total > 0 ? total : 0;
@@ -6368,9 +6490,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       return { ...base, discos, etiqueta, aviso };
     }
     if (eq === 'mancuernas' || eq === 'disco') {
-      const cada = eq === 'disco' ? t : t / 2;
-      return { tipo: 'mancuerna', kg: aKg(cada, u), aviso: '', etiqueta: !t ? 'Sin peso' : eq === 'disco' ? f(t) : f(cada) + ' por mano · ' + f(t) + ' total' };
+      // «una»: ejercicio a una mano (remo con mancuerna…): el número es el de la única mancuerna
+      const cada = eq === 'disco' || una ? t : t / 2;
+      return { tipo: 'mancuerna', kg: aKg(cada, u), una: !!una, aviso: '', etiqueta: !t ? 'Sin peso' : eq === 'disco' ? f(t) : una ? f(t) + (una === 'mancuerna' ? ' · una mancuerna' : una === 'kettlebell' ? ' · kettlebell' : ' · una mano') : f(cada) + ' por mano · ' + f(t) + ' total' };
     }
+    if (eq === 'corporal') return { tipo: 'corporal', aviso: '', etiqueta: t ? 'Peso corporal + ' + f(t) + ' de lastre' : 'Peso corporal' };
     const paso = c3.paso[u], max = paso * 20;
     let sel = t / paso, aviso = '';
     if (t > max + 1e-9) { sel = 20; aviso = 'La pila llega a ' + f(max) + ' (20 placas de ' + f(paso) + '). Cambia el peso de cada placa en ⚙.'; }
@@ -6436,7 +6560,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (!ahora) return;
       const c3 = ajustes3d();
       motor3d.estilo({ discos: c3.estilo, etiqueta: c3.etiqueta });
-      motor3d.ejercicio({ clip: ahora.clip, focos: ahora.focos.map((k) => FOCOS_3D[k]), tempo: ahora.tempo, camaras: ahora.camaras });
+      motor3d.ejercicio({ clip: ahora.clip, focos: ahora.focos.map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: ahora.tempo, camaras: ahora.camaras });
       motor3d.reservar($('e3dTecnica'));
       motor3d.pausar(false);
       actualizarSvgVivo();
@@ -6449,7 +6573,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('e3dRespaldoNota').textContent = sinWebgl ? 'Tu dispositivo no puede mostrar la animación 3D.' : 'Cargando la vista 3D…';
   }
   function cargar3d(mostrado, u) {
-    const c = calcularCarga(vivo.eq, mostrado, u);
+    const r3 = reg3dActual();
+    // v208: máquinas cargadas con discos (prensa): el número son los discos (el carro no cuenta), repartidos en los dos cuernos
+    const c = calcularCarga(r3 && r3.carga === 'discos' ? 'smith' : vivo.eq, mostrado, u, (r3 && r3.una) || false);
     $('e3dRespaldoPeso').textContent = c.etiqueta;
     const av = $('e3dAviso');
     av.textContent = c.aviso; av.hidden = !c.aviso;
@@ -6502,7 +6628,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (motor3d) motor3d.estilo({ discos: b.dataset.v });
   });
   // v206 · avatar real con rig de Mixamo: solo para el creador mientras está en pruebas; los demás siguen con el maniquí
-  function avatarNuevo() { return esCreador() && localStorage.getItem('lode.avatar3d') === '1'; }
+  // v208 · el creador puede publicarlo para todos desde Perfil → Administrador (bandera en el servidor, guardada aquí)
+  function avatarNuevo() { return localStorage.getItem('lode.publico3d') === '1' || (esCreador() && localStorage.getItem('lode.avatar3d') === '1'); }
   $('e3dAvatar').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !esCreador()) return;
     try { localStorage.setItem('lode.avatar3d', b.dataset.v); } catch (err) { /* nada */ }
@@ -8174,19 +8301,19 @@ void main(){
   }
   // Nombres de Hevy (en inglés) → ejercicio del catálogo. Clave: «nombre|equipo» (equipo vacío = por defecto)
   const HEVY_TXT = [
-    'bench press||Press de banca', 'bench press|mancuernas|Press de banca con mancuernas', 'bench press|smith|Press de banca en Smith', 'bench press|maquina|Press de pecho en máquina',
+    'bench press||Press de banca con barra', 'bench press|mancuernas|Press de banca con mancuernas', 'bench press|smith|Press de banca en Smith', 'bench press|maquina|Press de pecho en máquina',
     'incline bench press||Press de banca inclinado', 'incline bench press|mancuernas|Press inclinado con mancuernas', 'incline bench press|smith|Press inclinado en Smith', 'incline bench press|maquina|Press inclinado en máquina',
     'decline bench press||Press de banca declinado', 'decline bench press|mancuernas|Press declinado con mancuernas', 'decline bench press|smith|Press declinado en Smith',
     'close grip bench press||Press de banca agarre cerrado', 'chest press||Press de pecho en máquina', 'incline chest press||Press inclinado en máquina',
-    'chest fly||Pec deck', 'chest fly|mancuernas|Aperturas con mancuernas', 'incline chest fly|mancuernas|Aperturas inclinadas con mancuernas', 'butterfly||Pec deck', 'pec deck||Pec deck',
-    'cable fly crossovers||Cruce de poleas', 'cable crossover||Cruce de poleas', 'cable fly||Cruce de poleas', 'low cable fly crossovers||Cruce de poleas bajo', 'low cable fly||Cruce de poleas bajo',
+    'chest fly||Aperturas en Pec Deck', 'chest fly|mancuernas|Aperturas con mancuernas', 'incline chest fly|mancuernas|Aperturas inclinadas con mancuernas', 'butterfly||Aperturas en Pec Deck', 'pec deck||Aperturas en Pec Deck',
+    'cable fly crossovers||Cruce de poleas', 'cable crossover||Cruce de poleas', 'cable fly||Cruce de poleas', 'low cable fly crossovers||Aperturas en polea baja', 'low cable fly||Aperturas en polea baja',
     'pullover|mancuernas|Pullover con mancuerna', 'push up||Flexiones', 'decline push up||Flexiones declinadas', 'diamond push up||Flexiones diamante',
     'chest dip||Fondos en paralelas', 'triceps dip||Fondos', 'dips||Fondos', 'bench dip||Fondos en banco',
-    'pull up||Dominadas', 'pull up|maquina|Dominadas asistidas', 'chin up||Dominadas supinas', 'lat pulldown||Jalón al pecho', 'lat pulldown close grip||Jalón al pecho agarre cerrado',
-    'reverse grip lat pulldown||Jalón al pecho agarre supino', 'straight arm lat pulldown||Jalón con brazos rectos', 'seated cable row||Remo en polea baja', 'seated row||Remo en máquina',
-    'bent over row||Remo con barra', 'bent over row|mancuernas|Remo con mancuerna', 'dumbbell row||Remo con mancuerna', 'pendlay row||Remo Pendlay', 't bar row||Remo en T',
+    'pull up||Dominadas', 'pull up|maquina|Dominadas asistidas', 'chin up||Dominadas supinas', 'lat pulldown||Jalón al pecho abierto en polea', 'lat pulldown close grip||Jalón al pecho cerrado en polea',
+    'reverse grip lat pulldown||Jalón al pecho agarre supino', 'straight arm lat pulldown||Pullover en polea (barra corta)', 'seated cable row||Remo en polea baja', 'seated row||Remo en máquina',
+    'bent over row||Remo con barra de pie', 'bent over row|mancuernas|Remo con mancuerna', 'dumbbell row||Remo con mancuerna', 'pendlay row||Remo con barra de pie', 't bar row||Remo con barra de pie',
     'chest supported incline row|mancuernas|Remo con mancuernas en banco inclinado', 'inverted row||Remo invertido',
-    'deadlift||Peso muerto', 'romanian deadlift||Peso muerto rumano', 'romanian deadlift|mancuernas|Peso muerto rumano con mancuernas', 'romanian deadlift|smith|Peso muerto rumano en Smith',
+    'deadlift||Peso muerto', 'romanian deadlift||Peso muerto rumano con barra', 'romanian deadlift|mancuernas|Peso muerto rumano con mancuernas', 'romanian deadlift|smith|Peso muerto rumano en Smith',
     'stiff leg deadlift||Peso muerto piernas rígidas', 'sumo deadlift||Peso muerto sumo', 'rack pull||Rack pull', 'good morning||Buenos días',
     'shrug||Encogimientos con barra', 'shrug|mancuernas|Encogimientos con mancuernas', 'shrug|smith|Encogimientos en Smith', 'back extension||Hiperextensiones', 'hyperextension||Hiperextensiones',
     'overhead press||Press militar', 'overhead press|mancuernas|Press de hombros con mancuernas', 'overhead press|smith|Press militar en Smith', 'seated overhead press||Press militar sentado',
@@ -8202,20 +8329,20 @@ void main(){
     'triceps extension|mancuernas|Extensión de tríceps tras nuca con mancuerna', 'triceps extension|maquina|Extensión de tríceps en máquina',
     'overhead triceps extension||Extensión de tríceps tras nuca en polea', 'overhead triceps extension|mancuernas|Extensión de tríceps tras nuca con mancuerna',
     'skullcrusher||Press francés', 'skullcrusher|mancuernas|Press francés con mancuernas', 'triceps kickback||Patada de tríceps con mancuerna', 'triceps kickback|polea|Patada de tríceps en polea',
-    'crunch||Crunch', 'crunch|polea|Crunch en polea', 'crunch|maquina|Crunch en máquina', 'cable crunch||Crunch en polea', 'plank||Plancha', 'side plank||Plancha lateral',
+    'crunch||Crunch', 'crunch|polea|Crunch en polea alta', 'crunch|maquina|Crunch en máquina', 'cable crunch||Crunch en polea alta', 'plank||Plancha', 'side plank||Plancha lateral',
     'hanging leg raise||Elevación de piernas colgado', 'lying leg raise||Elevación de piernas en banco', 'leg raise||Elevación de piernas en banco', 'ab wheel||Rueda abdominal',
     'russian twist||Russian twist', 'bicycle crunch||Abdominales bicicleta', 'dead bug||Dead bug',
     'squat||Sentadilla', 'squat|smith|Sentadilla en Smith', 'squat|corporal|Sentadilla con peso corporal', 'full squat||Sentadilla', 'front squat||Sentadilla frontal',
     'goblet squat||Sentadilla goblet', 'hack squat||Sentadilla hack', 'pendulum squat||Sentadilla pendular', 'sissy squat||Sentadilla sissy',
     'bulgarian split squat||Sentadilla búlgara con mancuernas', 'bulgarian split squat|smith|Sentadilla búlgara en Smith', 'leg press||Prensa de piernas', 'leg press horizontal||Prensa de piernas',
-    'leg extension||Extensión de pierna', 'single leg extensions||Extensión de pierna a una pierna', 'lunge||Zancadas con mancuernas', 'lunge|barra|Zancadas con barra', 'lunge|smith|Zancadas en Smith',
+    'leg extension||Extensión de piernas', 'single leg extensions||Extensión de pierna a una pierna', 'lunge||Zancadas con mancuernas', 'lunge|barra|Zancadas con barra', 'lunge|smith|Zancadas en Smith',
     'walking lunge||Zancadas caminando', 'step up||Step up con mancuernas',
-    'lying leg curl||Curl femoral tumbado', 'seated leg curl||Curl femoral sentado', 'standing leg curl||Curl femoral de pie', 'leg curl||Curl femoral', 'nordic hamstrings curls||Curl nórdico',
-    'hip thrust||Hip thrust', 'hip thrust|smith|Hip thrust en Smith', 'hip thrust|maquina|Hip thrust en máquina', 'glute bridge||Puente de glúteo',
+    'lying leg curl||Curl de piernas', 'seated leg curl||Curl femoral sentado', 'standing leg curl||Curl femoral de pie', 'leg curl||Curl de piernas', 'nordic hamstrings curls||Curl nórdico',
+    'hip thrust||Hip thrust con barra', 'hip thrust|smith|Hip thrust en Smith', 'hip thrust|maquina|Hip thrust en máquina', 'glute bridge||Puente de glúteo',
     'glute kickback||Patada de glúteo en polea', 'glute kickback|maquina|Patada de glúteo en máquina', 'hip abduction||Abducción de cadera en máquina', 'cable pull through||Pull through en polea',
-    'kettlebell swing||Kettlebell swing', 'standing calf raise||Elevación de pantorrillas de pie', 'standing calf raise|smith|Elevación de pantorrillas en Smith',
+    'kettlebell swing||Kettlebell swing', 'standing calf raise||Elevación de gemelos de pie', 'standing calf raise|smith|Elevación de pantorrillas en Smith',
     'standing calf raise|mancuernas|Elevación de pantorrillas con mancuernas', 'seated calf raise||Elevación de pantorrillas sentado', 'calf press||Elevación de pantorrillas en prensa',
-    'calf raise||Elevación de pantorrillas', 'burpee||Burpees', 'thruster||Thruster con barra', 'power clean||Cargada de potencia'
+    'calf raise||Elevación de gemelos de pie', 'burpee||Burpees', 'thruster||Thruster con barra', 'power clean||Cargada de potencia'
   ];
   const HEVY_MAP = new Map(HEVY_TXT.map((t) => { const [b, e, n] = t.split('|'); return [b + '|' + e, n]; }));
   function equipoTexto(t) {
@@ -8321,6 +8448,7 @@ void main(){
       (res.calentamiento ? (res.calentamiento === 1 ? ' Incluye 1 serie de calentamiento, que no cuenta' : ' Incluye ' + res.calentamiento + ' series de calentamiento, que no cuentan') + ' para tus récords.' : '') +
       (omitidas ? (res.sinReps === 1 ? ' Se omite 1 serie' : ' Se omiten ' + res.sinReps + ' series') + ' sin repeticiones (por tiempo o distancia).' : '') + ' ¿Importarlos?', 'Importar');
     if (!ok) return;
+    contarFusion(renombrarFusionados(aAñadir, null)); // v208: nombres fusionados
     aAñadir.forEach((r) => registros.push(r));
     registros.sort((a, b) => (b.fecha || 0) - (a.fecha || 0));
     guardar();
@@ -8475,6 +8603,7 @@ void main(){
       }
       if (d.usuario && typeof d.usuario === 'object') { usuario = Object.assign({}, d.usuario, usuario); escribir(K_USUARIO, usuario); }
       if (d.academia && typeof d.academia === 'object' && d.academia.q && (d.academia.xp || 0) > ((leer('lode.academia.v1', null) || {}).xp || 0)) escribir('lode.academia.v1', d.academia);
+      contarFusion(renombrarFusionados(registros, rutinas)); // v208: nombres fusionados
       guardar(); guardarRutinas(); guardarComidas();
       if (Array.isArray(d.sesiones)) {
         const sids = new Set(sesionesMeta.map((x) => x.id));
@@ -9975,7 +10104,7 @@ void main(){
   const K_PP = 'lode.perfil-publico.v1';
   let pp = leer(K_PP, null);
   if (!pp || typeof pp !== 'object' || !pp.usuario || !pp.codigo) pp = null;
-  const guardarPP = () => (pp ? escribir(K_PP, pp) : localStorage.removeItem(K_PP));
+  const guardarPP = () => { const r = pp ? escribir(K_PP, pp) : localStorage.removeItem(K_PP); if (typeof revisarAdmin === 'function') try { revisarAdmin(); } catch (e) { /* aún no está listo */ } return r; };
   async function apiPerfil(ruta, opc) {
     opc = opc || {};
     const h = {};
@@ -10241,6 +10370,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
+  const VERSION_APP = 'v208'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -10296,7 +10426,7 @@ void main(){
       if (localStorage.getItem(USO_K.no) === '1') { localStorage.removeItem(USO_K.pend); return; }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
-      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: 'v206', tz, mod: modelo.slice(0, 40), dias: P });
+      const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: VERSION_APP, tz, mod: modelo.slice(0, 40), dias: P });
       let ok = false;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(PERFIL_API + '/uso', new Blob([cuerpo], { type: 'text/plain' }))); } catch (e) { ok = false; }
       if (!ok) { try { fetch(PERFIL_API + '/uso', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) { /* nada */ } }
@@ -10327,7 +10457,58 @@ void main(){
     if (si && typeof rutinaDelCreador === 'function') rutinaDelCreador();
     $('latAdmin').hidden = !si;
     LAT.extra = si ? 70 : 0;
+    pintarPfAdmin();
   }
+  /* v208 · Perfil → Administrador (solo el creador) y número de versión al final del perfil */
+  function pintarPfAdmin() {
+    const si = esCreador();
+    $('pfAdmin').hidden = !si;
+    $('pfVersionNum').textContent = VERSION_APP;
+    if (!si) return;
+    $('admVer3d').checked = localStorage.getItem('lode.avatar3d') === '1';
+    $('admPub3d').checked = localStorage.getItem('lode.publico3d') === '1';
+  }
+  function recargar3d() { if (typeof motor3d !== 'undefined' && motor3d) { destruir3d(); pintar3d(); } }
+  async function leerConfig() {
+    try {
+      const r = await fetch(PERFIL_API + '/config', { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      const antes = localStorage.getItem('lode.publico3d') === '1';
+      localStorage.setItem('lode.publico3d', d.publico3d ? '1' : '0');
+      if (antes !== !!d.publico3d) { pintarPfAdmin(); recargar3d(); }
+    } catch (e) { /* sin conexión: se usa lo guardado */ }
+  }
+  $('admVer3d').addEventListener('change', (e) => {
+    if (!esCreador()) return;
+    try { localStorage.setItem('lode.avatar3d', e.target.checked ? '1' : '0'); } catch (err) { /* nada */ }
+    $('admEstado').textContent = e.target.checked ? 'Listo: abre un entreno y verás las animaciones 3D nuevas.' : 'Desactivado: vuelves a ver el maniquí de siempre.';
+    recargar3d();
+  });
+  $('admPub3d').addEventListener('change', async (e) => {
+    const quiere = e.target.checked;
+    if (!esCreador()) { e.target.checked = !quiere; return; }
+    if (quiere && !confirm('¿Publicar las animaciones 3D nuevas para todos los usuarios?')) { e.target.checked = false; return; }
+    e.target.disabled = true; $('admEstado').textContent = 'Guardando…';
+    try {
+      const r = await fetch(PERFIL_API + '/config', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pp.codigo }, body: JSON.stringify({ publico3d: quiere }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) throw new Error(r.status === 404 ? 'el servidor aún no tiene esta opción' : (d.error || 'error ' + r.status));
+      localStorage.setItem('lode.publico3d', quiere ? '1' : '0');
+      $('admEstado').textContent = quiere ? 'Publicado: todos verán las animaciones 3D nuevas al abrir la app.' : 'Retirado: solo tú las ves (si tienes activada la primera opción).';
+      recargar3d();
+    } catch (err) {
+      e.target.checked = !quiere;
+      $('admEstado').textContent = 'No se pudo guardar: ' + err.message + '.';
+    } finally { e.target.disabled = false; }
+  });
+  $('pfBuscarAct').addEventListener('click', async () => {
+    const b = $('pfBuscarAct'); b.disabled = true; b.textContent = 'Buscando…';
+    try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { /* nada */ }
+    setTimeout(() => { b.disabled = false; b.textContent = 'Buscar actualización'; }, 2500);
+  });
+  leerConfig();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) leerConfig(); });
   revisarAdmin();
   /* v193 · Rutina personal de Alejandro: se añade UNA sola vez y solo en el teléfono del creador (perfil @alejandro_mendoza
      con su código, que solo existe en su dispositivo). Si la borra, no vuelve a aparecer. */
@@ -10336,8 +10517,8 @@ void main(){
     if (!esCreador() || localStorage.getItem(K) === '1') return;
     const nombre = 'Lunes · Pecho, hombros, tríceps y trapecio';
     if (!rutinas.some((r) => normalizar(r.nombre) === normalizar(nombre)) && rutinas.length < MAX_RUTINAS) {
-      const ejs = [['Press plano con barra (libre)', 3, 8], ['Press inclinado con mancuernas', 3, 10], ['Aperturas con mancuernas', 2, 15], ['Press militar con mancuernas', 2, 10],
-        ['Elevaciones laterales con mancuernas', 3, 15], ['Extensión de tríceps en polea', 3, 12], ['Extensión de tríceps por encima de la cabeza con polea', 2, 10], ['Encogimiento de hombros en polea baja (barra)', 2, 12]];
+      const ejs = [['Press de banca con barra', 3, 8], ['Press inclinado con mancuernas', 3, 10], ['Aperturas con mancuernas', 2, 15], ['Press militar con mancuernas', 2, 10],
+        ['Elevaciones laterales con mancuernas', 3, 15], ['Extensión de tríceps con barra', 3, 12], ['Tríceps encima de la cabeza (barra)', 2, 10], ['Encogimientos con polea baja', 2, 12]];
       const lunesLibre = !rutinas.some((r) => (r.dias || []).includes(1));
       rutinas.push({ id: idNuevo(), nombre, ejercicios: ejs.map(([n, se, re]) => ({ nombre: n, equipo: 'auto', series: se, reps: re, unir: false })), dias: lunesLibre ? [1] : [] });
       guardarRutinas();
@@ -10559,6 +10740,12 @@ void main(){
     });
     tb.append(tbody); tw.append(tb); g9.append(disp.length ? tw : el('p', 'Sin datos todavía.', 'nota'));
     cuerpo.append(kpis, res, g1, g2, g3, g4, g5, g6, g7, g8, g9);
+    // ronda 3: catálogo en este teléfono (referencias migradas por fusiones y las que aún usan ejercicios eliminados)
+    try {
+      const fu = JSON.parse(localStorage.getItem('lode.fusiones.v1') || '{}'), el3 = typeof contarEliminados === 'function' ? contarEliminados() : {};
+      const partes = Object.entries(el3).map(([a, c]) => `«${a}»: ${c.registros} series y ${c.rutinas} en rutinas (propuesta: migrar a «${c.propuesta}»)`);
+      cuerpo.append(el('p', `Catálogo en este teléfono: ${fu.n || 0} referencias migradas por fusiones. Ejercicios eliminados: ${partes.length ? partes.join('; ') : 'ninguna referencia'}.`, 'nota'));
+    } catch (e) { /* nada */ }
   }
   $('latAdmin').addEventListener('click', () => {
     if (!esCreador()) return;
@@ -11328,6 +11515,7 @@ void main(){
     try { localStorage.setItem(CLAVE, JSON.stringify(regs)); } catch (e) { /* nada */ }
   }
   function aplicarDatos() {
+    migrarFusiones(); // v208: datos de la nube con nombres de ejercicios fusionados
     registros = (() => { const d = leer(CLAVE, []); return Array.isArray(d) ? d.filter(esValido) : []; })();
     rutinas = (() => { const d = leer(K_RUT, []); return Array.isArray(d) ? d.map(limpiarRutina).filter(Boolean) : []; })();
     const c = leer(K_COMIDAS, {}); comidas = c && typeof c === 'object' && !Array.isArray(c) ? c : {};
@@ -11571,7 +11759,8 @@ void main(){
       const recargar = () => { if (recargada) return; recargada = true; location.reload(); };
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (recargada) return;
-        if (bienvenidaVisible()) recargar(); else pendiente = true;
+        // v208: se recarga al momento (antes solo si se veía la bienvenida); solo se espera si hay un entreno en curso
+        if (bienvenidaVisible() || !vivo) recargar(); else pendiente = true;
       });
       document.addEventListener('visibilitychange', () => { if (document.hidden && pendiente && !vivo) recargar(); });
     });

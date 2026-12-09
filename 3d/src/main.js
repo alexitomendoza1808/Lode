@@ -5,14 +5,16 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
 import { crearCuerpo, posar, agarrar, MID, liberarGeometrias, baseQ, baseQX } from './cuerpo.js';
 import { cargarAvatar } from './rig.js';
-import { clipsAvatar } from './clips.js';
+import { crearDefs } from './biblioteca.js';
 import CFG_AVATAR from '../avatar/avatar.config.json';
 import { materialPiel, materialShort, materialPielAvatar, crearLinea, crearSombra, liberarSombra } from './materiales.js';
-import { crearMateriales, Barra, Mancuerna, Pila, Cable, DISCO_KG, DISCO_LB, liberarGeos, liberar } from './equipo.js';
+import { crearMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, DISCO_KG, DISCO_LB, liberarGeos, liberar } from './equipo.js';
 import { CLIPS, fase, duracion } from './ejercicios.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ROJO = new THREE.Color(0xff3d1c);
+
+export { registro3d } from './registro.js';
 
 export function soportado() {
   try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch (e) { return false; }
@@ -100,7 +102,7 @@ export function crearMotor(cont, op = {}) {
       const mat = materialPielAvatar(mallas[0].material.normalMap, CFG_AVATAR.piel);
       mallas.forEach((o) => { o.material.dispose(); o.material = mat; });
       avatarReal = { raiz, mallas, mat };
-      const previo = act && act.cfg;
+      const previo = (act && act.cfg) || pedido;
       if (act) desmontar();
       mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz);
       escena.remove(maniqui.raiz);
@@ -108,7 +110,7 @@ export function crearMotor(cont, op = {}) {
       escena.add(raiz);
       mixer = new THREE.AnimationMixer(raiz);
       uPiel = mat.userData.u;
-      defs = Object.assign({}, CLIPS, clipsAvatar(rig.M));
+      defs = crearDefs(rig);
       clips.clear();
       if (previo) ejercicio(previo);
       if (op.alAvatar) op.alAvatar(true);
@@ -116,13 +118,14 @@ export function crearMotor(cont, op = {}) {
   }
   const mats = crearMateriales();
 
-  const lineas = { L: crearLinea(), R: crearLinea() };
-  escena.add(lineas.L, lineas.R);
+  // líneas neón: L/R siguen los brazos; PL/PR las piernas (ejercicios de pierna)
+  const lineas = { L: crearLinea(), R: crearLinea(), PL: crearLinea(), PR: crearLinea() };
+  escena.add(lineas.L, lineas.R, lineas.PL, lineas.PR);
   const sombrasPies = [crearSombra(0.09, 0.15, 0.6), crearSombra(0.09, 0.15, 0.6)];
   sombrasPies.forEach((s) => escena.add(s));
 
   /* ---------- estado ---------- */
-  let act = null;           // ejercicio actual { cfg, def, T, accion, props, eq, sombras }
+  let act = null, pedido = null; // pedido: último ejercicio pedido (aunque el maniquí no lo tenga: se monta al llegar el avatar)           // ejercicio actual { cfg, def, T, accion, props, eq, sombras }
   let carga = null;         // última carga recibida
   let estilo = { discos: 'negro', etiqueta: true };
   const clips = new Map();
@@ -131,9 +134,9 @@ export function crearMotor(cont, op = {}) {
 
   /* ---------- clips: la pose de cada fase se hornea en un AnimationClip ---------- */
   function hornear(nombre, def, T) {
-    const clave = (cuerpo.real ? 'R:' : 'M:') + nombre + '|' + [T.con, T.arriba, T.exc, T.abajo].join(',');
+    const clave = (cuerpo.real ? 'R:' : 'M:') + nombre + '|' + [T.con, T.arriba, T.exc, T.abajo, T.ciclo || 1].join(',');
     if (clips.has(clave)) return clips.get(clave);
-    const dur = duracion(T), M = 90;
+    const dur = duracion(T), M = 90 * (T.ciclo || 1);
     const times = new Float32Array(M + 1);
     const qs = cuerpo.huesos.map(() => new Float32Array((M + 1) * 4));
     const hp = new Float32Array((M + 1) * 3);
@@ -159,6 +162,7 @@ export function crearMotor(cont, op = {}) {
 
   /* ---------- equipo ---------- */
   function crearEquipo(def) {
+    if (def.nuevo) return crearEquipoNuevo(def);
     const eq = { tipo: def.equipo };
     if (def.equipo === 'barra') { eq.obj = new Barra(mats); escena.add(eq.obj.grupo); }
     else if (def.equipo === 'mancuerna' && cuerpo.real) { eq.obj = new Mancuerna(mats); eq.mundo = true; escena.add(eq.obj.grupo); }
@@ -175,6 +179,37 @@ export function crearMotor(cont, op = {}) {
     }
     return eq;
   }
+  // v207: equipo de la librería (avatar real): todo se coloca cada cuadro desde la definición del ejercicio
+  function crearEquipoNuevo(def) {
+    const e = def.eq, eq = { tipo: e.tipo === 'mancuernas' ? 'mancuerna' : e.tipo, nuevo: true, partes: [], cables: [] };
+    if (e.tipo === 'barra') { eq.obj = new Barra(mats, { cuernos: e.cuernos, ez: e.ez }); escena.add(eq.obj.grupo); }
+    else if (e.tipo === 'disco') { eq.obj = new DiscoSuelto(mats); escena.add(eq.obj.grupo); }
+    else if (e.tipo === 'mancuernas') {
+      eq.manc = (e.manos || ['L', 'R']).map((k) => { const o = e.kettlebell ? new Kettlebell(mats) : new Mancuerna(mats); escena.add(o.grupo); return { k, o }; });
+      eq.obj = eq.manc[0].o;
+    } else if (e.tipo === 'pila') {
+      eq.obj = new Pila(mats, def.pila);
+      escena.add(eq.obj.grupo);
+      for (const ruta of def.cables(0)) { const c = new Cable(mats, ruta.length - 1); eq.cables.push(c); escena.add(c.grupo); }
+    }
+    if (def.partes) for (const pt of def.partes(mats)) { eq.partes.push(pt); escena.add(pt.obj); }
+    return eq;
+  }
+  const _qe = new THREE.Quaternion();
+  function moverEquipoNuevo(def, eq, p, ag, dt) {
+    if (eq.tipo === 'barra' || eq.tipo === 'disco') {
+      const b = def.barra(p);
+      eq.obj.grupo.position.copy(b.pos);
+      eq.obj.grupo.quaternion.setFromUnitVectors(V(1, 0, 0), b.eje.clone().normalize());
+      eq.obj.actualizar(dt); eq.obj.grupo.updateMatrixWorld(true);
+    } else if (eq.manc) {
+      for (const { k, o } of eq.manc) { const a = ag[k]; o.grupo.position.copy(a.grip); o.grupo.quaternion.copy(baseQX(a.dir, a.eje)); o.actualizar(dt); }
+    } else if (eq.tipo === 'pila') {
+      eq.obj.actualizar(Math.max(0, def.subida(p)));
+      def.cables(p).forEach((ruta, i) => { if (eq.cables[i]) eq.cables[i].poner(ruta.map((q) => q || eq.obj.arriba(V(0, 0, 0)))); });
+    }
+    if (eq.partes.length) { const A = def.A(p); for (const pt of eq.partes) pt.upd(p, A, ag); }
+  }
   function barraJalon() {
     const g = new THREE.Group();
     const cil = (len, r, mat, x, y, rz = 0) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 16), mat); m.rotation.z = Math.PI / 2 + rz; m.position.set(x, y, 0); g.add(m); return m; };
@@ -188,6 +223,13 @@ export function crearMotor(cont, op = {}) {
   }
   function quitarEquipo(eq) {
     if (!eq) return;
+    if (eq.nuevo) {
+      for (const { o } of eq.manc || []) { o.grupo.removeFromParent(); liberar(o.grupo); o.dispose(); }
+      if (eq.obj && !eq.manc) { eq.obj.grupo.removeFromParent(); liberar(eq.obj.grupo); if (eq.obj.dispose) eq.obj.dispose(); }
+      for (const c of eq.cables) { c.grupo.removeFromParent(); liberar(c.grupo); }
+      for (const pt of eq.partes) { pt.obj.removeFromParent(); liberar(pt.obj); }
+      return;
+    }
     for (const k of ['obj', 'cable']) if (eq[k]) { eq[k].grupo.removeFromParent(); liberar(eq[k].grupo); if (eq[k].dispose) eq[k].dispose(); }
     if (eq.barra) { eq.barra.removeFromParent(); liberar(eq.barra); }
   }
@@ -200,9 +242,10 @@ export function crearMotor(cont, op = {}) {
       const T = carga.unidad === 'lb' ? DISCO_LB : DISCO_KG;
       eq.obj.carga.estilo = estilo.discos;
       eq.obj.poner(carga.discos.filter((k) => T[k]).map((k) => ({ kg: k, d: T[k][0], g: T[k][1], color: T[k][2] })), anim);
+    } else if (eq.tipo === 'disco' && carga.tipo === 'mancuerna') {
+      eq.obj.poner(carga.kg);
     } else if (eq.tipo === 'mancuerna' && carga.tipo === 'mancuerna') {
-      eq.obj.carga.estilo = 'negro';
-      eq.obj.poner(carga.kg, anim);
+      for (const o of eq.manc ? eq.manc.map((m) => m.o) : [eq.obj]) { o.carga.estilo = 'negro'; o.poner(carga.kg, anim); }
     } else if (eq.tipo === 'pila' && carga.tipo === 'pila') {
       eq.obj.poner(carga.sel);
     }
@@ -437,7 +480,7 @@ export function crearMotor(cont, op = {}) {
     const f = fase(accion.time, T);
     const p = f.p;
     // pulso del músculo: sube al contraer y baja al estirar
-    pulso += (p - pulso) * Math.min(1, dt * 10);
+    pulso += (f.q - pulso) * Math.min(1, dt * 10);
     uPiel.uPulso.value = pulso;
     const foco = focos[iFoco];
     const activos = new Set(foco ? foco.m.map((m) => MID[m]) : []);
@@ -452,7 +495,8 @@ export function crearMotor(cont, op = {}) {
     for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre);
     cuerpo.raiz.updateMatrixWorld(true);
     const eq = act.eq;
-    if (eq.tipo === 'barra') { eq.obj.grupo.position.copy(def.barra(p).pos); eq.obj.actualizar(dt); eq.obj.grupo.updateMatrixWorld(true); }
+    if (eq.nuevo) moverEquipoNuevo(def, eq, p, ag, dt);
+    else if (eq.tipo === 'barra') { eq.obj.grupo.position.copy(def.barra(p).pos); eq.obj.actualizar(dt); eq.obj.grupo.updateMatrixWorld(true); }
     else if (eq.tipo === 'mancuerna') {
       if (eq.mundo) { // avatar real: la mancuerna va en el centro del puño, con el mango a lo largo del agarre
         const a = ag[def.mano || 'R'];
@@ -470,15 +514,21 @@ export function crearMotor(cont, op = {}) {
     // líneas neón: suben en la concéntrica y se apagan al terminar la repetición
     const alfa = f.etapa === 0 ? Math.min(1, f.k * 1.6) : f.etapa === 1 ? 1 : f.etapa === 2 ? Math.max(0, 1 - f.k * 1.4) : 0;
     cuerpo.H.Spine1.getWorldPosition(centro);
-    for (const k of ['L', 'R']) {
+    for (const k of ['L', 'R', 'PL', 'PR']) {
       const ln = lineas[k];
       ln.visible = def.lineas.includes(k) && alfa > 0.01;
       if (!ln.visible) continue;
-      const lado = k === 'L' ? 'Left' : 'Right';
+      const lado = k.endsWith('L') ? 'Left' : 'Right';
       const u = ln.material.uniforms;
-      puntoLinea(lado + 'Arm', 0.06, u.uA.value);
-      puntoLinea(lado + 'ForeArm', 0.055, u.uB.value);
-      puntoLinea(lado + 'Hand', 0.05, u.uC.value);
+      if (k.length === 1) {
+        puntoLinea(lado + 'Arm', 0.06, u.uA.value);
+        puntoLinea(lado + 'ForeArm', 0.055, u.uB.value);
+        puntoLinea(lado + 'Hand', 0.05, u.uC.value);
+      } else {
+        puntoLinea(lado + 'UpLeg', 0.09, u.uA.value);
+        puntoLinea(lado + 'Leg', 0.07, u.uB.value);
+        puntoLinea(lado + 'Foot', 0.06, u.uC.value);
+      }
       u.uAlfa.value = alfa * (reducido ? 0.7 : 1);
       u.uTiempo.value = ahora / 1000;
     }
@@ -517,6 +567,7 @@ export function crearMotor(cont, op = {}) {
       cuerpo.posar(def.pose(p));
       for (const k of PUNTOS) { const b = cuerpo.H[k]; if (b) puntos.push(b.getWorldPosition(V(0, 0, 0))); }
       const cab = cuerpo.H.Head.getWorldPosition(V(0, 0, 0)); puntos.push(cab.add(V(0, 0.2, 0).applyQuaternion(cuerpo.H.Head.getWorldQuaternion(new THREE.Quaternion()))));
+      if (def.nuevo && def.encuadreFn) puntos.push(...def.encuadreFn(p));
       if (def.barra) { const b = def.barra(p).pos, w = def.equipo === 'barra' ? 0.8 : 0.45; puntos.push(b.clone().add(V(w, 0, 0)), b.clone().add(V(-w, 0, 0))); }
     }
     for (const x of def.encuadre || []) puntos.push(V(...x));
@@ -539,6 +590,7 @@ export function crearMotor(cont, op = {}) {
   }
   /* ---------- API ---------- */
   function ejercicio(cfg) {
+    pedido = cfg;
     const def = defs[cfg.clip];
     if (!def) return false;
     const T = Object.assign({}, def.tempo, cfg.tempo || {});
@@ -600,6 +652,9 @@ export function crearMotor(cont, op = {}) {
     medidor(b) { medidor.hidden = !b; },
     // vistas previas: avanza la animación a mano (sin requestAnimationFrame) para grabar cuadros exactos
     avanzar(dt) { if (act) paso(dt, performance.now()); renderer.info.reset(); composer.render(dt); },
+    // vistas previas / revisión: fase exacta (0 estirado … 1 contraído, en la concéntrica) y toma de cámara libre
+    fase(p) { if (!act) return; const T = act.T; const pp = Math.min(1, Math.max(0, p)); act.accion.time = T.ciclo ? Math.min(pp, 0.9999) * duracion(T) : (Math.acos(1 - 2 * pp) / Math.PI) * T.con; act.accion.paused = false; mixer.update(0); paso(0, performance.now()); renderer.info.reset(); composer.render(0); },
+    toma(c) { tomas = [Object.assign({ auto: !c.dist }, c)]; iToma = 0; desde = null; },
     get avatar() { return cuerpo.real ? 'real' : 'maniqui'; },
     destruir() {
       vivo = false;

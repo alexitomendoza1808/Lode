@@ -150,15 +150,20 @@ export const CLIPS = {
 
 // Tempo realista: concéntrica, pausa arriba, excéntrica, pausa abajo. p = posición (0 estirado, 1 contraído)
 export function fase(t, T) {
-  const tot = T.con + T.arriba + T.exc + T.abajo;
+  const uno = T.con + T.arriba + T.exc + T.abajo, reps = T.ciclo || 1, tot = uno * reps;
   let u = ((t % tot) + tot) % tot;
   const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * x);
-  if (u < T.con) return { p: ease(u / T.con), etapa: 0, k: u / T.con };
-  u -= T.con;
-  if (u < T.arriba) return { p: 1, etapa: 1, k: u / T.arriba };
-  u -= T.arriba;
-  if (u < T.exc) return { p: 1 - ease(u / T.exc), etapa: 2, k: u / T.exc };
-  u -= T.exc;
-  return { p: 0, etapa: 3, k: u / T.abajo };
+  // ciclo de varias repeticiones (zancadas caminando: izquierda y derecha): p avanza lineal de 0 a 1 en todo el ciclo y
+  // «q» es la fase de la repetición en curso (para el pulso del músculo y las líneas)
+  const c = u / tot;
+  u -= Math.floor(u / uno) * uno;
+  let r;
+  if (u < T.con) r = { p: ease(u / T.con), etapa: 0, k: u / T.con };
+  else if ((u -= T.con) < T.arriba) r = { p: 1, etapa: 1, k: u / T.arriba };
+  else if ((u -= T.arriba) < T.exc) r = { p: 1 - ease(u / T.exc), etapa: 2, k: u / T.exc };
+  else { u -= T.exc; r = { p: 0, etapa: 3, k: u / T.abajo }; }
+  r.q = r.p;
+  if (T.ciclo) r.p = c;
+  return r;
 }
-export const duracion = (T) => T.con + T.arriba + T.exc + T.abajo;
+export const duracion = (T) => (T.con + T.arriba + T.exc + T.abajo) * (T.ciclo || 1);

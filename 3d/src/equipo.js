@@ -105,19 +105,29 @@ class Cargador {
 
 /* ---------- barra olímpica (2,2 m; manguitos de 41,5 cm) ---------- */
 export class Barra {
-  constructor(mats) {
+  // v208: o.cuernos = x donde empiezan los manguitos de una máquina de discos (prensa): sin barra central, solo los
+  // dos «cuernos» a los lados del carro, cargados con los discos exactos
+  constructor(mats, o = {}) {
     const g = geos();
     this.grupo = new THREE.Group();
     const add = (geo, mat, sx, sy, sz, x = 0) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.x = x; this.grupo.add(m); return m; };
-    add(g.cil, mats.aceroMate, 1.31, 0.0145, 0.0145);
+    const x0 = o.cuernos || 0.655;
+    if (o.ez) {
+      // ronda 3 #153: barra Z (EZ): tramo central con dos «uves» simétricas donde agarran las manos (agarre semisupino)
+      const pts = [[0.655, 0], [0.31, 0], [0.255, 0.032], [0.175, -0.004], [0.12, 0.03], [0, 0.03]];
+      for (const sg of [1, -1]) for (let i = 0; i < pts.length - 1; i++) {
+        const [xa, za] = pts[i], [xb, zb] = pts[i + 1], dx = (xb - xa) * sg, dz = zb - za, L = Math.hypot(dx, dz) + 0.004;
+        const m = add(g.cil, mats.aceroMate, L, 0.0145, 0.0145, sg * (xa + xb) / 2); m.position.z = (za + zb) / 2; m.rotation.y = -Math.atan2(dz, dx);
+      }
+    } else if (!o.cuernos) add(g.cil, mats.aceroMate, 1.31, 0.0145, 0.0145);
     for (const s of [1, -1]) {
-      add(g.cil, mats.acero, 0.415, 0.025, 0.025, s * (0.655 + 0.2075));
-      add(g.cil, mats.acero, 0.02, 0.039, 0.039, s * 0.645);
+      add(g.cil, mats.acero, 0.415, 0.025, 0.025, s * (x0 + 0.2075));
+      add(g.cil, mats.acero, 0.02, 0.039, 0.039, s * (x0 - 0.01));
     }
-    this.carga = new Cargador(mats, 28, 0.657, 1.07);
+    this.carga = new Cargador(mats, 28, x0 + 0.002, x0 + 0.415);
     this.grupo.add(this.carga.grupo);
     this.collar = [1, -1].map((s) => { const m = add(g.cil, mats.marco, 0.032, 0.036, 0.036); m.userData.s = s; return m; });
-    this.cxObj = 0.69; this.cx = 0.69;
+    this.cxObj = x0 + 0.035; this.cx = x0 + 0.035;
   }
   poner(discos, animar) { this.carga.poner(discos, animar); this.cxObj = this.carga.borde + 0.018; if (!animar) this.cx = this.cxObj; }
   actualizar(dt) {
@@ -135,7 +145,7 @@ export class Mancuerna {
   constructor(mats) {
     const g = geos();
     this.grupo = new THREE.Group();
-    const mango = new THREE.Mesh(g.cil, mats.aceroMate); mango.scale.set(0.15, 0.0155, 0.0155); this.grupo.add(mango);
+    const mango = new THREE.Mesh(g.cil, mats.aceroMate); mango.scale.set(0.15, 0.0145, 0.0145); this.grupo.add(mango);
     this.tope = [1, -1].map((s) => { const m = new THREE.Mesh(g.cil, mats.acero); m.scale.set(0.012, 0.027, 0.027); m.position.x = s * 0.078; this.grupo.add(m); return m; });
     this.eje = [1, -1].map((s) => { const m = new THREE.Mesh(g.cil, mats.acero); m.scale.set(0.1, 0.0125, 0.0125); this.grupo.add(m); m.userData.s = s; return m; });
     this.tuerca = [1, -1].map((s) => { const m = new THREE.Mesh(g.cil, mats.marco); m.scale.set(0.022, 0.03, 0.03); this.grupo.add(m); m.userData.s = s; return m; });
@@ -165,6 +175,59 @@ export class Mancuerna {
   }
   ancla(out) { return out.set(0, 0.11, 0).applyMatrix4(this.grupo.matrixWorld); }
   dispose() { this.carga.dispose(); }
+}
+
+/* ---------- revisión #49: kettlebell (pesa rusa) de hierro fundido: el diámetro de la bola crece con la raíz cúbica del peso
+   (8 kg ≈ 16.5 cm, 16 kg ≈ 21 cm, 24 kg ≈ 24 cm, 32 kg ≈ 26 cm). Marco local: x = asa, y = de las manos hacia la bola ---------- */
+export class Kettlebell {
+  constructor(mats) {
+    this.mats = mats; this.grupo = new THREE.Group(); this.kg = -1; this.alto = 0.2;
+    this.carga = { estilo: 'negro', lista: [], dispose() {} };
+    this.poner(16);
+  }
+  poner(kg) {
+    const w = Math.max(2, Math.min(60, kg || 16));
+    if (Math.abs(w - this.kg) < 1e-6) return;
+    this.kg = w;
+    for (const c of [...this.grupo.children]) { this.grupo.remove(c); c.geometry.dispose(); }
+    const d = 0.165 * Math.cbrt(w / 8), R = d / 2, hw = Math.max(0.12, 0.62 * d), hh = 0.05 + 0.25 * d, ra = 0.0165 + 0.004 * Math.cbrt(w / 8);
+    const m = this.mats.hierro || this.mats.marco;
+    const asa = new THREE.Mesh(new THREE.CylinderGeometry(ra, ra, hw, 14), m); asa.rotation.z = Math.PI / 2; this.grupo.add(asa);
+    for (const s of [1, -1]) {
+      const cu = new THREE.Mesh(new THREE.CylinderGeometry(ra, ra * 1.15, hh + R * 0.35, 12), m);
+      cu.position.set(s * (hw / 2 - ra * 0.3), (hh + R * 0.35) / 2, 0); cu.rotation.z = s * 0.18; this.grupo.add(cu);
+    }
+    const bola = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 20), m); bola.scale.y = 0.96; bola.position.y = hh + R * 0.85; this.grupo.add(bola);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.55, 0.01, 24), m); base.position.y = hh + R * 0.85 + R * 0.92; this.grupo.add(base);
+    this.alto = hh + R * 1.85;
+  }
+  actualizar() { return false; }
+  ancla(out) { return out.set(0, this.alto, 0).applyMatrix4(this.grupo.matrixWorld); }
+  dispose() { for (const c of this.grupo.children) c.geometry.dispose(); }
+}
+
+/* ---------- disco suelto sostenido con las manos (crunch con peso, russian twist): tamaño real según el peso ---------- */
+export class DiscoSuelto {
+  constructor(mats) {
+    const g = geos();
+    this.grupo = new THREE.Group();
+    this.cuerpo = new THREE.Mesh(g.disco, mats.placa);
+    this.canto = new THREE.Mesh(g.canto, mats.acero);
+    this.grupo.add(this.cuerpo, this.canto);
+    this.carga = { lista: [] };
+    this.poner(10);
+  }
+  poner(kg) {
+    const ks = Object.keys(DISCO_KG).map(Number).sort((a, b) => a - b);
+    const k = ks.find((x) => x >= kg - 1e-6) || ks[ks.length - 1];
+    const [d, gr] = DISCO_KG[k];
+    this.r = d / 2; this.g = gr;
+    for (const m of [this.cuerpo, this.canto]) m.scale.set(gr, d / 2, d / 2);
+    this.carga.lista = [{ lado: 0, x: 0, d, g: gr }];
+  }
+  actualizar() { return false; }
+  ancla(out) { return out.set(0, this.r + 0.04, 0).applyMatrix4(this.grupo.matrixWorld); }
+  dispose() {}
 }
 
 /* ---------- pila de placas con pin; las placas elegidas suben con el cable ---------- */

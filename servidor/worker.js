@@ -416,6 +416,25 @@ async function usoResumen(req, env) {
   return resp(req, { ok: true, dias: n, desde: desdeDia, hoy: new Date().toISOString().slice(0, 10), dispositivos: disp, filas: filas.map((f) => ({ id: f.id, dia: f.dia, a: f.aperturas, s: f.segundos, e: JSON.parse(f.ev || '{}'), h: JSON.parse(f.horas || '[]') })) });
 }
 
+/* ---------- Ajustes globales que solo el creador puede cambiar (v208) ----------
+   publico3d = 1: las animaciones 3D nuevas se ven para todos. GET es público; POST solo el creador. */
+async function configTabla(env) { await env.DB.prepare('CREATE TABLE IF NOT EXISTS config (clave TEXT PRIMARY KEY, valor TEXT)').run(); }
+async function configLeer(req, env) {
+  await configTabla(env);
+  const f = await env.DB.prepare("SELECT valor FROM config WHERE clave = 'publico3d'").first();
+  return resp(req, { ok: true, publico3d: !!(f && f.valor === '1') });
+}
+async function configGuardar(req, env) {
+  const p = await dueño(req, env);
+  if (!p || p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+  let d;
+  try { d = await req.json(); } catch (e) { return resp(req, { error: 'json' }, 400); }
+  if (!d || typeof d.publico3d !== 'boolean') return resp(req, { error: 'publico3d' }, 400);
+  await configTabla(env);
+  await env.DB.prepare("INSERT INTO config (clave, valor) VALUES ('publico3d', ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor").bind(d.publico3d ? '1' : '0').run();
+  return resp(req, { ok: true, publico3d: d.publico3d });
+}
+
 /* ---------- HTTP ---------- */
 function cors(req) {
   const o = req.headers.get('Origin');
@@ -432,6 +451,8 @@ async function peticion(req, env) {
   if (ruta.startsWith('/perfil/')) return rutaPerfil(req, env, ruta);
   if (req.method === 'POST' && ruta === '/uso') return usoGuardar(req, env);
   if (req.method === 'GET' && ruta === '/uso/resumen') return usoResumen(req, env);
+  if (ruta === '/config' && req.method === 'GET') return configLeer(req, env);
+  if (ruta === '/config' && req.method === 'POST') return configGuardar(req, env);
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
   if ((+req.headers.get('Content-Length') || 0) > 20000) return resp(req, { error: 'demasiado grande' }, 413);
   let d;
