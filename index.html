@@ -10665,12 +10665,13 @@ void main(){
     const h = {};
     if (opc.body) h['Content-Type'] = 'application/json';
     if (opc.codigo) h.Authorization = 'Bearer ' + opc.codigo;
+    if (opc.headers) Object.assign(h, opc.headers);
     let r;
     try { r = await fetch(PERFIL_API + ruta, { method: opc.body ? 'POST' : 'GET', headers: h, body: opc.body ? JSON.stringify(opc.body) : undefined }); }
     catch (e) { throw new Error('Sin conexión. Revisa tu internet e inténtalo de nuevo.'); }
     let d = {};
     try { d = await r.json(); } catch (e) { /* vacío */ }
-    if (!r.ok) throw new Error(d.error || 'Algo falló (' + r.status + ').');
+    if (!r.ok) { const err = new Error(d.error || 'Algo falló (' + r.status + ').'); err.datos = d; throw err; }
     return d;
   }
   function reducirFotoUrl(src, lado, calidad) {
@@ -10924,7 +10925,8 @@ void main(){
      ESTADÍSTICAS DE USO ANÓNIMAS + PANEL DEL CREADOR
      Cada teléfono guarda por día: aperturas, segundos en pantalla, horas en que abre la app y
      cuántas veces usa cada función. Se manda a lode-avisos (/uso) con un id al azar, sin datos personales.
-     El panel (4.º botón del lateral) solo aparece y solo responde al perfil del creador.
+     El panel (4.º botón del lateral) solo aparece al perfil del creador, y el servidor solo responde
+     si además se escribe la clave secreta del panel (se guarda solo en este teléfono).
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
@@ -11208,13 +11210,38 @@ void main(){
     });
     return box;
   }
+  const K_CLAVE_ADM = 'lode.creador.clave';
+  const claveAdm = () => { try { return localStorage.getItem(K_CLAVE_ADM) || ''; } catch (e) { return ''; } };
+  function pedirClaveAdm(aviso) {
+    const cuerpo = $('admCuerpo'); cuerpo.textContent = '';
+    const f = document.createElement('form'); f.className = 'adm-clave';
+    const inp = document.createElement('input');
+    inp.type = 'password'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = 'Clave del panel'; inp.setAttribute('aria-label', 'Clave del panel');
+    const b = document.createElement('button'); b.type = 'submit'; b.className = 'btn-anotar'; b.textContent = 'Abrir panel';
+    f.append(el('p', aviso || 'Escribe la clave secreta del panel. Se guarda solo en este teléfono.', 'nota'), inp, b);
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = inp.value.trim(); if (!v) return;
+      try { localStorage.setItem(K_CLAVE_ADM, v); } catch (err) { /* nada */ }
+      cargarAdmin();
+    });
+    cuerpo.append(f); inp.focus();
+  }
   async function cargarAdmin() {
     const cuerpo = $('admCuerpo');
+    const clave = claveAdm();
+    if (!clave) { pedirClaveAdm(); return; }
     cuerpo.textContent = ''; cuerpo.append(el('p', 'Cargando la actividad…', 'nota'));
     let r;
-    try { r = await apiPerfil('/uso/resumen?dias=' + admDias, { codigo: pp.codigo }); }
-    catch (e) { cuerpo.textContent = ''; cuerpo.append(el('p', e.message, 'nota')); return; }
+    try { r = await apiPerfil('/uso/resumen?dias=' + admDias, { codigo: pp.codigo, headers: { 'X-Clave-Creador': clave } }); }
+    catch (e) {
+      if (e.datos && e.datos.clave) { try { localStorage.removeItem(K_CLAVE_ADM); } catch (err) { /* nada */ } pedirClaveAdm(e.message); return; }
+      cuerpo.textContent = ''; cuerpo.append(el('p', e.message, 'nota')); return;
+    }
     pintarAdmin(r);
+    const olvidar = document.createElement('button'); olvidar.type = 'button'; olvidar.className = 'btn-sec'; olvidar.textContent = 'Olvidar la clave en este teléfono';
+    olvidar.addEventListener('click', () => { try { localStorage.removeItem(K_CLAVE_ADM); } catch (err) { /* nada */ } pedirClaveAdm(); });
+    cuerpo.append(olvidar);
   }
   function pintarAdmin(r) {
     const cuerpo = $('admCuerpo'); cuerpo.textContent = '';
