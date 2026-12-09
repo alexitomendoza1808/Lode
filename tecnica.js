@@ -5,7 +5,7 @@
   function a(nombres, vinetas) { nombres.split(';').forEach(function (n) { T[n.trim()] = vinetas; }); }
 
   /* ---------- Pecho ---------- */
-  a('Press de banca;Press plano con barra;Press plano con barra (libre);Press de banca en Smith', [
+  a('Press de banca;Press de banca con barra;Press plano con barra;Press plano con barra (libre);Press de banca en Smith', [
     'Agarre algo más abierto que los hombros',
     'Escápulas juntas y pies firmes',
     'Baja a la parte baja del pecho',
@@ -45,7 +45,7 @@
     'Codos ligeramente flexionados',
     'Baja por detrás de la cabeza sin forzar',
     'Sube hasta encima del pecho']);
-  a('Pec deck;Aperturas en máquina;Contractora de pecho', [
+  a('Pec deck;Aperturas en Pec Deck;Aperturas en máquina;Contractora de pecho', [
     'Asiento con manos a la altura del pecho',
     'Espalda pegada al respaldo',
     'Cierra apretando el pecho 1 s',
@@ -112,12 +112,12 @@
     'Agarre algo más abierto que los hombros',
     'Sube hasta pasar la barbilla',
     'Baja lento']);
-  a('Jalón al pecho;Jalón al pecho en polea', [
+  a('Jalón al pecho;Jalón al pecho en polea;Jalón al pecho abierto en polea', [
     'Agarre un poco más abierto que los hombros',
     'Pecho arriba, torso un poco atrás',
     'Baja la barra justo debajo de la barbilla',
     'Sube lento hasta estirar los brazos']);
-  a('Jalón al pecho agarre cerrado;Jalón al pecho en polea (triángulo cerrado)', [
+  a('Jalón al pecho agarre cerrado;Jalón al pecho cerrado en polea;Jalón al pecho en polea (triángulo cerrado)', [
     'Triángulo o agarre estrecho',
     'Torso un poco hacia atrás',
     'Lleva el agarre a la parte alta del pecho',
@@ -137,11 +137,16 @@
     'Agarre abierto',
     'Baja hasta la nuca, sin forzar el cuello',
     'Sube lento']);
-  a('Jalón con brazos rectos;Pullover en polea alta;Pullover en polea alta (barra corta)', [
+  a('Jalón con brazos rectos;Pullover en polea alta;Pullover en polea alta (barra corta);Pullover en polea (barra corta)', [
     'Brazos casi rectos todo el tiempo',
     'Torso un poco inclinado al frente',
     'Lleva la barra hasta los muslos',
     'Sube lento hasta la altura de la cara']);
+  a('Pullover en polea con cuerda', [
+    'Brazos casi rectos, codos suaves',
+    'Cadera atrás y torso un poco inclinado',
+    'Baja la cuerda en arco hasta los muslos',
+    'Abre la cuerda abajo y sube lento']);
   a('Remo con barra;Remo con barra de pie', [
     'Torso inclinado ~45°, espalda recta',
     'Agarre al ancho de hombros',
@@ -522,7 +527,7 @@
     'Rodillas un poco flexionadas',
     'Inclina el torso llevando la cadera atrás',
     'Espalda recta, sube con glúteos']);
-  a('Curl femoral;Curl femoral tumbado;Curl femoral acostado;Curl de pierna', [
+  a('Curl femoral;Curl femoral tumbado;Curl femoral acostado;Curl de pierna;Curl de piernas', [
     'Rodilla alineada con el eje',
     'Cadera pegada al banco',
     'Lleva el talón hacia el glúteo',

@@ -1609,6 +1609,13 @@
   .e3d-panel .fila { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .e3d-panel .fila > span { width: 100%; font-size: .72rem; color: var(--muted); }
   #vistaEntrenar .e3d-panel button { min-height: 0; padding: 6px 10px; border-radius: 999px; font-size: .74rem; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); color: #cfd3da; box-shadow: none; }
+  .e3d-panel .fila > .e3d-propio { display: inline-flex; align-items: center; gap: 2px; width: auto; font-size: inherit; color: inherit; }
+  #vistaEntrenar .e3d-panel .e3d-quitar { padding: 6px 8px; font-size: .66rem; color: #ff8a80; }
+  .e3d-nuevo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; margin-top: 2px; }
+  #vistaEntrenar .e3d-panel .e3d-nuevo input { width: 96px !important; height: 32px !important; min-height: 0 !important; padding: 0 12px !important; border-radius: 999px !important; font: 500 .8rem -apple-system, system-ui, sans-serif !important; background: rgba(255,255,255,.05) !important; border: 1px solid rgba(255,255,255,.18) !important; color: #fff !important; box-shadow: none !important; }
+  .e3d-nuevo .e3d-ud { font-size: .74rem; color: var(--muted); }
+  .e3d-nuevo-msg { width: 100%; font-size: .7rem; color: #ffcf6b; }
+  .e3d-nuevo-msg:empty { display: none; }
   #vistaEntrenar .e3d-panel button[aria-pressed="true"] { background: rgba(57,255,136,.14); border-color: rgba(57,255,136,.6); color: #eafff3; }
   .con3d .como, .con3d .vista-previa { display: none !important; }
   .con3d .como-fila { grid-template-columns: 1fr; }
@@ -6416,7 +6423,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      v196 · VISTA 3D DEL EJERCICIO (piloto: press de banca, remo con mancuerna y jalón al pecho)
      Registro: añadir un ejercicio = añadir una entrada (clip, tipo de equipo, músculos foco con su color, tempo y cámaras opcionales).
      ==================================================================== */
-  const VERSION_3D = '207';
+  const VERSION_3D = '209';
   const FOCOS_3D = {
     pecho: { m: ['pecho_sup', 'pecho_med', 'pecho_inf'], t: 'Pecho', c: '#ff4d6d' },
     triceps: { m: ['triceps'], t: 'Tríceps', c: '#4d8dff' },
@@ -6438,10 +6445,31 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const TIPO_3D = { barra: 'barra', smith: 'barra', mancuernas: 'mancuerna', disco: 'mancuerna', polea_alta: 'pila', polea_baja: 'pila', maquina: 'pila', ext_pierna: 'pila', curl_pierna: 'pila', pec_deck: 'pila' };
   const INV_3D = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
   const PASOS_3D = { kg: [2.5, 5, 10], lb: [5, 10, 15, 20] };
+  // v209 · discos personalizados: cualquier peso entre 0,1 y 100 (kg o lb), hasta 8 por unidad
+  const MAX_PROPIOS = 8;
+  function discosPropios(l, u) {
+    if (!Array.isArray(l)) return [];
+    return [...new Set(l.map(Number).filter((k) => Number.isFinite(k) && k >= 0.1 && k <= 100).map((k) => Math.round(k * 100) / 100))]
+      .filter((k) => !INV_3D[u].includes(k)).slice(0, MAX_PROPIOS);
+  }
+  // Mejor combinación por lado con discos ilimitados de cada tipo: lo más cerca posible del objetivo sin pasarse
+  // y, a igualdad, con el menor número de discos (el reparto «del más pesado al más ligero» falla con pesos raros, p. ej. 30 y 25 lb).
+  function mejoresDiscos(objetivo, inv) {
+    const C = 100, N = Math.round(objetivo * C + 1e-6), ps = inv.map((d) => Math.round(d * C)).filter((p) => p > 0);
+    if (N <= 0 || !ps.length) return [];
+    if (N > 200000) { const r = []; let resto = objetivo; for (const d of inv) while (resto >= d - 1e-9) { r.push(d); resto -= d; } return r; }
+    const n = new Uint16Array(N + 1).fill(65535), de = new Int32Array(N + 1).fill(-1); n[0] = 0;
+    for (let v = 1; v <= N; v++) for (const p of ps) if (p <= v && n[v - p] + 1 < n[v]) { n[v] = n[v - p] + 1; de[v] = p; }
+    let v = N; while (v > 0 && n[v] === 65535) v--;
+    const r = []; while (v > 0) { r.push(de[v] / C); v -= de[v]; }
+    return r.sort((a, b) => b - a);
+  }
   function ajustes3d() {
     const a = ajustes.v3d && typeof ajustes.v3d === 'object' ? ajustes.v3d : {};
-    const inv = (u, l) => (Array.isArray(l) ? INV_3D[u].filter((k) => l.includes(k)) : INV_3D[u]);
+    const ex = { kg: discosPropios(a.extraKg, 'kg'), lb: discosPropios(a.extraLb, 'lb') };
+    const inv = (u, l) => { const todos = [...new Set([...INV_3D[u], ...ex[u]])].sort((x, y) => y - x); return Array.isArray(l) ? todos.filter((k) => l.includes(k)) : todos; };
     return {
+      extra: ex,
       estilo: ['negro', 'iwf', 'goma'].includes(a.estilo) ? a.estilo : 'negro',
       etiqueta: a.etiqueta !== false,
       inv: { kg: inv('kg', a.invKg), lb: inv('lb', a.invLb) },
@@ -6482,8 +6510,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (!t) return { ...base, etiqueta: barra ? 'Barra sola · ' + f(barra) : 'Sin discos', aviso: '' };
       if (t < barra) return { ...base, etiqueta: 'Barra sola · ' + f(barra), aviso: 'La barra ya pesa ' + f(barra) + ': no se pueden cargar ' + f(t) + '.' };
       let resto = (t - barra) / 2;
-      const discos = [];
-      for (const d of c3.inv[u]) while (resto >= d - 1e-9) { discos.push(d); resto -= d; }
+      const discos = mejoresDiscos(resto, c3.inv[u]);
+      resto -= discos.reduce((s, d) => s + d, 0);
       const lado = discos.reduce((s, d) => s + d, 0), real = barra + lado * 2;
       const etiqueta = (lado ? f(lado) + ' × lado · ' : 'Barra sola · ') + f(real) + (lado ? ' total' : '');
       const aviso = resto > 1e-6 ? 'Tus ' + f(t) + ' no cuadran con tus discos: faltan ' + f(resto) + ' por lado. En la barra se ve lo que sí se puede cargar (' + f(real) + ').' : '';
@@ -6598,17 +6626,41 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const inv = $('e3dInv'), pasos = $('e3dPaso');
     inv.querySelectorAll('button').forEach((b) => b.remove());
     pasos.querySelectorAll('button').forEach((b) => b.remove());
-    INV_3D[u].forEach((k) => {
+    inv.querySelectorAll('.e3d-propio, .e3d-nuevo').forEach((x) => x.remove());
+    const claveInv = u === 'lb' ? 'invLb' : 'invKg', claveEx = u === 'lb' ? 'extraLb' : 'extraKg';
+    const todos = [...INV_3D[u], ...c3.extra[u]].sort((x, y) => y - x);
+    const guardarInv = (l, extra) => {
+      const ex = extra || c3.extra[u];
+      ajustes.v3d = Object.assign({}, ajustes.v3d, { [claveEx]: ex, [claveInv]: [...INV_3D[u], ...ex].filter((x) => l.has(x)) });
+      guardarAjustes(); pintarPanel3d(); actualizarSvgVivo();
+    };
+    todos.forEach((k) => {
+      const propio = !INV_3D[u].includes(k);
       const b = el('button', fmt.format(k) + ' ' + u); b.type = 'button';
       b.setAttribute('aria-pressed', String(c3.inv[u].includes(k)));
-      b.addEventListener('click', () => {
-        const l = new Set(ajustes3d().inv[u]);
-        if (l.has(k)) l.delete(k); else l.add(k);
-        ajustes.v3d = Object.assign({}, ajustes.v3d, { [u === 'lb' ? 'invLb' : 'invKg']: INV_3D[u].filter((x) => l.has(x)) });
-        guardarAjustes(); pintarPanel3d(); actualizarSvgVivo();
-      });
-      inv.append(b);
+      b.addEventListener('click', () => { const l = new Set(ajustes3d().inv[u]); if (l.has(k)) l.delete(k); else l.add(k); guardarInv(l); });
+      if (!propio) { inv.append(b); return; }
+      const caja = el('span', null, 'e3d-propio');
+      const x = el('button', '✕'); x.type = 'button'; x.className = 'e3d-quitar'; x.setAttribute('aria-label', 'Quitar el disco de ' + fmt.format(k) + ' ' + u);
+      x.addEventListener('click', () => { const l = new Set(ajustes3d().inv[u]); l.delete(k); guardarInv(l, c3.extra[u].filter((y) => y !== k)); });
+      caja.append(b, x); inv.append(caja);
     });
+    // Añadir un disco con el peso que quiera el usuario
+    const nuevo = el('form', null, 'e3d-nuevo'); nuevo.noValidate = true;
+    const campo = el('input'); campo.type = 'text'; campo.inputMode = 'decimal'; campo.placeholder = 'Otro peso'; campo.setAttribute('aria-label', 'Peso del disco nuevo en ' + u); campo.maxLength = 6;
+    const ok = el('button', '+ Añadir'); ok.type = 'submit';
+    const msg = el('small', '', 'e3d-nuevo-msg');
+    nuevo.append(campo, el('span', u, 'e3d-ud'), ok, msg);
+    nuevo.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const k = Math.round(parseFloat(campo.value.replace(',', '.')) * 100) / 100;
+      if (!Number.isFinite(k) || k < 0.1 || k > 100) { msg.textContent = 'Escribe un peso entre 0,1 y 100 ' + u + '.'; return; }
+      const l = new Set(ajustes3d().inv[u]); l.add(k);
+      if (INV_3D[u].includes(k) || c3.extra[u].includes(k)) { guardarInv(l); return; }
+      if (c3.extra[u].length >= MAX_PROPIOS) { msg.textContent = 'Puedes añadir hasta ' + MAX_PROPIOS + ' discos propios.'; return; }
+      guardarInv(l, [...c3.extra[u], k]);
+    });
+    inv.append(nuevo);
     PASOS_3D[u].forEach((k) => {
       const b = el('button', fmt.format(k) + ' ' + u); b.type = 'button';
       b.setAttribute('aria-pressed', String(c3.paso[u] === k));
@@ -10370,7 +10422,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v208'; // igual que APP en sw.js
+  const VERSION_APP = 'v209'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
