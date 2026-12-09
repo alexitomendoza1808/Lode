@@ -8,7 +8,7 @@ import { cargarAvatar } from './rig.js';
 import { crearDefs } from './biblioteca.js';
 import CFG_AVATAR from '../avatar/avatar.config.json';
 import { materialPiel, materialShort, materialPielAvatar, crearLinea, crearSombra, liberarSombra } from './materiales.js';
-import { crearMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, DISCO_KG, DISCO_LB, liberarGeos, liberar } from './equipo.js';
+import { crearMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, medidasDisco, liberarGeos, liberar } from './equipo.js';
 import { CLIPS, fase, duracion } from './ejercicios.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -239,9 +239,8 @@ export function crearMotor(cont, op = {}) {
     const eq = act.eq;
     const anim = !!eq.cargado;
     if (eq.tipo === 'barra' && carga.tipo === 'barra') {
-      const T = carga.unidad === 'lb' ? DISCO_LB : DISCO_KG;
       eq.obj.carga.estilo = estilo.discos;
-      eq.obj.poner(carga.discos.filter((k) => T[k]).map((k) => ({ kg: k, d: T[k][0], g: T[k][1], color: T[k][2] })), anim);
+      eq.obj.poner(carga.discos.filter((k) => k > 0).map((k) => { const [d, g, color] = medidasDisco(k, carga.unidad); return { kg: k, d, g, color }; }), anim);
     } else if (eq.tipo === 'disco' && carga.tipo === 'mancuerna') {
       eq.obj.poner(carga.kg);
     } else if (eq.tipo === 'mancuerna' && carga.tipo === 'mancuerna') {

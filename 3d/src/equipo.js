@@ -7,6 +7,18 @@ export const DISCO_KG = { 25: [0.45, 0.027, 0xd62828], 20: [0.45, 0.023, 0x1f5fd
   5: [0.228, 0.018, 0xe9e9e4], 2.5: [0.19, 0.016, 0x2b2b2b], 1.25: [0.16, 0.012, 0xa7adb5] };
 export const DISCO_LB = { 45: [0.45, 0.03, 0x1f5fd6], 35: [0.40, 0.027, 0xe8b90c], 25: [0.33, 0.024, 0x1ea153], 10: [0.26, 0.019, 0xe9e9e4],
   5: [0.22, 0.016, 0xd62828], 2.5: [0.16, 0.014, 0xa7adb5] };
+// v209 · discos personalizados del usuario (p. ej. 30 lb, 7,5 kg, 0,5 kg): medidas interpoladas por peso entre los
+// discos estándar; por encima del más pesado se mantiene el diámetro y crece el grosor; por debajo se encoge.
+export function medidasDisco(k, unidad) {
+  const T = unidad === 'lb' ? DISCO_LB : DISCO_KG;
+  if (T[k]) return T[k];
+  const ks = Object.keys(T).map(Number).sort((a, b) => a - b), min = ks[0], max = ks[ks.length - 1];
+  if (k > max) { const [d, g, c] = T[max]; return [d, Math.min(0.08, g * k / max), c]; }
+  if (k < min) { const [d, g] = T[min], f = Math.sqrt(k / min); return [Math.max(0.1, d * f), Math.max(0.008, g * f), 0xa7adb5]; }
+  let i = 0; while (ks[i + 1] < k) i++;
+  const A = T[ks[i]], B = T[ks[i + 1]], t = (k - ks[i]) / (ks[i + 1] - ks[i]);
+  return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, (t < 0.5 ? A : B)[2]];
+}
 
 export function crearMateriales() {
   return {
