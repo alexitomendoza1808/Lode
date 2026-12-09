@@ -1,7 +1,7 @@
 // LODE: servidor de avisos diarios (Cloudflare Worker + D1).
 // Guarda solo la suscripción push, la zona horaria y las frases de cada día de la semana.
 // Manda hasta 3 avisos al día (mañana, tarde y noche) a una hora al azar dentro de cada franja.
-// Secretos (no están en este archivo): VAPID_PRIVADA (JWK). Variables: VAPID_PUBLICA, VAPID_SUB.
+// Secretos (no están en este archivo): VAPID_PRIVADA (JWK), CLAVE_CREADOR (clave del panel del creador). Variables: VAPID_PUBLICA, VAPID_SUB.
 
 const ORIGENES = ['https://alexitomendoza1808.github.io'];
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
@@ -105,9 +105,11 @@ function endpointValido(e) {
    Cada perfil tiene un @usuario único y un código secreto (solo se guarda su SHA-256). Con el código se publica,
    se borra o se recupera el perfil en otro teléfono. Lo público son datos resumidos que el propio usuario elige. */
 const USUARIO_RE = /^(?!.*\.\.)(?![._])[a-z0-9._]{3,20}(?<![._])$/;
-const RESERVADOS = new Set(['admin', 'administrador', 'lode', 'lode.app', 'soporte', 'support', 'oficial', 'moderador', 'staff', 'root', 'sistema', 'api', 'null', 'undefined', 'anonimo']);
+const RESERVADOS = new Set(['admin', 'administrador', 'lode', 'lode.app', 'soporte', 'support', 'oficial', 'moderador', 'staff', 'root', 'sistema', 'api', 'null', 'undefined', 'anonimo',
+  'alejandro_mendoza']); // el @usuario del creador: nadie más puede crearlo ni renombrarse así (el perfil existente no se toca)
 const GROSERIAS = /(put[ao]|pendej|verga|chinga|mierda|cabr[oó]n|culer|joto|maric|nazi|hitler|porn|sexo|pene|vagina|nigg|fuck|shit|bitch|idiota|estupid|zorra|perra)/i;
 const MUSCULO_RE = /^[a-z_]{2,15}$/;
+const MOTIVOS = ['ofensivo', 'falso', 'spam', 'otro'];
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const sha = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 const limpiaCodigo = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -249,16 +251,18 @@ async function rutaPerfil(req, env, ruta) {
   if (req.method === 'GET' && ruta.startsWith('/perfil/u/')) {
     const u = decodeURIComponent(ruta.slice(10)).toLowerCase();
     if (!USUARIO_RE.test(u)) return resp(req, { error: 'no existe' }, 404);
-    const p = await env.DB.prepare('SELECT * FROM perfiles WHERE usuario = ? AND publico = 1 AND oculto = 0').bind(u).first();
+    const yo = req.headers.get('Authorization') ? await dueño(req, env) : null;
+    const moderador = !!yo && yo.usuario === CREADOR; // el creador puede abrir perfiles ocultos para revisarlos
+    const p = await env.DB.prepare('SELECT * FROM perfiles WHERE usuario = ?' + (moderador ? '' : ' AND publico = 1 AND oculto = 0')).bind(u).first();
     if (!p) return resp(req, { error: 'no existe o es privado' }, 404);
     const perfil = publicoDe(p, true);
+    if (moderador) { perfil.oculto = !!p.oculto; perfil.publico = !!p.publico; }
     perfil.seguidores = await contarSeguidores(env, u);
     perfil.siguiendo = await contarSiguiendo(env, u);
     perfil.medios = (await mediosDe(env, [u]))[u] || {};
     const { results: lk } = await env.DB.prepare('SELECT item, COUNT(*) AS n FROM likes WHERE usuario = ? GROUP BY item').bind(u).all();
     perfil.likes = {};
     lk.forEach((x) => { perfil.likes[x.item] = x.n; });
-    const yo = req.headers.get('Authorization') ? await dueño(req, env) : null;
     if (yo) {
       perfil.yoSigo = !!await env.DB.prepare('SELECT 1 AS x FROM seguidores WHERE seguidor = ? AND seguido = ?').bind(yo.usuario, u).first();
       const { results: mg } = await env.DB.prepare('SELECT item FROM likes WHERE usuario = ? AND quien = ?').bind(u, yo.usuario).all();
@@ -317,6 +321,18 @@ async function rutaPerfil(req, env, ruta) {
     await env.DB.prepare('INSERT INTO medios (usuario, tipo, mime, datos, ts) VALUES (?, ?, ?, ?, ?) ON CONFLICT(usuario, tipo) DO UPDATE SET mime = excluded.mime, datos = excluded.datos, ts = excluded.ts').bind(yo.usuario, tipo, mime, buf, ts).run();
     return resp(req, { ok: true, ts });
   }
+  if (req.method === 'GET' && ruta === '/perfil/moderar') {
+    // solo el creador: perfiles con reportes pendientes y perfiles ocultos
+    const p = await dueño(req, env);
+    if (!p || p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+    const { results } = await env.DB.prepare('SELECT p.usuario, p.nombre, p.mini, p.oculto, p.publico, COUNT(r.quien) AS n, MAX(r.ts) AS ult, GROUP_CONCAT(r.motivo, \'|\') AS motivos ' +
+      'FROM perfiles p LEFT JOIN reportes r ON r.usuario = p.usuario GROUP BY p.usuario HAVING n > 0 OR p.oculto = 1 ORDER BY (n > 0) DESC, ult DESC LIMIT 100').all();
+    return resp(req, { ok: true, perfiles: results.map((x) => {
+      const m = {};
+      String(x.motivos || '').split('|').filter(Boolean).forEach((k) => { m[k] = (m[k] || 0) + 1; });
+      return { usuario: x.usuario, nombre: x.nombre || '', mini: x.mini || '', oculto: !!x.oculto, publico: !!x.publico, reportes: x.n, ultimo: x.ult || 0, motivos: m };
+    }) });
+  }
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
   if ((+req.headers.get('Content-Length') || 0) > 360000) return resp(req, { error: 'demasiado grande' }, 413);
   let d;
@@ -332,18 +348,29 @@ async function rutaPerfil(req, env, ruta) {
     if (!r.meta.changes) return resp(req, { error: 'Ese usuario ya está ocupado. Prueba con otro.' }, 409);
     return resp(req, { ok: true, usuario: u, codigo });
   }
+  const p = await dueño(req, env);
+  if (!p) return resp(req, { error: ruta === '/perfil/reportar' ? 'Necesitas tu perfil de LODE para reportar.' : 'código no válido' }, 401);
   if (ruta === '/perfil/reportar') {
+    // Un reporte por cuenta y perfil. Nada se oculta solo: el creador lo revisa en su panel.
     const u = String(d.usuario || '').toLowerCase();
-    if (!USUARIO_RE.test(u)) return resp(req, { error: 'usuario' }, 400);
-    const quien = await ipHash(req);
-    if (!await limite(env, 'r|' + quien, 10, 3600000)) return resp(req, { error: 'demasiados reportes' }, 429);
-    await env.DB.prepare('INSERT INTO reportes (usuario, quien, motivo, ts) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(u, quien, texto(d.motivo, 60), Date.now()).run();
-    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM reportes WHERE usuario = ?').bind(u).first();
-    if (n.n >= 3) await env.DB.prepare('UPDATE perfiles SET oculto = 1 WHERE usuario = ?').bind(u).run(); // se oculta hasta revisarlo
+    if (!USUARIO_RE.test(u) || u === p.usuario) return resp(req, { error: 'No puedes reportar ese perfil.' }, 400);
+    if (!await limite(env, 'r|' + p.usuario, 10, 86400000)) return resp(req, { error: 'Ya enviaste varios reportes hoy. Intenta mañana.' }, 429);
+    const t = await env.DB.prepare('SELECT usuario FROM perfiles WHERE usuario = ? AND publico = 1 AND oculto = 0').bind(u).first();
+    if (!t) return resp(req, { error: 'Ese perfil no existe o ya no es público.' }, 404);
+    const motivo = MOTIVOS.includes(d.motivo) ? d.motivo : 'otro';
+    await env.DB.prepare('INSERT INTO reportes (usuario, quien, motivo, ts) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(u, p.usuario, motivo, Date.now()).run();
     return resp(req, { ok: true });
   }
-  const p = await dueño(req, env);
-  if (!p) return resp(req, { error: 'código no válido' }, 401);
+  if (ruta === '/perfil/moderar') {
+    // solo el creador: ocultar, restaurar o descartar los reportes de un perfil (las tres cierran sus reportes)
+    if (p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+    const u = String(d.usuario || '').toLowerCase();
+    if (!USUARIO_RE.test(u) || !['ocultar', 'restaurar', 'descartar'].includes(d.accion)) return resp(req, { error: 'datos' }, 400);
+    const ops = [env.DB.prepare('DELETE FROM reportes WHERE usuario = ?').bind(u)];
+    if (d.accion !== 'descartar') ops.push(env.DB.prepare('UPDATE perfiles SET oculto = ? WHERE usuario = ?').bind(d.accion === 'ocultar' ? 1 : 0, u));
+    await env.DB.batch(ops);
+    return resp(req, { ok: true, usuario: u, accion: d.accion });
+  }
   if (ruta === '/perfil/guardar') {
     if (!await limite(env, 'g|' + p.usuario, 40, 3600000)) return resp(req, { error: 'espera un poco antes de volver a publicar' }, 429);
     const nombre = texto(d.nombre, 40);
@@ -405,6 +432,8 @@ async function rutaPerfil(req, env, ruta) {
     await env.DB.batch([
       env.DB.prepare('UPDATE OR IGNORE reportes SET usuario = ? WHERE usuario = ?').bind(u, v),
       env.DB.prepare('DELETE FROM reportes WHERE usuario = ?').bind(v),
+      env.DB.prepare('UPDATE OR IGNORE reportes SET quien = ? WHERE quien = ?').bind(u, v),
+      env.DB.prepare('DELETE FROM reportes WHERE quien = ?').bind(v),
       env.DB.prepare('UPDATE OR IGNORE seguidores SET seguidor = ? WHERE seguidor = ?').bind(u, v),
       env.DB.prepare('UPDATE OR IGNORE seguidores SET seguido = ? WHERE seguido = ?').bind(u, v),
       env.DB.prepare('DELETE FROM seguidores WHERE seguidor = ? OR seguido = ?').bind(v, v),
@@ -423,7 +452,7 @@ async function rutaPerfil(req, env, ruta) {
     await env.DB.prepare('DELETE FROM perfiles WHERE usuario = ?').bind(p.usuario).run();
     const v = p.usuario;
     await env.DB.batch([
-      env.DB.prepare('DELETE FROM reportes WHERE usuario = ?').bind(v),
+      env.DB.prepare('DELETE FROM reportes WHERE usuario = ? OR quien = ?').bind(v, v),
       env.DB.prepare('DELETE FROM seguidores WHERE seguidor = ? OR seguido = ?').bind(v, v),
       env.DB.prepare('DELETE FROM likes WHERE usuario = ? OR quien = ?').bind(v, v),
       env.DB.prepare('DELETE FROM notifs WHERE usuario = ? OR de = ?').bind(v, v),
@@ -440,7 +469,7 @@ async function rutaPerfil(req, env, ruta) {
 /* ---------- Estadísticas de uso (anónimas) y panel del creador ----------
    Cada teléfono manda, por día: cuántas veces abrió la app, cuántos segundos la tuvo en pantalla,
    en qué horas la abrió y cuántas veces usó cada función. Solo un identificador al azar del teléfono:
-   sin nombre, sin @usuario, sin IP guardada. Solo el perfil del creador puede leer el resumen. */
+   sin nombre, sin @usuario, sin IP guardada. Solo el perfil del creador, con la clave secreta CLAVE_CREADOR, puede leer el resumen. */
 const CREADOR = 'alejandro_mendoza';
 const USO_ID = /^[a-z0-9]{16,32}$/;
 const USO_EV = /^[a-z0-9_]{2,28}$/;
@@ -472,9 +501,25 @@ async function usoGuardar(req, env) {
   await env.DB.batch(ops);
   return resp(req, { ok: true });
 }
+// Compara la clave del panel con el secreto CLAVE_CREADOR (wrangler secret put CLAVE_CREADOR).
+// Se comparan los SHA-256 de ambos en tiempo constante. Sin el secreto configurado, el panel queda cerrado.
+async function claveCreadorValida(req, env) {
+  const secreto = typeof env.CLAVE_CREADOR === 'string' ? env.CLAVE_CREADOR.trim() : '';
+  const dada = (req.headers.get('X-Clave-Creador') || '').trim();
+  if (secreto.length < 16 || !dada || dada.length > 200) return false;
+  const [a, b] = await Promise.all([sha('creador|' + secreto), sha('creador|' + dada)]);
+  let dif = 0;
+  for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return dif === 0;
+}
 async function usoResumen(req, env) {
   const p = await dueño(req, env);
-  if (!p || p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+  const okClave = p && p.usuario === CREADOR && await claveCreadorValida(req, env);
+  if (!okClave) { // solo cuentan los intentos fallidos: 10 por hora desde la misma conexión
+    if (!(await limite(env, 'adm|' + await ipHash(req), 10, 3600000))) return resp(req, { error: 'Demasiados intentos. Espera una hora.' }, 429);
+    if (!p || p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+    return resp(req, { error: 'Clave del panel incorrecta.', clave: true }, 403);
+  }
   const q = new URL(req.url).searchParams.get('dias');
   const n = q ? entero(q, 1, 120) : 30;
   const desdeDia = new Date(Date.now() - (n - 1) * 86400000).toISOString().slice(0, 10);
@@ -506,7 +551,7 @@ async function configGuardar(req, env) {
 function cors(req) {
   const o = req.headers.get('Origin');
   const h = { 'Content-Type': 'application/json; charset=utf-8', Vary: 'Origin' };
-  if (ORIGENES.includes(o)) { h['Access-Control-Allow-Origin'] = o; h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'; h['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'; h['Access-Control-Max-Age'] = '86400'; }
+  if (ORIGENES.includes(o)) { h['Access-Control-Allow-Origin'] = o; h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'; h['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Clave-Creador'; h['Access-Control-Max-Age'] = '86400'; }
   return h;
 }
 const resp = (req, obj, st = 200) => new Response(JSON.stringify(obj), { status: st, headers: cors(req) });
