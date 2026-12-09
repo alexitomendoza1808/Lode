@@ -2063,6 +2063,145 @@
 .vt-seguir:active{transform:scale(.97)}
 .vt-seguir.siguiendo{background:transparent;color:#f4f4f5;border-color:rgba(255,255,255,.35)}
 .vt-seguir:disabled{opacity:.6}
+/* ====== v211 · Perfil público y búsqueda «lux» (solo creador con el interruptor) ====== */
+@font-face{font-family:'Unbounded Lode';src:url('unbounded-800.woff2') format('woff2');font-weight:800;font-display:swap}
+body .hoja.comunidad.lux{--brasa:#ff6a1f;--ambar:#ffa15c;--tx2:#a9a9ae;--tx3:#6f6f75;background:#050506!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;align-items:stretch}
+body .hoja.comunidad.lux .hoja-caja{max-height:none;height:100%;width:100%;max-width:none;margin:0;padding:0;border:0!important;border-radius:0!important;background:#050506!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none}
+body .hoja.comunidad.lux .hoja-caja::before,body .hoja.comunidad.lux .hoja-caja::after{display:none!important}
+/* cabecera de la búsqueda: título grande y botón de cristal */
+.comunidad.lux:not(.viendo-perfil) .hoja-cab{display:flex;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 18px 6px;margin:0;border:0;background:none}
+.comunidad.lux #comTitulo{font:700 1.95rem/1.1 'SF Pro Display',-apple-system,BlinkMacSystemFont,Inter,'Helvetica Neue',Arial,sans-serif;letter-spacing:-.02em;color:#fff}
+.comunidad.lux #comCerrar,.lx-redondo{width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.comunidad.lux #comCerrar:active,.lx-redondo:active{transform:scale(.92)}
+.lx-redondo svg{width:20px;height:20px}
+.comunidad.lux #comBuscarCaja{padding:6px 16px 10px}
+.comunidad.lux #comBuscar{width:100%;height:46px;padding:0 16px 0 42px;border-radius:16px;color:#fff;font-size:16px;background:rgba(255,255,255,.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='6.5' fill='none' stroke='%23a9a9ae' stroke-width='2'/%3E%3Cpath d='M16 16l4 4' stroke='%23a9a9ae' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 14px 50%/18px no-repeat;border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.comunidad.lux #comBuscar::placeholder{color:#8a8a90}
+.comunidad.lux #comBuscar:focus{outline:none;border-color:rgba(255,255,255,.4)}
+.comunidad.lux .com-lista{padding:4px 16px calc(40px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.comunidad.lux .com-sub{display:inline-block;margin:4px 0 12px;padding:5px 12px;border-radius:999px;font-size:.78rem;color:#d6d6da;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16)}
+.comunidad.lux .com-lista>.nota{color:var(--tx2)}
+/* tarjetas */
+.lx-card{position:relative;isolation:isolate;overflow:hidden;display:block;width:100%;aspect-ratio:100/68;min-height:220px;margin:0 0 14px;border-radius:30px;background:#141416;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 18px 40px rgba(0,0,0,.5);transform:translateZ(0);animation:lxEntra .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 55ms);transition:transform .2s}
+.lx-card:active{transform:scale(.98)}
+.lx-card:focus-visible{outline:2px solid var(--ambar);outline-offset:3px}
+@keyframes lxEntra{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+.lx-media{position:absolute;inset:0;z-index:-2;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,color-mix(in srgb,var(--rc,#666) 45%,#222),#0b0b0c)}
+.lx-media img,.lx-media video{position:absolute;inset:-6% 0;width:100%;height:112%;object-fit:cover;display:block;transform:translate3d(0,var(--py,0px),0);will-change:transform}
+.lx-media video{opacity:0;transition:opacity .6s}
+.lx-media video.listo{opacity:1}
+.lx-media img.mini{filter:blur(18px) saturate(130%);transform:scale(1.25)}
+.lx-card::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 52%,rgba(0,0,0,.32));border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.lx-nom{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;pointer-events:none}
+.lx-chip{position:absolute;top:16px;left:16px;max-width:calc(100% - 84px);padding:7px 14px;border-radius:999px;color:#fff;font:500 .82rem/1.15 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.5);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 14px rgba(0,0,0,.18);text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.lx-chip i{display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:50%;background:var(--rc,#aaa);box-shadow:0 0 8px var(--rc,#aaa)}
+.lx-card .lx-redondo{position:absolute;top:12px;right:12px;width:40px;height:40px;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.5)}
+.lx-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* vuelo tarjeta → encabezado */
+.lx-vuelo{position:fixed;z-index:2147483000;overflow:hidden;pointer-events:none;background:#0b0b0c;will-change:left,top,width,height,border-radius}
+.lx-vuelo img{width:100%;height:100%;object-fit:cover;display:block}
+/* menú de cristal del botón … */
+.lx-menu{position:fixed;z-index:2147483001;min-width:210px;padding:6px;border-radius:20px;background:rgba(28,28,32,.72);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);transform-origin:top right;animation:lxMenu .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes lxMenu{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.lx-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;border-radius:14px;background:none;color:#f4f4f5;font:500 .95rem -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+.lx-menu button:active{background:rgba(255,255,255,.1)}
+.lx-menu button.mal{color:#ff7a6b}
+.lx-menu hr{border:0;height:1px;margin:4px 8px;background:rgba(255,255,255,.1)}
+
+/* ---------- perfil ---------- */
+.comunidad.lux.viendo-perfil .com-perfil{padding:0;background:#050506}
+.pl{position:relative;min-height:100%;color:#f4f4f5;background:#050506;overflow:hidden;font-family:'Montserrat Lode',-apple-system,system-ui,sans-serif}
+.pl-barra{position:sticky;top:0;z-index:6;height:0}
+.pl-barra>div{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+.pl.fijo .pl-barra>div{background:rgba(8,8,10,.62);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);border-bottom-color:rgba(255,255,255,.08)}
+.pl-barra .pl-titulo{flex:1;min-width:0;text-align:center;font:500 .72rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.14em;text-transform:lowercase;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl.fijo .pl-titulo{color:#fff}
+.pl-hero{position:relative;height:min(66svh,560px);min-height:380px;overflow:hidden;isolation:isolate}
+.pl-media{position:absolute;inset:0;z-index:-3;background:#0b0b0c}
+.pl-media img,.pl-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pl-media video{opacity:0;transition:opacity .35s}
+.pl-media video.listo{opacity:1}
+.pl-media .borroso{filter:blur(28px) saturate(130%) brightness(.8);transform:scale(1.3)}
+.pl-difu{position:absolute;left:0;right:0;bottom:0;height:46%;z-index:-2;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 62%);mask-image:linear-gradient(180deg,transparent,#000 62%)}
+.pl-velo{position:absolute;inset:0;z-index:-1;pointer-events:none;background:
+  linear-gradient(180deg,rgba(5,5,6,.55) 0%,rgba(5,5,6,0) 22%,rgba(5,5,6,0) 42%,rgba(5,5,6,.6) 76%,#050506 100%),
+  radial-gradient(75% 42% at 84% 80%,rgba(255,96,20,.42),rgba(255,96,20,0) 72%),
+  radial-gradient(60% 30% at 0% 70%,rgba(255,120,40,.18),rgba(255,120,40,0) 70%),
+  radial-gradient(140% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.pl-media.vacio{background:radial-gradient(60% 45% at 72% 42%,rgba(255,106,31,.32),rgba(255,106,31,0) 70%),radial-gradient(50% 35% at 15% 85%,rgba(255,140,60,.16),rgba(255,140,60,0) 70%),#0a0a0b}
+.pl-media.vacio::after{content:'';position:absolute;inset:0;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:25% 100%,100% 20%;background-position:-1px 0,0 -1px}
+.pl-media.vacio span{position:absolute;right:-6%;top:6%;font:800 min(78vw,420px)/1 'Unbounded Lode','Arial Black',sans-serif;color:rgba(255,120,50,.09);text-shadow:0 0 60px rgba(255,106,31,.25);text-transform:uppercase}
+.pl-ret{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:25% 100%;background-position:-1px 0}
+.pl-ret.abajo{-webkit-mask-image:linear-gradient(180deg,transparent,#000 70%);mask-image:linear-gradient(180deg,transparent,#000 70%)}
+.pl-av{position:absolute;left:20px;bottom:18px;width:88px;height:88px;border-radius:50%;padding:3px;background:#050506;border:1px solid rgba(255,140,70,.75);box-shadow:0 0 0 6px rgba(255,106,31,.08),0 0 34px rgba(255,106,31,.55),0 0 80px rgba(255,106,31,.25)}
+.pl-av>div{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#2a2a30,#111)}
+.pl-av img{width:100%;height:100%;object-fit:cover}.pl-av span{font:800 2rem 'Unbounded Lode',sans-serif;color:#fff}
+.pl-hero .pl-chip{position:absolute;right:16px;bottom:22px;padding:7px 13px;border-radius:999px;font-size:.78rem;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.38);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.pl-hero .pl-chip b{color:var(--ambar);font-weight:600}
+.pl-cuerpo{position:relative;padding:4px 20px calc(48px + env(safe-area-inset-bottom));background:
+  radial-gradient(90% 26% at 0% 8%,rgba(255,90,20,.16),rgba(255,90,20,0) 70%),
+  radial-gradient(80% 22% at 100% 58%,rgba(255,110,30,.13),rgba(255,110,30,0) 70%),
+  radial-gradient(90% 20% at 20% 100%,rgba(255,80,20,.12),rgba(255,80,20,0) 70%)}
+.pl-cuerpo::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:25% 100%;background-position:-1px 0}
+.pl-cuerpo>*{position:relative}
+.pl-etq{display:block;font:500 .7rem/1.3 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.06em;color:var(--tx3);text-transform:lowercase}
+.pl-etq::before{content:'[ '}.pl-etq::after{content:' ]'}
+.pl-nom{margin:10px 0 8px;font:800 2.3rem/1.02 'Unbounded Lode','Archivo Ancha','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:-.015em;color:#fff;overflow-wrap:anywhere}
+.pl-nom em{font-style:normal;color:var(--brasa);text-shadow:0 0 24px rgba(255,106,31,.45)}
+.pl-id{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:.9rem;color:var(--tx2)}
+.pl-rango{color:#fff;font-weight:500;letter-spacing:.02em}
+.pl-rango::before,.pl-rango::after{color:var(--brasa);font-weight:300}
+.pl-rango::before{content:'[ '}.pl-rango::after{content:' ]'}
+.pl-bio{margin:14px 0 0;max-width:34em;font-size:.92rem;line-height:1.5;color:#c9c9ce}
+.pl-acc{display:flex;align-items:center;gap:10px;margin:20px 0 6px}
+.pl-pild{flex:0 1 auto;min-width:0;height:42px;padding:0 20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .9rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.01em;color:#fff;cursor:pointer;background:rgba(255,106,31,.14);border:1px solid rgba(255,122,52,.85);box-shadow:0 0 22px rgba(255,106,31,.22),inset 0 1px 0 rgba(255,255,255,.12);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .25s,border-color .25s,color .25s,box-shadow .25s}
+.pl-pild:active{transform:scale(.96)}
+.pl-pild.sec,.pl-pild.siguiendo{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.22);box-shadow:none;color:#e6e6ea}
+.pl-pild:disabled{opacity:.6}
+.pl-acc .lx-redondo{width:42px;height:42px;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.22)}
+.pl-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:.78rem;color:var(--tx3)}
+.pl-sec{margin:34px -20px 0;padding:0 20px;border-top:1px solid rgba(255,255,255,.08)}
+.pl-sec>header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px 0 14px}
+.pl-sec h3{margin:6px 0 0;font:800 1.25rem/1.15 'Unbounded Lode','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:-.01em;color:#fff}
+.pl-sec h3 em{font-style:normal;color:var(--brasa)}
+.pl-sec>header small{color:var(--tx3);font-size:.74rem;text-align:right}
+/* módulos de la retícula */
+.pl-mods{display:grid;grid-template-columns:1fr 1fr;margin:0 -20px;border-top:1px solid rgba(255,255,255,.1)}
+.pl-mod{position:relative;min-height:96px;padding:14px 18px 16px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-align:left;color:inherit;background:none;border-left:0;border-right:0;border-top:0;font:inherit}
+.pl-mod:nth-child(odd){border-right:1px solid rgba(255,255,255,.1)}
+button.pl-mod{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.pl-mod:active{background:rgba(255,255,255,.04)}
+.pl-mod strong{font:800 1.6rem/1 'Unbounded Lode','Arial Black',sans-serif;letter-spacing:-.02em;color:#fff;white-space:nowrap}
+.pl-mod strong small{margin-left:5px;font:500 .72rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:var(--tx2)}
+.pl-mod.acento strong{color:var(--brasa)}
+.pl-mod .flecha{position:absolute;top:13px;right:14px;color:var(--tx3);font-size:.8rem}
+/* récords numerados */
+.pl-recs{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.pl-rec{display:grid;grid-template-columns:58px 1fr auto;align-items:stretch;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:rgba(255,255,255,.025);animation:plSube .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms + 120ms)}
+.pl-rec .num{display:grid;place-items:center;border-right:1px solid rgba(255,255,255,.12);font:300 1.35rem 'Montserrat Lode',system-ui,sans-serif;color:var(--tx3)}
+.pl-rec:first-child .num{color:var(--brasa);background:rgba(255,106,31,.08)}
+.pl-rec .txt{min-width:0;padding:12px 14px}
+.pl-rec .txt span{display:block;font-size:.88rem;font-weight:500;color:#f1f1f3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-rec .txt b{display:block;margin-top:4px;font:800 .95rem 'Unbounded Lode','Arial Black',sans-serif;color:#fff;letter-spacing:-.01em}
+.pl-rec .txt b i{font-style:normal;color:var(--brasa)}
+.pl-rec .vp-like{align-self:center;margin-right:10px}
+/* tarjetas de vidrio oscuro */
+.pl-vidrio{position:relative;padding:16px;border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 20px 40px rgba(0,0,0,.35)}
+.pl-ins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pl-ins>div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07);text-align:center}
+.pl-ins i{display:block;width:34px;height:34px}.pl-ins i svg,.pl-ins i .gema{width:100%;height:100%}
+.pl-ins .cero{opacity:.35;filter:grayscale(1)}
+.pl-ins strong{font:800 1.1rem 'Unbounded Lode',sans-serif}
+.pl-ins small{font-size:.7rem;color:var(--tx2)}
+.pl-vidrio .chart{margin:0}
+.pl-pie{margin-top:40px;text-align:center}
+.pl-pie span{font:500 .7rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.3em;color:var(--tx3)}
+.pl-carga{padding:28px 20px;color:var(--tx2)}
+.pl-entra>*{animation:plSube .6s cubic-bezier(.2,.8,.2,1) both}
+.pl-entra>*:nth-child(2){animation-delay:.06s}.pl-entra>*:nth-child(3){animation-delay:.12s}.pl-entra>*:nth-child(4){animation-delay:.18s}.pl-entra>*:nth-child(5){animation-delay:.24s}.pl-entra>*:nth-child(n+6){animation-delay:.3s}
+@keyframes plSube{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.lx-card,.pl-rec,.pl-entra>*,.lx-menu{animation:none!important}.lx-media img{transform:none!important}}
+@media (min-width:700px){.comunidad.lux .com-lista,.pl-cuerpo{max-width:640px;margin-left:auto;margin-right:auto;width:100%}.comunidad.lux .hoja-cab,.comunidad.lux #comBuscarCaja{max-width:640px;margin-left:auto;margin-right:auto;width:100%}}
 @media (max-width:540px){.vt-tools{margin-left:0}.vt-stats{width:100%}.vt-stats div{flex:1}.vt-seguir{max-width:none;margin-left:0;flex-basis:100%;padding:15px 28px}}
 .pp-portada{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center;margin:12px 0}
 .pp-portada-vista{width:120px;aspect-ratio:16/10;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#000}
@@ -10561,7 +10700,9 @@ void main(){
       rango: { n: R.r.n, i: R.i, c: R.r.c }, puntos: R.p, insignias: contarInsignias(),
       sesiones: new Set(registros.map((r) => r.sesion || ('dia-' + diaClave(r.fecha)))).size,
       dias30: new Set(registros.filter((r) => r.fecha >= hace30).map((r) => diaClave(r.fecha))).size,
-      desde: Number.isFinite(desde) ? desde : 0, objetivo: ajustes.objetivo, bio: pp.bio || ''
+      desde: Number.isFinite(desde) ? desde : 0, objetivo: ajustes.objetivo, bio: pp.bio || '',
+      racha: (() => { const sem = new Set(registros.map((r) => inicioSemana(r.fecha))); let w = inicioSemana(Date.now()), n = 0; if (!sem.has(w)) w = semanaMas(w, -1); while (sem.has(w)) { n++; w = semanaMas(w, -1); } return n; })(),
+      volumen: Math.round(registros.reduce((s, r) => s + (r.tipo === 'w' ? 0 : (r.series || 0) * (r.reps || 0) * (r.peso || 0)), 0))
     };
     if (pp.mapa !== false) {
       const dias = {};
@@ -10598,6 +10739,7 @@ void main(){
         const r = await apiPerfil('/perfil/guardar', { codigo: pp.codigo, body: cuerpo });
         if (conPortada) delete pp.portadaPend;
         pp.sync = Date.now(); pp.oculto = !!r.oculto; guardarPP();
+        subirMediosLux();
         if (!silencioso) estadoPP('Perfil actualizado ✓', 'ok');
       } catch (e) {
         if (/código no válido/.test(e.message)) { estadoPP('Este perfil ya no existe en el servidor. Puedes crear uno nuevo.', 'mal'); pp = null; guardarPP(); pintarPerfilPublico(); }
@@ -10773,7 +10915,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v210'; // igual que APP en sw.js
+  const VERSION_APP = 'v211'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -11358,7 +11500,7 @@ void main(){
       if (fondoLocal.tipo === 'video') aplicarRecorte(m, fondoLocal.rect);
     } else pv.append(medioPortada(pp.portada || ''));
     const pt = el('div', null, 'pp-portada-txt');
-    pt.append(el('strong', 'Fondo del perfil'), el('small', (pp.portada || fondoLocal) ? 'Tu foto o video se ve detrás de tu foto de perfil. En tu perfil público se muestra como foto.' : 'Puedes poner una foto o un video. Sin fondo se muestra la animación de LODE.'));
+    pt.append(el('strong', 'Fondo del perfil'), el('small', (pp.portada || fondoLocal) ? (luxActivo() ? 'Tu foto o video se ve detrás de tu foto de perfil. En tu perfil público se ve tu video (los primeros 8 s, sin sonido) o tu foto.' : 'Tu foto o video se ve detrás de tu foto de perfil. En tu perfil público se muestra como foto.') : 'Puedes poner una foto o un video. Sin fondo se muestra la animación de LODE.'));
     const pin = el('input'); pin.type = 'file'; pin.accept = 'image/*,video/*'; pin.hidden = true;
     const pbs = el('div', null, 'pp-portada-btns');
     const pElegir = el('button', (pp.portada || fondoLocal) ? 'Cambiar' : 'Elegir de la galería', 'btn-sec acid'); pElegir.type = 'button';
@@ -11405,6 +11547,7 @@ void main(){
   function abrirComunidad(usuarioVer) {
     usoEv('comunidad');
     $('comunidad').hidden = false;
+    $('comunidad').classList.toggle('lux', luxActivo());
     document.body.classList.add('con-hoja');
     perfilDirecto = !!usuarioVer;
     if (usuarioVer) verPerfil(usuarioVer);
@@ -11414,6 +11557,7 @@ void main(){
     $('comunidad').hidden = true; $('comunidad').classList.remove('viendo-perfil');
     document.body.classList.remove('con-hoja');
     if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; }
+    if (typeof limpiarPerfilLux === 'function') { limpiarPerfilLux(); pararVideoTarjeta(); LUX.centrada = null; LUX.perfilU = ''; }
     $('comPerfil').textContent = '';
   }
   function mostrarBusqueda() { $('comunidad').classList.remove('viendo-perfil'); $('comLista').hidden = false; $('comBuscarCaja').hidden = false; $('comPerfil').hidden = true; $('comVolver').hidden = true; $('comTitulo').textContent = 'Atletas'; }
@@ -11561,6 +11705,7 @@ void main(){
       const r = await apiPerfil('/perfil/buscar?q=' + encodeURIComponent(q));
       if (n !== busquedaN) return;
       lista.textContent = '';
+      if ($('comunidad').classList.contains('lux')) { pintarTarjetasLux(lista, r.perfiles, q); return; }
       if (!q) lista.append(el('p', 'Los más destacados', 'com-sub'));
       if (!r.perfiles.length) lista.append(el('p', q ? 'Nadie coincide con «' + q + '».' : 'Todavía no hay perfiles públicos. ¡Sé el primero!', 'nota'));
       r.perfiles.forEach((p, k) => {
@@ -11625,11 +11770,13 @@ void main(){
   let perfilDirecto = false;
   function salirDePerfil() { // perfil abierto directo → cierra; desde la búsqueda → vuelve a la lista
     if (perfilDirecto) { cerrarComunidad(); return; }
+    if ($('comunidad').classList.contains('lux')) { volverALista(); return; }
     if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; }
     $('comPerfil').textContent = ''; mostrarBusqueda();
     if (!$('comLista').childElementCount) buscarAtletas($('comBuscar').value.trim());
   }
   async function verPerfil(u) {
+    if ($('comunidad').classList.contains('lux')) return verPerfilLux(u);
     usoEv('perfil_visto');
     $('comunidad').classList.add('viendo-perfil'); $('comPerfil').scrollTop = 0;
     $('comLista').hidden = true; $('comBuscarCaja').hidden = true; $('comVolver').hidden = false;
@@ -11741,8 +11888,586 @@ void main(){
     }
     $('comunidad').querySelector('.hoja-caja').scrollTop = 0;
   }
+  /* ====================================================================
+     v211 · Perfil público y búsqueda «lux» (solo creador con el interruptor «solo yo»)
+     Sin librerías: Web Animations API para el vuelo tarjeta → encabezado,
+     IntersectionObserver para pausar videos, canvas para el nombre de vidrio.
+     ==================================================================== */
+  const luxActivo = () => estudioActivo();
+  const medioUrl = (u, tipo, ts) => PERFIL_API + '/perfil/medio/' + encodeURIComponent(u) + '/' + tipo + (ts ? '?t=' + ts : '');
+  const LUX = { centrada: null, esperaVid: 0, raf: 0, heroObs: null, pista: null, scroll: 0, menu: null, perfilU: '' };
+  const sinMovimiento = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const FUENTE_TARJ = "'SF Pro Display',-apple-system,BlinkMacSystemFont,Inter,'Helvetica Neue',Arial,sans-serif";
+  const videosLux = new Map(); // usuario|ts → Promise<objectURL>
+  function blobVideoLux(u, ts) {
+    const k = u + '|' + ts;
+    if (videosLux.has(k)) return videosLux.get(k);
+    const pr = fetch(medioUrl(u, 'video', ts)).then((r) => (r.ok ? r.blob() : null)).then((b) => (b && b.size && /^video\//.test(b.type || 'video/') ? URL.createObjectURL(b) : '')).catch(() => '');
+    videosLux.set(k, pr);
+    pr.then((url) => { if (!url) videosLux.delete(k); });
+    if (videosLux.size > 5) { const [k0, p0] = videosLux.entries().next().value; videosLux.delete(k0); p0.then((x) => { if (x) setTimeout(() => URL.revokeObjectURL(x), 2000); }); }
+    return pr;
+  }
+  function videoMudo(src) {
+    const v = el('video');
+    v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.setAttribute('aria-hidden', 'true');
+    v.disablePictureInPicture = true; v.src = src;
+    v.addEventListener('playing', () => v.classList.add('listo'), { once: true });
+    return v;
+  }
+  const jugarV = (v) => { if (!v) return; const x = v.play(); if (x && x.catch) x.catch(() => {}); };
+
+  /* --- menú de cristal (botón …) --- */
+  function cerrarMenuLux() { if (LUX.menu) { LUX.menu.remove(); LUX.menu = null; } }
+  function menuLux(boton, items) {
+    cerrarMenuLux();
+    const m = el('div', null, 'lx-menu'); m.setAttribute('role', 'menu');
+    items.forEach((it) => {
+      if (!it) { m.append(el('hr')); return; }
+      const b = el('button', it.t, it.mal ? 'mal' : null); b.type = 'button'; b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', (e) => { e.stopPropagation(); cerrarMenuLux(); it.f(); });
+      m.append(b);
+    });
+    document.body.append(m);
+    const r = boton.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    let top = r.bottom + 8; if (top + h > innerHeight - 12) top = Math.max(12, r.top - h - 8);
+    m.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px'; m.style.top = top + 'px';
+    LUX.menu = m;
+    setTimeout(() => m.querySelector('button') && m.querySelector('button').focus({ preventScroll: true }), 30);
+  }
+  document.addEventListener('pointerdown', (e) => { if (LUX.menu && !LUX.menu.contains(e.target)) cerrarMenuLux(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && LUX.menu) { e.stopPropagation(); cerrarMenuLux(); } }, true);
+  const SVG_MAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18" cy="12" r="1.7" fill="currentColor"/></svg>';
+  const SVG_ATRAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function botonRedondo(svg, etq) { const b = el('button', null, 'lx-redondo'); b.type = 'button'; b.innerHTML = svg; b.setAttribute('aria-label', etq); return b; }
+  async function copiarUsuario(u) { try { await navigator.clipboard.writeText('@' + u); aviso('Copiado: @' + u); } catch (e) { aviso('@' + u); } }
+  async function seguirDesdeMenu(u) {
+    if (!pp) { pedirPerfil('seguir a otros atletas'); return; }
+    try { await apiPerfil('/perfil/seguir', { codigo: pp.codigo, body: { usuario: u, seguir: true } }); aviso('Ahora sigues a @' + u + ' ✓'); }
+    catch (e) { aviso(e.message); }
+  }
+  async function reportarLux(u) {
+    if (!await confirmar('¿Reportar a @' + u + '? Si varias personas lo reportan, el perfil se oculta hasta revisarlo.', 'Reportar')) return;
+    try { await apiPerfil('/perfil/reportar', { body: { usuario: u, motivo: 'perfil' } }); aviso('Gracias, lo revisaremos.'); }
+    catch (e) { aviso(e.message); }
+  }
+
+  /* --- nombre gigante de vidrio esmerilado en la tarjeta (se pinta una vez en un canvas) --- */
+  function partirNombre(t, ctx, W, H) {
+    const medir = (s, fs) => { ctx.font = '700 ' + fs + 'px ' + FUENTE_TARJ; return ctx.measureText(s).width * 0.97; };
+    const maxFs = Math.round(H * 0.5), minFs = 34, ancho = W - 28;
+    const fsDe = (lineas) => Math.min(maxFs, Math.floor(Math.min(...lineas.map((l) => 100 * ancho / Math.max(1, medir(l, 100))))));
+    let lineas = [t], fs = fsDe(lineas);
+    const trozos = t.replace(/([_.\-\s])/g, '$1\u0000').split('\u0000').filter(Boolean);
+    if (fs < 58 && trozos.length > 1) { // usuario largo con _ . o espacio: dos líneas, la de abajo cortada por el borde
+      let mejor = null;
+      for (let i = 1; i < trozos.length; i++) {
+        const a = trozos.slice(0, i).join('').replace(/[_.\-\s]$/, ''), b = trozos.slice(i).join('');
+        const f = fsDe([a, b]);
+        if (!mejor || f > mejor.fs) mejor = { l: [a, b], fs: f };
+      }
+      if (mejor && mejor.fs > fs * 1.15) { lineas = mejor.l; fs = Math.min(mejor.fs, Math.round(H * 0.4)); }
+    }
+    if (fs < minFs) { fs = minFs; while (lineas[0].length > 4 && medir(lineas[0], fs) > ancho) lineas[0] = lineas[0].slice(0, -2) + '…'; }
+    return { lineas, fs };
+  }
+  function pintarNombreVidrio(cv, texto, img) {
+    const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const { lineas, fs } = partirNombre(texto, ctx, W, H);
+    ctx.font = '700 ' + fs + 'px ' + FUENTE_TARJ; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const base = H + fs * 0.13, paso = fs * 0.86;
+    const ys = lineas.map((l, i) => base - (lineas.length - 1 - i) * paso);
+    const forma = (c) => lineas.forEach((l, i) => c.fillText(l, W / 2, ys[i]));
+    // 1) imagen difuminada barata: se reduce mucho y se vuelve a ampliar
+    if (img && img.naturalWidth) {
+      try {
+        const t = document.createElement('canvas'); t.width = 28; t.height = Math.max(8, Math.round(28 * H / W));
+        const tc = t.getContext('2d'), iw = img.naturalWidth, ih = img.naturalHeight, k = Math.max(W / iw, H / ih);
+        const sw = W / k, sh = H / k; tc.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, t.width, t.height);
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(t, 0, 0, W, H);
+      } catch (e) { /* imagen no disponible */ }
+    }
+    // 2) cristal: blanco translúcido con un brillo de arriba abajo
+    const g = ctx.createLinearGradient(0, H - fs * 1.3 - (lineas.length - 1) * paso, 0, H);
+    g.addColorStop(0, 'rgba(255,255,255,.62)'); g.addColorStop(1, 'rgba(255,255,255,.34)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // 3) solo dentro de las letras
+    ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = '#000'; forma(ctx);
+    // 4) canto fino iluminado
+    ctx.globalCompositeOperation = 'source-over'; ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    lineas.forEach((l, i) => ctx.strokeText(l, W / 2, ys[i]));
+  }
+
+  /* --- tarjetas de la búsqueda --- */
+  function pintarTarjetasLux(lista, perfiles, q) {
+    lista.classList.add('lx-lista');
+    if (!q) lista.append(el('p', 'Los más destacados', 'com-sub'));
+    if (!perfiles.length) { lista.append(el('p', q ? 'Nadie coincide con «' + q + '».' : 'Todavía no hay perfiles públicos. ¡Sé el primero!', 'nota')); return; }
+    perfiles.forEach((p, k) => {
+      const card = el('article', null, 'lx-card'); card.tabIndex = 0; card.setAttribute('role', 'button');
+      card.style.setProperty('--i', String(Math.min(k, 6)));
+      card.style.setProperty('--rc', (p.rango && p.rango.c) || '#9a9a8f');
+      card.dataset.u = p.usuario;
+      const md = p.medios || {};
+      card.dataset.vid = md.video || '';
+      card.setAttribute('aria-label', 'Ver perfil de ' + (p.nombre || '@' + p.usuario) + ', @' + p.usuario);
+      const media = el('div', null, 'lx-media');
+      const img = el('img'); img.alt = ''; img.decoding = 'async'; img.loading = k < 3 ? 'eager' : 'lazy';
+      img.src = medioUrl(p.usuario, 'tarjeta', md.tarjeta || '');
+      media.append(img);
+      const cv = el('canvas', null, 'lx-nom'); cv.setAttribute('aria-hidden', 'true');
+      const nombreGrande = p.usuario;
+      const repintar = () => { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => pintarNombreVidrio(cv, nombreGrande, img)); else pintarNombreVidrio(cv, nombreGrande, img); };
+      img.addEventListener('load', repintar);
+      img.addEventListener('error', () => { // servidor sin la foto de tarjeta: la mini difuminada
+        if (img.dataset.f) return; img.dataset.f = '1';
+        if (p.mini) { img.classList.add('mini'); img.src = p.mini; } else { img.remove(); repintar(); }
+      });
+      const chip = el('span', null, 'lx-chip');
+      const n = p.sesiones || 0;
+      chip.append(el('i'), ((p.rango && p.rango.n) || 'Novato') + (n ? ' · ' + fmt0.format(n) + (n === 1 ? ' entreno' : ' entrenos') : ''));
+      const mas = botonRedondo(SVG_MAS, 'Opciones de @' + p.usuario);
+      mas.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const propio = pp && pp.usuario === p.usuario;
+        menuLux(mas, [
+          { t: 'Ver perfil', f: () => abrirTarjetaLux(card, p) },
+          propio ? null : { t: 'Seguir a @' + p.usuario, f: () => seguirDesdeMenu(p.usuario) },
+          { t: 'Copiar @' + p.usuario, f: () => copiarUsuario(p.usuario) }
+        ].filter(Boolean));
+      });
+      card.append(media, cv, chip, mas, el('span', (p.nombre || '') + ' @' + p.usuario, 'lx-oculto'));
+      card.addEventListener('click', () => abrirTarjetaLux(card, p));
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirTarjetaLux(card, p); } });
+      lista.append(card);
+      requestAnimationFrame(repintar);
+    });
+    activarScrollLux();
+  }
+  // paralaje suave de la foto y video solo en la tarjeta centrada
+  function activarScrollLux() {
+    const lista = $('comLista');
+    if (!lista.dataset.lux) {
+      lista.dataset.lux = '1';
+      lista.addEventListener('scroll', () => { if (!LUX.raf) LUX.raf = requestAnimationFrame(tickLux); }, { passive: true });
+      window.addEventListener('resize', () => { if (!$('comunidad').hidden && $('comunidad').classList.contains('lux')) document.querySelectorAll('#comLista .lx-card').forEach((c) => { const i = c.querySelector('.lx-media img'); const cv = c.querySelector('.lx-nom'); if (cv) pintarNombreVidrio(cv, c.dataset.u, i); }); });
+    }
+    LUX.raf = requestAnimationFrame(tickLux);
+  }
+  function tickLux() {
+    LUX.raf = 0;
+    const lista = $('comLista'); if (lista.hidden || $('comunidad').hidden) return;
+    const lr = lista.getBoundingClientRect(), cy = lr.top + lr.height / 2;
+    let mejor = null, dMejor = Infinity;
+    lista.querySelectorAll('.lx-card').forEach((c) => {
+      const r = c.getBoundingClientRect();
+      if (r.bottom < lr.top - 50 || r.top > lr.bottom + 50) return;
+      const d = (r.top + r.height / 2) - cy;
+      if (!sinMovimiento()) c.style.setProperty('--py', (Math.max(-1, Math.min(1, d / lr.height)) * -14).toFixed(1) + 'px');
+      if (Math.abs(d) < dMejor) { dMejor = Math.abs(d); mejor = c; }
+    });
+    if (mejor && dMejor > mejor.offsetHeight * 0.6) mejor = null;
+    if (mejor !== LUX.centrada) centrarVideoLux(mejor);
+  }
+  function pararVideoTarjeta() {
+    clearTimeout(LUX.esperaVid);
+    document.querySelectorAll('#comLista .lx-media video').forEach((v) => { v.pause(); v.remove(); });
+  }
+  function centrarVideoLux(card) {
+    LUX.centrada = card;
+    pararVideoTarjeta();
+    if (!card || !card.dataset.vid) return;
+    LUX.esperaVid = setTimeout(async () => { // solo si se queda centrada un momento: no se descargan videos al pasar rápido
+      const url = await blobVideoLux(card.dataset.u, card.dataset.vid);
+      if (!url || LUX.centrada !== card || $('comLista').hidden) return;
+      const v = videoMudo(url);
+      card.querySelector('.lx-media').append(v); jugarV(v);
+    }, 650);
+  }
+
+  /* --- vuelo de la imagen: tarjeta ↔ encabezado del perfil --- */
+  function volar(src, de, a, rDe, rA, ms) {
+    if (!src || sinMovimiento() || !Element.prototype.animate) return Promise.resolve();
+    const v = el('div', null, 'lx-vuelo'), im = el('img'); im.src = src; im.alt = ''; v.append(im);
+    const caja = (r, rad) => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: rad + 'px' });
+    Object.assign(v.style, caja(de, rDe));
+    document.body.append(v);
+    const an = v.animate([caja(de, rDe), caja(a, rA)], { duration: ms, easing: 'cubic-bezier(.2,.85,.2,1)', fill: 'forwards' });
+    return an.finished.catch(() => {}).then(() => v);
+  }
+  function abrirTarjetaLux(card, p) {
+    cerrarMenuLux();
+    const img = card.querySelector('.lx-media img');
+    const src = img && img.complete && img.naturalWidth && !img.classList.contains('mini') ? img.currentSrc || img.src : '';
+    LUX.scroll = $('comLista').scrollTop;
+    LUX.pista = { u: p.usuario, src, de: card.getBoundingClientRect(), nombre: p.nombre, rango: p.rango, mini: p.mini, medios: p.medios || {} };
+    pararVideoTarjeta(); LUX.centrada = null;
+    perfilDirecto = false;
+    verPerfil(p.usuario);
+  }
+  async function volverALista() {
+    const u = LUX.perfilU, hero = document.querySelector('#comPerfil .pl-hero');
+    const heroR = hero && hero.getBoundingClientRect();
+    const heroImg = hero && hero.querySelector('.pl-media img:not(.borroso)');
+    const src = heroImg && heroImg.complete && heroImg.naturalWidth ? heroImg.currentSrc || heroImg.src : '';
+    limpiarPerfilLux();
+    $('comPerfil').textContent = ''; mostrarBusqueda();
+    const lista = $('comLista');
+    if (!lista.childElementCount) { buscarAtletas($('comBuscar').value.trim()); return; }
+    lista.scrollTop = LUX.scroll;
+    const card = lista.querySelector('.lx-card[data-u="' + CSS.escape(u) + '"]');
+    if (card && src && heroR && heroR.bottom > 80) {
+      card.style.visibility = 'hidden';
+      const v = await volar(src, heroR, card.getBoundingClientRect(), 0, 30, 420);
+      card.style.visibility = '';
+      if (v) v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).finished.then(() => v.remove(), () => v.remove());
+    }
+    LUX.raf = requestAnimationFrame(tickLux);
+  }
+  function limpiarPerfilLux() {
+    if (LUX.heroObs) { LUX.heroObs.disconnect(); LUX.heroObs = null; }
+    document.querySelectorAll('#comPerfil video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); });
+    if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; }
+    cerrarMenuLux();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if ($('comunidad').hidden) return;
+    document.querySelectorAll('#comunidad video').forEach((v) => { if (document.hidden) v.pause(); else if (v.dataset.visible !== '0') jugarV(v); });
+  });
+
+  /* --- perfil público --- */
+  function nombreConAcento(h, t) {
+    const pal = t.trim().split(/\s+/);
+    if (pal.length > 1) { h.append(pal.slice(0, -1).join(' ') + ' '); h.append(el('em', pal[pal.length - 1])); return; }
+    const w = pal[0], i = Math.max(0, Math.floor((w.length - 1) / 2));
+    h.append(w.slice(0, i)); h.append(el('em', w.charAt(i))); h.append(w.slice(i + 1));
+  }
+  function ajustarTitulo(h) { // que la palabra más larga quepa a lo ancho
+    const ancho = h.clientWidth; if (!ancho) return;
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = "800 100px 'Unbounded Lode','Arial Black',sans-serif";
+    const larga = Math.max(...h.textContent.toUpperCase().split(/\s+/).map((w) => c.measureText(w).width));
+    h.style.fontSize = Math.max(22, Math.min(40, Math.floor(100 * ancho / (larga * 1.02)))) + 'px';
+  }
+  function heroMedia(media, p, pista, propio) {
+    media.textContent = ''; media.classList.remove('vacio');
+    const md = p.medios || {};
+    const ocultarFoto = (v) => v.addEventListener('playing', () => setTimeout(() => { if (v.isConnected) media.querySelectorAll('img').forEach((i) => { i.style.visibility = 'hidden'; }); }, 400), { once: true });
+    let poster = '';
+    if (propio && fondoLocal) {
+      const url = fondoUrl || (fondoUrl = URL.createObjectURL(fondoLocal.blob));
+      if (fondoLocal.tipo === 'video') {
+        if (pista && pista.src) { const im = el('img'); im.src = pista.src; im.alt = ''; media.append(im); }
+        const v = videoMudo(url); ocultarFoto(v); media.append(v); aplicarRecorte(v, fondoLocal.rect); return v;
+      }
+      const im = el('img'); im.src = url; im.alt = ''; media.append(im); return null;
+    }
+    poster = (pista && pista.src) || p.portada || (md.tarjeta ? medioUrl(p.usuario, 'tarjeta', md.tarjeta) : '');
+    if (poster) { const im = el('img'); im.src = poster; im.alt = ''; im.decoding = 'async'; media.append(im); }
+    else if (p.foto || p.mini) { const im = el('img', null, 'borroso'); im.alt = ''; im.src = p.foto || p.mini; media.append(im); } // sin video ni portada: su foto difuminada
+    else { media.classList.add('vacio'); media.append(el('span', (p.nombre || p.usuario || '?').trim().charAt(0))); }
+    if (md.video) {
+      blobVideoLux(p.usuario, md.video).then((url) => {
+        if (!url || !media.isConnected) return;
+        const v = videoMudo(url); ocultarFoto(v); media.append(v);
+        if (media.dataset.visible !== '0') jugarV(v);
+      });
+    }
+    return null;
+  }
+  async function verPerfilLux(u) {
+    const pista = LUX.pista && LUX.pista.u === u ? LUX.pista : null; LUX.pista = null;
+    usoEv('perfil_visto');
+    limpiarPerfilLux();
+    LUX.perfilU = u;
+    $('comunidad').classList.add('viendo-perfil');
+    $('comLista').hidden = true; $('comBuscarCaja').hidden = true; $('comVolver').hidden = false;
+    const c = $('comPerfil'); c.hidden = false; c.textContent = ''; c.scrollTop = 0;
+    $('comTitulo').textContent = '@' + u;
+    const propio = !!pp && pp.usuario === u;
+    const raiz = el('div', null, 'pl');
+    // barra superior fija
+    const barra = el('div', null, 'pl-barra'), bi = el('div');
+    const atras = botonRedondo(SVG_ATRAS, 'Volver'); atras.addEventListener('click', salirDePerfil);
+    const titulo = el('span', '[ @' + u + ' ]', 'pl-titulo');
+    const mas = botonRedondo(SVG_MAS, 'Más opciones');
+    bi.append(atras, titulo, mas); barra.append(bi);
+    // encabezado con video
+    const hero = el('header', null, 'pl-hero');
+    const media = el('div', null, 'pl-media');
+    hero.append(media, el('div', null, 'pl-difu'), el('div', null, 'pl-velo'), el('div', null, 'pl-ret abajo'));
+    const av = el('div', null, 'pl-av');
+    hero.append(av);
+    const chip = el('span', null, 'pl-chip'); chip.hidden = true; hero.append(chip);
+    const cuerpo = el('div', null, 'pl-cuerpo');
+    raiz.append(barra, hero, cuerpo);
+    c.append(raiz);
+    if (pista) {
+      av.append(avatarDe(pista.mini, pista.nombre || u, ''));
+      heroMedia(media, { usuario: u, medios: pista.medios, mini: pista.mini }, pista, propio);
+      cuerpo.append(el('p', 'Cargando…', 'pl-carga'));
+    } else cuerpo.append(el('p', 'Cargando…', 'pl-carga'));
+    // vuelo desde la tarjeta
+    let vuelo = null;
+    if (pista && pista.src) {
+      media.style.visibility = 'hidden';
+      vuelo = volar(pista.src, pista.de, hero.getBoundingClientRect(), 30, 0, 480).then((v) => { media.style.visibility = ''; if (v) v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).finished.then(() => v.remove(), () => v.remove()); });
+    }
+    // barra con cristal al bajar
+    c.onscroll = () => raiz.classList.toggle('fijo', c.scrollTop > hero.offsetHeight - 90);
+    let p;
+    try { p = (await apiPerfil('/perfil/u/' + encodeURIComponent(u), { codigo: pp ? pp.codigo : '' })).perfil; }
+    catch (e) { if (LUX.perfilU !== u) return; cuerpo.textContent = ''; cuerpo.append(el('p', e.message, 'pl-carga')); return; }
+    if (vuelo) await vuelo; // el vuelo va primero: nada pesado en el hilo principal mientras se anima
+    if (LUX.perfilU !== u || c.hidden) return;
+    const d = p.datos || {}, ins = d.insignias || {};
+    const rc = (d.rango && d.rango.c) || '#9a9a8f';
+    raiz.style.setProperty('--rc', rc);
+    // medios definitivos (si no venía de una tarjeta, o si es el propio con su video local)
+    if (!pista || propio || !pista.src) heroMedia(media, p, pista && pista.src ? pista : null, propio);
+    if (propio) subirMediosLux();
+    av.textContent = ''; av.append(avatarDe(p.foto, p.nombre || p.usuario, ''));
+    if (d.dias30) { chip.hidden = false; chip.textContent = ''; chip.append(el('b', String(d.dias30)), (d.dias30 === 1 ? ' día' : ' días') + ' este mes'); }
+    // pausa del video cuando no se ve
+    if ('IntersectionObserver' in window) {
+      LUX.heroObs = new IntersectionObserver((ents) => ents.forEach((en) => {
+        media.dataset.visible = en.isIntersecting ? '1' : '0';
+        media.querySelectorAll('video').forEach((v) => { v.dataset.visible = media.dataset.visible; if (en.isIntersecting && !document.hidden) jugarV(v); else v.pause(); });
+      }), { root: c, threshold: 0.02 });
+      LUX.heroObs.observe(hero);
+    }
+    cuerpo.textContent = ''; cuerpo.classList.add('pl-entra');
+    // nombre, @usuario y rango
+    const cab = el('div');
+    cab.append(el('span', propio ? 'tu perfil público' : 'perfil público', 'pl-etq'));
+    const h = el('h2', null, 'pl-nom'); nombreConAcento(h, p.nombre || p.usuario); cab.append(h);
+    const id = el('div', null, 'pl-id'); id.append(el('span', '@' + p.usuario), el('span', (d.rango && d.rango.n) || 'Novato', 'pl-rango')); cab.append(id);
+    if (d.bio) cab.append(el('p', d.bio, 'pl-bio'));
+    cuerpo.append(cab);
+    // acciones
+    const acc = el('div', null, 'pl-acc');
+    let seguidores = p.seguidores || 0, modSeg = null;
+    const ponerSeg = (n) => { seguidores = Math.max(0, n); if (modSeg) { modSeg.firstChild.textContent = fmt0.format(seguidores); modSeg.previousSibling.textContent = seguidores === 1 ? 'seguidor' : 'seguidores'; } };
+    if (!propio) {
+      const bs = el('button', null, 'pl-pild'); bs.type = 'button';
+      let sigo = !!p.yoSigo;
+      const pintar = () => { bs.textContent = sigo ? 'Siguiendo ✓' : 'Seguir'; bs.classList.toggle('siguiendo', sigo); bs.setAttribute('aria-pressed', String(sigo)); };
+      pintar();
+      bs.addEventListener('click', async () => {
+        if (!pp) { pedirPerfil('seguir a otros atletas'); return; }
+        if (sigo && !await confirmar('¿Dejar de seguir a @' + p.usuario + '?', 'Dejar de seguir')) return;
+        sigo = !sigo; pintar(); ponerSeg(seguidores + (sigo ? 1 : -1)); bs.disabled = true;
+        if (sigo && navigator.vibrate) navigator.vibrate(10);
+        try { const r = await apiPerfil('/perfil/seguir', { codigo: pp.codigo, body: { usuario: p.usuario, seguir: sigo } }); ponerSeg(r.seguidores); }
+        catch (e) { sigo = !sigo; pintar(); ponerSeg(seguidores + (sigo ? 1 : -1)); aviso(e.message); }
+        finally { bs.disabled = false; }
+      });
+      acc.append(bs);
+      const bSeg = el('button', 'Seguidores', 'pl-pild sec'); bSeg.type = 'button';
+      bSeg.addEventListener('click', () => abrirSeguidores(p.usuario, 'seguidores'));
+      acc.append(bSeg);
+    } else {
+      const be = el('button', 'Editar perfil', 'pl-pild'); be.type = 'button';
+      be.addEventListener('click', () => { cerrarComunidad(); mostrarTab('perfil'); abrirEditar('ppPortada'); });
+      const bv = el('button', (fondoLocal && fondoLocal.tipo === 'video') ? 'Cambiar video' : 'Subir video', 'pl-pild sec'); bv.type = 'button';
+      bv.addEventListener('click', () => { cerrarComunidad(); mostrarTab('perfil'); const i = $('pfFondoArchivo'); if (i) { i.value = ''; i.click(); } });
+      acc.append(be, bv);
+    }
+    const masAcc = botonRedondo(SVG_MAS, 'Más opciones');
+    const opciones = () => propio ? [
+      { t: 'Editar perfil', f: () => { cerrarComunidad(); mostrarTab('perfil'); abrirEditar('ppPortada'); } },
+      { t: 'Tus seguidores', f: () => abrirSeguidores(p.usuario, 'seguidores') },
+      { t: 'A quién sigues', f: () => abrirSeguidores(p.usuario, 'siguiendo') },
+      null,
+      { t: 'Copiar @' + p.usuario, f: () => copiarUsuario(p.usuario) }
+    ] : [
+      { t: 'Seguidores', f: () => abrirSeguidores(p.usuario, 'seguidores') },
+      { t: 'Siguiendo', f: () => abrirSeguidores(p.usuario, 'siguiendo') },
+      { t: 'Copiar @' + p.usuario, f: () => copiarUsuario(p.usuario) },
+      null,
+      { t: 'Reportar perfil', mal: true, f: () => reportarLux(p.usuario) }
+    ];
+    masAcc.addEventListener('click', () => menuLux(masAcc, opciones()));
+    mas.onclick = () => menuLux(mas, opciones());
+    acc.append(masAcc);
+    cuerpo.append(acc);
+    const meta = el('div', null, 'pl-meta');
+    if (d.desde) meta.append(el('span', 'Entrena con LODE desde ' + new Date(d.desde).toLocaleDateString('es', { month: 'long', year: 'numeric' })));
+    if (meta.childElementCount) cuerpo.append(meta);
+    // módulos de la retícula
+    const secStats = el('section', null, 'pl-sec');
+    const hs = el('header'); const hsi = el('div'); hsi.append(el('span', 'estadísticas', 'pl-etq')); const h3 = el('h3'); h3.append('En ', el('em', 'cifras')); hsi.append(h3); hs.append(hsi);
+    secStats.append(hs);
+    const mods = el('div', null, 'pl-mods');
+    const mod = (etq, valor, unidad, opc) => {
+      opc = opc || {};
+      const x = el(opc.f ? 'button' : 'div', null, 'pl-mod' + (opc.acento ? ' acento' : '')); if (opc.f) { x.type = 'button'; x.addEventListener('click', opc.f); x.append(el('span', '↗', 'flecha')); }
+      const e = el('span', etq, 'pl-etq'); const s = el('strong'); s.append(valor); if (unidad) s.append(el('small', unidad));
+      x.append(e, s); mods.append(x); return s;
+    };
+    const ses = d.sesiones || 0;
+    mod('entrenos', fmt0.format(ses), null, { acento: true });
+    mod('racha', fmt0.format(d.racha || 0), (d.racha || 0) === 1 ? 'semana' : 'semanas');
+    mod('este mes', fmt0.format(d.dias30 || 0), (d.dias30 || 0) === 1 ? 'día' : 'días');
+    if (d.volumen) { const t = d.volumen / 1000; mod('volumen total', t >= 100 ? fmt0.format(t) : fmt.format(Math.round(t * 10) / 10), 't'); }
+    else mod('récords', fmt0.format((ins.peso || 0) + (ins.reps || 0) + (ins.ambos || 0)), null);
+    modSeg = mod(seguidores === 1 ? 'seguidor' : 'seguidores', fmt0.format(seguidores), null, { f: () => abrirSeguidores(p.usuario, 'seguidores') });
+    mod('siguiendo', fmt0.format(p.siguiendo || 0), null, { f: () => abrirSeguidores(p.usuario, 'siguiendo') });
+    secStats.append(mods);
+    cuerpo.append(secStats);
+    // récords numerados
+    if (d.records && d.records.length) {
+      const sec = el('section', null, 'pl-sec');
+      const hr = el('header'); const hri = el('div'); hri.append(el('span', 'récords', 'pl-etq')); const t3 = el('h3'); t3.append('Mejores ', el('em', 'marcas')); hri.append(t3); hr.append(hri, el('small', propio ? 'Los likes que te dan' : 'Toca ♥ para animarle'));
+      sec.append(hr);
+      const ol = el('ol', null, 'pl-recs');
+      const likes = p.likes || {}, meGusta = new Set(p.meGusta || []);
+      d.records.forEach((r, i) => {
+        const li = el('li', null, 'pl-rec'); li.style.setProperty('--i', String(i));
+        const txt = el('div', null, 'txt'); const b = el('b'); b.append(fmt.format(r.p), el('i', ' kg'), ' × ' + r.r);
+        txt.append(el('span', r.e), b);
+        li.append(el('span', String(i + 1).padStart(2, '0'), 'num'), txt);
+        const bl = el('button', null, 'vp-like'); bl.type = 'button';
+        bl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.2-9.4C1.7 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.5 3.1 4.4 6.4-1.6 4.8-9.2 9.4-9.2 9.4z"/></svg>';
+        const num = el('span', ''); bl.append(num);
+        let n = likes[r.e] || 0, on = meGusta.has(r.e);
+        const pintar = () => { num.textContent = n ? fmt0.format(n) : ''; bl.classList.toggle('on', on); bl.setAttribute('aria-pressed', String(on)); bl.setAttribute('aria-label', (on ? 'Quitar like a ' : 'Dar like a ') + r.e + (n ? ' · ' + n + ' likes' : '')); };
+        pintar();
+        if (propio) bl.disabled = true;
+        else bl.addEventListener('click', async () => {
+          if (!pp) { pedirPerfil('dar like'); return; }
+          on = !on; n += on ? 1 : -1; pintar();
+          if (on) { bl.classList.add('pum'); setTimeout(() => bl.classList.remove('pum'), 260); if (navigator.vibrate) navigator.vibrate(12); }
+          try { const x = await apiPerfil('/perfil/like', { codigo: pp.codigo, body: { usuario: p.usuario, item: r.e, like: on } }); n = x.likes; pintar(); }
+          catch (e) { on = !on; n += on ? 1 : -1; pintar(); aviso(e.message); }
+        });
+        li.append(bl); ol.append(li);
+      });
+      sec.append(ol); cuerpo.append(sec);
+    }
+    // insignias
+    {
+      const sec = el('section', null, 'pl-sec');
+      const hi = el('header'); const hii = el('div'); hii.append(el('span', 'insignias', 'pl-etq')); const t3 = el('h3'); t3.append('Sus ', el('em', 'logros')); if (propio) { t3.textContent = ''; t3.append('Tus ', el('em', 'logros')); } hii.append(t3); hi.append(hii);
+      const caja = el('div', null, 'pl-vidrio pl-ins');
+      ['peso', 'reps', 'ambos'].forEach((t) => {
+        const x = el('div'); const i = el('i', null, ins[t] ? '' : 'cero'); i.innerHTML = svgInsignia(t, true);
+        x.append(i, el('strong', fmt0.format(ins[t] || 0)), el('small', TIPO_INSIGNIA[t].corto)); caja.append(x);
+      });
+      sec.append(hi, caja); cuerpo.append(sec);
+    }
+    // mapa corporal
+    if (d.musculos) {
+      const sec = el('section', null, 'pl-sec');
+      const hm = el('header'); const hmi = el('div'); hmi.append(el('span', 'mapa corporal · 30 días', 'pl-etq')); const t3 = el('h3'); t3.append('Lo que ', el('em', 'trabaja')); if (propio) { t3.textContent = ''; t3.append('Lo que ', el('em', 'trabajas')); } hmi.append(t3); hm.append(hmi);
+      const caja = el('div', null, 'pl-vidrio'); const m = el('div', null, 'chart'); caja.append(m);
+      sec.append(hm, caja); cuerpo.append(sec);
+      const datos = {}; let max = 1;
+      ORDEN_MUSCULOS.forEach((k) => { const v = d.musculos[k] || 0; max = Math.max(max, v); datos[k] = { n: v, txt: v + ' día' + (v === 1 ? '' : 's') + ' en el último mes' }; });
+      mapaCorporal(m, datos, max);
+    }
+    const pie = el('div', null, 'pl-pie'); pie.append(el('span', '[ LODE ]')); cuerpo.append(pie);
+    requestAnimationFrame(() => ajustarTitulo(h));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ajustarTitulo(h));
+  }
+
+  /* --- v211: clip corto del video de fondo y foto de la tarjeta para el perfil público (solo con el interruptor) --- */
+  function clipDeVideo(blob, rect, bps, segs) {
+    return new Promise((ok) => {
+      if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return ok(null);
+      const tipos = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+      const mime = tipos.find((t) => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } });
+      if (!mime) return ok(null);
+      const v = document.createElement('video'), u = URL.createObjectURL(blob);
+      v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+      v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1';
+      document.body.append(v);
+      let fin = false, rec = null;
+      const acabar = (r) => { if (fin) return; fin = true; clearTimeout(guarda); try { v.pause(); } catch (e) { /* nada */ } v.remove(); URL.revokeObjectURL(u); ok(r); };
+      const parar = () => { if (rec && rec.state === 'recording') rec.stop(); else acabar(null); };
+      const guarda = setTimeout(parar, (segs + 14) * 1000);
+      v.onerror = () => acabar(null);
+      v.onended = parar;
+      v.onloadedmetadata = () => {
+        const nw = v.videoWidth, nh = v.videoHeight; if (!nw || !nh) { acabar(null); return; }
+        const r = rect && rect.w > 0 ? rect : { x: 0, y: 0, w: 1, h: 1 };
+        const sx = r.x * nw, sy = r.y * nh, sw = r.w * nw, sh = r.h * nh;
+        const k = Math.min(1, 540 / Math.max(sw, sh));
+        const W = Math.max(2, Math.round(sw * k / 2) * 2), H = Math.max(2, Math.round(sh * k / 2) * 2);
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d');
+        const dur = Math.min(segs, isFinite(v.duration) && v.duration > 0 ? v.duration : segs);
+        const trozos = [];
+        try { rec = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: bps }); } catch (e) { acabar(null); return; }
+        rec.ondataavailable = (e) => { if (e.data && e.data.size) trozos.push(e.data); };
+        rec.onstop = () => { const b = new Blob(trozos, { type: mime.split(';')[0] }); acabar(b.size > 20000 ? b : null); };
+        const pintar = () => { try { ctx.drawImage(v, sx, sy, sw, sh, 0, 0, W, H); } catch (e) { /* nada */ } };
+        const dibujar = () => {
+          if (fin || rec.state !== 'recording') return;
+          pintar();
+          if (v.currentTime >= dur) { parar(); return; }
+          if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(dibujar); else requestAnimationFrame(dibujar);
+        };
+        v.play().then(() => { pintar(); rec.start(500); dibujar(); }).catch(() => acabar(null));
+      };
+      v.src = u;
+    });
+  }
+  function tarjetaDePortada(src) { // 720×490 JPEG (~50 KB) para el fondo de la tarjeta en la búsqueda
+    return new Promise((ok) => {
+      if (!src) { ok(null); return; }
+      const im = new Image();
+      im.onload = () => {
+        const W = 720, H = Math.round(W * 0.68), iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih);
+        const sw = W / k, sh = H / k, c = document.createElement('canvas'); c.width = W; c.height = H;
+        c.getContext('2d').drawImage(im, (iw - sw) / 2, (ih - sh) * 0.35, sw, sh, 0, 0, W, H);
+        c.toBlob((b) => ok(b), 'image/jpeg', 0.74);
+      };
+      im.onerror = () => ok(null); im.src = src;
+    });
+  }
+  async function subirMedio(tipo, blob) {
+    let r;
+    try { r = await fetch(PERFIL_API + '/perfil/medio?tipo=' + tipo, { method: 'POST', headers: { Authorization: 'Bearer ' + pp.codigo, 'Content-Type': blob ? blob.type : 'application/octet-stream' }, body: blob || new Blob([]) }); }
+    catch (e) { throw new Error('Sin conexión.'); }
+    let d = {}; try { d = await r.json(); } catch (e) { /* vacío */ }
+    if (!r.ok) throw new Error(d.error || 'Algo falló (' + r.status + ').');
+    return d;
+  }
+  let subiendoMedios = null;
+  function subirMediosLux() {
+    if (!pp || !luxActivo() || subiendoMedios) return subiendoMedios;
+    if (Date.now() - (pp.medFallo || 0) < 6 * 3600000) return null; // el servidor aún no lo admite: no se reintenta en cada entreno
+    subiendoMedios = (async () => {
+      await null; // que la asignación de arriba ocurra antes del finally
+      try {
+        const kT = pp.portada ? 'p' + pp.portada.length + pp.portada.slice(-24) : '';
+        if (kT !== (pp.medT || '')) {
+          const b = kT ? await tarjetaDePortada(pp.portada) : null;
+          if (!kT || b) { await subirMedio('tarjeta', b); pp.medT = kT; guardarPP(); }
+        }
+        if (!fondoLeido) { try { fondoLocal = (await fondoGuardado()) || null; fondoLeido = true; } catch (e) { /* nada */ } }
+        const kV = fondoLocal && fondoLocal.tipo === 'video' ? 'v' + fondoLocal.t : '';
+        if (kV !== (pp.medV || '')) {
+          let b = null;
+          if (kV) {
+            b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 900000, 8);
+            if (b && b.size > 1900000) b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 420000, 6);
+            if (!b || b.size > 1900000) return;
+          }
+          await subirMedio('video', b); pp.medV = kV; delete pp.medFallo; guardarPP();
+        }
+      } catch (e) { if (pp) { pp.medFallo = Date.now(); guardarPP(); } }
+      finally { subiendoMedios = null; }
+    })();
+    return subiendoMedios;
+  }
   $('comCerrar').addEventListener('click', cerrarComunidad);
-  $('comVolver').addEventListener('click', () => { if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; } $('comPerfil').textContent = ''; mostrarBusqueda(); if (!$('comLista').childElementCount) buscarAtletas($('comBuscar').value.trim()); });
+  $('comVolver').addEventListener('click', () => { if ($('comunidad').classList.contains('lux')) { salirDePerfil(); return; } if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; } $('comPerfil').textContent = ''; mostrarBusqueda(); if (!$('comLista').childElementCount) buscarAtletas($('comBuscar').value.trim()); });
   $('comunidad').addEventListener('click', (e) => { if (e.target === $('comunidad')) cerrarComunidad(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('comunidad').hidden) cerrarComunidad(); });
   $('comBuscar').addEventListener('input', () => { clearTimeout(busquedaT); busquedaT = setTimeout(() => buscarAtletas($('comBuscar').value.trim().toLowerCase()), 280); });
