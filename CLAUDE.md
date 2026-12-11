@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v215'`);
-- `APP` en `sw.js` (`'lode-app-v215'`).
+- `VERSION_APP` en `index.html` (ahora `'v216'`);
+- `APP` en `sw.js` (`'lode-app-v216'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v215, 9 dic 2026)
+## 4. Estado actual (v216, 11 dic 2026)
 
 **Publicado en gh-pages**
 - v207–v212: catálogo 3D completo (174 ejercicios) en cuatro rondas de correcciones y revisión automática.
@@ -165,7 +165,8 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - v211: perfil público y búsqueda rediseñados, y videos cortos.
 - v213: clave del panel (#1) y moderación de reportes (#2).
 - v214: corrección de los últimos saltos de un fotograma.
-- v215 (PR `claude/animaciones-ronda5`, pendiente de fusionar): ronda 5, los 13 fallos conocidos corregidos (press de banca y variantes, pullover, cruce de poleas bajo, crunch en polea, pantorrilla sentado, flexiones y declinadas, hip thrust y abducción en máquina), dedos del pie en el rig y `3d/LEEME.md` actualizado.
+- v216 (PR `claude/ronda5-fusiones`, pendiente de fusionar; incluye v215): ejercicios repetidos. Además de `FUSIONADOS`, `equivalenteCatalogo` une solo los nombres que son el mismo ejercicio escrito de otra forma (clave sin acentos, plurales, palabras vacías ni orden, con sinónimos de México) y con el mismo equipo; `FUSIONADOS_EQ` añade nombres comunes que solo se unen si el equipo coincide; `reg3dDe` y `tecnicaDe` buscan por el ejercicio unido; los propios repetidos se ocultan. En Perfil → Administrador, «Ejercicios repetidos» lista lo que queda suelto y lo une a mano (`lode.fusionesPropias.v1`).
+- v215 (rama `claude/animaciones-ronda5`, dentro del PR de v216): ronda 5, los 13 fallos conocidos corregidos (press de banca y variantes, pullover, cruce de poleas bajo, crunch en polea, pantorrilla sentado, flexiones y declinadas, hip thrust y abducción en máquina), dedos del pie en el rig y `3d/LEEME.md` actualizado.
 
 **Detrás del interruptor de administrador** (Perfil → Administrador; solo se ve si `esCreador()`)
 - «Ver animaciones 3D (solo yo)» guarda `localStorage['lode.avatar3d']='1'` y activa `estudioActivo()` y `avatarNuevo()`. Con él se ven el catálogo 3D nuevo, el estudio del entreno en vivo y el perfil y la búsqueda nuevos.
@@ -180,7 +181,8 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - #5 (`claude/project-thread-4ubz67`, «Avatar 3D: FBX de Mixamo + GLB optimizado con 18 clips»): ha quedado reemplazado por el trabajo posterior. Está pendiente de que Alejandro lo cierre sin fusionar.
 
 ## 5. Pendientes
-- **Ronda 5 de animaciones** (v215): Alejandro revisa las vistas previas de los 13 ejercicios corregidos y, si da permiso, se fusiona el PR.
+- **Ronda 5 de animaciones y repetidos** (v215 + v216): Alejandro revisa las vistas previas de los 13 ejercicios corregidos y la lista de «Ejercicios repetidos»; si da permiso, se fusiona el PR.
+- **Dudas abiertas de fusión:** ¿«Dominadas lastradas» es lo mismo que «Dominadas» con lastre (comparten animación)? ¿«Fondos» (tríceps) y «Fondos en paralelas» (pecho) se quedan separados?
 - **Entreno en vivo «estudio»** (v210): está hecho detrás del interruptor. Falta la revisión de Alejandro, ajustar lo que pida y publicarlo para todos.
 - **Perfil público y búsqueda** (v211): mismo caso. Faltan la revisión, los ajustes y la publicación, y además desplegar el worker para la moderación (#2) y la clave del panel (#1).
 - **Avatares definitivos:** uno masculino y uno femenino. Hacen falta modelos con licencia comercial y rig de Mixamo; se cambian con `avatar.config.json` + `rehacer.sh` sin tocar las animaciones. Para el femenino hay que revisar medidas, agarres y zonas de músculo, y añadir un selector en la app.
@@ -191,7 +193,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - Trabaja solo desde el navegador (Windows 7) y prueba en iPhone. No puede instalar nada ni abrir archivos 3D: mándale siempre vistas previas en GIF o MP4.
 - Elige tú las librerías y herramientas que mejor encajen; no esperes a que te las nombre.
 - Lo nuevo va detrás de su interruptor de administrador hasta que lo apruebe.
-- Al fusionar ejercicios, migra las referencias de los usuarios sin perder datos: historial, rutinas, entreno en curso, unidades y ejercicios propios. Se hace con `FUSIONADOS` + `migrarFusiones` en `index.html` y los alias de `tecnica.js`.
+- Al fusionar ejercicios, migra las referencias de los usuarios sin perder datos: historial, rutinas, entreno en curso, unidades y ejercicios propios. Se hace con `FUSIONADOS` (o `FUSIONADOS_EQ` si depende del equipo) + `migrarFusiones` en `index.html` y los alias de `tecnica.js`. Las variantes de equipo o de ejecución (libre/polea, barra/mancuernas, sentado/de pie) se quedan separadas.
 - Corre `revisar.cjs` después de cada cambio en animaciones.
 - No fusiones PRs sin su permiso.
 - Prioriza el rendimiento en iPhone sobre los efectos.
