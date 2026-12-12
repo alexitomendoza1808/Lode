@@ -1796,8 +1796,20 @@
   #vistaEntrenar .est-registro .serie-fila.hecha { background: rgba(57,255,136,.07); }
   #vistaEntrenar .est-registro .serie-fila input { min-height: 44px; height: 44px; padding: 0 8px; text-align: center; font-size: 1.15rem; font-weight: 600; border-radius: 12px; caret-color: transparent;
     background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: #fff; box-shadow: none; -webkit-user-select: none; user-select: none; }
-  #vistaEntrenar .est-registro .serie-fila input.tc-activo { border-color: #39ff88; box-shadow: 0 0 0 1px #39ff88, 0 0 16px rgba(57,255,136,.35); }
   #vistaEntrenar .est-registro .serie-fila input:disabled { opacity: .75; background: transparent; border-color: transparent; }
+  /* v221 · recuadro de peso o reps que estás editando: contorno blanco neón que late; al terminar se apaga suave.
+     Borde y sombra van con !important (el estilo cristal también los fija así) y se animan con transición;
+     el latido va en filter para que ninguna regla !important lo bloquee. */
+  body #vistaEntrenar #vivoFilas .serie-fila input { transition: border-color .3s ease, box-shadow .3s ease, background-color .3s ease, color .3s ease; }
+  body #vistaEntrenar #vivoFilas .serie-fila input.tc-activo { border-color: #fff !important; color: #fff !important; background-color: rgba(255,255,255,.14) !important;
+    box-shadow: 0 0 0 1px #fff, 0 0 10px rgba(255,255,255,.8), 0 0 24px rgba(205,230,255,.5), inset 0 0 9px rgba(255,255,255,.2) !important;
+    text-shadow: 0 0 8px rgba(255,255,255,.75); outline: none; animation: neonLate 1.8s ease-in-out infinite; }
+  body #vistaEntrenar #vivoFilas .serie-fila input.tc-activo:not(.tc-sigue) { animation: neonEntra .3s ease-out, neonLate 1.8s ease-in-out .3s infinite; }
+  body #vistaEntrenar #vivoFilas .serie-fila input.tc-sale { animation: neonSale .42s ease-out; }
+  @keyframes neonEntra { from { filter: drop-shadow(0 0 0 rgba(255,255,255,0)); } to { filter: drop-shadow(0 0 3px rgba(255,255,255,.55)); } }
+  @keyframes neonLate { 0%, 100% { filter: drop-shadow(0 0 3px rgba(255,255,255,.55)); } 50% { filter: drop-shadow(0 0 9px rgba(255,255,255,.95)) brightness(1.08); } }
+  @keyframes neonSale { from { filter: drop-shadow(0 0 6px rgba(255,255,255,.8)); } to { filter: drop-shadow(0 0 0 rgba(255,255,255,0)); } }
+  @media (prefers-reduced-motion: reduce) { body #vistaEntrenar #vivoFilas .serie-fila input:is(.tc-activo, .tc-activo:not(.tc-sigue), .tc-sale) { animation: none; } }
   #vistaEntrenar .est-registro .serie-num { min-height: 0; height: 34px; width: 34px; padding: 0; border-radius: 50%; font-size: .8rem; }
   #vistaEntrenar .est-registro .acciones { margin: 6px 0 0 !important; display: flex; gap: 8px; }
   #vistaEntrenar .est-registro .acciones button { flex: 1; min-height: 0; height: 38px; padding: 0 8px; font-size: .78rem; border-radius: 12px; }
@@ -7109,16 +7121,23 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
     if (tc.inp) { // tras repintar, el teclado sigue en el mismo campo
       const nuevo = $('vivoFilas').querySelector('input[data-i="' + tc.i + '"][data-k="' + tc.k + '"]');
-      if (nuevo && !nuevo.disabled) { tc.inp = nuevo; nuevo.classList.add('tc-activo'); } else cerrarTeclado();
+      if (nuevo && !nuevo.disabled) { tc.inp = nuevo; neonEncender(nuevo, true); } else cerrarTeclado();
     }
   }
   const tc = { inp: null, i: -1, k: '', txt: '', fresco: true };
+  // v221 · contorno blanco neón mientras editas un recuadro; al terminar se apaga suave
+  function neonEncender(inp, sigue) { clearTimeout(inp._neonT); inp.classList.remove('tc-sale'); inp.classList.toggle('tc-sigue', !!sigue); inp.classList.add('tc-activo'); }
+  function neonApagar(inp) {
+    if (!inp || !inp.classList.contains('tc-activo')) return;
+    inp.classList.remove('tc-activo', 'tc-sigue'); inp.classList.add('tc-sale');
+    clearTimeout(inp._neonT); inp._neonT = setTimeout(() => inp.classList.remove('tc-sale'), 450);
+  }
   function abrirTeclado(inp) {
     if (inp.disabled) return;
-    if (tc.inp) tc.inp.classList.remove('tc-activo');
+    if (tc.inp && tc.inp !== inp) neonApagar(tc.inp);
     tc.inp = inp; tc.i = +inp.dataset.i; tc.k = inp.dataset.k; tc.txt = String(inp.value || ''); tc.fresco = true;
     estudioFila = (vivo.filas[vivo.idx] || [])[tc.i] || null;
-    inp.classList.add('tc-activo');
+    if (!inp.classList.contains('tc-activo')) neonEncender(inp);
     const u = unidadDe(vivo.ej.nombre);
     $('tcEtq').textContent = (tc.k === 'peso' ? 'Peso' : 'Repeticiones') + ' · serie ' + (tc.i + 1);
     $('tcUd').textContent = tc.k === 'peso' ? u : 'reps';
@@ -7140,7 +7159,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }, 340));
   }
   function cerrarTeclado() {
-    if (tc.inp) tc.inp.classList.remove('tc-activo');
+    if (tc.inp) neonApagar(tc.inp);
     tc.inp = null; estudioFila = null;
     const t = $('teclado');
     if (!t.hidden) { t.classList.add('oculto'); setTimeout(() => { if (!tc.inp) t.hidden = true; }, 260); }
@@ -7194,21 +7213,60 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (sig && +sig.dataset.i > i && estudioMontado && !(vivo.descansoFin)) abrirTeclado(sig);
   });
   $('tcListo').addEventListener('click', cerrarTeclado);
+  /* v221 · solo un toque de verdad edita. Si el dedo se desliza (o la página se desplaza) no se abre ningún teclado:
+     así puedes deslizar la pantalla aunque empieces encima de un recuadro de peso o reps. */
+  const TOQUE_MOV = 10, TOQUE_MS = 650;
+  let toqueFila = null, toqueFuera = null, toqueFilaFin = null;
+  function toqueNuevo(e, extra) { return Object.assign({ id: e.pointerId, x: e.clientX, y: e.clientY, sy: window.scrollY, t: performance.now(), movido: false }, extra); }
+  function toqueQuieto(t, e) {
+    return !!t && t.id === e.pointerId && !t.movido && Math.hypot(e.clientX - t.x, e.clientY - t.y) <= TOQUE_MOV
+      && Math.abs(window.scrollY - t.sy) < 3 && performance.now() - t.t <= TOQUE_MS;
+  }
+  function moverToque(e) {
+    for (const t of [toqueFila, toqueFuera]) if (t && t.id === e.pointerId && Math.hypot(e.clientX - t.x, e.clientY - t.y) > TOQUE_MOV) t.movido = true;
+  }
+  document.addEventListener('pointermove', moverToque, { passive: true, capture: true });
+  window.addEventListener('scroll', () => { if (toqueFila) toqueFila.movido = true; if (toqueFuera) toqueFuera.movido = true; }, { passive: true });
   $('vivoFilas').addEventListener('pointerdown', (e) => {
     const inp = e.target.closest('input');
-    if (!estudioMontado || !inp) return;
-    e.preventDefault();
-    abrirTeclado(inp);
+    toqueFila = null;
+    if (!inp || inp.disabled) return;
+    if (!estudioMontado) { if (e.pointerType !== 'mouse') toqueFila = toqueNuevo(e, { inp }); return; } // campos normales: el sistema abre su teclado al soltar
+    e.preventDefault(); // el foco nunca llega al campo (sin teclado del sistema ni saltos de la página); no impide desplazar
+    if (e.pointerType === 'mouse') { abrirTeclado(inp); return; }
+    toqueFila = toqueNuevo(e, { inp });
   });
-  $('vivoFilas').addEventListener('focusin', (e) => { // teclado físico o lector de pantalla: mismo teclado propio
+  function soltarFila(e) {
+    const t = toqueFila; toqueFila = null;
+    if (!t || t.id !== e.pointerId) return;
+    const quieto = e.type === 'pointerup' && toqueQuieto(t, e);
+    toqueFilaFin = { inp: t.inp, quieto, t: performance.now() };
+    if (quieto && estudioMontado && t.inp.isConnected && !t.inp.disabled) abrirTeclado(t.inp);
+  }
+  document.addEventListener('pointerup', soltarFila, true);
+  document.addEventListener('pointercancel', soltarFila, true);
+  // un deslizamiento nunca debe dejar un campo editándose (por si el sistema le diera el foco igual)
+  function focoPorDeslizar(inp) { const f = toqueFilaFin; return (!!toqueFila && toqueFila.inp === inp && toqueFila.movido) || (!!f && f.inp === inp && !f.quieto && performance.now() - f.t < 900); }
+  $('vivoFilas').addEventListener('focusin', (e) => {
     const inp = e.target.closest('input');
-    if (estudioMontado && inp && tc.inp !== inp) abrirTeclado(inp);
+    if (!inp) return;
+    if (focoPorDeslizar(inp)) { inp.blur(); return; }
+    if (estudioMontado) { if (tc.inp !== inp) abrirTeclado(inp); return; } // teclado físico o lector de pantalla: mismo teclado propio
+    neonEncender(inp);
   });
-  // tocar fuera del registro y del teclado lo cierra
+  $('vivoFilas').addEventListener('focusout', (e) => {
+    const inp = e.target.closest('input');
+    if (inp && !estudioMontado) neonApagar(inp);
+  });
+  // tocar fuera del registro y del teclado lo cierra; deslizar la página fuera de él no
   document.addEventListener('pointerdown', (e) => {
+    toqueFuera = null;
     if (!tc.inp || e.target.closest('#teclado, #vivoFilas')) return;
-    cerrarTeclado();
+    if (e.pointerType === 'mouse') { cerrarTeclado(); return; }
+    toqueFuera = toqueNuevo(e);
   }, true);
+  document.addEventListener('pointerup', (e) => { const t = toqueFuera; toqueFuera = null; if (tc.inp && toqueQuieto(t, e)) cerrarTeclado(); }, true);
+  document.addEventListener('pointercancel', () => { toqueFuera = null; }, true);
   $('estAnt').addEventListener('click', () => $('btnVivoAnterior').click());
   $('estSig').addEventListener('click', () => $('btnVivoSiguiente').click());
   $('estLista').addEventListener('click', () => { const c = $('vivoChips'); window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' }); });
@@ -11723,7 +11781,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v220'; // igual que APP en sw.js
+  const VERSION_APP = 'v221'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
