@@ -540,7 +540,7 @@ async function configLeer(req, env) {
   return resp(req, { ok: true, publico3d: !!(f && f.valor === '1'), catalogo });
 }
 /* v219 · Cambios del catálogo hechos por el creador en Perfil → Administrador → Catálogo de ejercicios.
-   unir: { «nombre que desaparece»: «ejercicio que se queda» }; quitar: [nombres quitados]. Cada app los aplica al abrirse
+   unir: { «nombre que desaparece»: «ejercicio que se queda» }; quitar: [nombres quitados]; renombrar: { «nombre del código»: «nombre nuevo» } (v220). Cada app los aplica al abrirse
    y pasa las series, rutinas y unidades de sus usuarios al ejercicio que se queda. */
 function limpiarCatalogo(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
@@ -549,7 +549,10 @@ function limpiarCatalogo(d) {
   const u = d.unir && typeof d.unir === 'object' && !Array.isArray(d.unir) ? d.unir : {};
   for (const k of Object.keys(u).slice(0, 600)) { const a = txt(k), b = txt(u[k]); if (a && b && a !== b) unir[a] = b; }
   for (const q of (Array.isArray(d.quitar) ? d.quitar : []).slice(0, 600)) { const a = txt(q); if (a && !quitar.includes(a)) quitar.push(a); }
-  return { unir, quitar, ts: Date.now() };
+  // v220: renombrar { «nombre del catálogo»: «nombre nuevo» }
+  const renombrar = {}, rn = d.renombrar && typeof d.renombrar === 'object' && !Array.isArray(d.renombrar) ? d.renombrar : {};
+  for (const k of Object.keys(rn).slice(0, 600)) { const a = txt(k), b = txt(rn[k]); if (a && b && a !== b) renombrar[a] = b; }
+  return { unir, quitar, renombrar, ts: Date.now() };
 }
 async function configGuardar(req, env) {
   const p = await dueño(req, env);

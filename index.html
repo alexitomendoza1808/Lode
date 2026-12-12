@@ -526,6 +526,11 @@
   .ach-cab h4 { margin: 0; font: 700 1.2rem/1.2 -apple-system, system-ui, sans-serif; letter-spacing: -.02em; }
   .ach-cab p { margin: 3px 0 0; font-size: .8rem; color: rgba(244, 244, 248, .6); }
   .ach-ico { flex: none; width: 48px; height: 48px; border-radius: 15px; }
+  .ach-cab > div { flex: 1; min-width: 0; }
+  .ach-nombre { display: grid; gap: 4px; }
+  .ach-nombre span { font: 600 .66rem -apple-system, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #b9a6ff; }
+  .ach-nombre input { width: 100%; box-sizing: border-box; height: 46px; padding: 0 12px !important; border-radius: 14px !important; border: 1px solid rgba(185, 166, 255, .55) !important;
+    background: rgba(255, 255, 255, .08) !important; color: #f4f4f8; font: 600 16px -apple-system, system-ui, sans-serif; outline: none; box-shadow: none !important; }
   .ach-datos { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
   .ach-datos span { padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .07); font-size: .78rem; color: rgba(244, 244, 248, .8); }
   .ach-nota { margin: 12px 0 0; padding: 10px 12px; border-radius: 14px; font-size: .82rem; line-height: 1.4; background: rgba(255, 207, 107, .1); color: #ffe2a3; }
@@ -3669,7 +3674,7 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
     <span class="ach-asa" aria-hidden="true"></span>
     <span class="hoja-previa ach-previa" id="admCatHojaPrevia" aria-hidden="true" hidden></span>
     <div class="ach-rec" id="admCatHojaRec"></div>
-    <div class="ach-cab"><span class="ach-ico" id="admCatHojaIco" aria-hidden="true"></span><div><h4 id="admCatHojaTit"></h4><p id="admCatHojaMeta"></p></div></div>
+    <div class="ach-cab"><span class="ach-ico" id="admCatHojaIco" aria-hidden="true"></span><div><h4 id="admCatHojaTit"></h4><label class="ach-nombre" id="admCatHojaNombre" hidden><span>Nombre del ejercicio</span><input type="text" id="admCatHojaInput" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label><p id="admCatHojaMeta"></p></div></div>
     <div class="ach-datos" id="admCatHojaDatos"></div>
     <p class="ach-nota" id="admCatHojaNota" hidden></p>
     <div class="ach-acc" id="admCatHojaAcc"></div>
@@ -4027,21 +4032,28 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   const K_CAT_ADMIN = 'lode.catalogoAdmin.v1';
   let ADM_UNIR = new Map(); // nombre normalizado → nombre del que se queda (tal cual lo eligió el creador)
   let ADM_QUITAR = new Set(); // nombres normalizados
+  let ADM_RENOM = new Map(); // v220: nombre original (del código, normalizado) → nombre nuevo
   function edicionLimpia(d) {
-    const r = { unir: {}, quitar: [] };
+    const r = { unir: {}, quitar: [], renombrar: {} };
     if (!d || typeof d !== 'object' || Array.isArray(d)) return r;
     const u = d.unir && typeof d.unir === 'object' && !Array.isArray(d.unir) ? d.unir : {};
     Object.keys(u).forEach((k) => { if (typeof u[k] === 'string' && u[k].trim() && normalizar(k) !== normalizar(u[k])) r.unir[k] = u[k]; });
     (Array.isArray(d.quitar) ? d.quitar : []).forEach((q) => { if (typeof q === 'string' && q.trim() && !r.quitar.includes(q)) r.quitar.push(q); });
+    const rn = d.renombrar && typeof d.renombrar === 'object' && !Array.isArray(d.renombrar) ? d.renombrar : {};
+    Object.keys(rn).forEach((k) => { if (typeof rn[k] === 'string' && rn[k].trim() && normalizar(k) !== normalizar(rn[k])) r.renombrar[k] = rn[k].trim().replace(/\s+/g, ' ').slice(0, 60); });
     return r;
   }
   // lo que vale ahora en este teléfono: lo pendiente del creador o, si no hay, lo publicado
   function edicionCatalogo() { const p = leer(K_CAT_ADMIN, null); return edicionLimpia(p && typeof p === 'object' ? p : leer(K_CAT_GLOBAL, null)); }
-  // sigue la cadena de uniones del creador (A → B y luego B → C: A acaba en C)
+  // sigue la cadena de uniones y cambios de nombre del creador (A → B y luego B → C: A acaba en C)
   function destinoAdmin(n) {
-    if (typeof n !== 'string' || !ADM_UNIR.size) return null;
+    if (typeof n !== 'string' || (!ADM_UNIR.size && !ADM_RENOM.size)) return null;
     let k = normalizar(n), fin = null;
-    for (let i = 0; i < 20 && ADM_UNIR.has(k); i++) { fin = ADM_UNIR.get(k); k = normalizar(fin); }
+    for (let i = 0; i < 20; i++) {
+      const d = ADM_UNIR.get(k) || ADM_RENOM.get(k);
+      if (!d) break;
+      fin = d; k = normalizar(d);
+    }
     return fin;
   }
   /* v216 · Uniones hechas a mano por el usuario (Perfil → Administrador → Ejercicios repetidos): nombre → ejercicio del catálogo.
@@ -4349,14 +4361,24 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   });
   const CAT_COMPLETO_MAP = new Map(CATALOGO_COMPLETO.map((x) => [normalizar(x.n), x]));
   const CATALOGO = CATALOGO_COMPLETO.slice();
+  // v220: el ejercicio con el nombre que le puso el creador (n0 = el del código, para su animación y su técnica)
+  const RENOM_OBJ = new Map();
+  function conNombreActual(x) {
+    const nuevo = ADM_RENOM.get(normalizar(x.n));
+    if (!nuevo) return x;
+    const c = x.n + '|' + nuevo;
+    if (!RENOM_OBJ.has(c)) RENOM_OBJ.set(c, Object.assign({}, x, { n: nuevo, n0: x.n }));
+    return RENOM_OBJ.get(c);
+  }
   const CAT_MAP = new Map(CATALOGO.map((x) => [normalizar(x.n), x]));
   // vuelve a leer los cambios del creador y deja CATALOGO y CAT_MAP como deben verse (se cambian en su sitio: los usa todo)
   function aplicarEdicionCatalogo() {
     const ed = edicionCatalogo();
     ADM_UNIR = new Map(Object.keys(ed.unir).map((k) => [normalizar(k), ed.unir[k]]));
     ADM_QUITAR = new Set(ed.quitar.map(normalizar));
+    ADM_RENOM = new Map(Object.keys(ed.renombrar).filter((k) => CAT_COMPLETO_MAP.has(normalizar(k))).map((k) => [normalizar(k), ed.renombrar[k]]));
     const fuera = (x) => { const k = normalizar(x.n); return ADM_QUITAR.has(k) || ADM_UNIR.has(k); };
-    const vis = CATALOGO_COMPLETO.filter((x) => !fuera(x));
+    const vis = CATALOGO_COMPLETO.map(conNombreActual).filter((x) => !fuera(x) && !(x.n0 && fuera({ n: x.n0 })));
     if (vis.length === CATALOGO.length && vis.every((x, i) => CATALOGO[i] === x)) return false;
     CATALOGO.splice(0, CATALOGO.length, ...vis);
     CAT_MAP.clear(); vis.forEach((x) => CAT_MAP.set(normalizar(x.n), x));
@@ -7603,7 +7625,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }).catch(() => { /* sin 3D: se queda el piloto */ });
   }
   function reg3dDe(nombre, eq) {
-    { const c = equivalenteCatalogo(nombre, eq); if (c) nombre = c.n; } // v216: el mismo ejercicio con otro nombre usa su animación
+    { const c = equivalenteCatalogo(nombre, eq); if (c) nombre = c.n0 || c.n; } // v216 (v220: con nombre cambiado, la del código): el mismo ejercicio con otro nombre usa su animación
     if (avatarNuevo()) {
       registroModulo();
       if (REG_MOD) return REG_MOD.get(normalizar(nombre) + '|' + normEq(eq)) || null;
@@ -7655,7 +7677,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function tecnicaDe(nombre) {
     if (!mapaTecnica) { mapaTecnica = new Map(); Object.entries(window.LODE_TECNICA || {}).forEach(([k, v]) => mapaTecnica.set(normalizar(k), v)); }
     const c = equivalenteCatalogo(nombre);
-    return mapaTecnica.get(normalizar(nombre)) || (c && mapaTecnica.get(normalizar(c.n))) || null;
+    return mapaTecnica.get(normalizar(nombre)) || (c && mapaTecnica.get(normalizar(c.n0 || c.n))) || null;
   }
   function pintarTecnica(nombre) {
     const t = tecnicaDe(nombre);
@@ -11903,13 +11925,15 @@ void main(){
     return [u.series ? u.series + (u.series === 1 ? ' serie' : ' series') : '', u.rutinas ? (u.rutinas === 1 ? '1 rutina' : u.rutinas + ' rutinas') : ''].filter(Boolean).join(' · ');
   }
   function estadoCat(x) {
+    x = conNombreActual(x);
     const k = normalizar(x.n);
+    if (x.n0 && (ADM_UNIR.has(normalizar(x.n0)) || ADM_QUITAR.has(normalizar(x.n0)))) return ADM_QUITAR.has(normalizar(x.n0)) ? { t: 'quitado' } : { t: 'unido', a: destinoAdmin(x.n0) };
     if (ADM_UNIR.has(k)) return { t: 'unido', a: destinoAdmin(x.n) || ADM_UNIR.get(k) };
     if (ADM_QUITAR.has(k)) return { t: 'quitado' };
     return null;
   }
-  function unidosA(n) { const k = normalizar(n); return CATALOGO_COMPLETO.filter((x) => { const d = ADM_UNIR.has(normalizar(x.n)) && destinoAdmin(x.n); return d && normalizar(d) === k; }); }
-  const numCambios = () => ADM_UNIR.size + ADM_QUITAR.size;
+  function unidosA(n) { const k = normalizar(n); return CATALOGO_COMPLETO.map(conNombreActual).filter((x) => { const d = ADM_UNIR.has(normalizar(x.n)) && destinoAdmin(x.n); return d && normalizar(d) === k; }); }
+  const numCambios = () => CATALOGO_COMPLETO.filter((x) => estadoCat(x)).length + ADM_RENOM.size;
   function pintarAdmCatResumen() {
     const r = $('admCatResumen'); if (!r) return;
     const n = numCambios(), pend = !!leer(K_CAT_ADMIN, null);
@@ -11941,6 +11965,7 @@ void main(){
       try { r = await fetch(PERFIL_API + '/config', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pp.codigo }, body: JSON.stringify({ catalogo: edicionLimpia(pend) }) }); }
       catch (e) { throw new Error('sin conexión'); }
       const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok && d.catalogo && Object.keys(edicionLimpia(pend).renombrar).length && !d.catalogo.renombrar) throw new Error('falta actualizar el servidor para los cambios de nombre');
       if (!r.ok || !d.ok || !d.catalogo) throw new Error(r.status === 404 || (r.status === 400 && d.error === 'publico3d') ? 'falta actualizar el servidor' : r.status === 403 ? 'el servidor no reconoce tu perfil de creador' : (d.error || 'error ' + r.status));
       escribir(K_CAT_GLOBAL, edicionLimpia(d.catalogo));
       // si cambiaste algo mientras se publicaba, eso sigue pendiente (y se publica enseguida)
@@ -12011,6 +12036,47 @@ void main(){
   async function restaurarCat(a) {
     cerrarHojaCat();
     await cambiarCatalogo((ed) => { ed.quitar = ed.quitar.filter((q) => normalizar(q) !== normalizar(a.n)); }, 'Restaurado: «' + a.n + '» vuelve al catálogo.', a.n);
+  }
+  // v220 · cambiar el nombre de un ejercicio: se ve con el nombre nuevo para todos y sus datos pasan a él; conserva su animación
+  function choqueNombre(nuevo, x) {
+    const k = normalizar(nuevo), propio = [x.n, x.n0].filter(Boolean).map(normalizar);
+    if (propio.includes(k) && k !== normalizar(x.n)) return null; // volver a su nombre original
+    const otro = CATALOGO.find((y) => normalizar(y.n) === k && y !== x) || CATALOGO_COMPLETO.find((y) => normalizar(y.n) === k && !propio.includes(k));
+    if (otro) return conNombreActual(otro).n;
+    const f = FUSION_MAP.get(k) || FUSION_EQ_MAP.get(k);
+    if (f && !propio.includes(normalizar(destinoAdmin(f) || f))) return destinoAdmin(f) || f;
+    return null;
+  }
+  function editarNombreCat(x) {
+    const caja = $('admCatHojaNombre'), inp = $('admCatHojaInput');
+    inp.value = x.n; caja.hidden = false; $('admCatHojaTit').hidden = true; notaHoja('');
+    const acc = $('admCatHojaAcc'); acc.textContent = '';
+    const g = el('button', 'Guardar nombre', 'principal'); g.type = 'button';
+    const c = el('button', 'Cancelar', 'suave'); c.type = 'button';
+    const guardar = () => {
+      const n = inp.value.trim().replace(/\s+/g, ' ');
+      if (n.length < 3) { notaHoja('Escribe un nombre de al menos 3 letras.'); return; }
+      if (n.length > 60) { notaHoja('El nombre puede tener hasta 60 letras.'); return; }
+      if (n === x.n) { abrirHojaCat(x); return; }
+      const ch = choqueNombre(n, x);
+      if (ch) { notaHoja('Ya existe «' + ch + '». Si es el mismo ejercicio, fusiónalos en lugar de repetir el nombre.'); return; }
+      renombrarCat(x, n);
+    };
+    g.addEventListener('click', guardar);
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } };
+    c.addEventListener('click', () => abrirHojaCat(x));
+    acc.append(g, c);
+    setTimeout(() => { inp.focus(); inp.select(); }, 60);
+  }
+  async function renombrarCat(x, nuevo) {
+    const orig = x.n0 || x.n, antes = x.n;
+    cerrarHojaCat();
+    await cambiarCatalogo((ed) => {
+      const kr = claveEn(ed.renombrar, orig); if (kr) delete ed.renombrar[kr];
+      if (normalizar(nuevo) !== normalizar(orig)) ed.renombrar[orig] = nuevo;
+      const ku = claveEn(ed.unir, nuevo); if (ku) delete ed.unir[ku]; // si vuelve a un nombre que tuvo antes
+      if (normalizar(antes) !== normalizar(orig) && normalizar(antes) !== normalizar(nuevo)) ed.unir[antes] = nuevo; // lo que ya pasó al nombre anterior
+    }, normalizar(nuevo) === normalizar(orig) ? 'Listo: vuelve a llamarse «' + nuevo + '».' : 'Listo: «' + antes + '» ahora se llama «' + nuevo + '».', nuevo);
   }
   function entrarModoUnir(a) {
     cerrarHojaCat();
@@ -12088,6 +12154,7 @@ void main(){
     if (st && st.t === 'quitado') datos.append(el('span', 'Eliminado del catálogo'));
     if (adm) datos.append(el('span', textoUsos(usos) ? 'Tú: ' + textoUsos(usos) : 'No lo usas'));
     if (hijos.length) datos.append(el('span', 'Unidos a este: ' + hijos.map((h) => h.n).join(', ')));
+    if (adm && x.n0) datos.append(el('span', 'Nombre original: ' + x.n0));
     if (x.s && x.s.length) datos.append(el('span', 'También trabaja: ' + x.s.map((k) => MUSCULOS[k]).filter(Boolean).slice(0, 3).join(', ')));
     notaHoja('');
     const acc = $('admCatHojaAcc'); acc.textContent = '';
@@ -12095,11 +12162,14 @@ void main(){
     if (adm) {
       if (!st) {
         boton('Fusionar con otro ejercicio', 'principal', () => entrarModoUnir(x));
+        boton('Cambiar nombre', '', () => editarNombreCat(x));
+        if (x.n0) boton('Volver al nombre original', '', () => renombrarCat(x, x.n0));
         boton('Eliminar del catálogo', 'peligro', () => eliminarCat(x));
       } else if (st.t === 'unido') boton('Separar y volver al catálogo', 'principal', () => separarCat(x));
       else boton('Restaurar en el catálogo', 'principal', () => restaurarCat(x));
       boton('Cancelar', 'suave', cerrarHojaCat);
     } else boton('Cerrar', 'suave', cerrarHojaCat);
+    $('admCatHojaNombre').hidden = true; $('admCatHojaTit').hidden = false;
     $('admCatHoja').scrollTop = 0;
     $('admCatVelo').hidden = false; $('admCatHoja').hidden = false;
     requestAnimationFrame(() => { $('admCatVelo').classList.add('ver'); $('admCatHoja').classList.add('ver'); });
@@ -12122,6 +12192,7 @@ void main(){
     if (st && st.t === 'unido') der.append(el('span', '→ ' + st.a, 'acf-pill unido'));
     else if (st) der.append(el('span', 'Eliminado', 'acf-pill quitado'));
     if (hijos.length) der.append(el('span', '+' + hijos.length + (hijos.length === 1 ? ' unido' : ' unidos'), 'acf-pill destino'));
+    if (adm && x.n0 && !st) der.append(el('span', 'Nombre cambiado', 'acf-pill destino'));
     if (adm && u && !AC.unirDe) der.append(el('span', u.series ? u.series + (u.series === 1 ? ' serie' : ' series') : u.rutinas + (u.rutinas === 1 ? ' rutina' : ' rutinas'), 'acf-pill uso'));
     const rec = !adm && recs.get(claveMovimiento(x.n));
     if (rec && rec.peso) der.append(el('span', 'Récord ' + pesoTxt(rec.peso.peso, x.n, x.e), 'acf-pill uso'));
@@ -12141,7 +12212,7 @@ void main(){
     if (!$('admCat') || !AC.abierto) return;
     const adm = esAdm();
     const usos = usosMios(), recs = mejoresMovimientos();
-    const cambiados = adm ? CATALOGO_COMPLETO.filter((x) => estadoCat(x)) : [];
+    const cambiados = adm ? CATALOGO_COMPLETO.filter((x) => estadoCat(x)).map(conNombreActual).concat(CATALOGO.filter((x) => x.n0)) : [];
     const hechos = adm ? [] : CATALOGO.filter((x) => { const r = recs.get(claveMovimiento(x.n)); return r && r.peso; });
     if ((AC.filtro === 'cambios' && (!cambiados.length || AC.unirDe)) || (AC.filtro === 'hechos' && !hechos.length)) AC.filtro = 'todos';
     $('admCat').classList.toggle('solo-ver', !adm);
@@ -12162,9 +12233,9 @@ void main(){
     const act = chips.querySelector('[aria-pressed="true"]'); if (act && act.scrollIntoView) act.scrollIntoView({ inline: 'center', block: 'nearest' });
     // lista
     const toks = normalizar(AC.q).split(' ').filter(Boolean);
-    const coincide = (x) => { const n = normalizar(x.n + ' ' + EQ_NOMBRE[x.e]); return toks.every((t) => n.includes(t)); };
+    const coincide = (x) => { const n = normalizar(x.n + ' ' + EQ_NOMBRE[x.e] + (adm && x.n0 ? ' ' + x.n0 : '')); return toks.every((t) => n.includes(t)); };
     let lista = AC.filtro === 'cambios' ? cambiados : AC.filtro === 'hechos' ? hechos : base;
-    if (adm && AC.q && !AC.unirDe && AC.filtro === 'todos') lista = lista.concat(cambiados); // al buscar también salen los fusionados y eliminados
+    if (adm && AC.q && !AC.unirDe && AC.filtro === 'todos') lista = lista.concat(cambiados.filter((x) => !CATALOGO.includes(x))); // al buscar también salen los fusionados y eliminados
     if (!['todos', 'cambios', 'hechos'].includes(AC.filtro)) lista = lista.filter((x) => grupoCat(x) === AC.filtro);
     lista = lista.filter(coincide).sort((u, v) => u.n.localeCompare(v.n, 'es'));
     const conPrevia = previasActivas(); // v220: mismas animaciones que el catálogo de las rutinas (sigue tu botón de 3D)
