@@ -1216,31 +1216,12 @@
   .hoja-item:hover, .hoja-item:focus-visible { background: rgba(215,255,61,.08); outline: none; }
   .hoja-item strong { display: block; font: 600 .98rem var(--body); }
   .hoja-item small { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
-  /* v217 · vista previa animada de cada ejercicio en el catálogo (tira de 12 cuadros) */
-  .hoja-txt { display: block; min-width: 0; }
-  .hoja-item.con-previa { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 7px 6px; }
-  .hoja-previa { display: block; width: 88px; height: 66px; border-radius: 10px; overflow: hidden; position: relative; background: #121316 no-repeat 0 0; background-size: cover;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
-  .hoja-previa.foto { background-position: center; }
-  .hoja-previa.ver:not(.lista):not(.sin):not(.foto)::after { content: ''; position: absolute; inset: 0;
-    background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.07) 50%, transparent 80%) 0 0 / 200% 100%; animation: previaCarga 1.3s linear infinite; }
-  @keyframes previaCarga { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-  .hoja-previa.lista { background-size: 1056px 66px; background-position: 0 0; }
-  .hoja-previa.lista.ver { animation: previa3d var(--dur, 2s) steps(12) infinite; }
-  @keyframes previa3d { to { background-position: -1056px 0; } }
-  .hoja-previa.sin { background: #121316 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='26' height='26'%3E%3Cpath d='M3.5 9.5v5M6.5 7.5v9M17.5 7.5v9M20.5 9.5v5M6.5 12h11' fill='none' stroke='%23ffffff' stroke-opacity='.28' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center no-repeat; }
-  @media (prefers-reduced-motion: reduce) { .hoja-previa.lista.ver { animation: none; background-position: -440px 0; } .hoja-previa::after { animation: none !important; } }
-  .previa-motor { position: fixed; left: -400px; top: 0; width: 88px; height: 66px; overflow: hidden; pointer-events: none; contain: strict; }
-  #hojaPropio { margin-top: 2px; }
+  /* v217/v218 · catálogo con vista previa: estilos en <style id="estilo-catalogo"> (después de pulido.css) */
   .chips-ej.filtros button { padding: 7px 10px; font-size: .74rem; }
   .nom-fila { display: grid; grid-template-columns: 1fr 44px; gap: 6px; }
-  /* v217 · el ejercicio de la rutina se elige del catálogo (botón, no campo de texto) */
-  .ej-elegir { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 9px 12px; text-align: left; cursor: pointer;
-    background: rgba(255,255,255,.04); color: var(--chalk); border: 1px solid var(--line); border-radius: 12px; font: 600 .95rem var(--body); }
-  .ej-elegir > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ej-elegir.vacio { color: var(--muted); font-weight: 500; border-style: dashed; }
-  .ej-elegir-acc { flex-shrink: 0; font: 600 .66rem var(--mono); letter-spacing: .12em; text-transform: uppercase; font-style: normal; color: #2ee08a; }
-  .ej-elegir:focus-visible { outline: 2px solid #2ee08a; outline-offset: 2px; }
+  /* v217/v218 · botón .ej-elegir del editor: estilos en <style id="estilo-catalogo"> */
+  .ej-elegir { width: 100%; cursor: pointer; }
+  .ej-elegir:focus-visible { outline: 2px solid rgba(185, 166, 255, .9); outline-offset: 2px; }
 
   /* ---------- Diálogo de confirmación propio ---------- */
   #dialogo, #dialogoRep { align-items: center; z-index: 90; padding: 16px; }
@@ -2570,6 +2551,109 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 <link rel="stylesheet" href="estilo-glass.css">
 <link rel="stylesheet" href="secciones-lux.css">
 <link rel="stylesheet" href="pulido.css">
+<style id="estilo-catalogo">
+/* ==========================================================================
+   v218 · Catálogo de ejercicios (hoja #hoja) y filas del editor de rutinas.
+   Lo memorable son las tarjetas con la animación de cada ejercicio; todo lo demás es vidrio callado.
+   Tinta #f4f3fb · tenue rgba(235,232,255,.58) · acento lavanda (--g-lavanda) · fondo de la escena 3D #121316 ·
+   cada zona muscular aporta solo un punto de color (--zona). Letra: Unbounded para el título, Montserrat para el resto.
+   ========================================================================== */
+body #hoja .hoja-caja { height: min(92vh, 920px); height: min(92dvh, 920px); max-height: none; gap: 12px; padding: 18px 16px calc(12px + env(safe-area-inset-bottom));
+  border-radius: 32px 32px 0 0 !important; font-family: 'Montserrat Lode', -apple-system, system-ui, sans-serif; }
+@media (min-width: 900px) { body #hoja .hoja-caja { border-radius: 32px !important; height: min(86vh, 860px); } }
+body #hoja .hoja-cab { align-items: flex-start; gap: 12px; }
+body #hoja .cat-titulos { min-width: 0; }
+body #hoja #hojaTitulo { margin: 2px 0 0; font: 800 1.32rem/1.1 'Unbounded Lode', 'Archivo Ancha', 'Arial Black', sans-serif; text-transform: none; letter-spacing: -.01em; color: #f4f3fb; }
+body #hoja .cat-cuenta { margin: 6px 0 0; font: 500 .82rem/1.3 'Montserrat Lode', system-ui, sans-serif; color: rgba(235, 232, 255, .58); min-height: 1.1em; }
+body #hoja .hoja-cab .mini { flex-shrink: 0; border-radius: 50% !important; width: 40px; height: 40px; }
+
+/* buscador */
+body #hoja .cat-busca { position: relative; display: flex; align-items: center; }
+body #hoja .cat-busca > svg { position: absolute; left: 15px; width: 18px; height: 18px; color: rgba(235, 232, 255, .55); pointer-events: none; }
+body #hoja #hojaBuscar { width: 100%; height: 48px; margin: 0; padding: 0 46px 0 44px; border-radius: 16px !important; font: 500 1rem 'Montserrat Lode', system-ui, sans-serif; color: #f4f3fb;
+  background: rgba(255, 255, 255, .08) !important; border: 1px solid rgba(255, 255, 255, .14) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12) !important; -webkit-appearance: none; appearance: none; }
+body #hoja #hojaBuscar::placeholder { color: rgba(235, 232, 255, .42); }
+body #hoja #hojaBuscar::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+body #hoja #hojaBuscar:focus { outline: none; border-color: rgba(var(--g-lavanda), .75) !important; box-shadow: 0 0 0 3px rgba(var(--g-lavanda), .18), inset 0 1px 0 rgba(255, 255, 255, .12) !important; }
+body #hoja #hojaLimpiar { position: absolute; right: 6px; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #f4f3fb; cursor: pointer; }
+body #hoja #hojaLimpiar[hidden] { display: none; }
+body #hoja #hojaLimpiar svg { width: 16px; height: 16px; }
+
+/* filtro por zona: punto de color + cuántos hay */
+body #hoja .chips-ej.filtros { margin: 0 -16px; padding: 0 16px 2px; gap: 7px; scrollbar-width: none; scroll-padding: 0 16px; }
+body #hoja .chips-ej.filtros::-webkit-scrollbar { display: none; }
+body #hoja .chips-ej.filtros button { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; min-height: 36px; padding: 0 13px; font: 600 .8rem 'Montserrat Lode', system-ui, sans-serif; white-space: nowrap; }
+body #hoja .chips-ej.filtros button b { margin: 0; font: 600 .72rem 'Montserrat Lode', system-ui, sans-serif; color: rgba(235, 232, 255, .5) !important; font-variant-numeric: tabular-nums; }
+body #hoja .cat-punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--zona, rgba(255, 255, 255, .4)); }
+
+/* lista: filas sin vista previa */
+body #hoja .hoja-lista { border-top: 0; margin: 0 -16px; padding: 2px 16px 10px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+body #hoja .cat-item { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; align-items: center; width: 100%; margin: 0 0 6px; padding: 9px 12px 9px 9px;
+  text-align: left; color: #f4f3fb; cursor: pointer; background: rgba(255, 255, 255, .045) !important; border: 1px solid rgba(255, 255, 255, .07) !important; border-radius: 18px !important;
+  box-shadow: none !important; transition: transform .12s ease, background-color .12s ease; -webkit-tap-highlight-color: transparent; content-visibility: auto; contain-intrinsic-size: auto 64px; }
+body #hoja .cat-item:active { transform: scale(.975); background: rgba(var(--g-lavanda), .12) !important; }
+body #hoja .cat-item:focus-visible { outline: 2px solid rgba(var(--g-lavanda), .9); outline-offset: 2px; background: rgba(var(--g-lavanda), .1) !important; }
+body #hoja .cat-icono { width: 44px; height: 44px; border-radius: 13px; background: rgba(255, 255, 255, .06) center / 22px no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 9.5v5M6.5 7.5v9M17.5 7.5v9M20.5 9.5v5M6.5 12h11' fill='none' stroke='%23ffffff' stroke-opacity='.55' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  box-shadow: inset 0 -3px 0 var(--zona, transparent); }
+body #hoja .cat-icono.foto { background-size: cover; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+body #hoja .hoja-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+body #hoja .hoja-txt strong { display: block; font: 600 .95rem/1.25 'Montserrat Lode', system-ui, sans-serif; color: #f4f3fb; }
+.cat-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font: 500 .76rem/1.2 'Montserrat Lode', system-ui, sans-serif; color: rgba(235, 232, 255, .58); }
+.cat-meta .cat-punto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--zona, rgba(255, 255, 255, .4)); }
+.cat-meta .cat-zona { color: rgba(244, 243, 251, .86); }
+.cat-meta .cat-zona + .cat-eq::before { content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 6px 2px 0; border-radius: 50%; background: rgba(235, 232, 255, .35); vertical-align: middle; }
+.cat-meta .cat-eq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-meta .cat-eq.fuera { color: #ffb38a; white-space: normal; }
+body #hoja .cat-tuyo { align-self: flex-start; padding: 2px 8px; border-radius: 999px; font: 600 .66rem 'Montserrat Lode', system-ui, sans-serif; color: #e4dcff; background: rgba(var(--g-violeta), .28); }
+
+/* lista con vista previa: rejilla de tarjetas */
+body #hoja .hoja-lista.cat-rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; align-content: start; }
+@media (min-width: 560px) { body #hoja .hoja-lista.cat-rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+body #hoja .cat-item.con-previa { display: flex; flex-direction: column; align-items: stretch; gap: 9px; margin: 0; padding: 0 0 4px; background: none !important; border: 0 !important; border-radius: 20px !important; contain-intrinsic-size: auto 190px; }
+body #hoja .cat-item.con-previa:active { background: none !important; }
+body #hoja .cat-item.con-previa .hoja-txt { padding: 0 4px; }
+body #hoja .cat-item.con-previa .hoja-txt strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .88rem; }
+body #hoja .hoja-previa { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background-color: #121316; background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 10px 24px -14px rgba(0, 0, 0, .9); }
+body #hoja .hoja-previa::before { content: ''; position: absolute; inset: auto 0 0; height: 45%; pointer-events: none;
+  background: radial-gradient(70% 90% at 50% 120%, var(--zona, transparent), transparent 70%); opacity: .22; }
+body #hoja .cat-item.con-previa:focus-visible { outline: none; }
+body #hoja .cat-item.con-previa:focus-visible .hoja-previa { box-shadow: 0 0 0 2px rgba(var(--g-lavanda), .95), 0 10px 24px -14px rgba(0, 0, 0, .9); }
+body #hoja .hoja-previa.foto { background-size: cover; background-position: center; }
+body #hoja .hoja-previa.lista.ver { background-image: var(--img); background-size: 1200% 100%; background-position: 0 0; animation: previa3d var(--dur, 2s) steps(12, jump-none) infinite; }
+@keyframes previa3d { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+body #hoja .hoja-previa.ver:not(.lista):not(.sin):not(.foto)::after { content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, .06) 50%, transparent 75%) 0 0 / 220% 100%; animation: previaCarga 1.4s linear infinite; }
+@keyframes previaCarga { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+body #hoja .hoja-previa.sin { background: #121316 center / 34px no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 9.5v5M6.5 7.5v9M17.5 7.5v9M20.5 9.5v5M6.5 12h11' fill='none' stroke='%23ffffff' stroke-opacity='.3' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); }
+@media (prefers-reduced-motion: reduce) {
+  body #hoja .hoja-previa.lista.ver { animation: none; background-position: 45% 0; }
+  body #hoja .hoja-previa::after { animation: none !important; }
+  body #hoja .cat-item { transition: none; }
+}
+.previa-motor { position: fixed; left: -600px; top: 0; width: 160px; height: 120px; overflow: hidden; pointer-events: none; contain: strict; }
+
+/* vacío y crear ejercicio */
+body #hoja .cat-vacio { grid-column: 1 / -1; padding: 34px 12px 20px; text-align: center; }
+body #hoja .cat-vacio strong { display: block; font: 600 1rem/1.3 'Montserrat Lode', system-ui, sans-serif; color: #f4f3fb; }
+body #hoja .cat-vacio p { margin: 8px auto 0; max-width: 32ch; font: 500 .86rem/1.45 'Montserrat Lode', system-ui, sans-serif; color: rgba(235, 232, 255, .58); }
+body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius: 16px !important; font: 600 .88rem 'Montserrat Lode', system-ui, sans-serif;
+  background: transparent !important; color: #d9d0ff !important; border: 1px dashed rgba(var(--g-lavanda), .45) !important; box-shadow: none !important; }
+
+/* editor de rutinas: cada ejercicio es un botón que abre el catálogo */
+.ej-fila .ej-elegir { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; padding: 9px 14px 9px 10px;
+  border-radius: 16px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); color: #f4f3fb; text-align: left;
+  box-shadow: inset 3px 0 0 var(--zona, rgba(255, 255, 255, .14)); font-family: 'Montserrat Lode', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+.ej-fila .ej-elegir:active { transform: scale(.985); }
+.ej-fila .ej-elegir.vacio { border-style: dashed; border-color: rgba(var(--g-lavanda), .45); background: rgba(var(--g-lavanda), .06); box-shadow: none; }
+.ej-num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .08); font: 600 .78rem 'Montserrat Lode', system-ui, sans-serif; color: rgba(235, 232, 255, .75); font-variant-numeric: tabular-nums; }
+.ej-elegir-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ej-elegir-txt strong { font: 600 .95rem/1.25 'Montserrat Lode', system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ej-elegir.vacio .ej-elegir-txt strong { color: #e4dcff; }
+.ej-fila .ej-elegir-acc { font: 600 .74rem 'Montserrat Lode', system-ui, sans-serif; letter-spacing: 0; text-transform: none; font-style: normal; color: #cfc3ff; }
+</style>
 </head>
 <body>
 <div class="bienvenida" id="bienvenida">
@@ -3367,11 +3451,18 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 <div id="hoja" class="hoja" role="dialog" aria-modal="true" aria-labelledby="hojaTitulo" hidden>
   <div class="hoja-caja">
     <div class="hoja-cab">
-      <h3 id="hojaTitulo">Añadir ejercicio</h3>
+      <div class="cat-titulos">
+        <h3 id="hojaTitulo">Añadir ejercicio</h3>
+        <p class="cat-cuenta" id="hojaCuenta" aria-live="polite"></p>
+      </div>
       <button type="button" class="mini" id="hojaCerrar" aria-label="Cerrar">✕</button>
     </div>
-    <input type="text" id="hojaBuscar" placeholder="Buscar: press, remo, sentadilla…" aria-label="Buscar ejercicio" autocomplete="off">
-    <div class="chips-ej filtros" id="hojaFiltros" aria-label="Filtrar por músculo"></div>
+    <div class="cat-busca">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <input type="search" id="hojaBuscar" placeholder="Busca press, remo, sentadilla…" aria-label="Buscar ejercicio" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+      <button type="button" id="hojaLimpiar" aria-label="Borrar la búsqueda" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="chips-ej filtros" id="hojaFiltros" role="group" aria-label="Filtrar por músculo"></div>
     <label class="hoja-pos" id="hojaPos" hidden><span>Colocar</span><select id="hojaPosSel" aria-label="Dónde colocar el ejercicio"></select></label>
     <div class="hoja-lista" id="hojaLista"></div>
     <button type="button" class="btn-sec" id="hojaPropio" hidden></button>
@@ -6250,10 +6341,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     hojaFoco = document.activeElement;
     $('hojaTitulo').textContent = titulo || 'Añadir ejercicio';
     $('hojaBuscar').value = '';
-    pintarFiltrosHoja();
     pintarHoja();
     $('hoja').hidden = false;
-    setTimeout(() => $('hojaBuscar').focus(), 60);
+    $('hojaLista').scrollTop = 0;
+    // v218: en el iPhone no se abre el teclado solo (taparía el catálogo); en ordenador sí se escribe directo
+    if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => $('hojaBuscar').focus(), 60);
   }
   function cerrarHoja() {
     $('hoja').hidden = true;
@@ -6267,17 +6359,40 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     cerrarHoja();
     if (cb) cb(nombre, pos);
   }
-  function pintarFiltrosHoja() {
+  // v218: el catálogo se filtra por las 12 zonas grandes (no por las 21 partes), cada una con su color
+  const ZONAS_CAT = [['pecho', 'Pecho', '#ff9a8b'], ['espalda', 'Espalda', '#7cb6ff'], ['hombros', 'Hombros', '#ffbe72'], ['trapecio', 'Trapecio', '#c7a2ff'],
+    ['biceps', 'Bíceps', '#ff86cf'], ['triceps', 'Tríceps', '#6fe3cf'], ['antebrazo', 'Antebrazo', '#e6cf93'], ['abdomen', 'Abdomen', '#ffe07a'],
+    ['gluteos', 'Glúteos', '#ffa3b4'], ['cuadriceps', 'Pierna', '#8df0a6'], ['isquios', 'Isquios', '#9fd8ff'], ['pantorrillas', 'Pantorrillas', '#b8a8ff']];
+  const ZONA_DE = new Map(ZONAS_CAT.map(([k, t, c]) => [k, { t, c }]));
+  const zonaDe = (p) => (p ? ZONA_DE.get(grupoLegado(p)) || null : null);
+  function filtrarHoja() {
+    const crudo = $('hojaBuscar').value.trim().replace(/\s+/g, ' ');
+    const palabras = normalizar(crudo).split(' ').filter(Boolean);
+    const todos = itemsHoja().filter((x) => { const n = normalizar(x.n); return palabras.every((w) => n.includes(w)); });
+    return { crudo, todos, res: hojaFiltro ? todos.filter((x) => x.p && grupoLegado(x.p) === hojaFiltro) : todos };
+  }
+  function pintarFiltrosHoja(todos) {
     const c = $('hojaFiltros');
     c.textContent = '';
-    [['', 'Todos']].concat(ORDEN_MUSCULOS.map((k) => [k, MUSCULOS[k]])).forEach(([k, t]) => {
-      const b = el('button', t);
+    todos = todos || filtrarHoja().todos;
+    const cuenta = new Map();
+    todos.forEach((x) => { if (x.p) { const g = grupoLegado(x.p); cuenta.set(g, (cuenta.get(g) || 0) + 1); } });
+    [['', 'Todos', '', todos.length]].concat(ZONAS_CAT.map(([k, t, col]) => [k, t, col, cuenta.get(k) || 0])).forEach(([k, t, col, n]) => {
+      if (k && !n && k !== hojaFiltro) return; // zonas sin resultados para esta búsqueda: fuera
+      const b = el('button', null, k === hojaFiltro ? 'activo' : '');
       b.type = 'button';
-      if (k === hojaFiltro) b.className = 'activo';
+      if (col) { const pto = el('i', null, 'cat-punto'); pto.style.background = col; b.append(pto); }
+      b.append(document.createTextNode(t), el('b', String(n)));
       b.setAttribute('aria-pressed', String(k === hojaFiltro));
-      b.addEventListener('click', () => { hojaFiltro = k; pintarFiltrosHoja(); pintarHoja(); });
+      b.addEventListener('click', () => {
+        hojaFiltro = k === hojaFiltro ? '' : k;
+        pintarHoja();
+        $('hojaLista').scrollTop = 0;
+      });
       c.append(b);
     });
+    const act = c.querySelector('.activo');
+    if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function itemsHoja() {
     const items = propiosVisibles().map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s, img: x.img, propio: true })).concat(CATALOGO.map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s })));
@@ -6295,40 +6410,57 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return items;
   }
   function pintarHoja() {
-    const crudo = $('hojaBuscar').value.trim().replace(/\s+/g, ' ');
-    const palabras = normalizar(crudo).split(' ').filter(Boolean);
+    const { crudo, todos, res } = filtrarHoja();
+    pintarFiltrosHoja(todos);
     const lista = $('hojaLista');
     lista.textContent = '';
-    const res = itemsHoja().filter((x) => {
-      if (hojaFiltro && x.p !== hojaFiltro) return false;
-      const n = normalizar(x.n);
-      return palabras.every((w) => n.includes(w));
-    });
-    const conPrevia = previasActivas(); // v217
-    res.slice(0, 80).forEach((x) => {
-      const b = el('button', null, 'hoja-item' + (conPrevia ? ' con-previa' : ''));
+    const conPrevia = previasActivas(); // v217: vista previa animada (avatar nuevo)
+    lista.classList.toggle('cat-rejilla', conPrevia);
+    const zonaF = hojaFiltro && ZONA_DE.get(hojaFiltro);
+    $('hojaCuenta').textContent = (res.length === 1 ? '1 ejercicio' : res.length + ' ejercicios') + (zonaF ? ' de ' + zonaF.t.toLowerCase() : '') + (crudo ? ' con «' + crudo.slice(0, 30) + '»' : '');
+    $('hojaLimpiar').hidden = !crudo;
+    res.forEach((x) => {
+      const z = zonaDe(x.p);
+      const b = el('button', null, 'hoja-item cat-item' + (conPrevia ? ' con-previa' : ''));
       b.type = 'button';
-      const det = EQ_NOMBRE[x.e] + (x.p ? ' · ' + MUSCULOS[x.p] : '') + (x.s && x.s.length ? ' + ' + x.s.map((k) => MUSCULOS[k]).join(', ') : '') + (x.propio ? ' · tuyo' : '');
+      if (z) b.style.setProperty('--zona', z.c);
       const txt = el('span', null, 'hoja-txt');
-      txt.append(el('strong', x.n), el('small', det));
+      const nom = el('strong', x.n);
+      const meta = el('span', null, 'cat-meta');
+      if (z) meta.append(el('i', null, 'cat-punto'), el('span', z.t, 'cat-zona'));
+      meta.append(el('span', EQ_NOMBRE[x.e] || '', 'cat-eq'));
+      txt.append(nom, meta);
+      if (x.propio) txt.append(el('span', 'Tuyo', 'cat-tuyo'));
+      const sec = x.p ? [MUSCULOS[x.p]].concat((x.s || []).map((k) => MUSCULOS[k])).filter(Boolean) : [];
+      b.setAttribute('aria-label', x.n + (EQ_NOMBRE[x.e] ? ', ' + EQ_NOMBRE[x.e] : '') + (sec.length ? ', trabaja ' + sec.join(', ') : '') + (x.propio ? ', ejercicio tuyo' : ''));
       if (conPrevia) {
         const pv = el('span', null, 'hoja-previa');
         pv.setAttribute('aria-hidden', 'true');
         if (x.img) { pv.classList.add('foto'); pv.style.backgroundImage = 'url("' + x.img + '")'; }
         else { pv.dataset.n = x.n; pv.dataset.e = x.e; }
         b.append(pv);
+      } else {
+        const ic = el('span', null, 'cat-icono'); ic.setAttribute('aria-hidden', 'true');
+        if (x.img) { ic.classList.add('foto'); ic.style.backgroundImage = 'url("' + x.img + '")'; }
+        b.append(ic);
       }
       b.append(txt);
       b.addEventListener('click', () => elegirDeHoja(x.n));
       lista.append(b);
     });
     if (conPrevia) observarPrevias();
-    if (!res.length) lista.append(el('p', 'Sin resultados en el catálogo.', 'nota'));
+    if (!res.length) {
+      const v = el('div', null, 'cat-vacio');
+      v.append(el('strong', crudo ? 'No hay ejercicios con «' + crudo.slice(0, 40) + '»' : 'No hay ejercicios en esta zona'),
+        el('p', crudo ? 'Prueba con otra palabra, quita el filtro de músculo o crea el ejercicio si de verdad no existe.' : 'Quita el filtro para ver todo el catálogo.'));
+      lista.append(v);
+    }
     const exacto = crudo && itemsHoja().some((x) => normalizar(x.n) === normalizar(crudo));
     const bp = $('hojaPropio');
     bp.hidden = !!exacto;
-    bp.textContent = crudo ? '¿No está? Crear «' + crudo.slice(0, 50) + '» como ejercicio nuevo' : '¿No está en el catálogo? Crear ejercicio nuevo';
+    bp.textContent = crudo ? 'Crear «' + crudo.slice(0, 40) + '» como ejercicio nuevo' : '¿No está en el catálogo? Crear ejercicio';
   }
+  $('hojaLimpiar').addEventListener('click', () => { $('hojaBuscar').value = ''; pintarHoja(); $('hojaBuscar').focus(); });
   $('hojaBuscar').addEventListener('input', pintarHoja);
   $('hojaBuscar').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -6559,7 +6691,17 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       // v217: el ejercicio ya no se escribe: se busca y se elige en el catálogo (con su vista previa animada)
       const nom = el('button', null, 'ej-elegir' + (ej.nombre ? '' : ' vacio'));
       nom.type = 'button';
-      nom.append(el('span', ej.nombre || 'Elegir ejercicio ' + (i + 1) + ' del catálogo'), el('i', ej.nombre ? 'Cambiar' : 'Buscar', 'ej-elegir-acc'));
+      // v218: debajo del nombre, la zona (con su color) y el equipo; si no es del catálogo, se avisa
+      const cEj = ej.nombre ? buscarCatalogo(ej.nombre) || equivalenteCatalogo(ej.nombre, ej.equipo) : null;
+      const zEj = cEj ? zonaDe(cEj.p) : null;
+      const tx = el('span', null, 'ej-elegir-txt');
+      tx.append(el('strong', ej.nombre || 'Elegir ejercicio ' + (i + 1)));
+      const mt = el('small', null, 'cat-meta');
+      if (!ej.nombre) mt.append(el('span', 'Toca para buscarlo en el catálogo', 'cat-eq'));
+      else if (cEj) { if (zEj) { nom.style.setProperty('--zona', zEj.c); mt.append(el('i', null, 'cat-punto'), el('span', zEj.t, 'cat-zona')); } mt.append(el('span', EQ_NOMBRE[normEq(ej.equipo)] || EQ_NOMBRE[cEj.e] || '', 'cat-eq')); }
+      else mt.append(el('span', 'No está en el catálogo. Toca para cambiarlo', 'cat-eq fuera'));
+      tx.append(mt);
+      nom.append(el('span', String(i + 1), 'ej-num'), tx, el('i', ej.nombre ? 'Cambiar' : 'Buscar', 'ej-elegir-acc'));
       nom.setAttribute('aria-label', ej.nombre ? 'Ejercicio ' + (i + 1) + ': ' + ej.nombre + '. Toca para cambiarlo por otro del catálogo' : 'Elegir el ejercicio ' + (i + 1) + ' del catálogo');
       nom.addEventListener('click', () => abrirHoja(ej.nombre ? 'Cambiar ejercicio' : 'Elegir ejercicio', (n) => { ej.nombre = n; ej.equipo = 'auto'; pintarEditor(); }));
       const lin = el('div', null, 'ej-linea');
@@ -7623,15 +7765,16 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      guarda en la caché de medios: las siguientes veces sale al instante. Solo se pintan y animan las filas que se ven.
      Mismas reglas que el resto del 3D: con el avatar nuevo (creador con su interruptor, o publicado para todos).
      ==================================================================== */
-  const PREVIA_W = 88, PREVIA_H = 66, PREVIA_N = 12, CACHE_PREVIAS = 'lode-medios-v1';
+  // v218: tarjetas más grandes (rejilla de 2 columnas): cuadros de 160×120 (×2 en pantallas retina)
+  const PREVIA_N = 12, CACHE_PREVIAS = 'lode-medios-v1', CARPETA_PREVIAS = VERSION_3D + '-g';
   const previas = new Map(); // clave → { url, dur } | 'error'
   let previaCola = [], previaTrab = false, previaMotor = null, previaCont = null, previaFallo = false, previaObs = null, previaLimpia = false, previaCierre = 0;
   const previasActivas = () => avatarNuevo() && !previaFallo;
   const clavePrevia = (r) => (r.clip + '_' + (r.demo || 0) + '_' + ajustes3d().estilo).replace(/[^\w.-]/g, '');
-  const urlPrevia = (k) => new URL('./previas3d/' + VERSION_3D + '/' + k + '.jpg', location.href).href;
+  const urlPrevia = (k) => new URL('./previas3d/' + CARPETA_PREVIAS + '/' + k + '.jpg', location.href).href;
   const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
   function ponerPrevia(pv, d) {
-    pv.style.backgroundImage = 'url("' + d.url + '")';
+    pv.style.setProperty('--img', 'url("' + d.url + '")'); // el CSS solo la pinta mientras la tarjeta se ve (.ver)
     pv.style.setProperty('--dur', Math.min(5, Math.max(1.2, d.dur)).toFixed(2) + 's');
     pv.classList.add('lista');
   }
@@ -7690,7 +7833,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (previaLimpia || !window.caches) return;
     previaLimpia = true;
     caches.open(CACHE_PREVIAS).then(async (c) => {
-      for (const req of await c.keys()) { const u = new URL(req.url); if (u.pathname.includes('/previas3d/') && !u.pathname.includes('/previas3d/' + VERSION_3D + '/')) await c.delete(req); }
+      for (const req of await c.keys()) { const u = new URL(req.url); if (u.pathname.includes('/previas3d/') && !u.pathname.includes('/previas3d/' + CARPETA_PREVIAS + '/')) await c.delete(req); }
     }).catch(() => {});
   }
   async function motorPrevia() {
