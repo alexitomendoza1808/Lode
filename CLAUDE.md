@@ -214,17 +214,18 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - Sin el interruptor, los usuarios ven el piloto antiguo (`REGISTRO_3D` de 3 ejercicios) o la figura de siempre.
 
 **Servidor**
-- El `worker.js` del repo incluye #1 y #2, **pero no se ha desplegado** porque el despliegue no está autorizado aún.
-- Antes de desplegar hay que poner el secreto `CLAVE_CREADOR` (16 caracteres o más). Sin él, el panel de estadísticas no abre.
+- Alejandro desplegó el worker desde el panel de Cloudflare el 12 dic 2026 (versión de v219: incluye #1, #2 y la clave `catalogo`).
+- Falta volver a desplegarlo con los cambios de v220 (`renombrar`), v222 (índices y caché de la búsqueda) y v226 (medio `foto`). Sin ese despliegue, la app sigue funcionando.
+- El panel de estadísticas necesita el secreto `CLAVE_CREADOR` (16 caracteres o más) en el worker; sin él no abre.
 
 **PRs abiertos**
-- #5 (`claude/project-thread-4ubz67`, «Avatar 3D: FBX de Mixamo + GLB optimizado con 18 clips»): ha quedado reemplazado por el trabajo posterior. Está pendiente de que Alejandro lo cierre sin fusionar.
+- Ninguno. El #5 (avatar 3D con FBX de Mixamo) se cerró sin fusionar el 12 dic 2026 porque lo reemplazó el trabajo posterior.
 
 ## 5. Pendientes
-- **Ronda 5 de animaciones y repetidos** (v215 + v216): Alejandro revisa las vistas previas de los 13 ejercicios corregidos y la lista de «Ejercicios repetidos»; si da permiso, se fusiona el PR.
+- **Ronda 5 de animaciones y repetidos** (v215 + v216, ya publicadas en #21 detrás del interruptor): Alejandro revisa las vistas previas de los 13 ejercicios corregidos (artifact «Revisión 3D LODE · ronda 5», https://claude.ai/artifact/3Luj35NmjEXFP4RuJbhGTE) y la lista de «Ejercicios repetidos».
 - **Dudas abiertas de fusión:** ¿«Dominadas lastradas» es lo mismo que «Dominadas» con lastre (comparten animación)? ¿«Fondos» (tríceps) y «Fondos en paralelas» (pecho) se quedan separados?
 - **Entreno en vivo «estudio»** (v210): está hecho detrás del interruptor. Falta la revisión de Alejandro, ajustar lo que pida y publicarlo para todos.
-- **Perfil público y búsqueda** (v211): mismo caso. Faltan la revisión, los ajustes y la publicación, y además desplegar el worker para la moderación (#2) y la clave del panel (#1).
+- **Perfil público y búsqueda** (v211): mismo caso. Faltan la revisión, los ajustes y la publicación (el worker con la moderación #2 y la clave del panel #1 ya está desplegado).
 - **Avatares definitivos:** uno masculino y uno femenino. Hacen falta modelos con licencia comercial y rig de Mixamo; se cambian con `avatar.config.json` + `rehacer.sh` sin tocar las animaciones. Para el femenino hay que revisar medidas, agarres y zonas de músculo, y añadir un selector en la app.
 - **Rendimiento del 3D en un iPhone real:** medirlo con el medidor de rendimiento de los ajustes ⚙ de la vista 3D, que solo ve el creador (`lode.fps3d`).
 
