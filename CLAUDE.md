@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v216'`);
-- `APP` en `sw.js` (`'lode-app-v216'`).
+- `VERSION_APP` en `index.html` (ahora `'v217'`);
+- `APP` en `sw.js` (`'lode-app-v217'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -158,6 +158,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 ## 4. Estado actual (v216, 11 dic 2026)
 
 **Publicado en gh-pages**
+- v217 (PR `claude/catalogo-previas`, pendiente de fusionar): en el editor de rutinas el ejercicio ya no se escribe; cada fila es un botón que abre el catálogo (`abrirHoja`) y «+ Añadir ejercicio» también. Las rutinas guardadas con nombres fuera del catálogo se conservan. Con el avatar nuevo (`avatarNuevo()`), cada fila del catálogo lleva una vista previa animada: tira JPEG de 12 cuadros de una repetición, pintada en el teléfono con un motor 3D oculto (`pintarPrevia`, avanza a mano como `grabar.cjs`) y guardada en la caché `lode-medios-v1` bajo `previas3d/<VERSION_3D>/`; solo se pintan y animan las filas visibles (IntersectionObserver). Sin el avatar nuevo el catálogo se ve como antes.
 - v207–v212: catálogo 3D completo (174 ejercicios) en cuatro rondas de correcciones y revisión automática.
 - v208: sección Administrador.
 - v209: técnica en todos los ejercicios y discos personalizados.

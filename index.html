@@ -1098,8 +1098,31 @@
   .hoja-item:hover, .hoja-item:focus-visible { background: rgba(215,255,61,.08); outline: none; }
   .hoja-item strong { display: block; font: 600 .98rem var(--body); }
   .hoja-item small { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+  /* v217 · vista previa animada de cada ejercicio en el catálogo (tira de 12 cuadros) */
+  .hoja-txt { display: block; min-width: 0; }
+  .hoja-item.con-previa { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 7px 6px; }
+  .hoja-previa { display: block; width: 88px; height: 66px; border-radius: 10px; overflow: hidden; position: relative; background: #121316 no-repeat 0 0; background-size: cover;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .hoja-previa.foto { background-position: center; }
+  .hoja-previa.ver:not(.lista):not(.sin):not(.foto)::after { content: ''; position: absolute; inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.07) 50%, transparent 80%) 0 0 / 200% 100%; animation: previaCarga 1.3s linear infinite; }
+  @keyframes previaCarga { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+  .hoja-previa.lista { background-size: 1056px 66px; background-position: 0 0; }
+  .hoja-previa.lista.ver { animation: previa3d var(--dur, 2s) steps(12) infinite; }
+  @keyframes previa3d { to { background-position: -1056px 0; } }
+  .hoja-previa.sin { background: #121316 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='26' height='26'%3E%3Cpath d='M3.5 9.5v5M6.5 7.5v9M17.5 7.5v9M20.5 9.5v5M6.5 12h11' fill='none' stroke='%23ffffff' stroke-opacity='.28' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center no-repeat; }
+  @media (prefers-reduced-motion: reduce) { .hoja-previa.lista.ver { animation: none; background-position: -440px 0; } .hoja-previa::after { animation: none !important; } }
+  .previa-motor { position: fixed; left: -400px; top: 0; width: 88px; height: 66px; overflow: hidden; pointer-events: none; contain: strict; }
+  #hojaPropio { margin-top: 2px; }
   .chips-ej.filtros button { padding: 7px 10px; font-size: .74rem; }
   .nom-fila { display: grid; grid-template-columns: 1fr 44px; gap: 6px; }
+  /* v217 · el ejercicio de la rutina se elige del catálogo (botón, no campo de texto) */
+  .ej-elegir { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 9px 12px; text-align: left; cursor: pointer;
+    background: rgba(255,255,255,.04); color: var(--chalk); border: 1px solid var(--line); border-radius: 12px; font: 600 .95rem var(--body); }
+  .ej-elegir > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ej-elegir.vacio { color: var(--muted); font-weight: 500; border-style: dashed; }
+  .ej-elegir-acc { flex-shrink: 0; font: 600 .66rem var(--mono); letter-spacing: .12em; text-transform: uppercase; font-style: normal; color: #2ee08a; }
+  .ej-elegir:focus-visible { outline: 2px solid #2ee08a; outline-offset: 2px; }
 
   /* ---------- Diálogo de confirmación propio ---------- */
   #dialogo, #dialogoRep { align-items: center; z-index: 90; padding: 16px; }
@@ -2785,7 +2808,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 
       <section id="vivoVacio" class="caja" hidden>
         <h3>Empieza por un ejercicio</h3>
-        <p class="nota">Busca en el catálogo o escribe el tuyo.</p>
+        <p class="nota">Búscalo en el catálogo.</p>
         <button type="button" class="btn-anotar" id="btnVivoPrimerEj">+ Añadir ejercicio</button>
         <div class="descartar"><button type="button" class="btn-borrar peq" id="btnVivoDescartar2">Descartar entreno</button></div>
       </section>
@@ -3227,8 +3250,8 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     <input type="text" id="hojaBuscar" placeholder="Buscar: press, remo, sentadilla…" aria-label="Buscar ejercicio" autocomplete="off">
     <div class="chips-ej filtros" id="hojaFiltros" aria-label="Filtrar por músculo"></div>
     <label class="hoja-pos" id="hojaPos" hidden><span>Colocar</span><select id="hojaPosSel" aria-label="Dónde colocar el ejercicio"></select></label>
-    <button type="button" class="btn-sec acid" id="hojaPropio" hidden></button>
     <div class="hoja-lista" id="hojaLista"></div>
+    <button type="button" class="btn-sec" id="hojaPropio" hidden></button>
   </div>
 </div>
 
@@ -6033,6 +6056,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function cerrarHoja() {
     $('hoja').hidden = true;
     hojaCallback = null;
+    soltarPrevias();
     if (hojaFoco && hojaFoco.focus && document.contains(hojaFoco)) hojaFoco.focus();
   }
   function elegirDeHoja(nombre) {
@@ -6054,7 +6078,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
   }
   function itemsHoja() {
-    const items = propiosVisibles().map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s, propio: true })).concat(CATALOGO.map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s })));
+    const items = propiosVisibles().map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s, img: x.img, propio: true })).concat(CATALOGO.map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s })));
     const vistos = new Set(items.map((x) => normalizar(x.n)));
     const propio = (n, eq) => {
       const k = normalizar(n);
@@ -6078,19 +6102,30 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const n = normalizar(x.n);
       return palabras.every((w) => n.includes(w));
     });
+    const conPrevia = previasActivas(); // v217
     res.slice(0, 80).forEach((x) => {
-      const b = el('button', null, 'hoja-item');
+      const b = el('button', null, 'hoja-item' + (conPrevia ? ' con-previa' : ''));
       b.type = 'button';
       const det = EQ_NOMBRE[x.e] + (x.p ? ' · ' + MUSCULOS[x.p] : '') + (x.s && x.s.length ? ' + ' + x.s.map((k) => MUSCULOS[k]).join(', ') : '') + (x.propio ? ' · tuyo' : '');
-      b.append(el('strong', x.n), el('small', det));
+      const txt = el('span', null, 'hoja-txt');
+      txt.append(el('strong', x.n), el('small', det));
+      if (conPrevia) {
+        const pv = el('span', null, 'hoja-previa');
+        pv.setAttribute('aria-hidden', 'true');
+        if (x.img) { pv.classList.add('foto'); pv.style.backgroundImage = 'url("' + x.img + '")'; }
+        else { pv.dataset.n = x.n; pv.dataset.e = x.e; }
+        b.append(pv);
+      }
+      b.append(txt);
       b.addEventListener('click', () => elegirDeHoja(x.n));
       lista.append(b);
     });
+    if (conPrevia) observarPrevias();
     if (!res.length) lista.append(el('p', 'Sin resultados en el catálogo.', 'nota'));
     const exacto = crudo && itemsHoja().some((x) => normalizar(x.n) === normalizar(crudo));
     const bp = $('hojaPropio');
     bp.hidden = !!exacto;
-    bp.textContent = crudo ? 'Crear «' + crudo.slice(0, 50) + '» como ejercicio nuevo' : '+ Crear ejercicio personalizado';
+    bp.textContent = crudo ? '¿No está? Crear «' + crudo.slice(0, 50) + '» como ejercicio nuevo' : '¿No está en el catálogo? Crear ejercicio nuevo';
   }
   $('hojaBuscar').addEventListener('input', pintarHoja);
   $('hojaBuscar').addEventListener('keydown', (e) => {
@@ -6319,12 +6354,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     cont.textContent = '';
     borrador.forEach((ej, i) => {
       const fila = el('div', null, 'ej-fila');
-      const nom = document.createElement('input');
-      nom.type = 'text'; nom.maxLength = 60; nom.value = ej.nombre;
-      nom.placeholder = 'Ejercicio ' + (i + 1);
-      nom.setAttribute('list', 'ejercicios');
-      nom.setAttribute('aria-label', 'Nombre del ejercicio ' + (i + 1));
-      nom.addEventListener('input', () => { ej.nombre = nom.value; });
+      // v217: el ejercicio ya no se escribe: se busca y se elige en el catálogo (con su vista previa animada)
+      const nom = el('button', null, 'ej-elegir' + (ej.nombre ? '' : ' vacio'));
+      nom.type = 'button';
+      nom.append(el('span', ej.nombre || 'Elegir ejercicio ' + (i + 1) + ' del catálogo'), el('i', ej.nombre ? 'Cambiar' : 'Buscar', 'ej-elegir-acc'));
+      nom.setAttribute('aria-label', ej.nombre ? 'Ejercicio ' + (i + 1) + ': ' + ej.nombre + '. Toca para cambiarlo por otro del catálogo' : 'Elegir el ejercicio ' + (i + 1) + ' del catálogo');
+      nom.addEventListener('click', () => abrirHoja(ej.nombre ? 'Cambiar ejercicio' : 'Elegir ejercicio', (n) => { ej.nombre = n; ej.equipo = 'auto'; pintarEditor(); }));
       const lin = el('div', null, 'ej-linea');
       const sel = document.createElement('select');
       sel.setAttribute('aria-label', 'Equipo del ejercicio ' + (i + 1));
@@ -6339,9 +6374,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         miniBtn('↑', 'Subir ejercicio', '', () => mover(i, -1)),
         miniBtn('↓', 'Bajar ejercicio', '', () => mover(i, 1)),
         miniBtn('✕', 'Quitar ejercicio', 'del', () => { borrador.splice(i, 1); if (!borrador.length) borrador.push(ejVacio()); pintarEditor(); }));
-      const nomFila = el('div', null, 'nom-fila');
-      nomFila.append(nom, miniBtn('☰', 'Elegir del catálogo', '', () => abrirHoja('Elegir ejercicio', (n) => { ej.nombre = n; ej.equipo = 'auto'; pintarEditor(); })));
-      fila.append(nomFila, lin);
+      fila.append(nom, lin);
       if ((ej.unir && i < borrador.length - 1) || (i > 0 && borrador[i - 1].unir)) fila.classList.add('en-ss');
       cont.append(fila);
       if (i < borrador.length - 1) {
@@ -6363,12 +6396,20 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('errorRutina').textContent = '';
     pintarEditor();
   }
+  // v217: «+ Añadir ejercicio» abre el catálogo; lo elegido llena la fila vacía o se añade al final
   $('btnAddEj').addEventListener('click', () => {
-    if (borrador.length >= 15) { $('errorRutina').textContent = 'Máximo 15 ejercicios por rutina.'; return; }
-    borrador.push(ejVacio());
-    pintarEditor();
-    const filas = $('editorEjercicios').querySelectorAll('input[type=text]');
-    filas[filas.length - 1].focus();
+    const vacia = borrador.findIndex((x) => !String(x.nombre || '').trim());
+    if (vacia < 0 && borrador.length >= 15) { $('errorRutina').textContent = 'Máximo 15 ejercicios por rutina.'; return; }
+    abrirHoja('Añadir ejercicio', (n) => {
+      const i = borrador.findIndex((x) => !String(x.nombre || '').trim());
+      if (i >= 0) Object.assign(borrador[i], { nombre: n, equipo: 'auto' });
+      else if (borrador.length < 15) borrador.push(Object.assign(ejVacio(), { nombre: n }));
+      $('errorRutina').textContent = '';
+      pintarEditor();
+      const filas = $('editorEjercicios').querySelectorAll('.ej-elegir');
+      const f = filas[i >= 0 ? i : filas.length - 1];
+      if (f) f.focus({ preventScroll: true });
+    });
   });
   $('btnCancelarRutina').addEventListener('click', nuevoBorrador);
 
@@ -6383,7 +6424,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const dias = borradorDias.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
     const err = (m, campo) => { $('errorRutina').textContent = m; if (campo) campo.focus(); };
     if (!nombre) return err('Ponle un nombre a la rutina.', $('rNombre'));
-    if (!ejercicios.length) return err('Añade al menos un ejercicio con nombre.');
+    if (!ejercicios.length) return err('Elige al menos un ejercicio del catálogo.');
     if (ejercicios.some((x) => !(x.series >= 1 && x.series <= 99 && x.reps >= 1 && x.reps <= 999))) return err('Revisa las series y repeticiones de cada ejercicio (números de 1 en adelante).');
     if (!editando && rutinas.length >= MAX_RUTINAS) return err('Llegaste al máximo de ' + MAX_RUTINAS + ' rutinas. Borra alguna para crear otra.');
     if (editando) {
@@ -7160,13 +7201,17 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   // v207: con el avatar real (solo creador) el registro viene del módulo 3D (3d/src/registro.js): todo el catálogo animado.
   // Mientras el módulo carga se usa el registro del piloto; al llegar se repinta.
   let REG_MOD = null;
+  function llenarRegMod(m) {
+    if (REG_MOD || !m.registro3d) return;
+    REG_MOD = new Map();
+    for (const e of m.registro3d().lista) { const k = normalizar(e.n) + '|' + normEq(COD_EQ[e.e] || e.e); if (!REG_MOD.has(k)) REG_MOD.set(k, e); }
+  }
   function registroModulo() {
     if (REG_MOD || !avatarNuevo()) return;
     cargarModulo3d().then((m) => {
-      if (REG_MOD || !m.registro3d) return;
-      REG_MOD = new Map();
-      for (const e of m.registro3d().lista) { const k = normalizar(e.n) + '|' + normEq(COD_EQ[e.e] || e.e); if (!REG_MOD.has(k)) REG_MOD.set(k, e); }
-      if (vivo && vivo.ej) pintar3d();
+      if (REG_MOD) return;
+      llenarRegMod(m);
+      if (REG_MOD && vivo && vivo.ej) pintar3d();
     }).catch(() => { /* sin 3D: se queda el piloto */ });
   }
   function reg3dDe(nombre, eq) {
@@ -7368,6 +7413,153 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   // v206 · avatar real con rig de Mixamo: solo para el creador mientras está en pruebas; los demás siguen con el maniquí
   // v208 · el creador puede publicarlo para todos desde Perfil → Administrador (bandera en el servidor, guardada aquí)
   function avatarNuevo() { return localStorage.getItem('lode.publico3d') === '1' || (esCreador() && localStorage.getItem('lode.avatar3d') === '1'); }
+
+  /* ====================================================================
+     v217 · VISTAS PREVIAS ANIMADAS DEL CATÁLOGO
+     Cada ejercicio con animación 3D se ve en el catálogo como una tira de 12 cuadros de una repetición. La tira se pinta
+     una sola vez en este teléfono, con un único motor 3D oculto (sin bucle: se avanza a mano, como grabar.cjs), y se
+     guarda en la caché de medios: las siguientes veces sale al instante. Solo se pintan y animan las filas que se ven.
+     Mismas reglas que el resto del 3D: con el avatar nuevo (creador con su interruptor, o publicado para todos).
+     ==================================================================== */
+  const PREVIA_W = 88, PREVIA_H = 66, PREVIA_N = 12, CACHE_PREVIAS = 'lode-medios-v1';
+  const previas = new Map(); // clave → { url, dur } | 'error'
+  let previaCola = [], previaTrab = false, previaMotor = null, previaCont = null, previaFallo = false, previaObs = null, previaLimpia = false, previaCierre = 0;
+  const previasActivas = () => avatarNuevo() && !previaFallo;
+  const clavePrevia = (r) => (r.clip + '_' + (r.demo || 0) + '_' + ajustes3d().estilo).replace(/[^\w.-]/g, '');
+  const urlPrevia = (k) => new URL('./previas3d/' + VERSION_3D + '/' + k + '.jpg', location.href).href;
+  const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  function ponerPrevia(pv, d) {
+    pv.style.backgroundImage = 'url("' + d.url + '")';
+    pv.style.setProperty('--dur', Math.min(5, Math.max(1.2, d.dur)).toFixed(2) + 's');
+    pv.classList.add('lista');
+  }
+  function repartirPrevia(k) {
+    const d = previas.get(k);
+    $('hojaLista').querySelectorAll('.hoja-previa[data-k="' + k + '"]').forEach((pv) => { if (d && d !== 'error') ponerPrevia(pv, d); else pv.classList.add('sin'); });
+  }
+  function sinPrevias() { previaFallo = true; previaCola = []; $('hojaLista').querySelectorAll('.hoja-previa:not(.lista):not(.foto)').forEach((pv) => pv.classList.add('sin')); }
+  async function regPrevias() {
+    const m = await cargarModulo3d();
+    llenarRegMod(m);
+    if (!REG_MOD) throw new Error('sin registro 3D');
+  }
+  // una fila entra en pantalla: su tira sale de memoria, de la caché o se pinta (lo último que se ve va primero)
+  function pedirPrevia(pv) {
+    if (previaFallo) { pv.classList.add('sin'); return; }
+    if (!REG_MOD) { regPrevias().then(() => { if (pv.isConnected && pv.classList.contains('ver')) pedirPrevia(pv); }, sinPrevias); return; }
+    const r = reg3dDe(pv.dataset.n, pv.dataset.e);
+    if (!r) { pv.classList.add('sin'); return; }
+    const k = clavePrevia(r), ya = previas.get(k);
+    pv.dataset.k = k;
+    if (ya) { if (ya === 'error') pv.classList.add('sin'); else ponerPrevia(pv, ya); return; }
+    previaCola = previaCola.filter((t) => t.k !== k);
+    previaCola.push({ k, r, eq: pv.dataset.e });
+    procesarPrevias();
+  }
+  async function procesarPrevias() {
+    if (previaTrab) return;
+    previaTrab = true;
+    try {
+      limpiarPreviasViejas();
+      while (previaCola.length && !$('hoja').hidden && !previaFallo) {
+        const t = previaCola.pop();
+        if (!previas.has(t.k)) {
+          if (!$('hojaLista').querySelector('.hoja-previa.ver[data-k="' + t.k + '"]')) continue; // ya no se ve: se pedirá al volver
+          let d = await previaDeCache(t.k);
+          if (!d) { d = await pintarPrevia(t); await esperar(40); } // respiro entre ejercicio y ejercicio para que el scroll siga fluido
+          previas.set(t.k, d || 'error');
+        }
+        repartirPrevia(t.k);
+      }
+    } catch (e) { console.warn('vista previa 3D', e); sinPrevias(); cerrarMotorPrevia(); }
+    previaTrab = false;
+    if ($('hoja').hidden && previaMotor) soltarPrevias(); // se cerró el catálogo a medio pintar: el motor se libera igual
+  }
+  async function previaDeCache(k) {
+    try {
+      if (!window.caches) return null;
+      const r = await (await caches.open(CACHE_PREVIAS)).match(urlPrevia(k));
+      if (!r) return null;
+      return { url: URL.createObjectURL(await r.blob()), dur: parseFloat(r.headers.get('X-Lode-Dur')) || 2 };
+    } catch (e) { return null; }
+  }
+  // las tiras de versiones anteriores del 3D sobran (una vez por sesión)
+  function limpiarPreviasViejas() {
+    if (previaLimpia || !window.caches) return;
+    previaLimpia = true;
+    caches.open(CACHE_PREVIAS).then(async (c) => {
+      for (const req of await c.keys()) { const u = new URL(req.url); if (u.pathname.includes('/previas3d/') && !u.pathname.includes('/previas3d/' + VERSION_3D + '/')) await c.delete(req); }
+    }).catch(() => {});
+  }
+  async function motorPrevia() {
+    if (previaMotor) return;
+    const m = await cargarModulo3d();
+    previaCont = el('div', null, 'previa-motor');
+    previaCont.setAttribute('aria-hidden', 'true');
+    document.body.append(previaCont);
+    let listoAvatar;
+    const avatar = new Promise((ok) => { listoAvatar = ok; });
+    previaMotor = m.crearMotor(previaCont, { estudio: estudioMontado, calidadFija: true, avatar: './assets/3d/avatar.glb?v=' + VERSION_3D, alAvatar: (b) => listoAvatar(b), alPerder: () => { sinPrevias(); cerrarMotorPrevia(); } });
+    if (!previaMotor) { previaCont.remove(); previaCont = null; throw new Error('WebGL no disponible'); }
+    previaMotor.pausar(true);
+    const ok = await Promise.race([avatar, esperar(20000).then(() => false)]);
+    if (!ok || !previaMotor) throw new Error('avatar 3D no disponible');
+  }
+  function cerrarMotorPrevia() {
+    clearTimeout(previaCierre);
+    if (previaMotor) { try { previaMotor.destruir(); } catch (e) { /* nada */ } previaMotor = null; }
+    if (previaCont) { previaCont.remove(); previaCont = null; }
+  }
+  // pinta la tira: una repetición completa con el peso de ejemplo, vista de lado, en PREVIA_N cuadros
+  async function pintarPrevia(t) {
+    await motorPrevia();
+    const mo = previaMotor, r = t.r;
+    mo.estilo({ discos: ajustes3d().estilo, etiqueta: false });
+    if (!mo.ejercicio({ clip: r.clip, focos: (r.focos || []).map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: r.tempo, camaras: r.camaras })) return null;
+    mo.carga(calcularCarga(r.carga === 'discos' ? 'smith' : t.eq, r.demo || 0, 'kg', r.una || false));
+    const a = mo._dbg.act;
+    if (!a) return null;
+    const T = a.T, dur = (T.con + T.arriba + T.exc + T.abajo) * (T.ciclo || 1);
+    for (let i = 0; i < 10; i++) mo.avanzar(0.12); // equipo colocado y músculo encendido
+    a.accion.time = T.ciclo ? 0 : T.con + T.arriba + T.exc + T.abajo * 0.6; // empieza estirado, justo antes de subir
+    mo.avanzar(0);
+    const lienzo = mo._dbg.renderer.domElement, fw = lienzo.width, fh = lienzo.height;
+    if (!fw || !fh) return null;
+    const tira = document.createElement('canvas');
+    tira.width = fw * PREVIA_N; tira.height = fh;
+    const cx = tira.getContext('2d');
+    for (let i = 0; i < PREVIA_N; i++) {
+      mo.avanzar(dur / PREVIA_N);
+      cx.drawImage(lienzo, i * fw, 0, fw, fh); // en la misma tarea que el render: el búfer aún está ahí
+      if (i % 4 === 3) await esperar(0);
+    }
+    const blob = await new Promise((ok) => tira.toBlob(ok, 'image/jpeg', 0.74));
+    if (!blob) return null;
+    try {
+      if (window.caches) await (await caches.open(CACHE_PREVIAS)).put(urlPrevia(t.k), new Response(blob, { headers: { 'Content-Type': 'image/jpeg', 'X-Lode-Dur': String(dur) } }));
+    } catch (e) { /* sin caché: se vuelve a pintar la próxima vez */ }
+    return { url: URL.createObjectURL(blob), dur };
+  }
+  // la lista del catálogo: cada fila con vista previa se observa; solo se anima y se pide lo que está en pantalla
+  function observarPrevias() {
+    if (previaObs) previaObs.disconnect();
+    previaObs = null;
+    const pvs = $('hojaLista').querySelectorAll('.hoja-previa:not(.foto)');
+    if (!pvs.length) return;
+    if (!('IntersectionObserver' in window)) { pvs.forEach((pv) => { pv.classList.add('ver'); pedirPrevia(pv); }); return; }
+    previaObs = new IntersectionObserver((es) => es.forEach((x) => {
+      x.target.classList.toggle('ver', x.isIntersecting);
+      if (x.isIntersecting && !x.target.classList.contains('lista') && !x.target.classList.contains('sin')) pedirPrevia(x.target);
+    }), { root: $('hojaLista'), rootMargin: '80px 0px' });
+    pvs.forEach((pv) => previaObs.observe(pv));
+  }
+  // al cerrar el catálogo, el motor oculto se libera (si se vuelve a abrir enseguida, se aprovecha)
+  function soltarPrevias() {
+    if (previaObs) { previaObs.disconnect(); previaObs = null; }
+    previaCola = [];
+    clearTimeout(previaCierre);
+    previaCierre = setTimeout(() => { if ($('hoja').hidden && !previaTrab) cerrarMotorPrevia(); }, 8000);
+  }
   $('e3dAvatar').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !esCreador()) return;
     try { localStorage.setItem('lode.avatar3d', b.dataset.v); } catch (err) { /* nada */ }
@@ -11117,7 +11309,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v216'; // igual que APP en sw.js
+  const VERSION_APP = 'v217'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
