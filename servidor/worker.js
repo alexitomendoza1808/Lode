@@ -157,7 +157,7 @@ async function dueño(req, env) {
   return env.DB.prepare('SELECT * FROM perfiles WHERE token = ?').bind(await sha(c)).first();
 }
 /* ---------- Medios del perfil: clip de video corto y foto de la tarjeta de búsqueda ---------- */
-const MEDIO = { video: { max: 1900000, tipos: /^video\/(mp4|webm|quicktime)$/ }, tarjeta: { max: 160000, tipos: /^image\/(jpeg|webp)$/ } };
+const MEDIO = { video: { max: 1900000, tipos: /^video\/(mp4|webm|quicktime)$/ }, tarjeta: { max: 160000, tipos: /^image\/(jpeg|webp)$/ }, foto: { max: 160000, tipos: /^image\/(jpeg|webp)$/ } }; // v226: foto = foto de perfil grande para la tarjeta de búsqueda
 let mediosListo = false;
 async function mediosTabla(env) {
   if (mediosListo) return;
@@ -269,6 +269,7 @@ async function rutaPerfil(req, env, ruta) {
     const m = await env.DB.prepare('SELECT mime, datos, ts FROM medios WHERE usuario = ? AND tipo = ?').bind(u, tipo).first();
     if (m) return binario(req, m.mime, m.datos, m.ts);
     if (tipo === 'tarjeta') { const im = desDataUrl(p.portada) || desDataUrl(p.foto); if (im) return binario(req, im.mime, im.bytes, p.actualizado); }
+    if (tipo === 'foto') { const im = desDataUrl(p.foto); if (im) return binario(req, im.mime, im.bytes, p.actualizado); } // sin foto grande subida: la del perfil
     return resp(req, { error: 'sin medio' }, 404);
   }
   if (req.method === 'GET' && ruta.startsWith('/perfil/u/')) {

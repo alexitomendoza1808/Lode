@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v225'`);
-- `APP` en `sw.js` (`'lode-app-v225'`).
+- `VERSION_APP` en `index.html` (ahora `'v226'`);
+- `APP` en `sw.js` (`'lode-app-v226'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,9 +155,14 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v225, 12 dic 2026)
+## 4. Estado actual (v226, 12 dic 2026)
 
-**v225 (PR `claude/perfil-glass-v225`): ajustes de Alejandro al perfil público y la búsqueda**
+**v226 (PR `claude/tarjetas-foto-v226`): tarjetas de la búsqueda con la foto de perfil**
+- Cada tarjeta es la foto de perfil a todo lo ancho (`img.foto`, `object-position: 50% 28%`), con la mini difuminada debajo mientras carga; solo lleva la píldora de rango, el botón ··· y el nombre. Sin círculo de avatar y sin video (ni el predeterminado ni el del usuario): el fondo y el video predeterminado van solo en la franja de arriba del perfil. Sin vuelo de imagen tarjeta ↔ perfil.
+- Nombre: el mismo cristal (máscara `--m`) pero grueso (`800` de `FUENTE_TARJ`, SF Pro en iPhone), grande (17 % del ancho, igual para todos), centrado y apoyado en el borde de abajo (la máscara corta el pie de las letras); relleno esmerilado claro con `backdrop-filter: blur(8px) brightness(1.3)`, como la referencia de Alejandro.
+- Foto grande: la foto de perfil local se guarda hasta 900 px y `subirFotoGrande()` la sube como medio `foto` (≤ 155 KB) al sincronizar. **Worker**: nuevo tipo `foto` en `MEDIO` y `GET /perfil/medio/<u>/foto` (cae a `perfiles.foto`). Hay que redesplegarlo; sin eso la tarjeta usa `/tarjeta` (portada o foto de 420 px).
+
+**v225 (PR `claude/perfil-glass-v225`, publicado en #30): ajustes de Alejandro al perfil público y la búsqueda**
 - Tarjetas: el nombre real va en letras de cristal líquido, las mismas capas que el «Lode» de la bienvenida (`.bv-nombre`): el texto se pinta una vez en un canvas (blanco sobre transparente, Montserrat 600) y sirve de máscara (`--m`, `mascaraTexto`) para cuerpo casi transparente con `backdrop-filter: brightness/contrast/saturate`, canto superior, canto inferior y un brillo que pasa solo en la tarjeta centrada (`.lx-card.centrada`). Entra con `lxVidrioEntra`. Todos los nombres al mismo tamaño (`tamanoNombreLux`, 9 % del ancho de la tarjeta); si nombre y apellido no caben, solo el nombre. Ya no hay canvas `.lx-nom` con contornos.
 - Perfil: arriba el `@usuario` en blanco (`ponerUsuarioBarra`); el nombre real debajo de la foto (`.pl-nomreal`). Fondo negro liso: sin la retícula de rayas (`.pl-ret`, `.pl-cuerpo::before`) ni los brillos naranjas del cuerpo.
 - Paleta del perfil y la búsqueda: rojo de la app (`--brasa: #ff2d3d`) con toques de azul (`--ambar: #8fb4ff`, brillos `rgba(29,77,255,…)`) en lugar del naranja.
