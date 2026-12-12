@@ -2378,16 +2378,23 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-sec h3{margin:6px 0 0;font:800 1.25rem/1.15 'Unbounded Lode','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:-.01em;color:#fff}
 .pl-sec h3 em{font-style:normal;color:var(--brasa)}
 .pl-sec>header small{color:var(--tx3);font-size:.74rem;text-align:right}
-/* módulos de la retícula */
-.pl-mods{display:grid;grid-template-columns:1fr 1fr;margin:0 -20px;border-top:1px solid rgba(255,255,255,.1)}
-.pl-mod{position:relative;min-height:96px;padding:14px 18px 16px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-align:left;color:inherit;background:none;border-left:0;border-right:0;border-top:0;font:inherit}
-.pl-mod:nth-child(odd){border-right:1px solid rgba(255,255,255,.1)}
-button.pl-mod{cursor:pointer;-webkit-tap-highlight-color:transparent}
-button.pl-mod:active{background:rgba(255,255,255,.04)}
-.pl-mod strong{font:800 1.6rem/1 'Unbounded Lode','Arial Black',sans-serif;letter-spacing:-.02em;color:#fff;white-space:nowrap}
-.pl-mod strong small{margin-left:5px;font:500 .72rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:var(--tx2)}
-.pl-mod.acento strong{color:var(--brasa)}
-.pl-mod .flecha{position:absolute;top:13px;right:14px;color:var(--tx3);font-size:.8rem}
+/* módulos del perfil (v228): tarjetas de cristal numeradas, icono de puntos con un acento y flecha redonda, sobre luces rojas y azules */
+.pl-mods{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0 0;padding:4px 0}
+.pl-mods::before{content:'';position:absolute;z-index:-1;inset:-30px -20px;pointer-events:none;background:radial-gradient(60% 34% at 22% 30%,rgba(255,45,61,.55),transparent 70%),radial-gradient(48% 30% at 80% 72%,rgba(29,77,255,.42),transparent 70%),linear-gradient(118deg,transparent 30%,rgba(255,45,61,.28) 44%,transparent 58%);filter:blur(18px)}
+.pl-mod{position:relative;min-height:198px;padding:13px 14px 14px;border-radius:18px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:#fff;font:inherit;overflow:hidden;background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 46%,rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 34px -22px rgba(0,0,0,.9);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+button.pl-mod{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s}
+button.pl-mod:active{transform:scale(.97)}
+.pl-mod .n{font:400 .66rem/1 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.55);letter-spacing:.04em}
+.pl-mod .ico{display:block;width:40px;height:40px;margin:12px 0 10px}
+.pl-mod .ico circle{fill:#fff}.pl-mod .ico .ap{opacity:.28}.pl-mod .ico .ac{fill:#f3e85a}.pl-mod .ico line{stroke:#fff;stroke-width:1.3}.pl-mod .ico .lac{stroke:#f3e85a}
+.pl-mod strong{display:block;font:500 1.75rem/1 'Montserrat Lode',system-ui,sans-serif;letter-spacing:-.02em;color:#fff;white-space:nowrap}
+.pl-mod strong small{margin-left:5px;font:400 .72rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:rgba(255,255,255,.62)}
+.pl-mod h4{margin:6px 0 0;font:500 .98rem/1.1 'Montserrat Lode',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff}
+.pl-mod p{margin:6px 0 0;font:400 .74rem/1.35 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.72)}
+.pl-mod .flecha{display:grid;place-items:center;width:34px;height:34px;margin-top:auto;border:1.5px solid rgba(255,255,255,.85);border-radius:50%;flex:none}
+.pl-mod .flecha svg{width:15px;height:15px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pl-mod p+.flecha{margin-top:12px}
+@media (max-width:340px){.pl-mod{min-height:184px;padding:12px}.pl-mod strong{font-size:1.5rem}}
 /* récords numerados */
 .pl-recs{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .pl-rec{display:grid;grid-template-columns:58px 1fr auto;align-items:stretch;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:rgba(255,255,255,.025);animation:plSube .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms + 120ms)}
@@ -11888,7 +11895,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v227'; // igual que APP en sw.js
+  const VERSION_APP = 'v228'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -13893,18 +13900,41 @@ void main(){
     // módulos de la retícula
     const secStats = el('section', null, 'pl-sec');
     const mods = el('div', null, 'pl-mods');
-    const mod = (etq, valor, unidad, opc) => {
-      opc = opc || {};
-      const x = el(opc.f ? 'button' : 'div', null, 'pl-mod' + (opc.acento ? ' acento' : '')); if (opc.f) { x.type = 'button'; x.addEventListener('click', opc.f); x.append(el('span', '↗', 'flecha')); }
-      const e = el('span', etq, 'pl-etq'); const s = el('strong'); s.append(valor); if (unidad) s.append(el('small', unidad));
-      x.append(e, s); mods.append(x); return s;
+    // v228: tarjetas de cristal (número, icono de puntos con un acento, valor, título, descripción y flecha si llevan a algo)
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const icono = (dibujar) => { const sv = document.createElementNS(svgNS, 'svg'); sv.setAttribute('viewBox', '0 0 40 40'); sv.setAttribute('class', 'ico'); sv.setAttribute('aria-hidden', 'true');
+      const pt = (x, y, r, cls) => { const c = document.createElementNS(svgNS, 'circle'); c.setAttribute('cx', x.toFixed(2)); c.setAttribute('cy', y.toFixed(2)); c.setAttribute('r', String(r)); if (cls) c.setAttribute('class', cls); sv.append(c); };
+      const ln = (x1, y1, x2, y2, cls) => { const l = document.createElementNS(svgNS, 'line'); l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2); if (cls) l.setAttribute('class', cls); sv.append(l); };
+      dibujar(pt, ln); return sv; };
+    // rejilla de puntos: los «llenos» primeros en blanco, el último lleno con acento y el resto tenues
+    const rejilla = (cols, filas, llenos) => icono((pt) => { const sx = 36 / cols, sy = 36 / filas; let k = 0;
+      for (let f = 0; f < filas; f++) for (let c = 0; c < cols; c++, k++) pt(2 + sx * (c + 0.5), 2 + sy * (f + 0.5), Math.min(sx, sy) * 0.24, k === llenos - 1 ? 'ac' : k < llenos ? '' : 'ap'); });
+    const flechaSvg = () => { const f = el('span', null, 'flecha'); f.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'; return f; };
+    let nMod = 0;
+    const mod = (o) => {
+      const x = el(o.f ? 'button' : 'div', null, 'pl-mod');
+      if (o.f) { x.type = 'button'; x.addEventListener('click', o.f); }
+      x.append(el('span', String(++nMod).padStart(2, '0'), 'n'), o.ico);
+      const s = el('strong'); s.append(o.valor); if (o.unidad) s.append(el('small', o.unidad));
+      x.append(s, el('h4', o.titulo), el('p', o.desc));
+      if (o.f) { x.append(flechaSvg()); x.setAttribute('aria-label', o.titulo + ': ' + o.valor + (o.unidad ? ' ' + o.unidad : '') + '. ' + o.desc); }
+      mods.append(x); return x;
     };
-    const ses = d.sesiones || 0;
-    mod('entrenos', fmt0.format(ses), null, { acento: true });
-    mod('racha', fmt0.format(d.racha || 0), (d.racha || 0) === 1 ? 'semana' : 'semanas');
-    mod('este mes', fmt0.format(d.dias30 || 0), (d.dias30 || 0) === 1 ? 'día' : 'días');
-    if (d.volumen) { const t = d.volumen / 1000; mod('volumen total', t >= 100 ? fmt0.format(t) : fmt.format(Math.round(t * 10) / 10), 't'); }
-    else mod('récords', fmt0.format((ins.peso || 0) + (ins.reps || 0) + (ins.ambos || 0)), null);
+    // récords superados: los de peso, los de repeticiones y los dobles (peso y repeticiones a la vez), sumados
+    const rP = ins.peso || 0, rR = ins.reps || 0, rA = ins.ambos || 0, rT = rP + rR + rA;
+    const partes = [];
+    if (rP) partes.push(fmt0.format(rP) + ' de peso'); if (rR) partes.push(fmt0.format(rR) + ' de reps'); if (rA) partes.push(fmt0.format(rA) + (rA === 1 ? ' doble' : ' dobles'));
+    const descRec = rT ? 'Superados: ' + (partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0]) + '.' : 'Aún no ha superado ningún récord.';
+    const irRecords = (d.records && d.records.length) ? () => { const r = cuerpo.querySelector('.pl-recs'); if (r) r.closest('.pl-sec').scrollIntoView({ behavior: 'smooth', block: 'start' }); } : null;
+    mod({ titulo: 'Récords', valor: fmt0.format(rT), desc: descRec, f: irRecords,
+      ico: icono((pt) => { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; pt(20 + Math.cos(a) * 16, 20 + Math.sin(a) * 16, 1.7); } for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; pt(20 + Math.cos(a) * 9, 20 + Math.sin(a) * 9, 1.2, 'ap'); } pt(20, 20, 3.4, 'ac'); }) });
+    const racha = d.racha || 0;
+    mod({ titulo: 'Racha', valor: fmt0.format(racha), unidad: racha === 1 ? 'semana' : 'semanas', desc: racha ? 'Semanas seguidas entrenando.' : 'Sin semanas seguidas por ahora.', ico: rejilla(4, 4, Math.min(16, racha)) });
+    const mes = d.dias30 || 0;
+    mod({ titulo: 'Este mes', valor: fmt0.format(mes), unidad: mes === 1 ? 'día' : 'días', desc: 'Días con entreno en los últimos 30.', ico: rejilla(6, 5, Math.min(30, mes)) });
+    const t = (d.volumen || 0) / 1000;
+    mod({ titulo: 'Volumen total', valor: t >= 100 ? fmt0.format(t) : fmt.format(Math.round(t * 10) / 10), unidad: 't', desc: 'Toneladas levantadas en todos sus entrenos.',
+      ico: icono((pt, ln) => { for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI * 2, x = 20 + Math.cos(a) * 14, y = 20 + Math.sin(a) * 14, ac = i === 3; ln(20, 20, x.toFixed(2), y.toFixed(2), ac ? 'lac' : ''); pt(x, y, 3, ac ? 'ac' : ''); } }) });
     secStats.append(mods);
     cuerpo.append(secStats);
     // récords numerados

@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v227'`);
-- `APP` en `sw.js` (`'lode-app-v227'`).
+- `VERSION_APP` en `index.html` (ahora `'v228'`);
+- `APP` en `sw.js` (`'lode-app-v228'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,11 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v227, 12 dic 2026)
+## 4. Estado actual (v228, 12 dic 2026)
+
+**v228 (PR `claude/perfil-cuadros-cristal`): los 4 cuadros del perfil público son tarjetas de cristal** (referencia de Alejandro: tarjetas SENSE/LEARN/ADAPT)
+- `.pl-mods` en `verPerfilLux`: cristal oscuro (`backdrop-filter: blur(16px)`) sobre luces rojas y azules difuminadas; cada tarjeta lleva número `01–04`, icono de puntos blancos con un punto amarillo (`#f3e85a`), cifra, título en mayúsculas y una descripción. La flecha redonda solo aparece si la tarjeta hace algo.
+- El primer cuadro ya no muestra entrenos (están junto a la foto): es **Récords**, la suma de `d.insignias` peso + reps + ambos, con el desglose; la flecha baja a la lista de récords. Siguen Racha, Este mes y Volumen total.
 
 **v227 (PR `claude/perfil-instagram-v227`): perfil público más simple, estilo Instagram**
 - A la derecha de la foto de perfil, texto simple (`.pl-cifras`): entrenos registrados, seguidores y seguidos (estos dos abren las listas). Se quitaron la píldora «días este mes», el botón «Seguidores» y el ··· de al lado, el encabezado «[ estadísticas ] EN CIFRAS» y las celdas de seguidores y siguiendo de la cuadrícula.
