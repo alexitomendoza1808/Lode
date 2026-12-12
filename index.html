@@ -426,6 +426,124 @@
   .adm-rep-acc select { flex: 1; min-width: 0; min-height: 40px; font-size: .85rem; }
   .adm-rep-acc button { flex: none; min-height: 40px; padding: 0 14px; font-size: .85rem; }
   .adm-rep-ok { font-size: .85rem; opacity: .8; margin: 6px 0 0; }
+  /* v219 · Catálogo de ejercicios del creador */
+  .adm-cat-abrir { display: grid; grid-template-columns: 46px minmax(0, 1fr) 18px; align-items: center; gap: 12px; width: 100%; margin: 12px 0 2px; padding: 12px 14px;
+    border: 1px solid rgba(255, 255, 255, .14); border-radius: 18px; color: #f4f4f8; text-align: left; cursor: pointer;
+    background: linear-gradient(135deg, rgba(139, 108, 255, .22), rgba(111, 231, 208, .1)), rgba(255, 255, 255, .04); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+    transition: transform .18s cubic-bezier(.2, .8, .2, 1), background-color .2s; -webkit-tap-highlight-color: transparent; }
+  .adm-cat-abrir:active { transform: scale(.98); }
+  .aca-ico { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 46px; height: 46px; padding: 10px; border-radius: 14px; background: rgba(0, 0, 0, .28); }
+  .aca-ico i { border-radius: 3px; background: #b9a6ff; }
+  .aca-ico i:nth-child(2) { background: #6fe7d0; transform: translateY(5px); }
+  .aca-ico i:nth-child(3) { background: #ffb59a; transform: translateY(-3px); }
+  .aca-txt { display: grid; gap: 2px; min-width: 0; }
+  .aca-txt strong { font: 650 1rem -apple-system, system-ui, sans-serif; letter-spacing: -.01em; }
+  .aca-txt small { font-size: .78rem; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aca-flecha, .adm-cat-cerrar::before { width: 9px; height: 9px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); opacity: .6; justify-self: center; }
+  .adm-cat { position: fixed; inset: 0; z-index: 85; display: flex; flex-direction: column; color: #f4f4f8; background: #06070d; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; opacity: 0; transform: translateY(26px) scale(.985);
+    transition: opacity .28s ease, transform .38s cubic-bezier(.2, .85, .25, 1); }
+  .adm-cat.abierto { opacity: 1; transform: none; }
+  .adm-cat-fondo { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(75% 42% at 8% 0%, rgba(139, 108, 255, .3), transparent 70%), radial-gradient(60% 38% at 100% 18%, rgba(111, 231, 208, .16), transparent 70%), radial-gradient(70% 40% at 50% 110%, rgba(255, 181, 154, .1), transparent 70%); }
+  .adm-cat > :not(.adm-cat-fondo) { position: relative; }
+  .adm-cat-cab { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: end; gap: 12px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 6px; }
+  .adm-cat-cerrar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .16); color: inherit; cursor: pointer;
+    background: rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .adm-cat-cerrar::before { content: ''; transform: rotate(-135deg) translate(-2px, 2px); opacity: .9; }
+  .adm-cat-eyebrow { margin: 0; font: 600 .7rem -apple-system, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #b9a6ff; }
+  .adm-cat-titulo h3 { margin: 0; font: 760 2rem/1.05 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.03em; }
+  .adm-cat-cifras { display: flex; gap: 6px; padding-bottom: 4px; }
+  .adm-cat-cifras span { display: grid; justify-items: center; min-width: 52px; padding: 6px 8px; border-radius: 14px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); }
+  .adm-cat-cifras b { font: 700 1.05rem -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .adm-cat-cifras small { font-size: .62rem; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
+  .adm-cat-pub { display: flex; align-items: center; gap: 8px; min-height: 0; margin: 4px 16px 0; font-size: .78rem; color: rgba(244, 244, 248, .72); }
+  .adm-cat-pub:empty { display: none; }
+  .adm-cat-pub::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #6fe7d0; box-shadow: 0 0 10px #6fe7d0; }
+  .adm-cat-pub.espera::before { background: #ffcf6b; box-shadow: 0 0 10px #ffcf6b; animation: acLatido 1.2s ease-in-out infinite; }
+  .adm-cat-pub.error::before { background: #ff8f80; box-shadow: 0 0 10px #ff8f80; }
+  .adm-cat-pub button { margin-left: auto; flex: none; border: 0; border-radius: 999px; padding: 6px 12px; font: 600 .78rem -apple-system, system-ui, sans-serif; color: #06070d; background: #f4f4f8; cursor: pointer; }
+  @keyframes acLatido { 50% { opacity: .35; } }
+  .adm-cat-modo { display: flex; align-items: center; gap: 10px; margin: 10px 16px 0; padding: 10px 10px 10px 12px; border-radius: 16px;
+    background: linear-gradient(90deg, rgba(139, 108, 255, .35), rgba(139, 108, 255, .12)); border: 1px solid rgba(185, 166, 255, .45); animation: acEntra .3s cubic-bezier(.2, .85, .25, 1); }
+  .adm-cat-modo p { flex: 1; margin: 0; font-size: .86rem; line-height: 1.3; }
+  .adm-cat-modo p b { font-weight: 650; }
+  .adm-cat-modo button { flex: none; border: 0; border-radius: 999px; padding: 8px 12px; font: 600 .8rem -apple-system, system-ui, sans-serif; color: inherit; background: rgba(0, 0, 0, .3); cursor: pointer; }
+  .acm-ico { flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgba(0, 0, 0, .25) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 4v5a5 5 0 0 0 5 5h0a5 5 0 0 1 5 5v1M17 4v5a5 5 0 0 1-2 4' fill='none' stroke='%23e9e3ff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 18px no-repeat; }
+  @keyframes acEntra { from { opacity: 0; transform: translateY(-6px); } }
+  .adm-cat-buscar { display: flex; align-items: center; gap: 8px; margin: 12px 16px 0; padding: 0 6px 0 12px; height: 46px; border-radius: 16px;
+    background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .12); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); transition: border-color .2s, background-color .2s; }
+  .adm-cat-buscar:focus-within { border-color: rgba(185, 166, 255, .6); background: rgba(255, 255, 255, .11); }
+  .acb-lupa { flex: none; width: 16px; height: 16px; border: 2px solid currentColor; border-radius: 50%; opacity: .55; position: relative; }
+  .acb-lupa::after { content: ''; position: absolute; width: 2px; height: 7px; background: currentColor; right: -4px; bottom: -6px; transform: rotate(-45deg); border-radius: 1px; }
+  .adm-cat-buscar input { flex: 1; min-width: 0; height: 100%; border: 0 !important; background: transparent !important; color: inherit; font: 400 16px -apple-system, system-ui, sans-serif; padding: 0 !important; outline: none; box-shadow: none !important; -webkit-appearance: none; appearance: none; }
+  .adm-cat-buscar input::-webkit-search-cancel-button { display: none; }
+  .acb-borrar { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: inherit; cursor: pointer; position: relative; }
+  .acb-borrar::before, .acb-borrar::after { content: ''; position: absolute; left: 14px; top: 9px; width: 2px; height: 12px; background: currentColor; border-radius: 1px; transform: rotate(45deg); }
+  .acb-borrar::after { transform: rotate(-45deg); }
+  .adm-cat-chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; flex: none; }
+  .adm-cat-chips::-webkit-scrollbar { display: none; }
+  .adm-cat-chips button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(255, 255, 255, .06); color: rgba(244, 244, 248, .85); font: 600 .8rem -apple-system, system-ui, sans-serif; cursor: pointer; transition: background-color .2s, color .2s, border-color .2s; }
+  .adm-cat-chips button i { font-style: normal; font-variant-numeric: tabular-nums; opacity: .55; font-weight: 500; }
+  .adm-cat-chips button[aria-pressed="true"] { background: #f4f4f8; color: #06070d; border-color: #f4f4f8; }
+  .adm-cat-chips button[aria-pressed="true"] i { opacity: .6; }
+  .adm-cat-chips button.cambios:not([aria-pressed="true"]) { border-color: rgba(255, 207, 107, .4); }
+  .adm-cat-lista { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 0 12px calc(28px + env(safe-area-inset-bottom, 0px));
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 10px); mask-image: linear-gradient(180deg, transparent, #000 10px); }
+  .adm-cat-letra { position: sticky; top: 0; z-index: 1; margin: 0; padding: 12px 6px 6px; font: 700 .72rem -apple-system, system-ui, sans-serif; letter-spacing: .14em; color: rgba(244, 244, 248, .5);
+    background: linear-gradient(180deg, #06070d 70%, rgba(6, 7, 13, 0)); }
+  .adm-cat-fila { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; margin: 0 0 6px; padding: 10px 12px 10px 10px;
+    border: 1px solid rgba(255, 255, 255, .07); border-radius: 18px; background: rgba(255, 255, 255, .045); color: inherit; text-align: left; cursor: pointer;
+    transition: transform .16s cubic-bezier(.2, .8, .2, 1), background-color .2s, border-color .2s; -webkit-tap-highlight-color: transparent; content-visibility: auto; contain-intrinsic-size: auto 62px; }
+  .adm-cat-fila:active { transform: scale(.98); background: rgba(255, 255, 255, .08); }
+  .adm-cat-fila:focus-visible { outline: 2px solid rgba(185, 166, 255, .8); outline-offset: 1px; }
+  .acf-ico { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font: 700 .68rem -apple-system, system-ui, sans-serif; letter-spacing: .02em;
+    color: hsl(var(--tono, 250) 90% 84%); background: linear-gradient(145deg, hsla(var(--tono, 250), 85%, 60%, .38), hsla(var(--tono, 250), 85%, 45%, .14)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+  .acf-txt { display: grid; gap: 3px; min-width: 0; }
+  .acf-txt strong { font: 600 .96rem/1.22 -apple-system, system-ui, sans-serif; letter-spacing: -.01em; }
+  .acf-txt small { font-size: .75rem; color: rgba(244, 244, 248, .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acf-der { display: grid; justify-items: end; gap: 4px; }
+  .acf-pill { padding: 3px 8px; border-radius: 999px; font: 600 .68rem -apple-system, system-ui, sans-serif; white-space: nowrap; background: rgba(255, 255, 255, .08); color: rgba(244, 244, 248, .75); }
+  .acf-pill.uso { background: rgba(111, 231, 208, .14); color: #8ff0dc; }
+  .acf-pill.unido { background: rgba(185, 166, 255, .18); color: #d6cbff; }
+  .acf-pill.quitado { background: rgba(255, 143, 128, .16); color: #ffb0a6; }
+  .acf-pill.destino { background: rgba(255, 207, 107, .15); color: #ffd98c; }
+  .adm-cat-fila.fuera { opacity: .62; border-style: dashed; }
+  .adm-cat-fila.fuera .acf-txt strong { text-decoration: line-through; text-decoration-color: rgba(244, 244, 248, .35); }
+  .adm-cat-fila.brilla { animation: acBrilla 1.6s ease-out; }
+  @keyframes acBrilla { 0%, 30% { border-color: rgba(185, 166, 255, .9); background: rgba(139, 108, 255, .28); box-shadow: 0 0 0 4px rgba(139, 108, 255, .18); } }
+  .adm-cat-vacio { margin: 40px 20px; text-align: center; font-size: .9rem; color: rgba(244, 244, 248, .55); }
+  .adm-cat-velo { position: absolute !important; inset: 0; z-index: 3; background: rgba(2, 3, 8, .55); opacity: 0; transition: opacity .25s; }
+  .adm-cat-velo.ver { opacity: 1; }
+  .adm-cat-hoja { position: absolute !important; left: 0; right: 0; bottom: 0; z-index: 4; padding: 8px 18px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 28px 28px 0 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03) 45%), rgba(24, 25, 38, .88); border: 1px solid rgba(255, 255, 255, .16); border-bottom: 0;
+    -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 -24px 60px rgba(0, 0, 0, .5);
+    transform: translateY(105%); transition: transform .34s cubic-bezier(.2, .85, .25, 1); }
+  .adm-cat-hoja.ver { transform: none; }
+  .ach-asa { display: block; width: 38px; height: 5px; margin: 0 auto 12px; border-radius: 3px; background: rgba(255, 255, 255, .25); }
+  .ach-cab { display: flex; gap: 12px; align-items: center; }
+  .ach-cab h4 { margin: 0; font: 700 1.2rem/1.2 -apple-system, system-ui, sans-serif; letter-spacing: -.02em; }
+  .ach-cab p { margin: 3px 0 0; font-size: .8rem; color: rgba(244, 244, 248, .6); }
+  .ach-ico { flex: none; width: 48px; height: 48px; border-radius: 15px; }
+  .ach-datos { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+  .ach-datos span { padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .07); font-size: .78rem; color: rgba(244, 244, 248, .8); }
+  .ach-nota { margin: 12px 0 0; padding: 10px 12px; border-radius: 14px; font-size: .82rem; line-height: 1.4; background: rgba(255, 207, 107, .1); color: #ffe2a3; }
+  .ach-acc { display: grid; gap: 8px; margin-top: 16px; }
+  .ach-acc button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .14);
+    background: rgba(255, 255, 255, .08); color: #f4f4f8; font: 600 .98rem -apple-system, system-ui, sans-serif; cursor: pointer; transition: transform .15s, background-color .2s; }
+  .ach-acc button:active { transform: scale(.98); }
+  .ach-acc button.principal { background: linear-gradient(135deg, #a48dff, #7d62f5); border-color: transparent; box-shadow: 0 8px 24px rgba(125, 98, 245, .35), inset 0 1px 0 rgba(255, 255, 255, .35); }
+  .ach-acc button.peligro { color: #ffb0a6; background: rgba(255, 90, 70, .1); border-color: rgba(255, 143, 128, .28); }
+  .ach-acc button.suave { background: transparent; border-color: transparent; color: rgba(244, 244, 248, .7); min-height: 42px; }
+  .adm-cat-aviso { position: absolute !important; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 5; max-width: calc(100% - 32px); margin: 0; padding: 11px 16px;
+    border-radius: 16px; font-size: .86rem; line-height: 1.35; color: #06070d; background: #f4f4f8; box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .3s cubic-bezier(.2, .85, .25, 1); }
+  .adm-cat-aviso.ver { transform: translate(-50%, 0); opacity: 1; }
+  html.adm-cat-abierto, html.adm-cat-abierto body { overflow: hidden; }
+  @media (min-width: 700px) { .adm-cat-cab, .adm-cat-pub, .adm-cat-modo, .adm-cat-buscar, .adm-cat-chips, .adm-cat-lista { width: min(100%, 680px); align-self: center; box-sizing: border-box; }
+    .adm-cat-hoja { left: 50%; right: auto; width: min(100%, 520px); transform: translate(-50%, 105%); } .adm-cat-hoja.ver { transform: translate(-50%, 0); } }
+  @media (prefers-reduced-motion: reduce) { .adm-cat, .adm-cat-hoja, .adm-cat-aviso, .adm-cat-velo { transition: none; } .adm-cat-fila.brilla, .adm-cat-modo { animation: none; } }
   #pfAdmin .pp-sw { display: flex; align-items: center; gap: 12px; padding: 10px 2px; cursor: pointer; font: 500 1rem -apple-system, system-ui, sans-serif !important; letter-spacing: normal !important; text-transform: none !important; opacity: 1 !important; margin: 0 !important; }
   #pfAdmin .pp-sw input:disabled + span { opacity: .5; }
   .pf-version { text-align: center; font-size: 12px; opacity: .6; margin: 18px 0 8px; }
@@ -3137,6 +3255,11 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
             <label class="pp-sw"><input type="checkbox" id="admPub3d"><span></span><em>Publicar animaciones 3D para todos</em></label>
           </div>
           <p class="estado" id="admEstado" role="status"></p>
+          <button type="button" class="adm-cat-abrir" id="admCatAbrir" aria-haspopup="dialog" aria-controls="admCat">
+            <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="aca-txt"><strong>Catálogo de ejercicios</strong><small id="admCatResumen">Ver, eliminar y fusionar</small></span>
+            <span class="aca-flecha" aria-hidden="true"></span>
+          </button>
           <div class="adm-rep" id="admRep">
             <h4>Ejercicios repetidos</h4>
             <p class="pf-admin-nota">Nombres de tus registros, rutinas y ejercicios propios que no están en el catálogo. Une cada uno con su ejercicio del catálogo para que tenga su animación: sus series, récords y rutinas pasan al ejercicio unido. Si es otra variante (otro equipo o forma de hacerlo), déjalo como está.</p>
@@ -3479,6 +3602,36 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   </div>
 </div>
 
+<!-- v219 · Catálogo de ejercicios del creador: ver todo, eliminar y fusionar para todos los usuarios -->
+<div id="admCat" class="adm-cat" role="dialog" aria-modal="true" aria-labelledby="admCatTit" hidden>
+  <div class="adm-cat-fondo" aria-hidden="true"></div>
+  <header class="adm-cat-cab">
+    <button type="button" class="adm-cat-cerrar" id="admCatCerrar" aria-label="Cerrar el catálogo"></button>
+    <div class="adm-cat-titulo">
+      <p class="adm-cat-eyebrow">Administrador</p>
+      <h3 id="admCatTit">Catálogo</h3>
+    </div>
+    <div class="adm-cat-cifras" id="admCatCifras" aria-live="polite"></div>
+  </header>
+  <div class="adm-cat-pub" id="admCatPub" role="status"></div>
+  <div class="adm-cat-modo" id="admCatModo" hidden>
+    <span class="acm-ico" aria-hidden="true"></span>
+    <p id="admCatModoTxt"></p>
+    <button type="button" id="admCatModoNo">Cancelar</button>
+  </div>
+  <label class="adm-cat-buscar"><span class="acb-lupa" aria-hidden="true"></span><input type="search" id="admCatBuscar" placeholder="Buscar en el catálogo" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" class="acb-borrar" id="admCatBorrar" aria-label="Borrar búsqueda" hidden></button></label>
+  <div class="adm-cat-chips" id="admCatChips" role="toolbar" aria-label="Filtrar por grupo"></div>
+  <div class="adm-cat-lista" id="admCatLista"></div>
+  <div class="adm-cat-velo" id="admCatVelo" hidden></div>
+  <section class="adm-cat-hoja" id="admCatHoja" aria-labelledby="admCatHojaTit" hidden>
+    <span class="ach-asa" aria-hidden="true"></span>
+    <div class="ach-cab"><span class="ach-ico" id="admCatHojaIco" aria-hidden="true"></span><div><h4 id="admCatHojaTit"></h4><p id="admCatHojaMeta"></p></div></div>
+    <div class="ach-datos" id="admCatHojaDatos"></div>
+    <p class="ach-nota" id="admCatHojaNota" hidden></p>
+    <div class="ach-acc" id="admCatHojaAcc"></div>
+  </section>
+  <p class="adm-cat-aviso" id="admCatAviso" role="status" aria-live="polite"></p>
+</div>
 <div id="dialogo" class="hoja" role="alertdialog" aria-modal="true" aria-labelledby="dialogoTexto" hidden>
   <div class="hoja-caja dialogo-caja">
     <p id="dialogoTexto"></p>
@@ -3590,7 +3743,7 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   const PREFIJO = 'lode.';
   const CACHE = {};
   const NUBE = { col: null, docs: {}, ultimo: {}, colas: {}, timers: {}, error: false, pendiente: false };
-  const SOLO_LOCAL = new Set([PREFIJO + 'ia.v1']);
+  const SOLO_LOCAL = new Set([PREFIJO + 'ia.v1', PREFIJO + 'catalogoGlobal.v1']); // v219: los cambios del catálogo publicados llegan del servidor, no de tu cuenta
   const idDoc = (clave) => clave.replace(PREFIJO, '').replace(/\.v\d+$/, '');
   function canon(v) { // JSON con claves ordenadas, para comparar sin falsos cambios
     if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
@@ -3822,6 +3975,31 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   };
   const FUSION_MAP = new Map(Object.keys(FUSIONADOS).map((a) => [normalizar(a), FUSIONADOS[a]]));
   const FUSION_EQ_MAP = new Map(Object.keys(FUSIONADOS_EQ).map((a) => [normalizar(a), FUSIONADOS_EQ[a]]));
+  /* v219 · Cambios del catálogo hechos por el creador (Perfil → Administrador → Catálogo de ejercicios), para TODOS los usuarios:
+     unir { «origen»: «el que se queda» } (el origen desaparece y sus series, rutinas y unidades pasan al otro al abrir la app) y
+     quitar [nombres] (ya no se pueden elegir; los datos que los usan se conservan con su nombre). Llegan del servidor (/config) y
+     se guardan en K_CAT_GLOBAL; en el teléfono del creador, lo que aún no se pudo publicar espera en K_CAT_ADMIN y manda. */
+  const K_CAT_GLOBAL = 'lode.catalogoGlobal.v1';
+  const K_CAT_ADMIN = 'lode.catalogoAdmin.v1';
+  let ADM_UNIR = new Map(); // nombre normalizado → nombre del que se queda (tal cual lo eligió el creador)
+  let ADM_QUITAR = new Set(); // nombres normalizados
+  function edicionLimpia(d) {
+    const r = { unir: {}, quitar: [] };
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return r;
+    const u = d.unir && typeof d.unir === 'object' && !Array.isArray(d.unir) ? d.unir : {};
+    Object.keys(u).forEach((k) => { if (typeof u[k] === 'string' && u[k].trim() && normalizar(k) !== normalizar(u[k])) r.unir[k] = u[k]; });
+    (Array.isArray(d.quitar) ? d.quitar : []).forEach((q) => { if (typeof q === 'string' && q.trim() && !r.quitar.includes(q)) r.quitar.push(q); });
+    return r;
+  }
+  // lo que vale ahora en este teléfono: lo pendiente del creador o, si no hay, lo publicado
+  function edicionCatalogo() { const p = leer(K_CAT_ADMIN, null); return edicionLimpia(p && typeof p === 'object' ? p : leer(K_CAT_GLOBAL, null)); }
+  // sigue la cadena de uniones del creador (A → B y luego B → C: A acaba en C)
+  function destinoAdmin(n) {
+    if (typeof n !== 'string' || !ADM_UNIR.size) return null;
+    let k = normalizar(n), fin = null;
+    for (let i = 0; i < 20 && ADM_UNIR.has(k); i++) { fin = ADM_UNIR.get(k); k = normalizar(fin); }
+    return fin;
+  }
   /* v216 · Uniones hechas a mano por el usuario (Perfil → Administrador → Ejercicios repetidos): nombre → ejercicio del catálogo.
      Se guardan (y viajan con la cuenta) para que lo que llegue después con el nombre viejo también se una. */
   const K_FUS_PROPIAS = 'lode.fusionesPropias.v1';
@@ -3863,13 +4041,14 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
     let idx;
     try { idx = indiceEquiv(); } catch (e) { return null; } // el catálogo aún no existe al arrancar
     const k = normalizar(nombre);
+    const adm = destinoAdmin(nombre); if (adm) return CAT_MAP.get(normalizar(adm)) || null; // v219: unión hecha por el creador
     const exacto = CAT_MAP.get(k); if (exacto) return exacto;
     eq = normEq(eq);
     // «barra» era lo que la app suponía cuando el nombre no decía el equipo: en ese caso no cuenta como dato
     const conocido = eq && eq !== 'auto' && EQUIPOS.includes(eq) && !(eq === 'barra' && !detectarEquipoTexto(nombre));
-    const f = FUSION_MAP.get(k) || fusionesPropias()[k];
+    const f0 = FUSION_MAP.get(k) || fusionesPropias()[k], f = f0 && (destinoAdmin(f0) || f0);
     if (f && CAT_MAP.get(normalizar(f))) return CAT_MAP.get(normalizar(f));
-    const fe = FUSION_EQ_MAP.get(k), xe = fe && CAT_MAP.get(normalizar(fe));
+    const fe0 = FUSION_EQ_MAP.get(k), fe = fe0 && (destinoAdmin(fe0) || fe0), xe = fe && CAT_MAP.get(normalizar(fe));
     if (xe && (!conocido || xe.e === eq)) return xe;
     const c = claveNombre(nombre);
     if (!c.t) return null;
@@ -3882,7 +4061,8 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   }
   function nombreFusionado(n, eq) {
     if (typeof n !== 'string') return n;
-    const f = FUSION_MAP.get(normalizar(n)); if (f) return f;
+    const a = destinoAdmin(n); if (a) return a;
+    const f = FUSION_MAP.get(normalizar(n)); if (f) return destinoAdmin(f) || f;
     const x = equivalenteCatalogo(n, eq);
     return x ? x.n : n;
   }
@@ -3893,6 +4073,11 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
       if (!o || typeof o.nombre !== 'string') return;
       const v = nombreFusionado(o.nombre, o.equipo);
       if (v === o.nombre) return;
+      // v219: unión del creador entre dos ejercicios del catálogo con distinto equipo: el equipo pasa al del que se queda
+      try {
+        const de = CAT_COMPLETO_MAP.get(normalizar(o.nombre)), a = CAT_MAP.get(normalizar(v));
+        if (de && a && de.e !== a.e && destinoAdmin(o.nombre) && (o.equipo === de.e || (o.equipo === 'polea' && de.e === 'polea_alta'))) o.equipo = a.e;
+      } catch (e) { /* el catálogo aún no existe */ }
       // v216: «barra» era solo la suposición de la app (el nombre viejo no decía el equipo): pasa al equipo del ejercicio unido
       if (o.equipo === 'barra' && !detectarEquipoTexto(o.nombre)) { const c = CAT_MAP_SEGURO(normalizar(v)) && CAT_MAP.get(normalizar(v)); if (c && c.e !== 'barra') o.equipo = c.e; }
       o.nombre = v; n++;
@@ -3910,6 +4095,7 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   function migrarFusiones() {
     let total = 0;
     FUS_PROP = null;
+    try { aplicarEdicionCatalogo(); } catch (e) { /* el catálogo aún no existe */ }
     try {
       const regs = leer(CLAVE, []); let n = renombrarFusionados(regs, null); if (n) { escribir(CLAVE, regs); total += n; }
       const ruts = leer('lode.rutinas.v1', []); n = renombrarFusionados(null, ruts); if (n) { escribir('lode.rutinas.v1', ruts); total += n; }
@@ -4111,12 +4297,28 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
     return { p: fp, s: [...new Set(fs.filter((k) => k && k !== fp))].slice(0, 5) };
   }
   const COD_EQ = { B: 'barra', S: 'smith', M: 'mancuernas', D: 'disco', PA: 'polea_alta', PB: 'polea_baja', EP: 'ext_pierna', CP: 'curl_pierna', PD: 'pec_deck', MQ: 'maquina', C: 'corporal' };
-  const CATALOGO = CATALOGO_TXT.map((t) => {
+  // v219: CATALOGO_COMPLETO es el del código; CATALOGO es el que se ve (sin lo que el creador unió o quitó)
+  const CATALOGO_COMPLETO = CATALOGO_TXT.map((t) => {
     const [n, e, p, s, c] = t.split('|');
     const m = afinarMusculos(n, p, s ? s.split(',') : []);
     return { n, e: COD_EQ[e], p: m.p, s: m.s, c: c === '1' };
   });
+  const CAT_COMPLETO_MAP = new Map(CATALOGO_COMPLETO.map((x) => [normalizar(x.n), x]));
+  const CATALOGO = CATALOGO_COMPLETO.slice();
   const CAT_MAP = new Map(CATALOGO.map((x) => [normalizar(x.n), x]));
+  // vuelve a leer los cambios del creador y deja CATALOGO y CAT_MAP como deben verse (se cambian en su sitio: los usa todo)
+  function aplicarEdicionCatalogo() {
+    const ed = edicionCatalogo();
+    ADM_UNIR = new Map(Object.keys(ed.unir).map((k) => [normalizar(k), ed.unir[k]]));
+    ADM_QUITAR = new Set(ed.quitar.map(normalizar));
+    const fuera = (x) => { const k = normalizar(x.n); return ADM_QUITAR.has(k) || ADM_UNIR.has(k); };
+    const vis = CATALOGO_COMPLETO.filter((x) => !fuera(x));
+    if (vis.length === CATALOGO.length && vis.every((x, i) => CATALOGO[i] === x)) return false;
+    CATALOGO.splice(0, CATALOGO.length, ...vis);
+    CAT_MAP.clear(); vis.forEach((x) => CAT_MAP.set(normalizar(x.n), x));
+    EQUIV = null;
+    return true;
+  }
   function CAT_MAP_SEGURO(k) { try { return CAT_MAP.has(k); } catch (e) { return false; } }
   // un ejercicio propio que es el mismo que uno del catálogo (otro nombre, mismo equipo): sobra en las listas
   function propioDuplicado(x) {
@@ -11452,7 +11654,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v218'; // igual que APP en sw.js
+  const VERSION_APP = 'v219'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -11550,6 +11752,7 @@ void main(){
     $('admVer3d').checked = localStorage.getItem('lode.avatar3d') === '1';
     $('admPub3d').checked = localStorage.getItem('lode.publico3d') === '1';
     pintarRepetidos();
+    pintarAdmCatResumen();
   }
   /* v216 · Ejercicios repetidos: lo que no se pudo unir solo (nombres dudosos) se une aquí a mano, uno por uno */
   function nombresSueltos() {
@@ -11631,6 +11834,279 @@ void main(){
     $('admEstado').textContent = 'Listo: «' + x.n + '» ahora es «' + c.n + '».';
     pintarRepetidos();
   }
+  /* v219 · Catálogo de ejercicios (solo el creador): ve todo el catálogo, elimina o fusiona cualquier ejercicio con otro.
+     Los cambios se guardan en este teléfono y se publican en el servidor para TODOS: cada app los aplica al abrirse y pasa
+     las series, rutinas, entreno guardado y unidades de su usuario al ejercicio que se queda (migrarFusiones). */
+  const GRUPO_CORTO = { pecho: 'Pecho', hombros: 'Hombros', espalda: 'Espalda', trapecio: 'Trapecio', abdomen: 'Abdomen', biceps: 'Bíceps', triceps: 'Tríceps',
+    antebrazo: 'Antebrazo', gluteos: 'Glúteos', cuadriceps: 'Pierna', isquios: 'Femoral', pantorrillas: 'Pantorrilla' };
+  const GRUPO_TONO = { pecho: 4, hombros: 28, espalda: 210, trapecio: 230, abdomen: 48, biceps: 275, triceps: 300, antebrazo: 325, gluteos: 345, cuadriceps: 160, isquios: 140, pantorrillas: 188 };
+  const GRUPO_SIGLA = { pecho: 'PEC', hombros: 'HOM', espalda: 'ESP', trapecio: 'TRA', abdomen: 'ABD', biceps: 'BÍC', triceps: 'TRÍ', antebrazo: 'ANT', gluteos: 'GLÚ', cuadriceps: 'PIE', isquios: 'FEM', pantorrillas: 'PAN' };
+  const AC = { filtro: 'todos', q: '', unirDe: null, abierto: false, publicando: false, error: '', hoja: null, resaltar: null, timerAviso: 0 };
+  const acMovimiento = () => !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const grupoCat = (x) => grupoLegado(x.p);
+  function usosMios() { // nombre normalizado → { series, rutinas } en los datos de este teléfono
+    const m = new Map();
+    const sum = (n, t) => { if (typeof n !== 'string') return; const k = normalizar(n); const x = m.get(k) || { series: 0, rutinas: 0 }; x[t]++; m.set(k, x); };
+    registros.forEach((r) => sum(r.nombre, 'series'));
+    rutinas.forEach((rt) => rt.ejercicios.forEach((e) => sum(e.nombre, 'rutinas')));
+    return m;
+  }
+  function textoUsos(u) {
+    if (!u || (!u.series && !u.rutinas)) return '';
+    return [u.series ? u.series + (u.series === 1 ? ' serie' : ' series') : '', u.rutinas ? (u.rutinas === 1 ? '1 rutina' : u.rutinas + ' rutinas') : ''].filter(Boolean).join(' · ');
+  }
+  function estadoCat(x) {
+    const k = normalizar(x.n);
+    if (ADM_UNIR.has(k)) return { t: 'unido', a: destinoAdmin(x.n) || ADM_UNIR.get(k) };
+    if (ADM_QUITAR.has(k)) return { t: 'quitado' };
+    return null;
+  }
+  function unidosA(n) { const k = normalizar(n); return CATALOGO_COMPLETO.filter((x) => { const d = ADM_UNIR.has(normalizar(x.n)) && destinoAdmin(x.n); return d && normalizar(d) === k; }); }
+  const numCambios = () => ADM_UNIR.size + ADM_QUITAR.size;
+  function pintarAdmCatResumen() {
+    const r = $('admCatResumen'); if (!r) return;
+    const n = numCambios(), pend = !!leer(K_CAT_ADMIN, null);
+    r.textContent = CATALOGO.length + ' ejercicios' + (n ? ' · ' + n + (n === 1 ? ' cambio' : ' cambios') : ' · ver, eliminar y fusionar') + (pend ? ' · falta publicar' : '');
+  }
+  function avisoCat(msg) {
+    const a = $('admCatAviso'); if (!a) return;
+    a.textContent = msg; a.classList.add('ver');
+    clearTimeout(AC.timerAviso); AC.timerAviso = setTimeout(() => a.classList.remove('ver'), 3400);
+  }
+  function pintarEstadoPub() {
+    const b = $('admCatPub'); if (!b) return;
+    b.textContent = ''; b.className = 'adm-cat-pub';
+    const pend = !!leer(K_CAT_ADMIN, null);
+    if (AC.publicando) { b.classList.add('espera'); b.append(el('span', 'Publicando para todos…')); }
+    else if (pend) {
+      b.classList.add('error');
+      b.append(el('span', 'Guardado en tu teléfono. Aún no llega a todos' + (AC.error ? ': ' + AC.error : '') + '.'));
+      const r = el('button', 'Reintentar'); r.type = 'button'; r.addEventListener('click', publicarCatalogo); b.append(r);
+    } else if (numCambios()) b.append(el('span', 'Tus cambios están publicados: todos los ven al abrir la app.'));
+    pintarAdmCatResumen();
+  }
+  async function publicarCatalogo() {
+    const pend = leer(K_CAT_ADMIN, null);
+    if (!pend || !esCreador() || AC.publicando) { pintarEstadoPub(); return; }
+    AC.publicando = true; AC.error = ''; pintarEstadoPub();
+    try {
+      let r;
+      try { r = await fetch(PERFIL_API + '/config', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pp.codigo }, body: JSON.stringify({ catalogo: edicionLimpia(pend) }) }); }
+      catch (e) { throw new Error('sin conexión'); }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok || !d.catalogo) throw new Error(r.status === 404 || (r.status === 400 && d.error === 'publico3d') ? 'falta actualizar el servidor' : r.status === 403 ? 'el servidor no reconoce tu perfil de creador' : (d.error || 'error ' + r.status));
+      escribir(K_CAT_GLOBAL, edicionLimpia(d.catalogo));
+      // si cambiaste algo mientras se publicaba, eso sigue pendiente (y se publica enseguida)
+      if (canon(edicionLimpia(leer(K_CAT_ADMIN, null))) === canon(edicionLimpia(pend))) escribir(K_CAT_ADMIN, null);
+    } catch (e) { AC.error = e.message || 'error'; }
+    finally { AC.publicando = false; pintarEstadoPub(); }
+    if (!AC.error && leer(K_CAT_ADMIN, null)) publicarCatalogo();
+  }
+  // lo que llega del servidor (todas las apps, cada vez que se abren)
+  function recibirCatalogoGlobal(c) {
+    const nuevo = edicionLimpia(c);
+    if (canon(nuevo) === canon(edicionLimpia(leer(K_CAT_GLOBAL, null)))) { if (leer(K_CAT_ADMIN, null) && esCreador() && !AC.publicando) publicarCatalogo(); return; }
+    escribir(K_CAT_GLOBAL, nuevo);
+    if (leer(K_CAT_ADMIN, null)) { if (esCreador()) publicarCatalogo(); return; } // en el teléfono del creador manda lo suyo
+    if (vivo) return; // a mitad de un entreno no se renombra nada: se aplica al volver a abrir la app
+    aplicarDatos();
+    if (AC.abierto) pintarAdmCat();
+  }
+  // aplica un cambio del creador: se guarda, se migran sus datos en este teléfono y se publica para todos
+  async function cambiarCatalogo(fn, msg, resaltar) {
+    if (!esCreador()) return false;
+    if (vivo) { avisoCat('Termina el entreno en curso antes de cambiar el catálogo.'); return false; }
+    const ed = edicionCatalogo();
+    fn(ed);
+    escribir(K_CAT_ADMIN, Object.assign(edicionLimpia(ed), { ts: Date.now() }));
+    aplicarDatos(); // aplica los cambios y pasa series, rutinas y unidades de este teléfono
+    AC.resaltar = resaltar || null;
+    pintarAdmCat();
+    avisoCat(msg);
+    publicarCatalogo();
+    return true;
+  }
+  const claveEn = (obj, n) => Object.keys(obj).find((k) => normalizar(k) === normalizar(n));
+  async function salirFila(n) { // la fila se va con una animación corta antes de desaparecer
+    const fila = [...$('admCatLista').querySelectorAll('.adm-cat-fila')].find((f) => f.dataset.k === normalizar(n));
+    if (!fila || !fila.animate || !acMovimiento()) return;
+    const h = fila.offsetHeight;
+    try { await fila.animate([{ opacity: 1, transform: 'none', height: h + 'px', marginBottom: '6px' }, { opacity: 0, transform: 'translateX(48px) scale(.96)', height: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 300, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' }).finished; } catch (e) { /* nada */ }
+  }
+  async function fusionarCat(a, b) {
+    const usos = usosMios().get(normalizar(a.n));
+    const ojo = a.e !== b.e ? ' Ojo: «' + a.n + '» es con ' + EQ_NOMBRE[a.e].toLowerCase() + ' y «' + b.n + '» con ' + EQ_NOMBRE[b.e].toLowerCase() + '; sus series pasan a contarse con ' + EQ_NOMBRE[b.e].toLowerCase() + '.' : '';
+    const tuyos = textoUsos(usos) ? ' En tu cuenta pasan ' + textoUsos(usos) + '.' : '';
+    const hijos = unidosA(a.n).length ? ' Lo que ya estaba unido a «' + a.n + '» también pasa a «' + b.n + '».' : '';
+    if (!(await confirmar('¿Fusionar «' + a.n + '» con «' + b.n + '»? «' + a.n + '» sale del catálogo y, en todos los usuarios, sus series, récords y rutinas pasan a «' + b.n + '».' + ojo + tuyos + hijos + ' Puedes separarlos después, pero lo que ya pasó a «' + b.n + '» se queda ahí.', 'Fusionar'))) return;
+    salirModoUnir(true);
+    await salirFila(a.n);
+    await cambiarCatalogo((ed) => {
+      ed.unir[a.n] = b.n;
+      ed.quitar = ed.quitar.filter((q) => normalizar(q) !== normalizar(a.n));
+    }, 'Listo: «' + a.n + '» ahora es «' + b.n + '».', b.n);
+  }
+  async function eliminarCat(a) {
+    const hijos = unidosA(a.n);
+    if (hijos.length) { notaHoja('Hay ' + hijos.length + (hijos.length === 1 ? ' ejercicio unido' : ' ejercicios unidos') + ' a este (' + hijos.map((x) => x.n).join(', ') + '). Fusiónalo con otro en lugar de eliminarlo, así sus datos siguen teniendo ejercicio.'); return; }
+    const tuyos = textoUsos(usosMios().get(normalizar(a.n)));
+    cerrarHojaCat();
+    if (!(await confirmar('¿Eliminar «' + a.n + '» del catálogo? Nadie podrá elegirlo en rutinas nuevas. Las series y rutinas que ya lo usan se conservan con su nombre, pero sin animación.' + (tuyos ? ' Tú lo usas en ' + tuyos + '.' : '') + ' Si es el mismo ejercicio que otro, mejor fusiónalo. Puedes restaurarlo cuando quieras.', 'Eliminar'))) return;
+    await salirFila(a.n);
+    await cambiarCatalogo((ed) => { if (!ed.quitar.some((q) => normalizar(q) === normalizar(a.n))) ed.quitar.push(a.n); }, 'Eliminado: «' + a.n + '» ya no aparece en el catálogo.');
+  }
+  async function separarCat(a) {
+    const dest = destinoAdmin(a.n);
+    cerrarHojaCat();
+    if (!(await confirmar('¿Separar «' + a.n + '» de «' + dest + '»? Vuelve a aparecer en el catálogo. Las series y rutinas que ya pasaron a «' + dest + '» se quedan ahí.', 'Separar'))) return;
+    await cambiarCatalogo((ed) => { const k = claveEn(ed.unir, a.n); if (k) delete ed.unir[k]; }, 'Listo: «' + a.n + '» vuelve a estar en el catálogo.', a.n);
+  }
+  async function restaurarCat(a) {
+    cerrarHojaCat();
+    await cambiarCatalogo((ed) => { ed.quitar = ed.quitar.filter((q) => normalizar(q) !== normalizar(a.n)); }, 'Restaurado: «' + a.n + '» vuelve al catálogo.', a.n);
+  }
+  function entrarModoUnir(a) {
+    cerrarHojaCat();
+    AC.unirDe = a;
+    $('admCatModoTxt').textContent = '';
+    $('admCatModoTxt').append('Elige con cuál fusionar ', el('b', '«' + a.n + '»'));
+    $('admCatModo').hidden = false;
+    AC.q = ''; $('admCatBuscar').value = ''; AC.filtro = grupoCat(a);
+    pintarAdmCat();
+    $('admCatLista').scrollTop = 0;
+  }
+  function salirModoUnir(silencio) {
+    if (!AC.unirDe) return;
+    AC.unirDe = null; $('admCatModo').hidden = true; AC.filtro = 'todos';
+    if (!silencio) pintarAdmCat();
+  }
+  function icoGrupo(x, nodo) {
+    const g = grupoCat(x);
+    nodo.style.setProperty('--tono', GRUPO_TONO[g] != null ? GRUPO_TONO[g] : 250);
+    nodo.textContent = GRUPO_SIGLA[g] || '•';
+  }
+  function notaHoja(t) { const n = $('admCatHojaNota'); n.textContent = t || ''; n.hidden = !t; }
+  function abrirHojaCat(x) {
+    AC.hoja = x;
+    const st = estadoCat(x), usos = usosMios().get(normalizar(x.n)), hijos = unidosA(x.n);
+    $('admCatHojaTit').textContent = x.n;
+    $('admCatHojaMeta').textContent = EQ_NOMBRE[x.e] + ' · ' + (MUSCULOS[x.p] || GRUPO_CORTO[grupoCat(x)] || '') + (x.c ? ' · compuesto' : ' · aislamiento');
+    const ico = $('admCatHojaIco'); ico.className = 'ach-ico acf-ico'; icoGrupo(x, ico);
+    const datos = $('admCatHojaDatos'); datos.textContent = '';
+    if (st && st.t === 'unido') datos.append(el('span', 'Fusionado con «' + st.a + '»'));
+    if (st && st.t === 'quitado') datos.append(el('span', 'Eliminado del catálogo'));
+    datos.append(el('span', textoUsos(usos) ? 'Tú: ' + textoUsos(usos) : 'No lo usas'));
+    if (hijos.length) datos.append(el('span', 'Unidos a este: ' + hijos.map((h) => h.n).join(', ')));
+    if (x.s && x.s.length) datos.append(el('span', 'También: ' + x.s.map((k) => MUSCULOS[k]).filter(Boolean).slice(0, 3).join(', ')));
+    notaHoja('');
+    const acc = $('admCatHojaAcc'); acc.textContent = '';
+    const boton = (t, cls, fn) => { const b = el('button', t, cls); b.type = 'button'; b.addEventListener('click', fn); acc.append(b); return b; };
+    if (!st) {
+      boton('Fusionar con otro ejercicio', 'principal', () => entrarModoUnir(x));
+      boton('Eliminar del catálogo', 'peligro', () => eliminarCat(x));
+    } else if (st.t === 'unido') boton('Separar y volver al catálogo', 'principal', () => separarCat(x));
+    else boton('Restaurar en el catálogo', 'principal', () => restaurarCat(x));
+    boton('Cancelar', 'suave', cerrarHojaCat);
+    $('admCatVelo').hidden = false; $('admCatHoja').hidden = false;
+    requestAnimationFrame(() => { $('admCatVelo').classList.add('ver'); $('admCatHoja').classList.add('ver'); });
+  }
+  function cerrarHojaCat() {
+    if (!AC.hoja) return;
+    AC.hoja = null;
+    const h = $('admCatHoja'), v = $('admCatVelo');
+    h.classList.remove('ver'); v.classList.remove('ver');
+    setTimeout(() => { if (!AC.hoja) { h.hidden = true; v.hidden = true; } }, acMovimiento() ? 340 : 0);
+  }
+  function filaCat(x, usos) {
+    const st = estadoCat(x), u = usos.get(normalizar(x.n)), hijos = st ? [] : unidosA(x.n);
+    const b = el('button', null, 'adm-cat-fila' + (st ? ' fuera' : '')); b.type = 'button'; b.dataset.k = normalizar(x.n);
+    const ico = el('span', null, 'acf-ico'); ico.setAttribute('aria-hidden', 'true'); icoGrupo(x, ico);
+    const txt = el('span', null, 'acf-txt');
+    txt.append(el('strong', x.n), el('small', EQ_NOMBRE[x.e] + ' · ' + (MUSCULOS[x.p] || '')));
+    const der = el('span', null, 'acf-der');
+    if (st && st.t === 'unido') der.append(el('span', '→ ' + st.a, 'acf-pill unido'));
+    else if (st) der.append(el('span', 'Eliminado', 'acf-pill quitado'));
+    if (hijos.length) der.append(el('span', '+' + hijos.length + (hijos.length === 1 ? ' unido' : ' unidos'), 'acf-pill destino'));
+    if (u && !AC.unirDe) der.append(el('span', u.series ? u.series + (u.series === 1 ? ' serie' : ' series') : u.rutinas + (u.rutinas === 1 ? ' rutina' : ' rutinas'), 'acf-pill uso'));
+    b.append(ico, txt, der);
+    b.setAttribute('aria-label', x.n + ', ' + EQ_NOMBRE[x.e] + (st ? (st.t === 'unido' ? ', fusionado con ' + st.a : ', eliminado') : ''));
+    b.addEventListener('click', () => { if (AC.unirDe) fusionarCat(AC.unirDe, x); else abrirHojaCat(x); });
+    if (AC.resaltar && normalizar(AC.resaltar) === normalizar(x.n)) { b.classList.add('brilla'); AC.resaltar = null; requestAnimationFrame(() => b.scrollIntoView({ block: 'center', behavior: acMovimiento() ? 'smooth' : 'auto' })); }
+    return b;
+  }
+  function pintarAdmCat() {
+    if (!$('admCat') || !AC.abierto) return;
+    const usos = usosMios();
+    const cambiados = CATALOGO_COMPLETO.filter((x) => estadoCat(x));
+    if (AC.filtro === 'cambios' && (!cambiados.length || AC.unirDe)) AC.filtro = 'todos';
+    // cifras de arriba
+    const cif = $('admCatCifras'); cif.textContent = '';
+    const cifra = (n, t) => { const c = el('span'); c.append(el('b', String(n)), el('small', t)); cif.append(c); };
+    cifra(CATALOGO.length, 'visibles'); cifra(cambiados.length, cambiados.length === 1 ? 'cambio' : 'cambios');
+    // chips: todos, cambios y grupos
+    const base = CATALOGO.filter((x) => !AC.unirDe || normalizar(x.n) !== normalizar(AC.unirDe.n));
+    const chips = $('admCatChips'); chips.textContent = '';
+    const chip = (id, t, n, cls) => { const c = el('button', null, cls || ''); c.type = 'button'; c.append(t + ' '); c.append(el('i', String(n))); c.setAttribute('aria-pressed', String(AC.filtro === id)); c.addEventListener('click', () => { AC.filtro = id; pintarAdmCat(); $('admCatLista').scrollTop = 0; }); chips.append(c); };
+    chip('todos', 'Todos', base.length);
+    if (cambiados.length && !AC.unirDe) chip('cambios', 'Cambios', cambiados.length, 'cambios');
+    Object.keys(GRUPO_CORTO).forEach((g) => { const n = base.filter((x) => grupoCat(x) === g).length; if (n) chip(g, GRUPO_CORTO[g], n); });
+    const act = chips.querySelector('[aria-pressed="true"]'); if (act && act.scrollIntoView) act.scrollIntoView({ inline: 'center', block: 'nearest' });
+    // lista
+    const toks = normalizar(AC.q).split(' ').filter(Boolean);
+    const coincide = (x) => { const n = normalizar(x.n + ' ' + EQ_NOMBRE[x.e]); return toks.every((t) => n.includes(t)); };
+    let lista = AC.filtro === 'cambios' ? cambiados : base;
+    if (AC.q && !AC.unirDe && AC.filtro === 'todos') lista = lista.concat(cambiados); // al buscar también salen los fusionados y eliminados
+    if (AC.filtro !== 'todos' && AC.filtro !== 'cambios') lista = lista.filter((x) => grupoCat(x) === AC.filtro);
+    lista = lista.filter(coincide).sort((u, v) => u.n.localeCompare(v.n, 'es'));
+    const caja = $('admCatLista'); caja.textContent = '';
+    if (AC.unirDe && !AC.q) { // los más parecidos primero
+      const sug = parecidos(AC.unirDe.n, AC.unirDe.e).filter((x) => normalizar(x.n) !== normalizar(AC.unirDe.n));
+      if (sug.length) { caja.append(el('p', 'PARECIDOS', 'adm-cat-letra')); sug.forEach((x) => caja.append(filaCat(x, usos))); }
+    }
+    if (!lista.length) { caja.append(el('p', AC.q ? 'Nada con «' + AC.q + '». Prueba con otra palabra.' : 'No hay ejercicios aquí.', 'adm-cat-vacio')); }
+    let letra = '';
+    lista.forEach((x) => {
+      const l = normalizar(x.n).charAt(0).toUpperCase();
+      if (l !== letra) { letra = l; caja.append(el('p', l, 'adm-cat-letra')); }
+      caja.append(filaCat(x, usos));
+    });
+    $('admCatBorrar').hidden = !AC.q;
+    pintarEstadoPub();
+  }
+  function abrirAdmCat() {
+    if (!esCreador()) return;
+    const c = $('admCat');
+    AC.abierto = true; AC.filtro = 'todos'; AC.q = ''; $('admCatBuscar').value = ''; AC.unirDe = null; $('admCatModo').hidden = true;
+    c.hidden = false;
+    document.documentElement.classList.add('adm-cat-abierto');
+    pintarAdmCat();
+    $('admCatLista').scrollTop = 0;
+    requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('abierto')));
+    $('admCatCerrar').focus({ preventScroll: true });
+    publicarCatalogo();
+  }
+  function cerrarAdmCat() {
+    if (!AC.abierto) return;
+    if (AC.hoja) { cerrarHojaCat(); return; }
+    if (AC.unirDe) { salirModoUnir(); return; }
+    AC.abierto = false;
+    const c = $('admCat');
+    c.classList.remove('abierto');
+    document.documentElement.classList.remove('adm-cat-abierto');
+    setTimeout(() => { if (!AC.abierto) c.hidden = true; }, acMovimiento() ? 380 : 0);
+    pintarAdmCatResumen();
+    try { pintarRepetidos(); } catch (e) { /* nada */ }
+    $('admCatAbrir').focus({ preventScroll: true });
+  }
+  $('admCatAbrir').addEventListener('click', abrirAdmCat);
+  $('admCatCerrar').addEventListener('click', () => { if (AC.hoja) cerrarHojaCat(); AC.unirDe = null; $('admCatModo').hidden = true; cerrarAdmCat(); });
+  $('admCatModoNo').addEventListener('click', () => salirModoUnir());
+  $('admCatVelo').addEventListener('click', cerrarHojaCat);
+  let acBusqueda = 0;
+  $('admCatBuscar').addEventListener('input', (e) => { clearTimeout(acBusqueda); acBusqueda = setTimeout(() => { AC.q = e.target.value.trim(); pintarAdmCat(); $('admCatLista').scrollTop = 0; }, 90); });
+  $('admCatBuscar').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+  $('admCatBorrar').addEventListener('click', () => { $('admCatBuscar').value = ''; AC.q = ''; pintarAdmCat(); $('admCatBuscar').focus(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && AC.abierto && $('dialogo').hidden) cerrarAdmCat(); });
   function recargar3d() { if (typeof motor3d !== 'undefined' && motor3d) { destruir3d(); pintar3d(); } }
   async function leerConfig() {
     try {
@@ -11640,6 +12116,7 @@ void main(){
       const antes = localStorage.getItem('lode.publico3d') === '1';
       localStorage.setItem('lode.publico3d', d.publico3d ? '1' : '0');
       if (antes !== !!d.publico3d) { pintarPfAdmin(); recargar3d(); }
+      if (d.catalogo !== undefined) recibirCatalogoGlobal(d.catalogo); // v219 (un servidor viejo no lo manda: no se toca nada)
     } catch (e) { /* sin conexión: se usa lo guardado */ }
   }
   $('admVer3d').addEventListener('change', (e) => {
@@ -13392,7 +13869,7 @@ void main(){
     else if (actual === 'inicio') pintarInicio();
   }
   function subirLocal() { // primera vez en esta cuenta: sube lo que haya en este dispositivo
-    [CLAVE, K_PERFIL, K_COMIDAS, K_RUT, K_AJ, K_USUARIO, K_SES, K_ACTIVA, K_EJ, K_FUS_PROPIAS].forEach((k) => {
+    [CLAVE, K_PERFIL, K_COMIDAS, K_RUT, K_AJ, K_USUARIO, K_SES, K_ACTIVA, K_EJ, K_FUS_PROPIAS, K_CAT_ADMIN].forEach((k) => {
       const v = leer(k, null);
       if (v == null || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)) return;
       CACHE[k] = v;

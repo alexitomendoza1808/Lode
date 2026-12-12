@@ -534,13 +534,37 @@ async function configTabla(env) { await env.DB.prepare('CREATE TABLE IF NOT EXIS
 async function configLeer(req, env) {
   await configTabla(env);
   const f = await env.DB.prepare("SELECT valor FROM config WHERE clave = 'publico3d'").first();
-  return resp(req, { ok: true, publico3d: !!(f && f.valor === '1') });
+  const c = await env.DB.prepare("SELECT valor FROM config WHERE clave = 'catalogo'").first();
+  let catalogo = null;
+  try { catalogo = c && c.valor ? JSON.parse(c.valor) : null; } catch (e) { catalogo = null; }
+  return resp(req, { ok: true, publico3d: !!(f && f.valor === '1'), catalogo });
+}
+/* v219 · Cambios del catálogo hechos por el creador en Perfil → Administrador → Catálogo de ejercicios.
+   unir: { «nombre que desaparece»: «ejercicio que se queda» }; quitar: [nombres quitados]. Cada app los aplica al abrirse
+   y pasa las series, rutinas y unidades de sus usuarios al ejercicio que se queda. */
+function limpiarCatalogo(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  const txt = (s) => (typeof s === 'string' && s.trim() && s.length <= 90 ? s.trim().replace(/\s+/g, ' ') : null);
+  const unir = {}, quitar = [];
+  const u = d.unir && typeof d.unir === 'object' && !Array.isArray(d.unir) ? d.unir : {};
+  for (const k of Object.keys(u).slice(0, 600)) { const a = txt(k), b = txt(u[k]); if (a && b && a !== b) unir[a] = b; }
+  for (const q of (Array.isArray(d.quitar) ? d.quitar : []).slice(0, 600)) { const a = txt(q); if (a && !quitar.includes(a)) quitar.push(a); }
+  return { unir, quitar, ts: Date.now() };
 }
 async function configGuardar(req, env) {
   const p = await dueño(req, env);
   if (!p || p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
   let d;
   try { d = await req.json(); } catch (e) { return resp(req, { error: 'json' }, 400); }
+  if (d && d.catalogo !== undefined) {
+    const cat = limpiarCatalogo(d.catalogo);
+    if (!cat) return resp(req, { error: 'catalogo' }, 400);
+    const valor = JSON.stringify(cat);
+    if (valor.length > 60000) return resp(req, { error: 'demasiado grande' }, 413);
+    await configTabla(env);
+    await env.DB.prepare("INSERT INTO config (clave, valor) VALUES ('catalogo', ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor").bind(valor).run();
+    return resp(req, { ok: true, catalogo: cat });
+  }
   if (!d || typeof d.publico3d !== 'boolean') return resp(req, { error: 'publico3d' }, 400);
   await configTabla(env);
   await env.DB.prepare("INSERT INTO config (clave, valor) VALUES ('publico3d', ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor").bind(d.publico3d ? '1' : '0').run();
