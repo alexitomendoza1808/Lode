@@ -2288,6 +2288,11 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-cifra strong{font:700 1.2rem/1.1 -apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,system-ui,sans-serif;letter-spacing:-.01em;color:#fff}
 .pl-cifra span{font:400 .74rem/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;color:#d6d6dc}
 .pl-nomreal{margin:0 0 6px;font:600 1.5rem/1.2 'Montserrat Lode',-apple-system,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;overflow-wrap:anywhere}
+/* v229: «Seguir» al lado del nombre real, centrado bajo las 3 cifras (.pl-cifras empieza 132px dentro del cuerpo y sobresale 8px a la derecha) */
+.pl-fila{position:relative;display:flex;align-items:center;min-height:44px;margin:0 0 6px}
+.pl-fila .pl-nomreal{margin:0;font-size:1.3rem;max-width:calc(132px + (100% - 124px) / 2 - 69px);overflow-wrap:break-word}
+.pl-fila .pl-pild{position:absolute;top:50%;left:calc(132px + (100% - 124px) / 2);transform:translate(-50%,-50%);width:118px;padding:0 10px;font-size:.86rem;white-space:nowrap}
+.pl-fila .pl-pild:active{transform:translate(-50%,-50%) scale(.96)}
 .lx-vidrio{position:absolute;left:50%;bottom:0;transform:translateX(-50%);pointer-events:none;animation:lxVidrioEntra 1.2s cubic-bezier(.25,.7,.3,1) .1s both}
 .lx-vidrio i{position:absolute;inset:0;-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat}
 .lx-vidrio .r{background:linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.34) 45%,rgba(255,255,255,.22) 100%);-webkit-backdrop-filter:blur(8px) brightness(1.3) saturate(1.15);backdrop-filter:blur(8px) brightness(1.3) saturate(1.15)}
@@ -11895,7 +11900,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v228'; // igual que APP en sw.js
+  const VERSION_APP = 'v229'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -13839,7 +13844,9 @@ void main(){
     cuerpo.textContent = ''; cuerpo.classList.add('pl-entra');
     // nombre, @usuario y rango
     const cab = el('div');
-    if (p.nombre) cab.append(el('h2', p.nombre, 'pl-nomreal')); // v225: el nombre real, debajo de la foto
+    const fila = propio ? cab : el('div', null, 'pl-fila'); // v229: en perfiles ajenos, «Seguir» va al lado del nombre
+    if (p.nombre) fila.append(el('h2', p.nombre, 'pl-nomreal')); // v225: el nombre real, debajo de la foto
+    if (fila !== cab) cab.append(fila);
     const id = el('div', null, 'pl-id'); id.append(el('span', (d.rango && d.rango.n) || 'Novato', 'pl-rango')); cab.append(id);
     if (d.bio) cab.append(el('p', d.bio, 'pl-bio'));
     cuerpo.append(cab);
@@ -13871,7 +13878,7 @@ void main(){
         catch (e) { sigo = !sigo; pintar(); ponerSeg(seguidores + (sigo ? 1 : -1)); aviso(e.message); }
         finally { bs.disabled = false; }
       });
-      acc.append(bs);
+      fila.append(bs);
     } else {
       const be = el('button', 'Editar perfil', 'pl-pild'); be.type = 'button';
       be.addEventListener('click', () => { cerrarComunidad(); mostrarTab('perfil'); abrirEditar('ppPortada'); });
@@ -13893,7 +13900,7 @@ void main(){
       { t: 'Reportar perfil', mal: true, f: () => reportarLux(p.usuario) }
     ];
     mas.onclick = () => menuLux(mas, opciones());
-    cuerpo.append(acc);
+    if (acc.childElementCount) cuerpo.append(acc);
     const meta = el('div', null, 'pl-meta');
     if (d.desde) meta.append(el('span', 'Entrena con LODE desde ' + new Date(d.desde).toLocaleDateString('es', { month: 'long', year: 'numeric' })));
     if (meta.childElementCount) cuerpo.append(meta);

@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v228'`);
-- `APP` en `sw.js` (`'lode-app-v228'`).
+- `VERSION_APP` en `index.html` (ahora `'v229'`);
+- `APP` en `sw.js` (`'lode-app-v229'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,10 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v228, 12 dic 2026)
+## 4. Estado actual (v229, 12 dic 2026)
+
+**v229 (mismo PR que v228): botón «Seguir» al lado del nombre real**
+- En perfiles ajenos, «Seguir / Siguiendo ✓» sale de `.pl-acc` y va en `.pl-fila`, a la derecha del nombre real (`.pl-nomreal`, 1,3 rem; si no cabe, en dos líneas), centrado bajo las 3 cifras de `.pl-cifras` (mismo centro horizontal, ancho fijo de 118 px). El perfil propio sigue con «Editar perfil» y «Subir video» en `.pl-acc`.
 
 **v228 (PR `claude/perfil-cuadros-cristal`): los 4 cuadros del perfil público son tarjetas de cristal** (referencia de Alejandro: tarjetas SENSE/LEARN/ADAPT)
 - `.pl-mods` en `verPerfilLux`: cristal oscuro (`backdrop-filter: blur(16px)`) sobre luces rojas y azules difuminadas; cada tarjeta lleva número `01–04`, icono de puntos blancos con un punto amarillo (`#f3e85a`), cifra, título en mayúsculas y una descripción. La flecha redonda solo aparece si la tarjeta hace algo.
