@@ -526,6 +526,11 @@
   .ach-cab h4 { margin: 0; font: 700 1.2rem/1.2 -apple-system, system-ui, sans-serif; letter-spacing: -.02em; }
   .ach-cab p { margin: 3px 0 0; font-size: .8rem; color: rgba(244, 244, 248, .6); }
   .ach-ico { flex: none; width: 48px; height: 48px; border-radius: 15px; }
+  .ach-cab > div { flex: 1; min-width: 0; }
+  .ach-nombre { display: grid; gap: 4px; }
+  .ach-nombre span { font: 600 .66rem -apple-system, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #b9a6ff; }
+  .ach-nombre input { width: 100%; box-sizing: border-box; height: 46px; padding: 0 12px !important; border-radius: 14px !important; border: 1px solid rgba(185, 166, 255, .55) !important;
+    background: rgba(255, 255, 255, .08) !important; color: #f4f4f8; font: 600 16px -apple-system, system-ui, sans-serif; outline: none; box-shadow: none !important; }
   .ach-datos { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
   .ach-datos span { padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .07); font-size: .78rem; color: rgba(244, 244, 248, .8); }
   .ach-nota { margin: 12px 0 0; padding: 10px 12px; border-radius: 14px; font-size: .82rem; line-height: 1.4; background: rgba(255, 207, 107, .1); color: #ffe2a3; }
@@ -541,6 +546,43 @@
     transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .3s cubic-bezier(.2, .85, .25, 1); }
   .adm-cat-aviso.ver { transform: translate(-50%, 0); opacity: 1; }
   html.adm-cat-abierto, html.adm-cat-abierto body { overflow: hidden; }
+  /* v220 · catálogo con animaciones (tarjetas) y récords */
+  .cat-ver-abrir { margin: 0 0 20px; }
+  .adm-cat-lista.con-previas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; align-content: start; }
+  @media (min-width: 560px) { .adm-cat-lista.con-previas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .adm-cat-lista.con-previas > :is(.adm-cat-letra, .adm-cat-vacio) { grid-column: 1 / -1; }
+  .adm-cat-lista.con-previas .adm-cat-letra { margin-bottom: -6px; }
+  .adm-cat-fila.tarjeta { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 0; padding: 0 0 4px; border: 0; background: none; border-radius: 20px; contain-intrinsic-size: auto 200px; }
+  .adm-cat-fila.tarjeta:active { background: none; }
+  .adm-cat-fila.tarjeta .acf-txt { padding: 0 4px; }
+  .adm-cat-fila.tarjeta .acf-txt strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .88rem; }
+  .adm-cat-fila.tarjeta .acf-der { position: absolute; top: 8px; right: 8px; left: 8px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; pointer-events: none; }
+  .adm-cat-fila.tarjeta .acf-pill { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); background-color: rgba(10, 11, 20, .62); }
+  .adm-cat-fila.tarjeta.fuera { opacity: .55; }
+  .acf-media { position: relative; display: block; }
+  .acf-media .acf-ico { position: absolute; left: 8px; bottom: 8px; width: 30px; height: 30px; border-radius: 10px; font-size: .56rem; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  #admCat .hoja-previa { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background-color: #121316; background-repeat: no-repeat;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 10px 24px -14px rgba(0, 0, 0, .9); }
+  #admCat .hoja-previa::before { content: ''; position: absolute; inset: auto 0 0; height: 45%; pointer-events: none; background: radial-gradient(70% 90% at 50% 120%, hsl(var(--tono, 250) 80% 60%), transparent 70%); opacity: .22; }
+  #admCat .hoja-previa.lista.ver { background-image: var(--img); background-size: 1200% 100%; background-position: 0 0; animation: previa3d var(--dur, 2s) steps(12, jump-none) infinite; }
+  #admCat .hoja-previa.ver:not(.lista):not(.sin)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, .06) 50%, transparent 75%) 0 0 / 220% 100%; animation: previaCarga 1.4s linear infinite; }
+  #admCat .hoja-previa.sin { background: #121316 center / 34px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 9.5v5M6.5 7.5v9M17.5 7.5v9M20.5 9.5v5M6.5 12h11' fill='none' stroke='%23ffffff' stroke-opacity='.3' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); }
+  .adm-cat-fila.tarjeta.brilla { animation: none; }
+  .adm-cat-fila.tarjeta.brilla .hoja-previa { animation: acBrillaPv 1.6s ease-out; }
+  @keyframes acBrillaPv { 0%, 30% { box-shadow: 0 0 0 3px rgba(185, 166, 255, .95), 0 0 30px rgba(139, 108, 255, .5); } }
+  #admCat .ach-previa { width: min(100%, 360px); margin: 0 auto 14px; border-radius: 22px; }
+  .adm-cat-hoja { max-height: calc(100% - 40px); overflow-y: auto; }
+  .ach-rec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
+  .ach-rec:empty { display: none; }
+  .ach-rec .rec { display: grid; gap: 2px; padding: 12px 12px 11px; border-radius: 18px; background: linear-gradient(160deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)); border: 1px solid rgba(255, 255, 255, .12); }
+  .ach-rec .rec small { font: 600 .66rem -apple-system, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: rgba(244, 244, 248, .55); }
+  .ach-rec .rec b { font: 760 1.55rem/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .ach-rec .rec span { font-size: .78rem; color: rgba(244, 244, 248, .7); }
+  .ach-rec .rec.peso b { color: #d6cbff; }
+  .ach-rec .rec.reps b { color: #8ff0dc; }
+  .ach-rec .rec-pie, .ach-rec .rec-vacio { grid-column: 1 / -1; margin: 0; font-size: .8rem; color: rgba(244, 244, 248, .62); }
+  .ach-rec .rec-vacio { padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .05); line-height: 1.4; }
+  .adm-cat.solo-ver .adm-cat-pub { display: none; }
   @media (min-width: 700px) { .adm-cat-cab, .adm-cat-pub, .adm-cat-modo, .adm-cat-buscar, .adm-cat-chips, .adm-cat-lista { width: min(100%, 680px); align-self: center; box-sizing: border-box; }
     .adm-cat-hoja { left: 50%; right: auto; width: min(100%, 520px); transform: translate(-50%, 105%); } .adm-cat-hoja.ver { transform: translate(-50%, 0); } }
   @media (prefers-reduced-motion: reduce) { .adm-cat, .adm-cat-hoja, .adm-cat-aviso, .adm-cat-velo { transition: none; } .adm-cat-fila.brilla, .adm-cat-modo { animation: none; } }
@@ -3239,6 +3281,11 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
       </section>
       <div>
         <section class="marcadores seis" id="perfilTiles" aria-label="Resumen del perfil"></section>
+        <button type="button" class="adm-cat-abrir cat-ver-abrir" id="catVerAbrir" aria-haspopup="dialog" aria-controls="admCat">
+          <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="aca-txt"><strong>Catálogo de ejercicios</strong><small id="catVerResumen">Todos los ejercicios y tus récords</small></span>
+          <span class="aca-flecha" aria-hidden="true"></span>
+        </button>
         <section class="caja" aria-labelledby="tRutinasHechas">
           <h3 id="tRutinasHechas">Rutinas realizadas</h3>
           <div id="perfilRutinas"></div>
@@ -3608,7 +3655,7 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   <header class="adm-cat-cab">
     <button type="button" class="adm-cat-cerrar" id="admCatCerrar" aria-label="Cerrar el catálogo"></button>
     <div class="adm-cat-titulo">
-      <p class="adm-cat-eyebrow">Administrador</p>
+      <p class="adm-cat-eyebrow" id="admCatEyebrow">Administrador</p>
       <h3 id="admCatTit">Catálogo</h3>
     </div>
     <div class="adm-cat-cifras" id="admCatCifras" aria-live="polite"></div>
@@ -3625,7 +3672,9 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   <div class="adm-cat-velo" id="admCatVelo" hidden></div>
   <section class="adm-cat-hoja" id="admCatHoja" aria-labelledby="admCatHojaTit" hidden>
     <span class="ach-asa" aria-hidden="true"></span>
-    <div class="ach-cab"><span class="ach-ico" id="admCatHojaIco" aria-hidden="true"></span><div><h4 id="admCatHojaTit"></h4><p id="admCatHojaMeta"></p></div></div>
+    <span class="hoja-previa ach-previa" id="admCatHojaPrevia" aria-hidden="true" hidden></span>
+    <div class="ach-rec" id="admCatHojaRec"></div>
+    <div class="ach-cab"><span class="ach-ico" id="admCatHojaIco" aria-hidden="true"></span><div><h4 id="admCatHojaTit"></h4><label class="ach-nombre" id="admCatHojaNombre" hidden><span>Nombre del ejercicio</span><input type="text" id="admCatHojaInput" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label><p id="admCatHojaMeta"></p></div></div>
     <div class="ach-datos" id="admCatHojaDatos"></div>
     <p class="ach-nota" id="admCatHojaNota" hidden></p>
     <div class="ach-acc" id="admCatHojaAcc"></div>
@@ -3983,21 +4032,28 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   const K_CAT_ADMIN = 'lode.catalogoAdmin.v1';
   let ADM_UNIR = new Map(); // nombre normalizado → nombre del que se queda (tal cual lo eligió el creador)
   let ADM_QUITAR = new Set(); // nombres normalizados
+  let ADM_RENOM = new Map(); // v220: nombre original (del código, normalizado) → nombre nuevo
   function edicionLimpia(d) {
-    const r = { unir: {}, quitar: [] };
+    const r = { unir: {}, quitar: [], renombrar: {} };
     if (!d || typeof d !== 'object' || Array.isArray(d)) return r;
     const u = d.unir && typeof d.unir === 'object' && !Array.isArray(d.unir) ? d.unir : {};
     Object.keys(u).forEach((k) => { if (typeof u[k] === 'string' && u[k].trim() && normalizar(k) !== normalizar(u[k])) r.unir[k] = u[k]; });
     (Array.isArray(d.quitar) ? d.quitar : []).forEach((q) => { if (typeof q === 'string' && q.trim() && !r.quitar.includes(q)) r.quitar.push(q); });
+    const rn = d.renombrar && typeof d.renombrar === 'object' && !Array.isArray(d.renombrar) ? d.renombrar : {};
+    Object.keys(rn).forEach((k) => { if (typeof rn[k] === 'string' && rn[k].trim() && normalizar(k) !== normalizar(rn[k])) r.renombrar[k] = rn[k].trim().replace(/\s+/g, ' ').slice(0, 60); });
     return r;
   }
   // lo que vale ahora en este teléfono: lo pendiente del creador o, si no hay, lo publicado
   function edicionCatalogo() { const p = leer(K_CAT_ADMIN, null); return edicionLimpia(p && typeof p === 'object' ? p : leer(K_CAT_GLOBAL, null)); }
-  // sigue la cadena de uniones del creador (A → B y luego B → C: A acaba en C)
+  // sigue la cadena de uniones y cambios de nombre del creador (A → B y luego B → C: A acaba en C)
   function destinoAdmin(n) {
-    if (typeof n !== 'string' || !ADM_UNIR.size) return null;
+    if (typeof n !== 'string' || (!ADM_UNIR.size && !ADM_RENOM.size)) return null;
     let k = normalizar(n), fin = null;
-    for (let i = 0; i < 20 && ADM_UNIR.has(k); i++) { fin = ADM_UNIR.get(k); k = normalizar(fin); }
+    for (let i = 0; i < 20; i++) {
+      const d = ADM_UNIR.get(k) || ADM_RENOM.get(k);
+      if (!d) break;
+      fin = d; k = normalizar(d);
+    }
     return fin;
   }
   /* v216 · Uniones hechas a mano por el usuario (Perfil → Administrador → Ejercicios repetidos): nombre → ejercicio del catálogo.
@@ -4305,14 +4361,24 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   });
   const CAT_COMPLETO_MAP = new Map(CATALOGO_COMPLETO.map((x) => [normalizar(x.n), x]));
   const CATALOGO = CATALOGO_COMPLETO.slice();
+  // v220: el ejercicio con el nombre que le puso el creador (n0 = el del código, para su animación y su técnica)
+  const RENOM_OBJ = new Map();
+  function conNombreActual(x) {
+    const nuevo = ADM_RENOM.get(normalizar(x.n));
+    if (!nuevo) return x;
+    const c = x.n + '|' + nuevo;
+    if (!RENOM_OBJ.has(c)) RENOM_OBJ.set(c, Object.assign({}, x, { n: nuevo, n0: x.n }));
+    return RENOM_OBJ.get(c);
+  }
   const CAT_MAP = new Map(CATALOGO.map((x) => [normalizar(x.n), x]));
   // vuelve a leer los cambios del creador y deja CATALOGO y CAT_MAP como deben verse (se cambian en su sitio: los usa todo)
   function aplicarEdicionCatalogo() {
     const ed = edicionCatalogo();
     ADM_UNIR = new Map(Object.keys(ed.unir).map((k) => [normalizar(k), ed.unir[k]]));
     ADM_QUITAR = new Set(ed.quitar.map(normalizar));
+    ADM_RENOM = new Map(Object.keys(ed.renombrar).filter((k) => CAT_COMPLETO_MAP.has(normalizar(k))).map((k) => [normalizar(k), ed.renombrar[k]]));
     const fuera = (x) => { const k = normalizar(x.n); return ADM_QUITAR.has(k) || ADM_UNIR.has(k); };
-    const vis = CATALOGO_COMPLETO.filter((x) => !fuera(x));
+    const vis = CATALOGO_COMPLETO.map(conNombreActual).filter((x) => !fuera(x) && !(x.n0 && fuera({ n: x.n0 })));
     if (vis.length === CATALOGO.length && vis.every((x, i) => CATALOGO[i] === x)) return false;
     CATALOGO.splice(0, CATALOGO.length, ...vis);
     CAT_MAP.clear(); vis.forEach((x) => CAT_MAP.set(normalizar(x.n), x));
@@ -7559,7 +7625,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }).catch(() => { /* sin 3D: se queda el piloto */ });
   }
   function reg3dDe(nombre, eq) {
-    { const c = equivalenteCatalogo(nombre, eq); if (c) nombre = c.n; } // v216: el mismo ejercicio con otro nombre usa su animación
+    { const c = equivalenteCatalogo(nombre, eq); if (c) nombre = c.n0 || c.n; } // v216 (v220: con nombre cambiado, la del código): el mismo ejercicio con otro nombre usa su animación
     if (avatarNuevo()) {
       registroModulo();
       if (REG_MOD) return REG_MOD.get(normalizar(nombre) + '|' + normEq(eq)) || null;
@@ -7611,7 +7677,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function tecnicaDe(nombre) {
     if (!mapaTecnica) { mapaTecnica = new Map(); Object.entries(window.LODE_TECNICA || {}).forEach(([k, v]) => mapaTecnica.set(normalizar(k), v)); }
     const c = equivalenteCatalogo(nombre);
-    return mapaTecnica.get(normalizar(nombre)) || (c && mapaTecnica.get(normalizar(c.n))) || null;
+    return mapaTecnica.get(normalizar(nombre)) || (c && mapaTecnica.get(normalizar(c.n0 || c.n))) || null;
   }
   function pintarTecnica(nombre) {
     const t = tecnicaDe(nombre);
@@ -7778,11 +7844,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     pv.style.setProperty('--dur', Math.min(5, Math.max(1.2, d.dur)).toFixed(2) + 's');
     pv.classList.add('lista');
   }
+  // v220: las vistas previas también se ven en el catálogo de pantalla completa (#admCat); el motor es el mismo
+  const previaAbierta = () => !$('hoja').hidden || catPantallaAbierta();
   function repartirPrevia(k) {
     const d = previas.get(k);
-    $('hojaLista').querySelectorAll('.hoja-previa[data-k="' + k + '"]').forEach((pv) => { if (d && d !== 'error') ponerPrevia(pv, d); else pv.classList.add('sin'); });
+    document.querySelectorAll('.hoja-previa[data-k="' + k + '"]').forEach((pv) => { if (d && d !== 'error') ponerPrevia(pv, d); else pv.classList.add('sin'); });
   }
-  function sinPrevias() { previaFallo = true; previaCola = []; $('hojaLista').querySelectorAll('.hoja-previa:not(.lista):not(.foto)').forEach((pv) => pv.classList.add('sin')); }
+  function sinPrevias() { previaFallo = true; previaCola = []; document.querySelectorAll('.hoja-previa:not(.lista):not(.foto)').forEach((pv) => pv.classList.add('sin')); }
   async function regPrevias() {
     const m = await cargarModulo3d();
     llenarRegMod(m);
@@ -7806,10 +7874,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     previaTrab = true;
     try {
       limpiarPreviasViejas();
-      while (previaCola.length && !$('hoja').hidden && !previaFallo) {
+      while (previaCola.length && previaAbierta() && !previaFallo) {
         const t = previaCola.pop();
         if (!previas.has(t.k)) {
-          if (!$('hojaLista').querySelector('.hoja-previa.ver[data-k="' + t.k + '"]')) continue; // ya no se ve: se pedirá al volver
+          if (!document.querySelector('.hoja-previa.ver[data-k="' + t.k + '"]')) continue; // ya no se ve: se pedirá al volver
           let d = await previaDeCache(t.k);
           if (!d) { d = await pintarPrevia(t); await esperar(40); } // respiro entre ejercicio y ejercicio para que el scroll siga fluido
           previas.set(t.k, d || 'error');
@@ -7818,7 +7886,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       }
     } catch (e) { console.warn('vista previa 3D', e); sinPrevias(); cerrarMotorPrevia(); }
     previaTrab = false;
-    if ($('hoja').hidden && previaMotor) soltarPrevias(); // se cerró el catálogo a medio pintar: el motor se libera igual
+    if (!previaAbierta() && previaMotor) soltarPrevias(); // se cerró el catálogo a medio pintar: el motor se libera igual
   }
   async function previaDeCache(k) {
     try {
@@ -7886,16 +7954,17 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return { url: URL.createObjectURL(blob), dur };
   }
   // la lista del catálogo: cada fila con vista previa se observa; solo se anima y se pide lo que está en pantalla
-  function observarPrevias() {
+  function observarPrevias(raiz) {
+    raiz = raiz || $('hojaLista');
     if (previaObs) previaObs.disconnect();
     previaObs = null;
-    const pvs = $('hojaLista').querySelectorAll('.hoja-previa:not(.foto)');
+    const pvs = raiz.querySelectorAll('.hoja-previa:not(.foto)');
     if (!pvs.length) return;
     if (!('IntersectionObserver' in window)) { pvs.forEach((pv) => { pv.classList.add('ver'); pedirPrevia(pv); }); return; }
     previaObs = new IntersectionObserver((es) => es.forEach((x) => {
       x.target.classList.toggle('ver', x.isIntersecting);
       if (x.isIntersecting && !x.target.classList.contains('lista') && !x.target.classList.contains('sin')) pedirPrevia(x.target);
-    }), { root: $('hojaLista'), rootMargin: '80px 0px' });
+    }), { root: raiz, rootMargin: '80px 0px' });
     pvs.forEach((pv) => previaObs.observe(pv));
   }
   // al cerrar el catálogo, el motor oculto se libera (si se vuelve a abrir enseguida, se aprovecha)
@@ -7903,7 +7972,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (previaObs) { previaObs.disconnect(); previaObs = null; }
     previaCola = [];
     clearTimeout(previaCierre);
-    previaCierre = setTimeout(() => { if ($('hoja').hidden && !previaTrab) cerrarMotorPrevia(); }, 8000);
+    previaCierre = setTimeout(() => { if (!previaAbierta() && !previaTrab) cerrarMotorPrevia(); }, 8000);
   }
   $('e3dAvatar').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !esCreador()) return;
@@ -11654,7 +11723,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v219'; // igual que APP en sw.js
+  const VERSION_APP = 'v220'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -11841,7 +11910,7 @@ void main(){
     antebrazo: 'Antebrazo', gluteos: 'Glúteos', cuadriceps: 'Pierna', isquios: 'Femoral', pantorrillas: 'Pantorrilla' };
   const GRUPO_TONO = { pecho: 4, hombros: 28, espalda: 210, trapecio: 230, abdomen: 48, biceps: 275, triceps: 300, antebrazo: 325, gluteos: 345, cuadriceps: 160, isquios: 140, pantorrillas: 188 };
   const GRUPO_SIGLA = { pecho: 'PEC', hombros: 'HOM', espalda: 'ESP', trapecio: 'TRA', abdomen: 'ABD', biceps: 'BÍC', triceps: 'TRÍ', antebrazo: 'ANT', gluteos: 'GLÚ', cuadriceps: 'PIE', isquios: 'FEM', pantorrillas: 'PAN' };
-  const AC = { filtro: 'todos', q: '', unirDe: null, abierto: false, publicando: false, error: '', hoja: null, resaltar: null, timerAviso: 0 };
+  const AC = { modo: 'admin', origen: null, filtro: 'todos', q: '', unirDe: null, abierto: false, publicando: false, error: '', hoja: null, resaltar: null, timerAviso: 0 };
   const acMovimiento = () => !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const grupoCat = (x) => grupoLegado(x.p);
   function usosMios() { // nombre normalizado → { series, rutinas } en los datos de este teléfono
@@ -11856,13 +11925,15 @@ void main(){
     return [u.series ? u.series + (u.series === 1 ? ' serie' : ' series') : '', u.rutinas ? (u.rutinas === 1 ? '1 rutina' : u.rutinas + ' rutinas') : ''].filter(Boolean).join(' · ');
   }
   function estadoCat(x) {
+    x = conNombreActual(x);
     const k = normalizar(x.n);
+    if (x.n0 && (ADM_UNIR.has(normalizar(x.n0)) || ADM_QUITAR.has(normalizar(x.n0)))) return ADM_QUITAR.has(normalizar(x.n0)) ? { t: 'quitado' } : { t: 'unido', a: destinoAdmin(x.n0) };
     if (ADM_UNIR.has(k)) return { t: 'unido', a: destinoAdmin(x.n) || ADM_UNIR.get(k) };
     if (ADM_QUITAR.has(k)) return { t: 'quitado' };
     return null;
   }
-  function unidosA(n) { const k = normalizar(n); return CATALOGO_COMPLETO.filter((x) => { const d = ADM_UNIR.has(normalizar(x.n)) && destinoAdmin(x.n); return d && normalizar(d) === k; }); }
-  const numCambios = () => ADM_UNIR.size + ADM_QUITAR.size;
+  function unidosA(n) { const k = normalizar(n); return CATALOGO_COMPLETO.map(conNombreActual).filter((x) => { const d = ADM_UNIR.has(normalizar(x.n)) && destinoAdmin(x.n); return d && normalizar(d) === k; }); }
+  const numCambios = () => CATALOGO_COMPLETO.filter((x) => estadoCat(x)).length + ADM_RENOM.size;
   function pintarAdmCatResumen() {
     const r = $('admCatResumen'); if (!r) return;
     const n = numCambios(), pend = !!leer(K_CAT_ADMIN, null);
@@ -11894,6 +11965,7 @@ void main(){
       try { r = await fetch(PERFIL_API + '/config', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pp.codigo }, body: JSON.stringify({ catalogo: edicionLimpia(pend) }) }); }
       catch (e) { throw new Error('sin conexión'); }
       const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok && d.catalogo && Object.keys(edicionLimpia(pend).renombrar).length && !d.catalogo.renombrar) throw new Error('falta actualizar el servidor para los cambios de nombre');
       if (!r.ok || !d.ok || !d.catalogo) throw new Error(r.status === 404 || (r.status === 400 && d.error === 'publico3d') ? 'falta actualizar el servidor' : r.status === 403 ? 'el servidor no reconoce tu perfil de creador' : (d.error || 'error ' + r.status));
       escribir(K_CAT_GLOBAL, edicionLimpia(d.catalogo));
       // si cambiaste algo mientras se publicaba, eso sigue pendiente (y se publica enseguida)
@@ -11965,6 +12037,47 @@ void main(){
     cerrarHojaCat();
     await cambiarCatalogo((ed) => { ed.quitar = ed.quitar.filter((q) => normalizar(q) !== normalizar(a.n)); }, 'Restaurado: «' + a.n + '» vuelve al catálogo.', a.n);
   }
+  // v220 · cambiar el nombre de un ejercicio: se ve con el nombre nuevo para todos y sus datos pasan a él; conserva su animación
+  function choqueNombre(nuevo, x) {
+    const k = normalizar(nuevo), propio = [x.n, x.n0].filter(Boolean).map(normalizar);
+    if (propio.includes(k) && k !== normalizar(x.n)) return null; // volver a su nombre original
+    const otro = CATALOGO.find((y) => normalizar(y.n) === k && y !== x) || CATALOGO_COMPLETO.find((y) => normalizar(y.n) === k && !propio.includes(k));
+    if (otro) return conNombreActual(otro).n;
+    const f = FUSION_MAP.get(k) || FUSION_EQ_MAP.get(k);
+    if (f && !propio.includes(normalizar(destinoAdmin(f) || f))) return destinoAdmin(f) || f;
+    return null;
+  }
+  function editarNombreCat(x) {
+    const caja = $('admCatHojaNombre'), inp = $('admCatHojaInput');
+    inp.value = x.n; caja.hidden = false; $('admCatHojaTit').hidden = true; notaHoja('');
+    const acc = $('admCatHojaAcc'); acc.textContent = '';
+    const g = el('button', 'Guardar nombre', 'principal'); g.type = 'button';
+    const c = el('button', 'Cancelar', 'suave'); c.type = 'button';
+    const guardar = () => {
+      const n = inp.value.trim().replace(/\s+/g, ' ');
+      if (n.length < 3) { notaHoja('Escribe un nombre de al menos 3 letras.'); return; }
+      if (n.length > 60) { notaHoja('El nombre puede tener hasta 60 letras.'); return; }
+      if (n === x.n) { abrirHojaCat(x); return; }
+      const ch = choqueNombre(n, x);
+      if (ch) { notaHoja('Ya existe «' + ch + '». Si es el mismo ejercicio, fusiónalos en lugar de repetir el nombre.'); return; }
+      renombrarCat(x, n);
+    };
+    g.addEventListener('click', guardar);
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } };
+    c.addEventListener('click', () => abrirHojaCat(x));
+    acc.append(g, c);
+    setTimeout(() => { inp.focus(); inp.select(); }, 60);
+  }
+  async function renombrarCat(x, nuevo) {
+    const orig = x.n0 || x.n, antes = x.n;
+    cerrarHojaCat();
+    await cambiarCatalogo((ed) => {
+      const kr = claveEn(ed.renombrar, orig); if (kr) delete ed.renombrar[kr];
+      if (normalizar(nuevo) !== normalizar(orig)) ed.renombrar[orig] = nuevo;
+      const ku = claveEn(ed.unir, nuevo); if (ku) delete ed.unir[ku]; // si vuelve a un nombre que tuvo antes
+      if (normalizar(antes) !== normalizar(orig) && normalizar(antes) !== normalizar(nuevo)) ed.unir[antes] = nuevo; // lo que ya pasó al nombre anterior
+    }, normalizar(nuevo) === normalizar(orig) ? 'Listo: vuelve a llamarse «' + nuevo + '».' : 'Listo: «' + antes + '» ahora se llama «' + nuevo + '».', nuevo);
+  }
   function entrarModoUnir(a) {
     cerrarHojaCat();
     AC.unirDe = a;
@@ -11986,27 +12099,78 @@ void main(){
     nodo.textContent = GRUPO_SIGLA[g] || '•';
   }
   function notaHoja(t) { const n = $('admCatHojaNota'); n.textContent = t || ''; n.hidden = !t; }
+  function catPantallaAbierta() { return !!(AC && AC.abierto); }
+  const esAdm = () => AC.modo === 'admin';
+  // v220 · récords de un ejercicio en los registros de este usuario (mismos movimientos que usan los récords de la app)
+  function mejoresMovimientos() {
+    const m = new Map();
+    registros.forEach((r) => {
+      const k = claveMovimiento(r.nombre);
+      const x = m.get(k) || { peso: null, reps: null, dias: new Set(), ultima: 0 };
+      x.dias.add(new Date(r.fecha || 0).toDateString()); x.ultima = Math.max(x.ultima, r.fecha || 0);
+      seriesDe(r).forEach((sr) => {
+        if (sr.tipo === 'w') return;
+        if (!x.peso || sr.peso > x.peso.peso || (sr.peso === x.peso.peso && sr.reps > x.peso.reps)) x.peso = { peso: sr.peso, reps: sr.reps, fecha: r.fecha };
+        if (!x.reps || sr.reps > x.reps.reps || (sr.reps === x.reps.reps && sr.peso > x.reps.peso)) x.reps = { peso: sr.peso, reps: sr.reps, fecha: r.fecha };
+      });
+      m.set(k, x);
+    });
+    return m;
+  }
+  function pesoTxt(kg, nombre, eq) {
+    if (!(kg > 0)) return eq === 'corporal' ? 'Sin lastre' : '0 kg';
+    const u = unidadDe(nombre);
+    return fmt.format(aUnidad(kg, u)) + ' ' + u;
+  }
+  function pintarRecords(x, rec) {
+    const caja = $('admCatHojaRec'); caja.textContent = '';
+    if (!rec || !rec.peso) { caja.append(el('p', 'Aún no lo has hecho. Cuando lo anotes en un entreno, aquí verás tu récord de peso y de repeticiones.', 'rec-vacio')); return; }
+    const tarjeta = (cls, etq, grande, sub) => { const t = el('div', null, 'rec ' + cls); t.append(el('small', etq), el('b', grande), el('span', sub)); caja.append(t); };
+    tarjeta('peso', 'Más peso', pesoTxt(rec.peso.peso, x.n, x.e), rec.peso.reps + (rec.peso.reps === 1 ? ' repetición' : ' repeticiones') + ' · ' + fechaCorta(rec.peso.fecha));
+    tarjeta('reps', 'Más repeticiones', rec.reps.reps + ' reps', 'con ' + pesoTxt(rec.reps.peso, x.n, x.e) + ' · ' + fechaCorta(rec.reps.fecha));
+    caja.append(el('p', 'Lo has entrenado ' + (rec.dias.size === 1 ? '1 día' : rec.dias.size + ' días') + ' · la última vez el ' + fechaCorta(rec.ultima) + '.', 'rec-pie'));
+  }
+  function previaGrande(x) {
+    const pv = $('admCatHojaPrevia');
+    pv.className = 'hoja-previa ach-previa'; pv.removeAttribute('data-k'); pv.style.removeProperty('--img');
+    pv.style.setProperty('--tono', GRUPO_TONO[grupoCat(x)] != null ? GRUPO_TONO[grupoCat(x)] : 250);
+    if (!previasActivas()) { pv.hidden = true; return; }
+    pv.hidden = false; pv.dataset.n = x.n; pv.dataset.e = x.e;
+    pv.classList.add('ver');
+    pedirPrevia(pv);
+  }
   function abrirHojaCat(x) {
     AC.hoja = x;
-    const st = estadoCat(x), usos = usosMios().get(normalizar(x.n)), hijos = unidosA(x.n);
+    const adm = esAdm();
+    const st = adm ? estadoCat(x) : null, usos = usosMios().get(normalizar(x.n)), hijos = adm ? unidosA(x.n) : [];
     $('admCatHojaTit').textContent = x.n;
     $('admCatHojaMeta').textContent = EQ_NOMBRE[x.e] + ' · ' + (MUSCULOS[x.p] || GRUPO_CORTO[grupoCat(x)] || '') + (x.c ? ' · compuesto' : ' · aislamiento');
     const ico = $('admCatHojaIco'); ico.className = 'ach-ico acf-ico'; icoGrupo(x, ico);
+    previaGrande(x);
+    pintarRecords(x, st ? null : mejoresMovimientos().get(claveMovimiento(x.n)));
+    if (st) $('admCatHojaRec').textContent = '';
     const datos = $('admCatHojaDatos'); datos.textContent = '';
     if (st && st.t === 'unido') datos.append(el('span', 'Fusionado con «' + st.a + '»'));
     if (st && st.t === 'quitado') datos.append(el('span', 'Eliminado del catálogo'));
-    datos.append(el('span', textoUsos(usos) ? 'Tú: ' + textoUsos(usos) : 'No lo usas'));
+    if (adm) datos.append(el('span', textoUsos(usos) ? 'Tú: ' + textoUsos(usos) : 'No lo usas'));
     if (hijos.length) datos.append(el('span', 'Unidos a este: ' + hijos.map((h) => h.n).join(', ')));
-    if (x.s && x.s.length) datos.append(el('span', 'También: ' + x.s.map((k) => MUSCULOS[k]).filter(Boolean).slice(0, 3).join(', ')));
+    if (adm && x.n0) datos.append(el('span', 'Nombre original: ' + x.n0));
+    if (x.s && x.s.length) datos.append(el('span', 'También trabaja: ' + x.s.map((k) => MUSCULOS[k]).filter(Boolean).slice(0, 3).join(', ')));
     notaHoja('');
     const acc = $('admCatHojaAcc'); acc.textContent = '';
     const boton = (t, cls, fn) => { const b = el('button', t, cls); b.type = 'button'; b.addEventListener('click', fn); acc.append(b); return b; };
-    if (!st) {
-      boton('Fusionar con otro ejercicio', 'principal', () => entrarModoUnir(x));
-      boton('Eliminar del catálogo', 'peligro', () => eliminarCat(x));
-    } else if (st.t === 'unido') boton('Separar y volver al catálogo', 'principal', () => separarCat(x));
-    else boton('Restaurar en el catálogo', 'principal', () => restaurarCat(x));
-    boton('Cancelar', 'suave', cerrarHojaCat);
+    if (adm) {
+      if (!st) {
+        boton('Fusionar con otro ejercicio', 'principal', () => entrarModoUnir(x));
+        boton('Cambiar nombre', '', () => editarNombreCat(x));
+        if (x.n0) boton('Volver al nombre original', '', () => renombrarCat(x, x.n0));
+        boton('Eliminar del catálogo', 'peligro', () => eliminarCat(x));
+      } else if (st.t === 'unido') boton('Separar y volver al catálogo', 'principal', () => separarCat(x));
+      else boton('Restaurar en el catálogo', 'principal', () => restaurarCat(x));
+      boton('Cancelar', 'suave', cerrarHojaCat);
+    } else boton('Cerrar', 'suave', cerrarHojaCat);
+    $('admCatHojaNombre').hidden = true; $('admCatHojaTit').hidden = false;
+    $('admCatHoja').scrollTop = 0;
     $('admCatVelo').hidden = false; $('admCatHoja').hidden = false;
     requestAnimationFrame(() => { $('admCatVelo').classList.add('ver'); $('admCatHoja').classList.add('ver'); });
   }
@@ -12015,11 +12179,12 @@ void main(){
     AC.hoja = null;
     const h = $('admCatHoja'), v = $('admCatVelo');
     h.classList.remove('ver'); v.classList.remove('ver');
-    setTimeout(() => { if (!AC.hoja) { h.hidden = true; v.hidden = true; } }, acMovimiento() ? 340 : 0);
+    setTimeout(() => { if (!AC.hoja) { h.hidden = true; v.hidden = true; $('admCatHojaPrevia').classList.remove('ver'); } }, acMovimiento() ? 340 : 0);
   }
-  function filaCat(x, usos) {
-    const st = estadoCat(x), u = usos.get(normalizar(x.n)), hijos = st ? [] : unidosA(x.n);
-    const b = el('button', null, 'adm-cat-fila' + (st ? ' fuera' : '')); b.type = 'button'; b.dataset.k = normalizar(x.n);
+  function filaCat(x, usos, recs, conPrevia) {
+    const adm = esAdm();
+    const st = adm ? estadoCat(x) : null, u = usos.get(normalizar(x.n)), hijos = adm && !st ? unidosA(x.n) : [];
+    const b = el('button', null, 'adm-cat-fila' + (conPrevia ? ' tarjeta' : '') + (st ? ' fuera' : '')); b.type = 'button'; b.dataset.k = normalizar(x.n);
     const ico = el('span', null, 'acf-ico'); ico.setAttribute('aria-hidden', 'true'); icoGrupo(x, ico);
     const txt = el('span', null, 'acf-txt');
     txt.append(el('strong', x.n), el('small', EQ_NOMBRE[x.e] + ' · ' + (MUSCULOS[x.p] || '')));
@@ -12027,63 +12192,83 @@ void main(){
     if (st && st.t === 'unido') der.append(el('span', '→ ' + st.a, 'acf-pill unido'));
     else if (st) der.append(el('span', 'Eliminado', 'acf-pill quitado'));
     if (hijos.length) der.append(el('span', '+' + hijos.length + (hijos.length === 1 ? ' unido' : ' unidos'), 'acf-pill destino'));
-    if (u && !AC.unirDe) der.append(el('span', u.series ? u.series + (u.series === 1 ? ' serie' : ' series') : u.rutinas + (u.rutinas === 1 ? ' rutina' : ' rutinas'), 'acf-pill uso'));
-    b.append(ico, txt, der);
-    b.setAttribute('aria-label', x.n + ', ' + EQ_NOMBRE[x.e] + (st ? (st.t === 'unido' ? ', fusionado con ' + st.a : ', eliminado') : ''));
+    if (adm && x.n0 && !st) der.append(el('span', 'Nombre cambiado', 'acf-pill destino'));
+    if (adm && u && !AC.unirDe) der.append(el('span', u.series ? u.series + (u.series === 1 ? ' serie' : ' series') : u.rutinas + (u.rutinas === 1 ? ' rutina' : ' rutinas'), 'acf-pill uso'));
+    const rec = !adm && recs.get(claveMovimiento(x.n));
+    if (rec && rec.peso) der.append(el('span', 'Récord ' + pesoTxt(rec.peso.peso, x.n, x.e), 'acf-pill uso'));
+    if (conPrevia) {
+      const media = el('span', null, 'acf-media');
+      const pv = el('span', null, 'hoja-previa'); pv.setAttribute('aria-hidden', 'true'); pv.dataset.n = x.n; pv.dataset.e = x.e;
+      pv.style.setProperty('--tono', GRUPO_TONO[grupoCat(x)] != null ? GRUPO_TONO[grupoCat(x)] : 250);
+      media.append(pv, ico, der);
+      b.append(media, txt);
+    } else b.append(ico, txt, der);
+    b.setAttribute('aria-label', x.n + ', ' + EQ_NOMBRE[x.e] + (st ? (st.t === 'unido' ? ', fusionado con ' + st.a : ', eliminado') : '') + (rec && rec.peso ? ', tu récord ' + pesoTxt(rec.peso.peso, x.n, x.e) : ''));
     b.addEventListener('click', () => { if (AC.unirDe) fusionarCat(AC.unirDe, x); else abrirHojaCat(x); });
     if (AC.resaltar && normalizar(AC.resaltar) === normalizar(x.n)) { b.classList.add('brilla'); AC.resaltar = null; requestAnimationFrame(() => b.scrollIntoView({ block: 'center', behavior: acMovimiento() ? 'smooth' : 'auto' })); }
     return b;
   }
   function pintarAdmCat() {
     if (!$('admCat') || !AC.abierto) return;
-    const usos = usosMios();
-    const cambiados = CATALOGO_COMPLETO.filter((x) => estadoCat(x));
-    if (AC.filtro === 'cambios' && (!cambiados.length || AC.unirDe)) AC.filtro = 'todos';
+    const adm = esAdm();
+    const usos = usosMios(), recs = mejoresMovimientos();
+    const cambiados = adm ? CATALOGO_COMPLETO.filter((x) => estadoCat(x)).map(conNombreActual).concat(CATALOGO.filter((x) => x.n0)) : [];
+    const hechos = adm ? [] : CATALOGO.filter((x) => { const r = recs.get(claveMovimiento(x.n)); return r && r.peso; });
+    if ((AC.filtro === 'cambios' && (!cambiados.length || AC.unirDe)) || (AC.filtro === 'hechos' && !hechos.length)) AC.filtro = 'todos';
+    $('admCat').classList.toggle('solo-ver', !adm);
+    $('admCatEyebrow').textContent = adm ? 'Administrador' : 'Lode';
     // cifras de arriba
     const cif = $('admCatCifras'); cif.textContent = '';
     const cifra = (n, t) => { const c = el('span'); c.append(el('b', String(n)), el('small', t)); cif.append(c); };
-    cifra(CATALOGO.length, 'visibles'); cifra(cambiados.length, cambiados.length === 1 ? 'cambio' : 'cambios');
-    // chips: todos, cambios y grupos
+    if (adm) { cifra(CATALOGO.length, 'visibles'); cifra(cambiados.length, cambiados.length === 1 ? 'cambio' : 'cambios'); }
+    else { cifra(CATALOGO.length, 'ejercicios'); cifra(hechos.length, hechos.length === 1 ? 'hecho' : 'hechos'); }
+    // chips: todos, cambios (o hechos) y grupos
     const base = CATALOGO.filter((x) => !AC.unirDe || normalizar(x.n) !== normalizar(AC.unirDe.n));
     const chips = $('admCatChips'); chips.textContent = '';
     const chip = (id, t, n, cls) => { const c = el('button', null, cls || ''); c.type = 'button'; c.append(t + ' '); c.append(el('i', String(n))); c.setAttribute('aria-pressed', String(AC.filtro === id)); c.addEventListener('click', () => { AC.filtro = id; pintarAdmCat(); $('admCatLista').scrollTop = 0; }); chips.append(c); };
     chip('todos', 'Todos', base.length);
     if (cambiados.length && !AC.unirDe) chip('cambios', 'Cambios', cambiados.length, 'cambios');
+    if (hechos.length) chip('hechos', 'Con récord', hechos.length, 'cambios');
     Object.keys(GRUPO_CORTO).forEach((g) => { const n = base.filter((x) => grupoCat(x) === g).length; if (n) chip(g, GRUPO_CORTO[g], n); });
     const act = chips.querySelector('[aria-pressed="true"]'); if (act && act.scrollIntoView) act.scrollIntoView({ inline: 'center', block: 'nearest' });
     // lista
     const toks = normalizar(AC.q).split(' ').filter(Boolean);
-    const coincide = (x) => { const n = normalizar(x.n + ' ' + EQ_NOMBRE[x.e]); return toks.every((t) => n.includes(t)); };
-    let lista = AC.filtro === 'cambios' ? cambiados : base;
-    if (AC.q && !AC.unirDe && AC.filtro === 'todos') lista = lista.concat(cambiados); // al buscar también salen los fusionados y eliminados
-    if (AC.filtro !== 'todos' && AC.filtro !== 'cambios') lista = lista.filter((x) => grupoCat(x) === AC.filtro);
+    const coincide = (x) => { const n = normalizar(x.n + ' ' + EQ_NOMBRE[x.e] + (adm && x.n0 ? ' ' + x.n0 : '')); return toks.every((t) => n.includes(t)); };
+    let lista = AC.filtro === 'cambios' ? cambiados : AC.filtro === 'hechos' ? hechos : base;
+    if (adm && AC.q && !AC.unirDe && AC.filtro === 'todos') lista = lista.concat(cambiados.filter((x) => !CATALOGO.includes(x))); // al buscar también salen los fusionados y eliminados
+    if (!['todos', 'cambios', 'hechos'].includes(AC.filtro)) lista = lista.filter((x) => grupoCat(x) === AC.filtro);
     lista = lista.filter(coincide).sort((u, v) => u.n.localeCompare(v.n, 'es'));
+    const conPrevia = previasActivas(); // v220: mismas animaciones que el catálogo de las rutinas (sigue tu botón de 3D)
     const caja = $('admCatLista'); caja.textContent = '';
+    caja.classList.toggle('con-previas', conPrevia);
     if (AC.unirDe && !AC.q) { // los más parecidos primero
       const sug = parecidos(AC.unirDe.n, AC.unirDe.e).filter((x) => normalizar(x.n) !== normalizar(AC.unirDe.n));
-      if (sug.length) { caja.append(el('p', 'PARECIDOS', 'adm-cat-letra')); sug.forEach((x) => caja.append(filaCat(x, usos))); }
+      if (sug.length) { caja.append(el('p', 'PARECIDOS', 'adm-cat-letra')); sug.forEach((x) => caja.append(filaCat(x, usos, recs, conPrevia))); }
     }
     if (!lista.length) { caja.append(el('p', AC.q ? 'Nada con «' + AC.q + '». Prueba con otra palabra.' : 'No hay ejercicios aquí.', 'adm-cat-vacio')); }
     let letra = '';
     lista.forEach((x) => {
       const l = normalizar(x.n).charAt(0).toUpperCase();
       if (l !== letra) { letra = l; caja.append(el('p', l, 'adm-cat-letra')); }
-      caja.append(filaCat(x, usos));
+      caja.append(filaCat(x, usos, recs, conPrevia));
     });
+    if (conPrevia) observarPrevias(caja);
     $('admCatBorrar').hidden = !AC.q;
-    pintarEstadoPub();
+    if (adm) pintarEstadoPub(); else $('admCatPub').textContent = '';
   }
-  function abrirAdmCat() {
-    if (!esCreador()) return;
+  function abrirAdmCat(modo) {
+    AC.modo = modo === 'ver' ? 'ver' : 'admin';
+    if (esAdm() && !esCreador()) return;
     const c = $('admCat');
     AC.abierto = true; AC.filtro = 'todos'; AC.q = ''; $('admCatBuscar').value = ''; AC.unirDe = null; $('admCatModo').hidden = true;
+    AC.origen = esAdm() ? $('admCatAbrir') : $('catVerAbrir');
     c.hidden = false;
     document.documentElement.classList.add('adm-cat-abierto');
     pintarAdmCat();
     $('admCatLista').scrollTop = 0;
     requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('abierto')));
     $('admCatCerrar').focus({ preventScroll: true });
-    publicarCatalogo();
+    if (esAdm()) publicarCatalogo();
   }
   function cerrarAdmCat() {
     if (!AC.abierto) return;
@@ -12093,12 +12278,14 @@ void main(){
     const c = $('admCat');
     c.classList.remove('abierto');
     document.documentElement.classList.remove('adm-cat-abierto');
-    setTimeout(() => { if (!AC.abierto) c.hidden = true; }, acMovimiento() ? 380 : 0);
+    setTimeout(() => { if (!AC.abierto) { c.hidden = true; $('admCatLista').textContent = ''; } }, acMovimiento() ? 380 : 0);
+    soltarPrevias(); // el motor 3D oculto se libera al rato
     pintarAdmCatResumen();
     try { pintarRepetidos(); } catch (e) { /* nada */ }
-    $('admCatAbrir').focus({ preventScroll: true });
+    if (AC.origen) AC.origen.focus({ preventScroll: true });
   }
-  $('admCatAbrir').addEventListener('click', abrirAdmCat);
+  $('catVerAbrir').addEventListener('click', () => abrirAdmCat('ver'));
+  $('admCatAbrir').addEventListener('click', () => abrirAdmCat('admin'));
   $('admCatCerrar').addEventListener('click', () => { if (AC.hoja) cerrarHojaCat(); AC.unirDe = null; $('admCatModo').hidden = true; cerrarAdmCat(); });
   $('admCatModoNo').addEventListener('click', () => salirModoUnir());
   $('admCatVelo').addEventListener('click', cerrarHojaCat);
