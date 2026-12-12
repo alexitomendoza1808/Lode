@@ -71,6 +71,7 @@ export function crearRig(raiz, cfg) {
     C[l + 'UpLeg'] = baseQ(dir(l + 'UpLeg', l + 'Leg'), Z);
     C[l + 'Leg'] = baseQ(dir(l + 'Leg', l + 'Foot'), Z);
     C[l + 'Foot'] = baseQ(V(0, 0, 1), Y);                      // pie plano hacia delante
+    if (H[l + 'ToeBase']) C[l + 'ToeBase'] = baseQ(V(0, 0, 1), Y); // ronda 5: dedos del pie planos hacia delante (solo se usan con pie.punta)
   }
   // desfase: rotación real = convencional · O
   const O = {};
@@ -202,6 +203,8 @@ export function crearRig(raiz, cfg) {
     fijar(l + 'UpLeg', baseQ(dM, ejeEstable(dM, rodilla, plano)));
     fijar(l + 'Leg', baseQ(dT, ejeEstable(dT, rodilla, plano)));
     fijar(l + 'Foot', baseQ(pie.dir, arriba));
+    // ronda 5: dedos doblados (flexiones, en puntillas…): pie.punta = hacia dónde apuntan los dedos, pie.puntaArriba = su dorso
+    if (pie.punta && H[l + 'ToeBase']) fijar(l + 'ToeBase', baseQ(pie.punta, pie.puntaArriba || Y));
   }
   // P: { pelvis, up, fwd, spine, chest, chestFwd, head, clav:{L,R}, mano:{L,R}:{grip,dir,eje?,cierre?}, codo:{L,R}, pie:{L,R}:{tobillo,dir}, rodilla:{L,R} }
   function posarTronco(P) {

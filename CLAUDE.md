@@ -45,10 +45,10 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v214'`);
-- `APP` en `sw.js` (`'lode-app-v214'`).
+- `VERSION_APP` en `index.html` (ahora `'v216'`);
+- `APP` en `sw.js` (`'lode-app-v216'`).
 
-Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'213'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
+Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
 ### Flujo de trabajo
 1. `git fetch` y comprobar `HEAD..origin/gh-pages` antes de hacer commit: otra sesión puede haber publicado.
@@ -59,7 +59,7 @@ Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'213'`); es 
 ```bash
 cd 3d && npm install && npm run build
 ```
-Eso escribe `../ejercicio3d.js` con esbuild. En el contenedor de Claude, `npm i` dentro del repo puede estar bloqueado: instala las dependencias en el scratchpad y compila desde allí con el mismo comando de esbuild.
+Eso escribe `../ejercicio3d.js` con esbuild. En el contenedor de Claude, `npm i` dentro del repo puede estar bloqueado: instala las dependencias en el scratchpad y compila con el mismo comando de esbuild desde `3d/`, con `NODE_PATH=<scratchpad>/node_modules`.
 
 ### Pruebas
 - **Herramienta:** Playwright con el Chromium preinstalado.
@@ -106,11 +106,12 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - Cada spec define:
   - `cuerpo(p)`: pelvis, inclinación y curva de la espalda;
   - `manos(p)`: agarres;
-  - `piernas(p)`: pies y polo de rodilla;
+  - `piernas(p)`: pies y polo de rodilla (con `pie.punta` se doblan los dedos del pie);
   - `tempo`, `props`, `partes`, `rom` y `vistas`.
 - `p` va de 0 a 1 en el recorrido.
 - `3d/src/biblioteca.js` tiene las herramientas comunes: `brazoFK`, `brazoHacia`, `claves`, `caderaRod`, `noAtravesarMuslos`, `conPila`…
 - `3d/src/rig.js` lo aplica a cualquier rig de Mixamo con IK analítico de dos huesos y `ejeEstable`, que evita giros bruscos cuando el polo se alinea con el hueso.
+- El tronco del avatar viene ~2,4° girado: los ejercicios simétricos tumbados o boca abajo llevan `giro: -2.4` en `cuerpo(p)` para nivelar los hombros.
 - `main.js` hornea cada clip en un `AnimationClip` con al menos 40 poses por segundo.
 - `3d/src/registro.js` asigna a cada ejercicio del catálogo su clip, su código de equipo y su peso de demostración.
 - Los clips de Mixamo de `clips.glb` quedan como reserva.
@@ -154,7 +155,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v214, 9 dic 2026)
+## 4. Estado actual (v216, 11 dic 2026)
 
 **Publicado en gh-pages**
 - v207–v212: catálogo 3D completo (174 ejercicios) en cuatro rondas de correcciones y revisión automática.
@@ -164,6 +165,8 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - v211: perfil público y búsqueda rediseñados, y videos cortos.
 - v213: clave del panel (#1) y moderación de reportes (#2).
 - v214: corrección de los últimos saltos de un fotograma.
+- v216 (PR `claude/ronda5-fusiones`, pendiente de fusionar; incluye v215): ejercicios repetidos. Además de `FUSIONADOS`, `equivalenteCatalogo` une solo los nombres que son el mismo ejercicio escrito de otra forma (clave sin acentos, plurales, palabras vacías ni orden, con sinónimos de México) y con el mismo equipo; `FUSIONADOS_EQ` añade nombres comunes que solo se unen si el equipo coincide; `reg3dDe` y `tecnicaDe` buscan por el ejercicio unido; los propios repetidos se ocultan. En Perfil → Administrador, «Ejercicios repetidos» lista lo que queda suelto y lo une a mano (`lode.fusionesPropias.v1`).
+- v215 (rama `claude/animaciones-ronda5`, dentro del PR de v216): ronda 5, los 13 fallos conocidos corregidos (press de banca y variantes, pullover, cruce de poleas bajo, crunch en polea, pantorrilla sentado, flexiones y declinadas, hip thrust y abducción en máquina), dedos del pie en el rig y `3d/LEEME.md` actualizado.
 
 **Detrás del interruptor de administrador** (Perfil → Administrador; solo se ve si `esCreador()`)
 - «Ver animaciones 3D (solo yo)» guarda `localStorage['lode.avatar3d']='1'` y activa `estudioActivo()` y `avatarNuevo()`. Con él se ven el catálogo 3D nuevo, el estudio del entreno en vivo y el perfil y la búsqueda nuevos.
@@ -178,25 +181,19 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - #5 (`claude/project-thread-4ubz67`, «Avatar 3D: FBX de Mixamo + GLB optimizado con 18 clips»): ha quedado reemplazado por el trabajo posterior. Está pendiente de que Alejandro lo cierre sin fusionar.
 
 ## 5. Pendientes
+- **Ronda 5 de animaciones y repetidos** (v215 + v216): Alejandro revisa las vistas previas de los 13 ejercicios corregidos y la lista de «Ejercicios repetidos»; si da permiso, se fusiona el PR.
+- **Dudas abiertas de fusión:** ¿«Dominadas lastradas» es lo mismo que «Dominadas» con lastre (comparten animación)? ¿«Fondos» (tríceps) y «Fondos en paralelas» (pecho) se quedan separados?
 - **Entreno en vivo «estudio»** (v210): está hecho detrás del interruptor. Falta la revisión de Alejandro, ajustar lo que pida y publicarlo para todos.
 - **Perfil público y búsqueda** (v211): mismo caso. Faltan la revisión, los ajustes y la publicación, y además desplegar el worker para la moderación (#2) y la clave del panel (#1).
-- **Animaciones con fallos conocidos** (anteriores a la ronda 4; la revisión los marca):
-  - press de banca, inclinado, declinado, en Smith y con mancuernas: el codo abajo queda a 23–36°, y se esperan 45–100°;
-  - pullover: el equipo toca la cabeza;
-  - cruce de poleas bajo, crunch en polea y pantorrilla sentado: el cable atraviesa el torso o la cabeza;
-  - pantorrilla sentado y flexiones declinadas: el cuerpo se mete en el mueble;
-  - flexiones: el codo llega a 138° arriba;
-  - hip thrust en máquina y abducción en máquina: el equipo atraviesa los muslos.
 - **Avatares definitivos:** uno masculino y uno femenino. Hacen falta modelos con licencia comercial y rig de Mixamo; se cambian con `avatar.config.json` + `rehacer.sh` sin tocar las animaciones. Para el femenino hay que revisar medidas, agarres y zonas de músculo, y añadir un selector en la app.
 - **Rendimiento del 3D en un iPhone real:** medirlo con el medidor de rendimiento de los ajustes ⚙ de la vista 3D, que solo ve el creador (`lode.fps3d`).
-- **Documentación del 3D:** `3d/LEEME.md` todavía menciona `REGISTRO_3D` en `index.html` y `src/clips.js`. Hoy el registro completo está en `3d/src/registro.js` y las specs en `3d/src/familias/`. Hay que actualizarlo.
 
 ## 6. Reglas de trabajo de Alejandro
 - Respóndele siempre en español.
 - Trabaja solo desde el navegador (Windows 7) y prueba en iPhone. No puede instalar nada ni abrir archivos 3D: mándale siempre vistas previas en GIF o MP4.
 - Elige tú las librerías y herramientas que mejor encajen; no esperes a que te las nombre.
 - Lo nuevo va detrás de su interruptor de administrador hasta que lo apruebe.
-- Al fusionar ejercicios, migra las referencias de los usuarios sin perder datos: historial, rutinas, entreno en curso, unidades y ejercicios propios. Se hace con `FUSIONADOS` + `migrarFusiones` en `index.html` y los alias de `tecnica.js`.
+- Al fusionar ejercicios, migra las referencias de los usuarios sin perder datos: historial, rutinas, entreno en curso, unidades y ejercicios propios. Se hace con `FUSIONADOS` (o `FUSIONADOS_EQ` si depende del equipo) + `migrarFusiones` en `index.html` y los alias de `tecnica.js`. Las variantes de equipo o de ejecución (libre/polea, barra/mancuernas, sentado/de pie) se quedan separadas.
 - Corre `revisar.cjs` después de cada cambio en animaciones.
 - No fusiones PRs sin su permiso.
 - Prioriza el rendimiento en iPhone sobre los efectos.

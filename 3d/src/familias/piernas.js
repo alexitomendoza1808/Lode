@@ -778,7 +778,8 @@ function hipThrust(o = {}) {
   if (o.maquina) {
     delete sp.barra;
     sp.puntoCable = function (p, A) { return A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), 0.15); };
-    sp.partes = function (mats, A0, M) { /* revisión: cojín cilíndrico (rodillo) que se asienta en el pliegue de la cadera como la barra */ const pad = new THREE.Group(), rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.40, 20), mats.tapiz)); rod.rotation.z = Math.PI / 2; pad.add(rod); return [{ obj: pad, upd: (p, A) => { pad.position.copy(A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), M.frenteZ(-M.dyPecho) + M.dzPecho + 0.05 + 0.032 - 0.0145 + lerp(0.01, 0, suave(p)) + this.apoyoCadera(p)).addScaledVector(enPelvis(A, V(0, 1, 0)), this.apoyoArriba(p) + lerp(0.025, 0, suave(p)))); pad.quaternion.copy(A.qPelvis); } }]; };
+    sp.partes = function (mats, A0, M) { /* revisión: cojín cilíndrico (rodillo) que se asienta en el pliegue de la cadera como la barra; ronda 5: rodillo de 4,4 cm
+      (con 6,4 cm no cabía en el pliegue de la cadera flexionada y se hundía en los muslos) */ const pad = new THREE.Group(), rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.40, 20), mats.tapiz)); rod.rotation.z = Math.PI / 2; pad.add(rod); return [{ obj: pad, upd: (p, A) => { pad.position.copy(A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), M.frenteZ(-M.dyPecho) + M.dzPecho + 0.05 + 0.022 - 0.0145 + lerp(0.012, 0, suave(p)) + this.apoyoCadera(p)).addScaledVector(enPelvis(A, V(0, 1, 0)), this.apoyoArriba(p) + lerp(0.025, 0, suave(p)))); pad.quaternion.copy(A.qPelvis); } }]; };
     return conPila(sp, -0.9, 0.3, V(-0.9, 0.6, 0.3));
   }
   return sp;
@@ -834,7 +835,7 @@ function abduccion(o = {}) {
         const g = new THREE.Group(); const h = A0.cadera[k]; g.position.set(h.x, h.y - 0.06, h.z + 0.02);
         const pad = apoyo(caja(mats, 'tapiz', 0.06, 0.2, 0.26, 0, 0, 0, 0.025)); g.add(pad);
         g.add(caja(mats, 'marco', 0.04, 0.04, M.muslo * 0.9, 0, -0.06, M.muslo * 0.45));
-        r.push({ obj: g, upd: (p, A) => { const a = this.abre(p) * RAD; g.rotation.y = s * a; const lado = o.aduccion ? -1 : 1; pad.position.set(s * lado * 0.095, 0.02, M.muslo * 0.85); } });
+        r.push({ obj: g, upd: (p, A) => { const a = this.abre(p) * RAD; g.rotation.y = s * a; const lado = o.aduccion ? -1 : 1; pad.position.set(s * lado * (o.aduccion ? 0.095 : 0.118), 0.02, M.muslo * 0.85); } }); // ronda 5: en la abducción el cojín va por fuera del muslo, más separado (se hundía en la parte de fuera)
       }
       return r;
     },
@@ -891,7 +892,7 @@ function pantorrilla(o = {}) {
     equipo: o.smith ? { tipo: 'barra' } : o.manc ? { tipo: 'mancuernas' } : undefined,
     musculos: [['pantorrillas']], tempo: { con: 0.9, arriba: 0.7, exc: 1.6, abajo: 0.5 }, lineas: LP,
     a(p) { return lerp(-18, 32, suave(p)) * RAD; }, // flexión plantar del pie
-    tobillo(p, M, s) { const a = this.a(p), bola = V(s * 0.12, hS + 0.02, 0.1); return bola.add(V(0, Math.sin(a) * M.pieLargo + (M.tobillo - 0.03) * Math.cos(a), -Math.cos(a) * M.pieLargo + Math.sin(a) * (M.tobillo - 0.03) * 0.3)); },
+    tobillo(p, M, s) { const a = this.a(p), bola = V(s * 0.12, hS + 0.02 + (o.sentado ? 0.03 : 0), 0.1); /* ronda 5: sentado, la planta quedaba 2-3 cm dentro del escalón */ return bola.add(V(0, Math.sin(a) * M.pieLargo + (M.tobillo - 0.03) * Math.cos(a), -Math.cos(a) * M.pieLargo + Math.sin(a) * (M.tobillo - 0.03) * 0.3)); },
     cuerpo(p, M) {
       const t = this.tobillo(p, M, 1);
       if (o.sentado) return { pelvis: V(0, 0.5 + M.sentado, t.z - M.muslo - 0.0), pitch: 4, curva: 2, cabeza: 6 };
@@ -934,7 +935,9 @@ function pantorrilla(o = {}) {
       const tr = caja(mats, 'marco', 0.5, 0.05, 0.05, 0, 0, 0); g.add(tr);
       return [{ obj: g, upd: (p, A) => { g.children.forEach((h) => { if (!h.userData.s) return; h.position.copy(A.hombro[h.userData.s > 0 ? 'L' : 'R'].clone().lerp(A.hombroM, 0.2).addScaledVector(A.uPecho, 0.14)); }); tr.position.copy(A.hombroM.clone().addScaledVector(A.uPecho, 0.14).addScaledVector(A.nPecho, -0.12)); } }];
     };
-    return conPila(sp, 0, o.sentado ? -0.95 : -0.65, V(0, o.sentado ? 1.0 : 2.0, -0.4));
+    // ronda 5: sentado, la pila va delante y a un lado y el cable baja del rodillo a una polea en el suelo delante de las
+    // rodillas (antes iba a una polea detrás de la espalda y atravesaba el tronco y la cabeza)
+    return o.sentado ? conPila(sp, -0.62, 0.55, V(0, 0.14, 0.42)) : conPila(sp, 0, -0.65, V(0, 2.0, -0.4));
   }
   if (!sp.equipo) sp.equipo = { tipo: 'corporal' };
   return sp;

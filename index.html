@@ -416,6 +416,16 @@
   #vistaPerfil .panel:first-child { transition: background .6s ease; }
   .pf-admin { --hilo: 255, 90, 60; }
   .pf-admin-nota { font-size: 12px; opacity: .65; margin: 4px 0 10px; }
+  /* v216 · Ejercicios repetidos (solo el creador) */
+  .adm-rep { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .08); }
+  .adm-rep h4 { margin: 0 0 2px; font-size: 1rem; }
+  .adm-rep-fila { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+  .adm-rep-fila strong { font-size: .95rem; }
+  .adm-rep-fila small { opacity: .65; font-size: .75rem; }
+  .adm-rep-acc { display: flex; gap: 8px; align-items: center; }
+  .adm-rep-acc select { flex: 1; min-width: 0; min-height: 40px; font-size: .85rem; }
+  .adm-rep-acc button { flex: none; min-height: 40px; padding: 0 14px; font-size: .85rem; }
+  .adm-rep-ok { font-size: .85rem; opacity: .8; margin: 6px 0 0; }
   #pfAdmin .pp-sw { display: flex; align-items: center; gap: 12px; padding: 10px 2px; cursor: pointer; font: 500 1rem -apple-system, system-ui, sans-serif !important; letter-spacing: normal !important; text-transform: none !important; opacity: 1 !important; margin: 0 !important; }
   #pfAdmin .pp-sw input:disabled + span { opacity: .5; }
   .pf-version { text-align: center; font-size: 12px; opacity: .6; margin: 18px 0 8px; }
@@ -3020,6 +3030,11 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
             <label class="pp-sw"><input type="checkbox" id="admPub3d"><span></span><em>Publicar animaciones 3D para todos</em></label>
           </div>
           <p class="estado" id="admEstado" role="status"></p>
+          <div class="adm-rep" id="admRep">
+            <h4>Ejercicios repetidos</h4>
+            <p class="pf-admin-nota">Nombres de tus registros, rutinas y ejercicios propios que no están en el catálogo. Une cada uno con su ejercicio del catálogo para que tenga su animación: sus series, récords y rutinas pasan al ejercicio unido. Si es otra variante (otro equipo o forma de hacerlo), déjalo como está.</p>
+            <div id="admRepLista" aria-live="polite"></div>
+          </div>
         </section>
         <p class="pf-version" id="pfVersion">LODE · versión <b id="pfVersionNum"></b> <button type="button" id="pfBuscarAct">Buscar actualización</button></p>
       </div>
@@ -3635,12 +3650,139 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     'Crunch en polea': 'Crunch en polea alta',
     'Abdominal en polea': 'Crunch en polea alta'
   };
+  /* v216 · Más nombres del mismo ejercicio. A diferencia de los de arriba, solo se unen si el equipo guardado coincide
+     (p. ej. «Elevaciones laterales» anotadas en polea NO pasan a «… con mancuernas»). */
+  const FUSIONADOS_EQ = {
+    'Press inclinado con barra': 'Press de banca inclinado',
+    'Press de banca inclinado con barra': 'Press de banca inclinado',
+    'Press declinado con barra': 'Press de banca declinado',
+    'Press de banca declinado con barra': 'Press de banca declinado',
+    'Press de banca plano': 'Press de banca con barra',
+    'Press plano con mancuernas': 'Press de banca con mancuernas',
+    'Press de banca plano con mancuernas': 'Press de banca con mancuernas',
+    'Press cerrado con barra': 'Press de banca agarre cerrado',
+    'Press de banca cerrado': 'Press de banca agarre cerrado',
+    'Lagartijas': 'Flexiones',
+    'Lagartijas declinadas': 'Flexiones declinadas',
+    'Lagartijas diamante': 'Flexiones diamante',
+    'Desplantes con mancuernas': 'Zancadas con mancuernas',
+    'Desplantes con barra': 'Zancadas con barra',
+    'Desplantes caminando': 'Zancadas caminando',
+    'Remo con mancuerna a una mano': 'Remo con mancuerna',
+    'Remo a una mano con mancuerna': 'Remo con mancuerna',
+    'Remo unilateral con mancuerna': 'Remo con mancuerna',
+    'Elevaciones laterales': 'Elevaciones laterales con mancuernas',
+    'Elevaciones frontales': 'Elevaciones frontales con mancuernas',
+    'Curl martillo': 'Curl martillo con mancuernas',
+    'Curl de bíceps con barra Z': 'Curl con barra Z',
+    'Curl Scott': 'Curl predicador',
+    'Curl Scott con barra': 'Curl predicador',
+    'Press francés con barra': 'Press francés',
+    'Press francés con barra Z': 'Press francés',
+    'Rompecráneos': 'Press francés',
+    'Remo en máquina sentado': 'Remo en máquina',
+    'Prensa': 'Prensa de piernas',
+    'Prensa de pierna': 'Prensa de piernas',
+    'Prensa 45°': 'Prensa de piernas',
+    'Peso muerto convencional': 'Peso muerto',
+    'Sentadilla con barra': 'Sentadilla',
+    'Sentadilla libre': 'Sentadilla',
+    'Sentadilla trasera': 'Sentadilla',
+    'Press militar con barra': 'Press militar',
+    'Press militar de pie': 'Press militar',
+    'Press militar sentado con barra': 'Press militar sentado',
+    'Press de hombros con mancuernas de pie': 'Press militar con mancuernas',
+    'Press de hombros con mancuernas sentado': 'Press militar con mancuernas sentado',
+    'Gemelos sentado': 'Elevación de pantorrillas sentado',
+    'Pantorrilla sentado': 'Elevación de pantorrillas sentado',
+    'Pantorrillas sentado': 'Elevación de pantorrillas sentado',
+    'Abdominal en máquina': 'Crunch en máquina',
+    'Abdominales en máquina': 'Crunch en máquina',
+    'Crunch abdominal': 'Crunch',
+    'Plancha abdominal': 'Plancha',
+    'Gemelos de pie': 'Elevación de gemelos de pie',
+    'Pantorrillas de pie': 'Elevación de gemelos de pie',
+    'Elevación de talones de pie': 'Elevación de gemelos de pie',
+    'Elevación de piernas colgando': 'Elevación de piernas colgado',
+    'Elevaciones de piernas colgado': 'Elevación de piernas colgado'
+  };
   const FUSION_MAP = new Map(Object.keys(FUSIONADOS).map((a) => [normalizar(a), FUSIONADOS[a]]));
-  function nombreFusionado(n) { return (typeof n === 'string' && FUSION_MAP.get(normalizar(n))) || n; }
+  const FUSION_EQ_MAP = new Map(Object.keys(FUSIONADOS_EQ).map((a) => [normalizar(a), FUSIONADOS_EQ[a]]));
+  /* v216 · Uniones hechas a mano por el usuario (Perfil → Administrador → Ejercicios repetidos): nombre → ejercicio del catálogo.
+     Se guardan (y viajan con la cuenta) para que lo que llegue después con el nombre viejo también se una. */
+  const K_FUS_PROPIAS = 'lode.fusionesPropias.v1';
+  let FUS_PROP = null; // se vuelve a leer cuando cambian (unión a mano o datos de la nube)
+  function fusionesPropias() { if (!FUS_PROP) { const d = leer(K_FUS_PROPIAS, {}); FUS_PROP = d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } return FUS_PROP; }
+  /* v216 · Mismo ejercicio escrito de otra forma: se compara una «clave» del nombre (sin acentos, plurales, palabras vacías ni
+     orden, con sinónimos de México: lagartijas = flexiones, desplantes = zancadas, gemelos = pantorrillas…) y el EQUIPO.
+     Solo se une si la clave lleva a un único ejercicio del catálogo con el mismo equipo; si hay duda, no se toca nada. */
+  const EQ_PALABRAS = new Set(['barra', 'mancuerna', 'polea', 'alta', 'baja', 'cable', 'maquina', 'smith', 'disco', 'libre']);
+  const VACIAS = new Set(['con', 'de', 'del', 'la', 'las', 'el', 'los', 'en', 'al', 'a', 'y', 'para', 'agarre']);
+  const SINONIMOS = { lagartija: 'flexion', desplante: 'zancada', estocada: 'zancada', gemelo: 'pantorrilla', acostado: 'tumbado', plano: 'banca', fly: 'apertura' };
+  function raizPalabra(w) {
+    if (w.length > 4 && /[lnrdh]es$/.test(w)) w = w.slice(0, -2);
+    else if (w.length > 3 && w.endsWith('s')) w = w.slice(0, -1);
+    return SINONIMOS[w] || w;
+  }
+  function palabrasClave(nombre) {
+    return normalizar(nombre).split(/[^a-z0-9]+/).filter((w) => w && !VACIAS.has(w)).map(raizPalabra);
+  }
+  // { t: palabras sin equipo (ordenadas), eq: ¿el nombre dice el equipo? }
+  function claveNombre(nombre) {
+    const ws = palabrasClave(nombre);
+    return { t: ws.filter((w) => !EQ_PALABRAS.has(w)).sort().join(' '), eq: ws.some((w) => EQ_PALABRAS.has(w)) };
+  }
+  let EQUIV = null; // clave → ejercicio del catálogo (null si la clave es ambigua)
+  function indiceEquiv() {
+    if (EQUIV) return EQUIV;
+    const m = new Map(), put = (k, x) => { m.set(k, m.has(k) && m.get(k) !== x ? null : x); };
+    for (const x of CATALOGO) {
+      const k = claveNombre(x.n);
+      put(k.t + '|' + x.e, x);                 // con el equipo del catálogo
+      if (!k.eq) put(k.t + '|*', x);           // nombres del catálogo que no dicen el equipo («Sentadilla», «Fondos»)
+    }
+    return (EQUIV = m);
+  }
+  // ejercicio del catálogo al que equivale un nombre (null si no hay uno claro). eq: equipo guardado ('auto' o vacío = no se sabe)
+  function equivalenteCatalogo(nombre, eq) {
+    if (typeof nombre !== 'string' || !nombre.trim()) return null;
+    let idx;
+    try { idx = indiceEquiv(); } catch (e) { return null; } // el catálogo aún no existe al arrancar
+    const k = normalizar(nombre);
+    const exacto = CAT_MAP.get(k); if (exacto) return exacto;
+    eq = normEq(eq);
+    // «barra» era lo que la app suponía cuando el nombre no decía el equipo: en ese caso no cuenta como dato
+    const conocido = eq && eq !== 'auto' && EQUIPOS.includes(eq) && !(eq === 'barra' && !detectarEquipoTexto(nombre));
+    const f = FUSION_MAP.get(k) || fusionesPropias()[k];
+    if (f && CAT_MAP.get(normalizar(f))) return CAT_MAP.get(normalizar(f));
+    const fe = FUSION_EQ_MAP.get(k), xe = fe && CAT_MAP.get(normalizar(fe));
+    if (xe && (!conocido || xe.e === eq)) return xe;
+    const c = claveNombre(nombre);
+    if (!c.t) return null;
+    if (c.eq) { // el nombre dice el equipo: tiene que coincidir con el del catálogo
+      const e = conocido ? eq : detectarEquipoTexto(nombre);
+      return e ? idx.get(c.t + '|' + e) || null : null;
+    }
+    const x = idx.get(c.t + '|*');
+    return x && (!conocido || x.e === eq) ? x : null;
+  }
+  function nombreFusionado(n, eq) {
+    if (typeof n !== 'string') return n;
+    const f = FUSION_MAP.get(normalizar(n)); if (f) return f;
+    const x = equivalenteCatalogo(n, eq);
+    return x ? x.n : n;
+  }
   // renombra en listas en memoria (registros y rutinas); devuelve cuántas referencias cambió
   function renombrarFusionados(regs, ruts) {
     let n = 0;
-    const ren = (o) => { if (o && typeof o.nombre === 'string') { const v = nombreFusionado(o.nombre); if (v !== o.nombre) { o.nombre = v; n++; } } };
+    const ren = (o) => {
+      if (!o || typeof o.nombre !== 'string') return;
+      const v = nombreFusionado(o.nombre, o.equipo);
+      if (v === o.nombre) return;
+      // v216: «barra» era solo la suposición de la app (el nombre viejo no decía el equipo): pasa al equipo del ejercicio unido
+      if (o.equipo === 'barra' && !detectarEquipoTexto(o.nombre)) { const c = CAT_MAP_SEGURO(normalizar(v)) && CAT_MAP.get(normalizar(v)); if (c && c.e !== 'barra') o.equipo = c.e; }
+      o.nombre = v; n++;
+    };
     (Array.isArray(regs) ? regs : []).forEach(ren);
     (Array.isArray(ruts) ? ruts : []).forEach((rt) => (rt && Array.isArray(rt.ejercicios) ? rt.ejercicios : []).forEach(ren));
     return n;
@@ -3653,6 +3795,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   const K_EJ_F = 'lode.ejercicios.v1';
   function migrarFusiones() {
     let total = 0;
+    FUS_PROP = null;
     try {
       const regs = leer(CLAVE, []); let n = renombrarFusionados(regs, null); if (n) { escribir(CLAVE, regs); total += n; }
       const ruts = leer('lode.rutinas.v1', []); n = renombrarFusionados(null, ruts); if (n) { escribir('lode.rutinas.v1', ruts); total += n; }
@@ -3661,11 +3804,12 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
       // ronda 4: un ejercicio propio con el nombre de un duplicado fusionado (p. ej. «Jalón a un brazo») sobra: sus registros ya
       // pasan al del catálogo. Se quita solo si no tiene foto propia (con foto se conserva para no perderla).
       const pro = leer(K_EJ_F, null);
-      if (Array.isArray(pro)) { const q = pro.filter((x) => !(x && typeof x.n === 'string' && FUSION_MAP.has(normalizar(x.n)) && !x.img)); if (q.length !== pro.length) { escribir(K_EJ_F, q); total += pro.length - q.length; } }
+      // v216: también los que equivalen a uno del catálogo (mismo ejercicio escrito de otra forma, con el mismo equipo)
+      if (Array.isArray(pro)) { const q = pro.filter((x) => !(x && typeof x.n === 'string' && !x.img && (FUSION_MAP.has(normalizar(x.n)) || propioDuplicado(x)))); if (q.length !== pro.length) { escribir(K_EJ_F, q); total += pro.length - q.length; } }
       const aj = leer('lode.ajustes.v1', null);
       if (aj && aj.unidades && typeof aj.unidades === 'object') {
         n = 0;
-        Object.keys(aj.unidades).forEach((k) => { const v = FUSION_MAP.get(k); if (v) { const nk = normalizar(v); if (aj.unidades[nk] == null) aj.unidades[nk] = aj.unidades[k]; delete aj.unidades[k]; n++; } });
+        Object.keys(aj.unidades).forEach((k) => { const v0 = nombreFusionado(k); const v = v0 !== k && !CAT_MAP_SEGURO(k) ? v0 : null; if (v) { const nk = normalizar(v); if (aj.unidades[nk] == null) aj.unidades[nk] = aj.unidades[k]; delete aj.unidades[k]; n++; } });
         if (n) { escribir('lode.ajustes.v1', aj); total += n; }
       }
     } catch (e) { /* nada: los datos siguen como estaban */ }
@@ -3686,9 +3830,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
       return c;
     } catch (e) { return {}; }
   }
-  migrarFusiones();
-  let registros = (() => { const d = leer(CLAVE, []); return Array.isArray(d) ? d.filter(esValido) : []; })();
-  const guardar = () => escribir(CLAVE, registros);
+  // v216: la migración inicial se hace después de crear el catálogo (las equivalencias lo necesitan); ver «migrarFusiones();» más abajo
 
   function normalizar(s) {
     return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
@@ -3861,6 +4003,16 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     return { n, e: COD_EQ[e], p: m.p, s: m.s, c: c === '1' };
   });
   const CAT_MAP = new Map(CATALOGO.map((x) => [normalizar(x.n), x]));
+  function CAT_MAP_SEGURO(k) { try { return CAT_MAP.has(k); } catch (e) { return false; } }
+  // un ejercicio propio que es el mismo que uno del catálogo (otro nombre, mismo equipo): sobra en las listas
+  function propioDuplicado(x) {
+    if (!x || typeof x.n !== 'string') return null;
+    const c = equivalenteCatalogo(x.n, x.e);
+    return c && normalizar(c.n) !== normalizar(x.n) ? c : null;
+  }
+  migrarFusiones();
+  let registros = (() => { const d = leer(CLAVE, []); return Array.isArray(d) ? d.filter(esValido) : []; })();
+  const guardar = () => escribir(CLAVE, registros);
   const K_EJ = 'lode.ejercicios.v1';
   let EJ_PROPIOS = [];
   let PROPIO_MAP = new Map();
@@ -3885,17 +4037,20 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     let dl = document.getElementById('ejercicios');
     if (!dl) { dl = document.createElement('datalist'); dl.id = 'ejercicios'; document.body.append(dl); }
     dl.textContent = '';
-    EJ_PROPIOS.concat(CATALOGO).forEach((x) => { const o = document.createElement('option'); o.value = x.n; dl.append(o); });
+    propiosVisibles().concat(CATALOGO).forEach((x) => { const o = document.createElement('option'); o.value = x.n; dl.append(o); });
   }
+  // v216: un propio que es el mismo ejercicio que uno del catálogo no se lista ni tapa al del catálogo (que es el que tiene animación)
+  const propiosVisibles = () => EJ_PROPIOS.filter((x) => !propioDuplicado(x));
   function cargarEjPropios() {
     const d = leer(K_EJ, []);
     EJ_PROPIOS = Array.isArray(d) ? d.map(limpiarEjPropio).filter(Boolean) : [];
-    PROPIO_MAP = new Map(EJ_PROPIOS.map((x) => [normalizar(x.n), x]));
+    PROPIO_MAP = new Map(propiosVisibles().map((x) => [normalizar(x.n), x]));
     refrescarDatalist();
+    try { pintarRepetidos(); } catch (e) { /* aún no está lista la sección de administrador */ }
   }
   function guardarEjPropios() {
     escribir(K_EJ, EJ_PROPIOS.map((x) => ({ id: x.id, n: x.n, e: x.e, p: x.p, s: x.s, c: x.c, img: x.img })));
-    PROPIO_MAP = new Map(EJ_PROPIOS.map((x) => [normalizar(x.n), x]));
+    PROPIO_MAP = new Map(propiosVisibles().map((x) => [normalizar(x.n), x]));
     refrescarDatalist();
   }
 
@@ -3903,6 +4058,10 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
   function detectarEquipo(nombre) {
     const c = buscarCatalogo(nombre);
     if (c) return c.e;
+    return detectarEquipoTexto(nombre) || 'barra';
+  }
+  // solo por las palabras del nombre (sin mirar el catálogo); null si el nombre no da pistas
+  function detectarEquipoTexto(nombre) {
     const n = normalizar(nombre);
     if (/smith/.test(n)) return 'smith';
     if (/pec ?deck|peck ?deck|contractora|mariposa/.test(n)) return 'pec_deck';
@@ -3915,7 +4074,8 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
     if (/maquina|prensa|hack|pendular|asistid/.test(n)) return 'maquina';
     if (/dominada|fondos|flexion|plancha|burpee|crunch|abdominal|peso corporal|puente/.test(n)) return 'corporal';
     if (/aperturas|elevaciones? (laterales|frontales)|martillo|arnold|goblet/.test(n)) return 'mancuernas';
-    return 'barra';
+    if (/barra/.test(n)) return 'barra';
+    return null;
   }
   function equipoDe(r) {
     const e = normEq(r.equipo);
@@ -5894,17 +6054,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
   }
   function itemsHoja() {
-    const items = EJ_PROPIOS.map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s, propio: true })).concat(CATALOGO.map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s })));
+    const items = propiosVisibles().map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s, propio: true })).concat(CATALOGO.map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s })));
     const vistos = new Set(items.map((x) => normalizar(x.n)));
-    const propio = (n) => {
+    const propio = (n, eq) => {
       const k = normalizar(n);
       if (!k || vistos.has(k)) return;
       vistos.add(k);
+      if (equivalenteCatalogo(n, eq)) return; // v216: es uno del catálogo con otro nombre
       const m = musculosDe({ nombre: n });
       items.unshift({ n, e: detectarEquipo(n), p: m ? m.p : null, s: m ? m.s : [], propio: true });
     };
-    registros.forEach((r) => propio(r.nombre));
-    rutinas.forEach((rt) => rt.ejercicios.forEach((e) => propio(e.nombre)));
+    registros.forEach((r) => propio(r.nombre, r.equipo));
+    rutinas.forEach((rt) => rt.ejercicios.forEach((e) => propio(e.nombre, e.equipo)));
     return items;
   }
   function pintarHoja() {
@@ -6943,7 +7104,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      v196 · VISTA 3D DEL EJERCICIO (piloto: press de banca, remo con mancuerna y jalón al pecho)
      Registro: añadir un ejercicio = añadir una entrada (clip, tipo de equipo, músculos foco con su color, tempo y cámaras opcionales).
      ==================================================================== */
-  const VERSION_3D = '213';
+  const VERSION_3D = '215';
   const FOCOS_3D = {
     pecho: { m: ['pecho_sup', 'pecho_med', 'pecho_inf'], t: 'Pecho', c: '#ff4d6d' },
     triceps: { m: ['triceps'], t: 'Tríceps', c: '#4d8dff' },
@@ -7009,6 +7170,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }).catch(() => { /* sin 3D: se queda el piloto */ });
   }
   function reg3dDe(nombre, eq) {
+    { const c = equivalenteCatalogo(nombre, eq); if (c) nombre = c.n; } // v216: el mismo ejercicio con otro nombre usa su animación
     if (avatarNuevo()) {
       registroModulo();
       if (REG_MOD) return REG_MOD.get(normalizar(nombre) + '|' + normEq(eq)) || null;
@@ -7059,7 +7221,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   let mapaTecnica = null;
   function tecnicaDe(nombre) {
     if (!mapaTecnica) { mapaTecnica = new Map(); Object.entries(window.LODE_TECNICA || {}).forEach(([k, v]) => mapaTecnica.set(normalizar(k), v)); }
-    return mapaTecnica.get(normalizar(nombre)) || null;
+    const c = equivalenteCatalogo(nombre);
+    return mapaTecnica.get(normalizar(nombre)) || (c && mapaTecnica.get(normalizar(c.n))) || null;
   }
   function pintarTecnica(nombre) {
     const t = tecnicaDe(nombre);
@@ -7725,6 +7888,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (typeof pintarSemana === 'function') pintarSemana();
     $('tratoSel').value = tratoUsuario();
     pintarMisEj();
+    if (typeof pintarRepetidos === 'function' && esCreador()) pintarRepetidos(); // v216: con los datos al día
     const nombre = usuario.nombre || '';
     if (document.activeElement !== $('uNombre')) $('uNombre').value = nombre;
     const av = $('avatar');
@@ -10953,7 +11117,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v214'; // igual que APP en sw.js
+  const VERSION_APP = 'v216'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -11050,6 +11214,87 @@ void main(){
     if (!si) return;
     $('admVer3d').checked = localStorage.getItem('lode.avatar3d') === '1';
     $('admPub3d').checked = localStorage.getItem('lode.publico3d') === '1';
+    pintarRepetidos();
+  }
+  /* v216 · Ejercicios repetidos: lo que no se pudo unir solo (nombres dudosos) se une aquí a mano, uno por uno */
+  function nombresSueltos() {
+    const m = new Map();
+    const ver = (n, eq, tipo, extra) => {
+      if (typeof n !== 'string' || !n.trim()) return;
+      const k = normalizar(n);
+      if (CAT_MAP.has(k) || equivalenteCatalogo(n, eq)) return;
+      const x = m.get(k) || { n: n.trim(), eq: null, series: 0, rutinas: 0, propio: null };
+      if (!x.eq && eq && eq !== 'auto') x.eq = normEq(eq);
+      if (tipo === 'serie') x.series++;
+      else if (tipo === 'rutina') x.rutinas++;
+      else x.propio = extra;
+      m.set(k, x);
+    };
+    registros.forEach((r) => ver(r.nombre, r.equipo, 'serie'));
+    rutinas.forEach((rt) => rt.ejercicios.forEach((e) => ver(e.nombre, e.equipo, 'rutina')));
+    EJ_PROPIOS.forEach((x) => ver(x.n, x.e, 'propio', x));
+    return [...m.values()].sort((a, b) => (b.series + b.rutinas) - (a.series + a.rutinas) || a.n.localeCompare(b.n, 'es'));
+  }
+  // los 3 del catálogo que más se parecen (palabras en común; mismo equipo primero)
+  function parecidos(n, eq) {
+    const a = new Set(palabrasClave(n)), e = eq || detectarEquipoTexto(n);
+    return CATALOGO.map((x) => {
+      const b = new Set(palabrasClave(x.n));
+      let com = 0; a.forEach((w) => { if (b.has(w)) com++; });
+      return { x, p: com / (a.size + b.size - com || 1) + (e && x.e === e ? 0.25 : 0) };
+    }).filter((r) => r.p > 0.2).sort((u, v) => v.p - u.p).slice(0, 3).map((r) => r.x);
+  }
+  function pintarRepetidos() {
+    const caja = $('admRepLista');
+    if (!caja || !esCreador()) return;
+    caja.textContent = '';
+    const lista = nombresSueltos();
+    const auto = (() => { try { return JSON.parse(localStorage.getItem('lode.fusiones.v1') || '{}').n || 0; } catch (e) { return 0; } })();
+    if (auto) caja.append(el('p', 'Ya se pasaron solos ' + auto + (auto === 1 ? ' registro o rutina' : ' registros y rutinas') + ' con nombre repetido a su ejercicio del catálogo.', 'adm-rep-ok'));
+    if (!lista.length) { caja.append(el('p', 'No queda ningún ejercicio repetido: todos tus ejercicios son del catálogo.', 'adm-rep-ok')); return; }
+    lista.forEach((x) => {
+      const fila = el('div', null, 'adm-rep-fila');
+      const usos = [x.series ? x.series + (x.series === 1 ? ' serie' : ' series') : '', x.rutinas ? 'en ' + x.rutinas + (x.rutinas === 1 ? ' rutina' : ' rutinas') : '', x.propio ? 'ejercicio propio' + (x.propio.img ? ' con foto' : '') : ''].filter(Boolean).join(' · ');
+      fila.append(el('strong', x.n), el('small', (x.eq ? EQ_NOMBRE[x.eq] + ' · ' : '') + (usos || 'sin usar')));
+      const acc = el('div', null, 'adm-rep-acc');
+      const sel = el('select'); sel.setAttribute('aria-label', 'Ejercicio del catálogo para «' + x.n + '»');
+      sel.append(new Option('Unir con…', ''));
+      const sug = parecidos(x.n, x.eq);
+      if (sug.length) { const g = document.createElement('optgroup'); g.label = 'Parecidos'; sug.forEach((c) => g.append(new Option(c.n + ' · ' + EQ_NOMBRE[c.e], c.n))); sel.append(g); }
+      const g2 = document.createElement('optgroup'); g2.label = 'Todo el catálogo';
+      CATALOGO.slice().sort((u, v) => u.n.localeCompare(v.n, 'es')).forEach((c) => g2.append(new Option(c.n + ' · ' + EQ_NOMBRE[c.e], c.n)));
+      sel.append(g2);
+      const b = el('button', 'Unir'); b.type = 'button'; b.className = 'btn-sec'; b.disabled = true;
+      sel.addEventListener('change', () => { b.disabled = !sel.value; });
+      b.addEventListener('click', () => unirRepetido(x, sel.value));
+      acc.append(sel, b);
+      fila.append(acc);
+      caja.append(fila);
+    });
+  }
+  async function unirRepetido(x, destino) {
+    const c = CAT_MAP.get(normalizar(destino));
+    if (!c || !esCreador()) return;
+    if (vivo) { $('admEstado').textContent = 'Termina el entreno en curso antes de unir ejercicios.'; return; }
+    const perdida = x.propio && x.propio.img ? ' La foto de tu ejercicio propio se borra.' : '';
+    if (!(await confirmar('¿Unir «' + x.n + '» con «' + c.n + '»? Sus series, récords y rutinas pasan a «' + c.n + '» y tendrá su animación. No se puede deshacer.' + perdida, 'Unir'))) return;
+    const k = normalizar(x.n);
+    const mapa = Object.assign({}, fusionesPropias()); mapa[k] = c.n;
+    escribir(K_FUS_PROPIAS, mapa); FUS_PROP = null;
+    // el usuario dice que es el mismo ejercicio: también su equipo pasa a ser el del catálogo (así se ve su animación)
+    const regs = leer(CLAVE, []);
+    if (Array.isArray(regs)) { let n = 0; regs.forEach((r) => { if (r && normalizar(r.nombre || '') === k) { r.nombre = c.n; r.equipo = c.e; n++; } }); if (n) escribir(CLAVE, regs); }
+    const fixEj = (e) => { if (e && normalizar(e.nombre || '') === k) { e.nombre = c.n; e.equipo = 'auto'; return 1; } return 0; };
+    const ruts = leer(K_RUT, []);
+    if (Array.isArray(ruts)) { let n = 0; ruts.forEach((rt) => (rt && Array.isArray(rt.ejercicios) ? rt.ejercicios : []).forEach((e) => { n += fixEj(e); })); if (n) escribir(K_RUT, ruts); }
+    const act = leer(K_ACTIVA, null);
+    if (act && Array.isArray(act.ejercicios)) { let n = 0; act.ejercicios.forEach((e) => { n += fixEj(e); }); if (n) escribir(K_ACTIVA, act); }
+    const pro = leer(K_EJ, []);
+    if (Array.isArray(pro)) { const q = pro.filter((p) => !(p && normalizar(p.n || '') === k)); if (q.length !== pro.length) escribir(K_EJ, q); }
+    aplicarDatos(); // migra unidades y vuelve a cargar todo desde lo guardado
+    contarFusion(1);
+    $('admEstado').textContent = 'Listo: «' + x.n + '» ahora es «' + c.n + '».';
+    pintarRepetidos();
   }
   function recargar3d() { if (typeof motor3d !== 'undefined' && motor3d) { destruir3d(); pintar3d(); } }
   async function leerConfig() {
@@ -12812,7 +13057,7 @@ void main(){
     else if (actual === 'inicio') pintarInicio();
   }
   function subirLocal() { // primera vez en esta cuenta: sube lo que haya en este dispositivo
-    [CLAVE, K_PERFIL, K_COMIDAS, K_RUT, K_AJ, K_USUARIO, K_SES, K_ACTIVA, K_EJ].forEach((k) => {
+    [CLAVE, K_PERFIL, K_COMIDAS, K_RUT, K_AJ, K_USUARIO, K_SES, K_ACTIVA, K_EJ, K_FUS_PROPIAS].forEach((k) => {
       const v = leer(k, null);
       if (v == null || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)) return;
       CACHE[k] = v;

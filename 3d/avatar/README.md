@@ -11,7 +11,7 @@ Todo lo que depende del avatar está en esta carpeta. Para cambiarlo:
 
 Lo demás se adapta solo:
 
-- **Animaciones**: `3d/src/clips.js` escribe cada ejercicio en coordenadas del cuerpo (pelvis, pecho, agarres, pies) usando las medidas del esqueleto, y `3d/src/rig.js` las pone en cualquier rig de Mixamo con IK de dos huesos.
+- **Animaciones**: las specs de `3d/src/familias/*.js` escriben cada ejercicio en coordenadas del cuerpo (pelvis, pecho, agarres, pies) usando las medidas del esqueleto, `3d/src/registro.js` asigna cada ejercicio del catálogo a su spec, y `3d/src/rig.js` las pone en cualquier rig de Mixamo con IK de dos huesos (ver `3d/LEEME.md`).
 - **Equipo**: las manos van con IK al agarre de la barra, la mancuerna o el maneral en cada cuadro, y los dedos se cierran alrededor.
 - **Músculos**: `musculos.config.json` describe cada zona en coordenadas del cuerpo (no en metros). `preparar.py` la vuelve a pintar sobre cualquier malla.
 - **Cámaras**: las 4 vistas (lado, frente, atrás y arriba) solo fijan el ángulo. La distancia y el centro se calculan con el tamaño del avatar y del equipo.
