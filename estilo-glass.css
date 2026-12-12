@@ -857,3 +857,45 @@ html body:not(#_):not(#__) #chartMusculos .barra-mus .ref { background: rgba(255
 /* ---------- v174 · Sin el logo «Lode» arriba de las pestañas (Inicio ya no lo tenía) ---------- */
 html body:not(#_):not(#__) .wrap > header.top { display: none !important; }
 /* el contenido empieza justo donde estaba el logo (el body ya deja libre la zona de la hora y la batería) */
+
+/* --- v231 · editor de recorte nuevo (detrás del interruptor del creador): cristal oscuro, esquinas, herramientas y rotación --- */
+.recorte.rc-nuevo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 16px; padding-left: 16px; padding-right: 16px;
+  background: radial-gradient(120% 60% at 50% -10%, rgba(29, 77, 255, .16), transparent 60%), radial-gradient(90% 50% at 50% 115%, rgba(255, 45, 61, .14), transparent 60%), #030307; }
+.rc-nuevo .rc-cab strong { font: 500 1.06rem 'Montserrat Lode', -apple-system, system-ui, sans-serif; letter-spacing: .01em; }
+.rc-nuevo .rc-cab small { margin-top: 6px; font: 400 .74rem 'Montserrat Lode', -apple-system, system-ui, sans-serif; letter-spacing: .02em; color: rgba(255, 255, 255, .5); }
+.rc-nuevo .rc-zona { border-radius: 24px; background: #000; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.rc-nuevo .rc-medio.girando { transition: transform .3s cubic-bezier(.3, .8, .2, 1), opacity .25s; }
+.rc-nuevo .rc-ventana { border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .7); outline: 1px solid rgba(255, 255, 255, .55); }
+.rc-nuevo .rc-ventana.circulo { border-radius: 50%; }
+.rc-nuevo .rc-ventana i { opacity: .22; }
+.rc-nuevo .rc-esq { position: absolute; width: 22px; height: 22px; border: 0 solid #fff; filter: drop-shadow(0 0 6px rgba(255, 255, 255, .35)); }
+.rc-nuevo .rc-esq.a { left: -2px; top: -2px; border-left-width: 3px; border-top-width: 3px; border-top-left-radius: 14px; }
+.rc-nuevo .rc-esq.b { right: -2px; top: -2px; border-right-width: 3px; border-top-width: 3px; border-top-right-radius: 14px; }
+.rc-nuevo .rc-esq.c { left: -2px; bottom: -2px; border-left-width: 3px; border-bottom-width: 3px; border-bottom-left-radius: 14px; }
+.rc-nuevo .rc-esq.d { right: -2px; bottom: -2px; border-right-width: 3px; border-bottom-width: 3px; border-bottom-right-radius: 14px; }
+.rc-nuevo .rc-ventana.circulo .rc-esq { display: none; }
+.rc-pie { display: grid; gap: 10px; max-width: 460px; width: 100%; margin: 0 auto; padding: 12px 14px; border-radius: 22px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .12); }
+.rc-nuevo .rc-zoom-fila { gap: 10px; max-width: none; color: rgba(255, 255, 255, .7); }
+.rc-ico svg, .rc-herr-b svg { width: 20px; height: 20px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rc-lectura { min-width: 44px; padding: 4px 8px; border-radius: 8px; text-align: center; font: 600 .72rem ui-monospace, 'SF Mono', Menlo, monospace; color: #fff; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font-variant-numeric: tabular-nums; }
+.rc-nuevo .rc-zoom { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; --p: 0%; }
+.rc-nuevo .rc-zoom::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--p), rgba(255, 255, 255, .18) var(--p)); }
+.rc-nuevo .rc-zoom::-moz-range-track { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .18); }
+.rc-nuevo .rc-zoom::-moz-range-progress { height: 3px; border-radius: 3px; background: #fff; }
+.rc-nuevo .rc-zoom::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .12), 0 0 14px rgba(255, 255, 255, .45); }
+.rc-nuevo .rc-zoom::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .12), 0 0 14px rgba(255, 255, 255, .45); }
+.rc-herr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .07); }
+.rc-herr-b { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 12px; border: 0; border-radius: 14px; color: #fff; cursor: pointer;
+  font: 500 .76rem 'Montserrat Lode', system-ui, sans-serif; letter-spacing: .02em; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); -webkit-tap-highlight-color: transparent; transition: transform .15s, background .2s; }
+.rc-herr-b:active { transform: scale(.95); background: rgba(255, 255, 255, .14); }
+.rc-herr-b span { white-space: nowrap; text-transform: capitalize; }
+.rc-nuevo .rc-zoom { min-width: 0; flex: 1; }
+.rc-herr-b { min-width: 0; }
+@media (max-width: 330px) { .rc-herr-b span { display: none; } }
+.rc-nuevo .rc-btns { gap: 10px; }
+.rc-b { min-height: 52px; border: 0; border-radius: 999px; cursor: pointer; font: 600 .92rem 'Montserrat Lode', system-ui, sans-serif; letter-spacing: .03em; -webkit-tap-highlight-color: transparent; transition: transform .15s, opacity .2s; }
+.rc-b:active { transform: scale(.97); }
+.rc-cancelar { color: #fff; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+.rc-usar { color: #050507; background: linear-gradient(180deg, #fff, #dfe3ea); box-shadow: 0 10px 30px -8px rgba(255, 255, 255, .35), inset 0 -2px 0 rgba(0, 0, 0, .08); }
+.rc-usar:disabled { opacity: .4; }
