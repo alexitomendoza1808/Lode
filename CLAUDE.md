@@ -228,7 +228,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Servidor**
 - Alejandro desplegó el worker desde el panel de Cloudflare el 12 dic 2026 (versión de v219: incluye #1, #2 y la clave `catalogo`).
-- Falta volver a desplegarlo con los cambios de v220 (`renombrar`), v222 (índices y caché de la búsqueda) y v226 (medio `foto`). Sin ese despliegue, la app sigue funcionando.
+- Falta volver a desplegarlo con los cambios de v220 (`renombrar`), v222 (índices y caché de la búsqueda) , v226 (medio `foto`) y v230 (colores del perfil, `tema`). Sin ese despliegue, la app sigue funcionando.
 - El panel de estadísticas necesita el secreto `CLAVE_CREADOR` (16 caracteres o más) en el worker; sin él no abre.
 
 **PRs abiertos**
