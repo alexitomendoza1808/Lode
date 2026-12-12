@@ -2256,8 +2256,8 @@
 .vt-seguir:disabled{opacity:.6}
 /* ====== v211 · Perfil público y búsqueda «lux» (solo creador con el interruptor) ====== */
 @font-face{font-family:'Unbounded Lode';src:url('unbounded-800.woff2') format('woff2');font-weight:800;font-display:swap}
-body .hoja.comunidad.lux{--brasa:#ff6a1f;--ambar:#ffa15c;--tx2:#a9a9ae;--tx3:#6f6f75;background:#050506!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;align-items:stretch}
-body .hoja.comunidad.lux .hoja-caja{max-height:none;height:100%;width:100%;max-width:none;margin:0;padding:0;border:0!important;border-radius:0!important;background:#050506!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none}
+body .hoja.comunidad.lux{--brasa:#ff2d3d;--ambar:#8fb4ff;--azul:#1d4dff;--tx2:#a9a9ae;--tx3:#6f6f75;background:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;align-items:stretch}
+body .hoja.comunidad.lux .hoja-caja{max-height:none;height:100%;width:100%;max-width:none;margin:0;padding:0;border:0!important;border-radius:0!important;background:#000!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none}
 body .hoja.comunidad.lux .hoja-caja::before,body .hoja.comunidad.lux .hoja-caja::after{display:none!important}
 /* cabecera de la búsqueda: título grande y botón de cristal */
 .comunidad.lux:not(.viendo-perfil) .hoja-cab{display:flex;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 18px 6px;margin:0;border:0;background:none}
@@ -2282,6 +2282,17 @@ body .hoja.comunidad.lux .hoja-caja::before,body .hoja.comunidad.lux .hoja-caja:
 .lx-media video{opacity:0;transition:opacity .6s}
 .lx-media img{opacity:0;transition:opacity .45s ease}
 .lx-media img.listo{opacity:1}
+.pl-nomreal{margin:0 0 6px;font:600 1.5rem/1.2 'Montserrat Lode',-apple-system,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;overflow-wrap:anywhere}
+.lx-vidrio{position:absolute;left:90px;bottom:47px;transform:translateY(50%);pointer-events:none;animation:lxVidrioEntra 1.4s cubic-bezier(.25,.7,.3,1) .15s both}
+.lx-vidrio i{position:absolute;inset:0;-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat}
+.lx-vidrio .r{background:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.05) 42%,rgba(255,255,255,.02) 62%,rgba(255,255,255,.12) 100%);-webkit-backdrop-filter:brightness(1.5) contrast(1.12) saturate(1.3);backdrop-filter:brightness(1.5) contrast(1.12) saturate(1.3)}
+.lx-vidrio .l{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.55));-webkit-mask:var(--m) 0 0/100% 100% no-repeat,var(--m) 0 1.4px/100% 100% no-repeat;-webkit-mask-composite:source-out;mask:var(--m) 0 0/100% 100% no-repeat subtract,var(--m) 0 1.4px/100% 100% no-repeat}
+.lx-vidrio .c{background:rgba(255,255,255,.34);-webkit-mask:var(--m) 0 0/100% 100% no-repeat,var(--m) 0 -1.2px/100% 100% no-repeat;-webkit-mask-composite:source-out;mask:var(--m) 0 0/100% 100% no-repeat subtract,var(--m) 0 -1.2px/100% 100% no-repeat}
+.lx-vidrio .b{display:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 50%,transparent 62%) 0 0/260% 100% no-repeat}
+.lx-card.centrada .lx-vidrio .b{display:block;animation:lxBrillo 4.2s ease-in-out .8s infinite}
+@keyframes lxVidrioEntra{from{opacity:0;transform:translateY(50%) scale(1.04)}to{opacity:1;transform:translateY(50%)}}
+@keyframes lxBrillo{0%{background-position:120% 0}55%,100%{background-position:-20% 0}}
+@media (prefers-reduced-motion:reduce){.lx-vidrio{animation:none}.lx-card.centrada .lx-vidrio .b{animation:none;display:none}}
 .lx-av{position:absolute;left:18px;bottom:18px;width:58px;height:58px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#2a2a30,#111);border:1.5px solid rgba(255,255,255,.8);box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 0 4px rgba(255,255,255,.1)}
 .lx-av img{width:100%;height:100%;object-fit:cover;display:block}
 .lx-av span{font:800 1.4rem 'Unbounded Lode',sans-serif;color:#fff}
@@ -2306,12 +2317,11 @@ body .hoja.comunidad.lux .hoja-caja::before,body .hoja.comunidad.lux .hoja-caja:
 
 /* ---------- perfil ---------- */
 .comunidad.lux.viendo-perfil .com-perfil{padding:0;background:#050506}
-.pl{position:relative;min-height:100%;color:#f4f4f5;background:#050506;overflow:hidden;font-family:'Montserrat Lode',-apple-system,system-ui,sans-serif}
+.pl{position:relative;min-height:100%;color:#f4f4f5;background:#000;overflow:hidden;font-family:'Montserrat Lode',-apple-system,system-ui,sans-serif}
 .pl-barra{position:sticky;top:0;z-index:6;height:0}
 .pl-barra>div{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
 .pl.fijo .pl-barra>div{background:rgba(8,8,10,.62);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);border-bottom-color:rgba(255,255,255,.08)}
-.pl-barra .pl-titulo{flex:1;min-width:0;text-align:center;font:800 1.2rem/1.2 'Unbounded Lode','Archivo Ancha','Arial Black',sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 16px rgba(0,0,0,.6),0 0 2px rgba(0,0,0,.35)}
-.pl-barra .pl-titulo em{font-style:normal;color:var(--brasa);text-shadow:0 0 18px rgba(255,106,31,.5),0 2px 12px rgba(0,0,0,.5)}
+.pl-barra .pl-titulo{flex:1;min-width:0;text-align:center;font:800 1.2rem/1.2 'Unbounded Lode','Archivo Ancha','Arial Black',sans-serif;letter-spacing:-.01em;text-transform:none;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 16px rgba(0,0,0,.6),0 0 2px rgba(0,0,0,.35)}
 .pl.fijo .pl-titulo{color:#fff}
 .pl-hero{position:relative;z-index:2;height:calc(min(100vw,640px) * 9 / 16 + env(safe-area-inset-top));min-height:0;overflow:visible;isolation:isolate}
 .pl-media{position:absolute;left:0;right:0;bottom:0;top:env(safe-area-inset-top);z-index:-3;overflow:hidden;background:#0b0b0c}
@@ -2324,36 +2334,33 @@ body .hoja.comunidad.lux .hoja-caja::before,body .hoja.comunidad.lux .hoja-caja:
 .pl-media .borroso{filter:blur(28px) saturate(130%) brightness(.8);transform:scale(1.3)}
 .pl-difu{position:absolute;left:0;right:0;bottom:0;height:24%;z-index:-2;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 62%);mask-image:linear-gradient(180deg,transparent,#000 62%)}
 .pl-velo{position:absolute;inset:0;z-index:-1;pointer-events:none;background:
-  linear-gradient(180deg,#050506 0,#050506 env(safe-area-inset-top),rgba(5,5,6,.35) calc(env(safe-area-inset-top) + 1px),rgba(5,5,6,0) 30%,rgba(5,5,6,0) 74%,rgba(5,5,6,.55) 88%,#050506 100%),
-  radial-gradient(60% 40% at 88% 100%,rgba(255,96,20,.3),rgba(255,96,20,0) 72%),
-  radial-gradient(50% 30% at 0% 100%,rgba(255,120,40,.14),rgba(255,120,40,0) 70%)}
-.pl-media.vacio{background:radial-gradient(60% 45% at 72% 42%,rgba(255,106,31,.32),rgba(255,106,31,0) 70%),radial-gradient(50% 35% at 15% 85%,rgba(255,140,60,.16),rgba(255,140,60,0) 70%),#0a0a0b}
+  linear-gradient(180deg,#000 0,#000 env(safe-area-inset-top),rgba(0,0,0,.35) calc(env(safe-area-inset-top) + 1px),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 74%,rgba(0,0,0,.55) 88%,#000 100%),
+  radial-gradient(60% 40% at 88% 100%,rgba(255,45,61,.26),rgba(255,45,61,0) 72%),
+  radial-gradient(50% 34% at 0% 100%,rgba(29,77,255,.2),rgba(29,77,255,0) 70%)}
+.pl-media.vacio{background:radial-gradient(60% 45% at 72% 42%,rgba(255,45,61,.32),rgba(255,45,61,0) 70%),radial-gradient(50% 35% at 15% 85%,rgba(29,77,255,.16),rgba(29,77,255,0) 70%),#0a0a0b}
 .pl-media.vacio::after{content:'';position:absolute;inset:0;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:25% 100%,100% 20%;background-position:-1px 0,0 -1px}
-.pl-media.vacio span{position:absolute;right:-6%;top:6%;font:800 min(78vw,420px)/1 'Unbounded Lode','Arial Black',sans-serif;color:rgba(255,120,50,.09);text-shadow:0 0 60px rgba(255,106,31,.25);text-transform:uppercase}
-.pl-ret{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:25% 100%;background-position:-1px 0}
+.pl-media.vacio span{position:absolute;right:-6%;top:6%;font:800 min(78vw,420px)/1 'Unbounded Lode','Arial Black',sans-serif;color:rgba(255,45,61,.09);text-shadow:0 0 60px rgba(255,45,61,.25);text-transform:uppercase}
+.pl-ret{display:none;position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:25% 100%;background-position:-1px 0}
 .pl-ret.abajo{-webkit-mask-image:linear-gradient(180deg,transparent,#000 70%);mask-image:linear-gradient(180deg,transparent,#000 70%)}
-.pl-av{position:absolute;z-index:3;left:20px;bottom:-58px;width:116px;height:116px;border-radius:50%;padding:3px;background:#050506;border:1px solid rgba(255,140,70,.75);box-shadow:0 0 0 6px rgba(255,106,31,.08),0 0 34px rgba(255,106,31,.55),0 0 80px rgba(255,106,31,.25)}
+.pl-av{position:absolute;z-index:3;left:20px;bottom:-58px;width:116px;height:116px;border-radius:50%;padding:3px;background:#000;border:1px solid rgba(255,90,100,.75);box-shadow: 0 0 0 6px rgba(255,45,61,.07),0 0 30px rgba(255,45,61,.45),0 0 70px rgba(29,77,255,.3)}
 .pl-av>div{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#2a2a30,#111)}
 .pl-av img{width:100%;height:100%;object-fit:cover}.pl-av span{font:800 2.6rem 'Unbounded Lode',sans-serif;color:#fff}
 .pl-hero .pl-chip{position:absolute;right:16px;bottom:-40px;padding:7px 13px;border-radius:999px;font-size:.78rem;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.38);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .pl-hero .pl-chip b{color:var(--ambar);font-weight:600}
-.pl-cuerpo{position:relative;z-index:1;padding:74px 20px calc(48px + env(safe-area-inset-bottom));background:
-  radial-gradient(90% 26% at 0% 8%,rgba(255,90,20,.16),rgba(255,90,20,0) 70%),
-  radial-gradient(80% 22% at 100% 58%,rgba(255,110,30,.13),rgba(255,110,30,0) 70%),
-  radial-gradient(90% 20% at 20% 100%,rgba(255,80,20,.12),rgba(255,80,20,0) 70%)}
-.pl-cuerpo::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:25% 100%;background-position:-1px 0}
+.pl-cuerpo{position:relative;z-index:1;padding:70px 20px calc(48px + env(safe-area-inset-bottom));background:#000}
+.pl-cuerpo::before{display:none;content:'';position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:25% 100%;background-position:-1px 0}
 .pl-cuerpo>*{position:relative}
 .pl-etq{display:block;font:500 .7rem/1.3 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.06em;color:var(--tx3);text-transform:lowercase}
 .pl-etq::before{content:'[ '}.pl-etq::after{content:' ]'}
 .pl-nom{margin:10px 0 8px;font:800 2.3rem/1.02 'Unbounded Lode','Archivo Ancha','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:-.015em;color:#fff;overflow-wrap:anywhere}
-.pl-nom em{font-style:normal;color:var(--brasa);text-shadow:0 0 24px rgba(255,106,31,.45)}
+.pl-nom em{font-style:normal;color:var(--brasa);text-shadow:0 0 24px rgba(255,45,61,.45)}
 .pl-id{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:.9rem;color:var(--tx2)}
 .pl-rango{color:#fff;font-weight:500;letter-spacing:.02em}
 .pl-rango::before,.pl-rango::after{color:var(--brasa);font-weight:300}
 .pl-rango::before{content:'[ '}.pl-rango::after{content:' ]'}
 .pl-bio{margin:14px 0 0;max-width:34em;font-size:.92rem;line-height:1.5;color:#c9c9ce}
 .pl-acc{display:flex;align-items:center;gap:10px;margin:20px 0 6px}
-.pl-pild{flex:0 1 auto;min-width:0;height:42px;padding:0 20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .9rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.01em;color:#fff;cursor:pointer;background:rgba(255,106,31,.14);border:1px solid rgba(255,122,52,.85);box-shadow:0 0 22px rgba(255,106,31,.22),inset 0 1px 0 rgba(255,255,255,.12);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .25s,border-color .25s,color .25s,box-shadow .25s}
+.pl-pild{flex:0 1 auto;min-width:0;height:42px;padding:0 20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .9rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.01em;color:#fff;cursor:pointer;background:rgba(255,45,61,.14);border:1px solid rgba(255,64,78,.85);box-shadow:0 0 22px rgba(255,45,61,.22),inset 0 1px 0 rgba(255,255,255,.12);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .25s,border-color .25s,color .25s,box-shadow .25s}
 .pl-pild:active{transform:scale(.96)}
 .pl-pild.sec,.pl-pild.siguiendo{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.22);box-shadow:none;color:#e6e6ea}
 .pl-pild:disabled{opacity:.6}
@@ -2378,7 +2385,7 @@ button.pl-mod:active{background:rgba(255,255,255,.04)}
 .pl-recs{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .pl-rec{display:grid;grid-template-columns:58px 1fr auto;align-items:stretch;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:rgba(255,255,255,.025);animation:plSube .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms + 120ms)}
 .pl-rec .num{display:grid;place-items:center;border-right:1px solid rgba(255,255,255,.12);font:300 1.35rem 'Montserrat Lode',system-ui,sans-serif;color:var(--tx3)}
-.pl-rec:first-child .num{color:var(--brasa);background:rgba(255,106,31,.08)}
+.pl-rec:first-child .num{color:var(--brasa);background:rgba(255,45,61,.08)}
 .pl-rec .txt{min-width:0;padding:12px 14px}
 .pl-rec .txt span{display:block;font-size:.88rem;font-weight:500;color:#f1f1f3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl-rec .txt b{display:block;margin-top:4px;font:800 .95rem 'Unbounded Lode','Arial Black',sans-serif;color:#fff;letter-spacing:-.01em}
@@ -11564,6 +11571,30 @@ void main(){
     if (!r.ok) { const err = new Error(d.error || 'Algo falló (' + r.status + ').'); err.datos = d; throw err; }
     return d;
   }
+  /* v225 · Si el usuario tiene foto o video de fondo y la portada pública no salió de ese fondo (se eligió antes de
+     tener perfil, o no se llegó a subir), se rehace una vez desde el fondo. Sin portada, los demás veían el video predeterminado. */
+  async function repararPortada() {
+    if (!pp) return;
+    if (!fondoLeido) { try { fondoLocal = (await fondoGuardado()) || null; fondoLeido = true; } catch (e) { return; } }
+    if (!fondoLocal || !fondoLocal.blob || (pp.portadaDe === fondoLocal.t && pp.portada)) return;
+    try {
+      let src = '', asp = 0, u = '';
+      if (fondoLocal.tipo === 'video') {
+        const cuadro = await fotoDeVideo(fondoLocal.blob); if (!cuadro) return;
+        const r = fondoLocal.rect;
+        const lz = r && r.w > 0 ? await lienzoRecortado(cuadro, r, 1400) : null;
+        src = lz ? lz.toDataURL('image/jpeg', 0.9) : cuadro;
+        if (lz) asp = lz.width / lz.height;
+      } else {
+        u = URL.createObjectURL(fondoLocal.blob); src = u;
+        asp = await new Promise((ok) => { const im = new Image(); im.onload = () => ok(im.naturalWidth / Math.max(1, im.naturalHeight)); im.onerror = () => ok(0); im.src = u; });
+      }
+      const port = await reducirPortada(src, asp);
+      if (u) URL.revokeObjectURL(u);
+      if (!port) return;
+      pp.portada = port; pp.portadaDe = fondoLocal.t; pp.portadaPend = true; guardarPP();
+    } catch (e) { /* se intenta en la próxima sincronización */ }
+  }
   function fotoNitida(src, lado, maxLen) { // cuadrada, suavizado alto y la mejor calidad que quepa en maxLen caracteres
     return new Promise((ok) => {
       if (!src) return ok('');
@@ -11641,6 +11672,7 @@ void main(){
     if (sincronizando) return sincronizando;
     sincronizando = (async () => {
       try {
+        try { await repararPortada(); } catch (e) { /* si el fondo aún no se puede leer, se reintenta luego */ }
         const foto = await fotoNitida(fotoPerfil(), 420, 86000), mini = await fotoNitida(fotoPerfil(), 144, 11500); // v223: más nítidas (límites del servidor: 90 000 y 12 000)
         const push = await pushActual();
         const cuerpo = { nombre: usuario.nombre || '', foto, mini, publico: pp.publico !== false, datos: datosPublicos(), push };
@@ -11826,7 +11858,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v224'; // igual que APP en sw.js
+  const VERSION_APP = 'v225'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -13142,7 +13174,7 @@ void main(){
       }
       await fondoGuardado(reg);
       fondoLocal = reg; fondoLeido = true;
-      if (pp) { const port = await reducirPortada(fotoPublica, asp); if (port) { pp.portada = port; pp.portadaPend = true; guardarPP(); sincronizarPerfil(true); } }
+      if (pp) { const port = await reducirPortada(fotoPublica, asp); if (port) { pp.portada = port; pp.portadaDe = reg.t; pp.portadaPend = true; guardarPP(); sincronizarPerfil(true); } }
       pintarFondoPerfil();
       if (pp && $('ppPortada')) pintarPerfilPublico();
       aviso(esVideo ? 'Video de fondo listo ✓' : 'Foto de fondo lista ✓');
@@ -13153,7 +13185,7 @@ void main(){
     if (!await confirmar('¿Quitar tu fondo? Volverá la animación de LODE.', 'Quitar')) return;
     try { await fondoGuardado(null); } catch (e) {}
     fondoLocal = null;
-    if (pp && pp.portada) { pp.portada = ''; pp.portadaPend = true; guardarPP(); sincronizarPerfil(true); }
+    if (pp && pp.portada) { pp.portada = ''; delete pp.portadaDe; pp.portadaPend = true; guardarPP(); sincronizarPerfil(true); }
     pintarFondoPerfil();
     if (pp && $('ppPortada')) pintarPerfilPublico();
   }
@@ -13459,52 +13491,52 @@ void main(){
     catch (e) { aviso(e.message); }
   }
 
-  /* --- v223 · nombre real de cristal casi transparente en la tarjeta (se pinta una vez en un canvas) ---
-     Antes: el @usuario con un relleno blanco esmerilado (mate). Ahora: nombre de pila y, si cabe, el apellido;
-     letras casi transparentes con el canto iluminado y una sombra suave por fuera para que se lean sobre cualquier fondo. */
+  /* --- v225 · nombre real en letras de cristal líquido (las mismas capas que el «Lode» de la bienvenida) ---
+     El texto se pinta una vez, blanco sobre transparente, y sirve de máscara para cuatro capas: cuerpo casi
+     transparente que aclara lo de detrás, canto superior iluminado, canto inferior tenue y un brillo que pasa
+     (solo en la tarjeta centrada). Todos los nombres van al mismo tamaño; si nombre y apellido no caben, solo el nombre. */
   const VIDEO_DEF = 'portada-anim.mp4', POSTER_DEF = 'portada-anim.jpg'; // video predeterminado del perfil sin fondo propio
+  const FUENTE_VIDRIO = (fs) => '600 ' + fs + "px 'Montserrat Lode',-apple-system,system-ui,sans-serif";
   function nombreReal(p) {
     const pal = String((p && p.nombre) || '').trim().split(/\s+/).filter(Boolean);
-    if (!pal.length) return ['@' + ((p && p.usuario) || '')];
+    if (!pal.length) return [(p && p.usuario) || ''];
     return pal.length > 1 ? [pal[0] + ' ' + pal[1], pal[0]] : [pal[0]];
   }
-  function elegirNombre(ctx, opciones, ancho, maxFs, minBueno, minFs) {
-    const medir = (s, fs) => { ctx.font = '700 ' + fs + 'px ' + FUENTE_TARJ; return ctx.measureText(s).width; };
-    let r = null;
-    for (const t of opciones) {
-      r = { t, fs: Math.min(maxFs, Math.floor(100 * ancho / Math.max(1, medir(t, 100)))) };
-      if (r.fs >= minBueno) return r;
-    }
-    if (r.fs < minFs) { // ni el nombre de pila cabe: tamaño mínimo y recortado
-      r.fs = minFs; let t = r.t;
-      if (medir(t, minFs) > ancho) { while (t.length > 2 && medir(t + '…', minFs) > ancho) t = t.slice(0, -1); r.t = t + '…'; }
-    }
-    return r;
+  const mascarasLux = new Map(); // texto|tamaño → Promise<{ url, w, h }>
+  function mascaraTexto(t, fs) {
+    const k = t + '|' + fs;
+    if (mascarasLux.has(k)) return mascarasLux.get(k);
+    const pr = new Promise((ok) => {
+      const dpr = Math.min(3, window.devicePixelRatio || 1), c = document.createElement('canvas'), x = c.getContext('2d');
+      if (!x) { ok(null); return; }
+      x.font = FUENTE_VIDRIO(fs);
+      const w = Math.ceil(x.measureText(t).width + fs * 0.16), h = Math.ceil(fs * 1.32);
+      c.width = Math.max(1, Math.round(w * dpr)); c.height = Math.max(1, Math.round(h * dpr));
+      x.setTransform(dpr, 0, 0, dpr, 0, 0); x.font = FUENTE_VIDRIO(fs); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+      x.fillText(t, fs * 0.08, h - fs * 0.3);
+      c.toBlob((b) => ok(b ? { url: URL.createObjectURL(b), w, h } : null), 'image/png');
+    });
+    mascarasLux.set(k, pr);
+    if (mascarasLux.size > 80) { const [k0, p0] = mascarasLux.entries().next().value; mascarasLux.delete(k0); p0.then((m) => { if (m) setTimeout(() => URL.revokeObjectURL(m.url), 3000); }); }
+    return pr;
   }
-  function pintarNombreVidrio(cv, opciones) {
-    const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const x = 18 + 58 + 14, ancho = W - x - 18; // a la derecha de la foto de perfil (58 px a 18 px del borde)
-    const { t, fs } = elegirNombre(ctx, opciones, ancho, Math.round(Math.min(H * 0.3, 64)), 34, 22);
-    ctx.font = '700 ' + fs + 'px ' + FUENTE_TARJ; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    const y = H - 18 - 29 + fs * 0.36; // centrado con la foto
-    const forma = (c) => c.fillText(t, x, y);
-    // 1) sombra suave solo por fuera de las letras
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = Math.max(8, fs * 0.3); ctx.shadowOffsetY = Math.max(1, fs * 0.04);
-    ctx.fillStyle = '#000'; forma(ctx); ctx.restore();
-    ctx.globalCompositeOperation = 'destination-out'; forma(ctx);
-    ctx.globalCompositeOperation = 'source-over';
-    // 2) cuerpo casi transparente: deja ver el fondo, sin esmerilado
-    const arriba = y - fs * 0.75, abajo = y + fs * 0.1;
-    const g = ctx.createLinearGradient(0, arriba, 0, abajo);
-    g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.5, 'rgba(255,255,255,.06)'); g.addColorStop(1, 'rgba(255,255,255,.12)');
-    ctx.fillStyle = g; forma(ctx);
-    // 3) canto de cristal: brillo arriba, más tenue en medio
-    const gs = ctx.createLinearGradient(0, arriba, 0, abajo);
-    gs.addColorStop(0, 'rgba(255,255,255,.96)'); gs.addColorStop(0.55, 'rgba(255,255,255,.55)'); gs.addColorStop(1, 'rgba(255,255,255,.8)');
-    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.1, fs / 30); ctx.strokeStyle = gs; ctx.strokeText(t, x, y);
+  function tamanoNombreLux() { // uno solo para todas las tarjetas: depende del ancho de la tarjeta, no del nombre
+    const W = ($('comLista') && $('comLista').clientWidth) || 360;
+    return Math.max(26, Math.min(40, Math.round(W * 0.09)));
+  }
+  async function pintarNombreLux(card) {
+    const caja = card.querySelector('.lx-vidrio'); if (!caja) return;
+    const fs = tamanoNombreLux(), ancho = Math.max(60, (card.clientWidth || $('comLista').clientWidth || 360) - 90 - 18);
+    try { if (document.fonts && document.fonts.load) await document.fonts.load(FUENTE_VIDRIO(fs)); } catch (e) { /* nada */ }
+    const x = document.createElement('canvas').getContext('2d'); if (!x) return;
+    x.font = FUENTE_VIDRIO(fs);
+    const ops = card._nom || [card.dataset.u];
+    let t = ops.find((o) => x.measureText(o).width + fs * 0.16 <= ancho) || ops[ops.length - 1];
+    if (x.measureText(t).width + fs * 0.16 > ancho) { while (t.length > 2 && x.measureText(t + '…').width + fs * 0.16 > ancho) t = t.slice(0, -1); t += '…'; }
+    const m = await mascaraTexto(t, fs);
+    if (!m || !caja.isConnected) return;
+    caja.style.width = m.w + 'px'; caja.style.height = m.h + 'px';
+    caja.style.setProperty('--m', 'url("' + m.url + '")');
   }
 
   /* --- tarjetas de la búsqueda --- */
@@ -13528,9 +13560,9 @@ void main(){
       img.addEventListener('load', () => img.classList.add('listo'));
       img.src = sinFondo ? POSTER_DEF : medioUrl(p.usuario, 'tarjeta', md.tarjeta || '');
       media.append(img);
-      const cv = el('canvas', null, 'lx-nom'); cv.setAttribute('aria-hidden', 'true');
-      const nombres = nombreReal(p); card._nom = nombres;
-      const repintar = () => { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => pintarNombreVidrio(cv, nombres)); else pintarNombreVidrio(cv, nombres); };
+      const cv = el('div', null, 'lx-vidrio'); cv.setAttribute('aria-hidden', 'true');
+      ['r', 'l', 'c', 'b'].forEach((k2) => cv.append(el('i', null, k2)));
+      card._nom = nombreReal(p);
       img.addEventListener('error', () => { // servidor sin la foto de tarjeta: el video predeterminado
         if (img.dataset.f) return; img.dataset.f = '1';
         card.dataset.def = '1'; card.dataset.vid = ''; img.src = POSTER_DEF;
@@ -13554,7 +13586,7 @@ void main(){
       card.addEventListener('click', () => abrirTarjetaLux(card, p));
       card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirTarjetaLux(card, p); } });
       lista.append(card);
-      requestAnimationFrame(repintar);
+      requestAnimationFrame(() => pintarNombreLux(card));
     });
     activarScrollLux();
   }
@@ -13564,7 +13596,7 @@ void main(){
     if (!lista.dataset.lux) {
       lista.dataset.lux = '1';
       lista.addEventListener('scroll', () => { if (!LUX.raf) LUX.raf = requestAnimationFrame(tickLux); }, { passive: true });
-      window.addEventListener('resize', () => { if (!$('comunidad').hidden && $('comunidad').classList.contains('lux')) document.querySelectorAll('#comLista .lx-card').forEach((c) => { const cv = c.querySelector('.lx-nom'); if (cv) pintarNombreVidrio(cv, c._nom || ['@' + c.dataset.u]); }); });
+      window.addEventListener('resize', () => { if (!$('comunidad').hidden && $('comunidad').classList.contains('lux')) document.querySelectorAll('#comLista .lx-card').forEach((c) => pintarNombreLux(c)); });
     }
     LUX.raf = requestAnimationFrame(tickLux);
   }
@@ -13588,7 +13620,8 @@ void main(){
     document.querySelectorAll('#comLista .lx-media video').forEach((v) => { v.pause(); v.remove(); });
   }
   function centrarVideoLux(card) {
-    LUX.centrada = card;
+    if (LUX.centrada && LUX.centrada !== card) LUX.centrada.classList.remove('centrada');
+    LUX.centrada = card; if (card) card.classList.add('centrada');
     pararVideoTarjeta();
     if (!card || (!card.dataset.vid && !card.dataset.def)) return;
     LUX.esperaVid = setTimeout(async () => { // solo si se queda centrada un momento: no se descargan videos al pasar rápido
@@ -13656,21 +13689,15 @@ void main(){
     const w = pal[0], i = Math.max(0, Math.floor((w.length - 1) / 2));
     h.append(w.slice(0, i)); h.append(el('em', w.charAt(i))); h.append(w.slice(i + 1));
   }
-  function ponerNombreBarra(h, nombre, usuario) { // v223: el nombre, más grande y siempre visible arriba del perfil
-    const pal = String(nombre || '').trim().split(/\s+/).filter(Boolean);
-    const ops = pal.length ? [pal.join(' '), pal.slice(0, 2).join(' '), pal[0]].filter((o, i, a) => a.indexOf(o) === i) : ['@' + usuario];
+  function ponerUsuarioBarra(h, usuario) { // v225: el @usuario, en blanco y siempre visible arriba del perfil
+    const t = '@' + usuario;
     const ajustar = () => {
       const ancho = h.clientWidth;
-      const c = document.createElement('canvas').getContext('2d'); c.font = "800 100px 'Unbounded Lode','Arial Black',sans-serif";
-      let t = ops[0], fs = 23;
-      if (ancho) for (const o of ops) {
-        t = o; fs = Math.min(23, Math.floor(100 * ancho / (c.measureText(o.toUpperCase()).width * 1.04)));
-        if (fs >= 17) break;
-      }
-      h.textContent = ''; if (t.charAt(0) === '@') h.append(t); else nombreConAcento(h, t);
-      h.style.fontSize = Math.max(15, fs) + 'px';
+      const c = document.createElement('canvas').getContext('2d');
+      let fs = 21;
+      if (ancho && c) { c.font = "800 100px 'Unbounded Lode','Arial Black',sans-serif"; fs = Math.min(21, Math.floor(100 * ancho / (c.measureText(t).width * 1.04))); }
+      h.textContent = t; h.style.fontSize = Math.max(14, fs) + 'px';
     };
-    h.setAttribute('aria-label', pal.join(' ') || '@' + usuario);
     ajustar(); requestAnimationFrame(ajustar);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (h.isConnected) ajustar(); });
   }
@@ -13731,7 +13758,7 @@ void main(){
     const titulo = el('span', null, 'pl-titulo'); titulo.setAttribute('role', 'heading'); titulo.setAttribute('aria-level', '1');
     const mas = botonRedondo(SVG_MAS, 'Más opciones');
     bi.append(atras, titulo, mas); barra.append(bi);
-    ponerNombreBarra(titulo, (pista && pista.nombre) || '', u);
+    ponerUsuarioBarra(titulo, u);
     // encabezado con video
     const hero = el('header', null, 'pl-hero');
     const media = el('div', null, 'pl-media');
@@ -13766,7 +13793,7 @@ void main(){
     // medios definitivos (si no venía de una tarjeta, o si es el propio con su video local)
     if (!pista || propio || !pista.src) heroMedia(media, p, pista && pista.src ? pista : null, propio);
     else if (p.portada && !pista.def && /^data:image\//.test(p.portada)) mejorarPoster(media, p.portada);
-    ponerNombreBarra(titulo, p.nombre, p.usuario);
+    ponerUsuarioBarra(titulo, p.usuario);
     if (propio) subirMediosLux();
     if (p.foto || !av.querySelector('img')) { // v223: la foto nítida entra sobre la mini sin parpadeo
       const nuevo = avatarDe(p.foto, p.nombre || p.usuario, ''), im = nuevo.querySelector('img');
@@ -13786,7 +13813,8 @@ void main(){
     cuerpo.textContent = ''; cuerpo.classList.add('pl-entra');
     // nombre, @usuario y rango
     const cab = el('div');
-    const id = el('div', null, 'pl-id'); id.append(el('span', '@' + p.usuario), el('span', (d.rango && d.rango.n) || 'Novato', 'pl-rango')); cab.append(id);
+    if (p.nombre) cab.append(el('h2', p.nombre, 'pl-nomreal')); // v225: el nombre real, debajo de la foto
+    const id = el('div', null, 'pl-id'); id.append(el('span', (d.rango && d.rango.n) || 'Novato', 'pl-rango')); cab.append(id);
     if (d.bio) cab.append(el('p', d.bio, 'pl-bio'));
     cuerpo.append(cab);
     // acciones

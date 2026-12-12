@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v224'`);
-- `APP` en `sw.js` (`'lode-app-v224'`).
+- `VERSION_APP` en `index.html` (ahora `'v225'`);
+- `APP` en `sw.js` (`'lode-app-v225'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,9 +155,15 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v224, 12 dic 2026)
+## 4. Estado actual (v225, 12 dic 2026)
 
-**v224 (PR `claude/perfil-franja-v224`): el fondo del perfil público es una franja horizontal arriba**
+**v225 (PR `claude/perfil-glass-v225`): ajustes de Alejandro al perfil público y la búsqueda**
+- Tarjetas: el nombre real va en letras de cristal líquido, las mismas capas que el «Lode» de la bienvenida (`.bv-nombre`): el texto se pinta una vez en un canvas (blanco sobre transparente, Montserrat 600) y sirve de máscara (`--m`, `mascaraTexto`) para cuerpo casi transparente con `backdrop-filter: brightness/contrast/saturate`, canto superior, canto inferior y un brillo que pasa solo en la tarjeta centrada (`.lx-card.centrada`). Entra con `lxVidrioEntra`. Todos los nombres al mismo tamaño (`tamanoNombreLux`, 9 % del ancho de la tarjeta); si nombre y apellido no caben, solo el nombre. Ya no hay canvas `.lx-nom` con contornos.
+- Perfil: arriba el `@usuario` en blanco (`ponerUsuarioBarra`); el nombre real debajo de la foto (`.pl-nomreal`). Fondo negro liso: sin la retícula de rayas (`.pl-ret`, `.pl-cuerpo::before`) ni los brillos naranjas del cuerpo.
+- Paleta del perfil y la búsqueda: rojo de la app (`--brasa: #ff2d3d`) con toques de azul (`--ambar: #8fb4ff`, brillos `rgba(29,77,255,…)`) en lugar del naranja.
+- Portada pública: `repararPortada()` (en `sincronizarPerfil`) la rehace una vez desde el fondo guardado en el teléfono si no salió de ese fondo (`pp.portadaDe` ≠ `fondoLocal.t`). Alejandro tenía foto de fondo y los demás veían el video predeterminado porque el servidor no tenía su portada.
+
+**v224 (PR `claude/perfil-franja-v224`, publicado en #29): el fondo del perfil público es una franja horizontal arriba**
 - `.pl-hero` mide 16:9 del ancho (máx. 640 px) más la zona segura de arriba; `.pl-media` empieza bajo la zona segura, así una foto o video horizontal se ve completo de arriba y de los lados. Antes ocupaba `min(66svh, 560px)` y se difuminaba hasta media pantalla.
 - El difuminado solo cubre el último cuarto de la franja (`.pl-difu` 24 %, `.pl-velo` transparente hasta el 74 %). La foto de perfil (116 px) sigue centrada en el borde inferior de la franja y la píldora «días este mes» pasa a su derecha, debajo del borde.
 - El vuelo tarjeta ↔ perfil usa el rectángulo de `.pl-media`.
