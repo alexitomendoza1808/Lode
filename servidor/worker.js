@@ -221,18 +221,41 @@ async function enlazarPush(env, usuario, sub) { // el teléfono del dueño recib
     .bind(sub.endpoint, usuario, k.p256dh, k.auth, Date.now()).run();
   return true;
 }
+/* v222 · Rendimiento con muchos usuarios: índices para las consultas más repetidas (se crean una sola vez;
+   «IF NOT EXISTS» hace que después no cuesten nada) y la lista de destacados guardada 30 s en memoria. */
+let indicesListos = false;
+async function indicesPerfil(env) {
+  if (indicesListos) return;
+  indicesListos = true;
+  const sql = [
+    'CREATE INDEX IF NOT EXISTS ix_perfiles_token ON perfiles(token)',
+    'CREATE INDEX IF NOT EXISTS ix_perfiles_rank ON perfiles(publico, oculto, puntos DESC)',
+    'CREATE INDEX IF NOT EXISTS ix_seguidores_seguido ON seguidores(seguido, ts)',
+    'CREATE INDEX IF NOT EXISTS ix_seguidores_seguidor ON seguidores(seguidor, ts)',
+    'CREATE INDEX IF NOT EXISTS ix_likes_usuario ON likes(usuario, item)',
+    'CREATE INDEX IF NOT EXISTS ix_notifs_usuario ON notifs(usuario, ts)',
+    'CREATE INDEX IF NOT EXISTS ix_reportes_usuario ON reportes(usuario)'
+  ];
+  try { await env.DB.batch(sql.map((q) => env.DB.prepare(q))); }
+  catch (e) { for (const q of sql) { try { await env.DB.prepare(q).run(); } catch (e2) { /* tabla o columna que no existe: se omite */ } } }
+}
+let destacados = { t: 0, datos: null };
 async function rutaPerfil(req, env, ruta) {
   const url = new URL(req.url);
+  await indicesPerfil(env);
   if (req.method === 'GET' && ruta === '/perfil/buscar') {
-    if (!await limite(env, 'b|' + await ipHash(req), 90, 60000)) return resp(req, { error: 'demasiadas búsquedas, espera un momento' }, 429);
     const q = texto(url.searchParams.get('q') || '', 30).toLowerCase().replace(/^@/, '').replace(/[%_\\]/g, '');
+    if (!q && destacados.datos && Date.now() - destacados.t < 30000) return resp(req, destacados.datos);
+    if (!await limite(env, 'b|' + await ipHash(req), 90, 60000)) return resp(req, { error: 'demasiadas búsquedas, espera un momento' }, 429);
     const sql = q
       ? 'SELECT usuario, nombre, mini, datos, length(portada) > 0 AS conPortada FROM perfiles WHERE publico = 1 AND oculto = 0 AND (usuario LIKE ? OR lower(nombre) LIKE ?) ORDER BY (usuario = ?) DESC, puntos DESC LIMIT 25'
       : 'SELECT usuario, nombre, mini, datos, length(portada) > 0 AS conPortada FROM perfiles WHERE publico = 1 AND oculto = 0 ORDER BY puntos DESC LIMIT 25';
     const st = q ? env.DB.prepare(sql).bind(q + '%', '%' + q + '%', q) : env.DB.prepare(sql);
     const { results } = await st.all();
     const md = await mediosDe(env, results.map((p) => p.usuario));
-    return resp(req, { ok: true, perfiles: results.map((p) => Object.assign(publicoDe(p, false), { medios: md[p.usuario] || {} })) });
+    const salida = { ok: true, perfiles: results.map((p) => Object.assign(publicoDe(p, false), { medios: md[p.usuario] || {} })) };
+    if (!q) destacados = { t: Date.now(), datos: salida };
+    return resp(req, salida);
   }
   if (req.method === 'GET' && ruta.startsWith('/perfil/medio/')) {
     // /perfil/medio/<usuario>/<video|tarjeta>: solo de perfiles públicos; la tarjeta cae a la portada o a la foto
@@ -257,16 +280,21 @@ async function rutaPerfil(req, env, ruta) {
     if (!p) return resp(req, { error: 'no existe o es privado' }, 404);
     const perfil = publicoDe(p, true);
     if (moderador) { perfil.oculto = !!p.oculto; perfil.publico = !!p.publico; }
-    perfil.seguidores = await contarSeguidores(env, u);
-    perfil.siguiendo = await contarSiguiendo(env, u);
-    perfil.medios = (await mediosDe(env, [u]))[u] || {};
-    const { results: lk } = await env.DB.prepare('SELECT item, COUNT(*) AS n FROM likes WHERE usuario = ? GROUP BY item').bind(u).all();
+    // v222: las consultas independientes van a la vez (antes una tras otra)
+    const [seg, sig, md, lkR, ys, mgR] = await Promise.all([
+      contarSeguidores(env, u), contarSiguiendo(env, u), mediosDe(env, [u]),
+      env.DB.prepare('SELECT item, COUNT(*) AS n FROM likes WHERE usuario = ? GROUP BY item').bind(u).all(),
+      yo ? env.DB.prepare('SELECT 1 AS x FROM seguidores WHERE seguidor = ? AND seguido = ?').bind(yo.usuario, u).first() : null,
+      yo ? env.DB.prepare('SELECT item FROM likes WHERE usuario = ? AND quien = ?').bind(u, yo.usuario).all() : null
+    ]);
+    perfil.seguidores = seg;
+    perfil.siguiendo = sig;
+    perfil.medios = md[u] || {};
     perfil.likes = {};
-    lk.forEach((x) => { perfil.likes[x.item] = x.n; });
+    lkR.results.forEach((x) => { perfil.likes[x.item] = x.n; });
     if (yo) {
-      perfil.yoSigo = !!await env.DB.prepare('SELECT 1 AS x FROM seguidores WHERE seguidor = ? AND seguido = ?').bind(yo.usuario, u).first();
-      const { results: mg } = await env.DB.prepare('SELECT item FROM likes WHERE usuario = ? AND quien = ?').bind(u, yo.usuario).all();
-      perfil.meGusta = mg.map((x) => x.item);
+      perfil.yoSigo = !!ys;
+      perfil.meGusta = mgR.results.map((x) => x.item);
     }
     return resp(req, { ok: true, perfil });
   }

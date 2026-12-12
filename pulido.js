@@ -113,3 +113,13 @@
     var v = document.querySelector('[role="tabpanel"]:not([hidden])'); if (v) setTimeout(function () { entrarVista(v); }, 180);
   });
 })();
+
+/* v222 · Mientras se desliza (la página o cualquier lista con scroll) se pone html.desplazando, que pausa las
+   animaciones decorativas (ver <style id="estilo-fluidez"> en index.html). Se quita 180 ms después de soltar. */
+(function () {
+  var raiz = document.documentElement, t = 0;
+  document.addEventListener('scroll', function () {
+    if (t) clearTimeout(t); else raiz.classList.add('desplazando');
+    t = setTimeout(function () { t = 0; raiz.classList.remove('desplazando'); }, 180);
+  }, { capture: true, passive: true });
+})();
