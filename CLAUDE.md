@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v217'`);
-- `APP` en `sw.js` (`'lode-app-v217'`).
+- `VERSION_APP` en `index.html` (ahora `'v218'`);
+- `APP` en `sw.js` (`'lode-app-v218'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -158,6 +158,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 ## 4. Estado actual (v216, 11 dic 2026)
 
 **Publicado en gh-pages**
+- v218 (PR `claude/catalogo-diseno`, pendiente de fusionar): rediseño del catálogo (#hoja) y de las filas del editor. Estilos en `<style id="estilo-catalogo">` tras `pulido.css`. Filtro por las 12 zonas (`ZONAS_CAT`, con color y cuántos hay), cuenta de resultados, buscador con botón de borrar, se listan todos los ejercicios (antes 80). Con vista previa: rejilla de tarjetas 4:3 (cuadros de 160×120, caché `previas3d/<VERSION_3D>-g/`; la imagen solo se pinta mientras la tarjeta se ve). En el iPhone ya no se abre el teclado solo al abrir el catálogo.
 - v217 (PR `claude/catalogo-previas`, pendiente de fusionar): en el editor de rutinas el ejercicio ya no se escribe; cada fila es un botón que abre el catálogo (`abrirHoja`) y «+ Añadir ejercicio» también. Las rutinas guardadas con nombres fuera del catálogo se conservan. Con el avatar nuevo (`avatarNuevo()`), cada fila del catálogo lleva una vista previa animada: tira JPEG de 12 cuadros de una repetición, pintada en el teléfono con un motor 3D oculto (`pintarPrevia`, avanza a mano como `grabar.cjs`) y guardada en la caché `lode-medios-v1` bajo `previas3d/<VERSION_3D>/`; solo se pintan y animan las filas visibles (IntersectionObserver). Sin el avatar nuevo el catálogo se ve como antes.
 - v207–v212: catálogo 3D completo (174 ejercicios) en cuatro rondas de correcciones y revisión automática.
 - v208: sección Administrador.
