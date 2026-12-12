@@ -135,6 +135,8 @@ function limpiarDatos(d) {
     out.musculos = {};
     Object.keys(d.musculos).slice(0, 30).forEach((k) => { if (MUSCULO_RE.test(k)) out.musculos[k] = entero(d.musculos[k], 0, 400); });
   }
+  // v230: los dos colores del perfil público
+  if (d.tema && typeof d.tema === 'object' && /^#[0-9a-f]{6}$/i.test(d.tema.a) && /^#[0-9a-f]{6}$/i.test(d.tema.b)) out.tema = { a: d.tema.a.toLowerCase(), b: d.tema.b.toLowerCase() };
   if (Array.isArray(d.records)) {
     out.records = d.records.slice(0, 8).map((x) => ({ e: texto(x && x.e, 60), p: Math.max(0, Math.min(2000, Math.round((+(x && x.p) || 0) * 10) / 10)), r: entero(x && x.r, 0, 999) })).filter((x) => x.e);
   }
@@ -189,6 +191,7 @@ const publicoDe = (p, completo) => {
   if (completo) return Object.assign(o, { foto: p.foto, portada: p.portada || '', datos: d, actualizado: p.actualizado });
   o.mini = p.mini || '';
   o.sesiones = d.sesiones || 0;
+  if (d.tema) o.tema = d.tema; // v230: la tarjeta de la búsqueda también lleva sus colores
   if (p.conPortada !== undefined) o.portada = !!p.conPortada;
   return o;
 };
