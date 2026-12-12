@@ -2313,20 +2313,20 @@ body .hoja.comunidad.lux .hoja-caja::before,body .hoja.comunidad.lux .hoja-caja:
 .pl-barra .pl-titulo{flex:1;min-width:0;text-align:center;font:800 1.2rem/1.2 'Unbounded Lode','Archivo Ancha','Arial Black',sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 16px rgba(0,0,0,.6),0 0 2px rgba(0,0,0,.35)}
 .pl-barra .pl-titulo em{font-style:normal;color:var(--brasa);text-shadow:0 0 18px rgba(255,106,31,.5),0 2px 12px rgba(0,0,0,.5)}
 .pl.fijo .pl-titulo{color:#fff}
-.pl-hero{position:relative;z-index:2;height:min(66svh,560px);min-height:380px;overflow:visible;isolation:isolate}
-.pl-media{position:absolute;inset:0;z-index:-3;overflow:hidden;background:#0b0b0c}
+.pl-hero{position:relative;z-index:2;height:calc(min(100vw,640px) * 9 / 16 + env(safe-area-inset-top));min-height:0;overflow:visible;isolation:isolate}
+.pl-media{position:absolute;left:0;right:0;bottom:0;top:env(safe-area-inset-top);z-index:-3;overflow:hidden;background:#0b0b0c}
+@media (min-width:700px){.pl-media{left:50%;right:auto;width:640px;margin-left:-320px}}
 .pl-media img.mejor{animation:plFundido .35s ease both}
 @keyframes plFundido{from{opacity:0}to{opacity:1}}
 .pl-media img,.pl-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .pl-media video{opacity:0;transition:opacity .35s}
 .pl-media video.listo{opacity:1}
 .pl-media .borroso{filter:blur(28px) saturate(130%) brightness(.8);transform:scale(1.3)}
-.pl-difu{position:absolute;left:0;right:0;bottom:0;height:46%;z-index:-2;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 62%);mask-image:linear-gradient(180deg,transparent,#000 62%)}
+.pl-difu{position:absolute;left:0;right:0;bottom:0;height:24%;z-index:-2;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 62%);mask-image:linear-gradient(180deg,transparent,#000 62%)}
 .pl-velo{position:absolute;inset:0;z-index:-1;pointer-events:none;background:
-  linear-gradient(180deg,rgba(5,5,6,.55) 0%,rgba(5,5,6,0) 22%,rgba(5,5,6,0) 42%,rgba(5,5,6,.6) 76%,#050506 100%),
-  radial-gradient(75% 42% at 84% 80%,rgba(255,96,20,.42),rgba(255,96,20,0) 72%),
-  radial-gradient(60% 30% at 0% 70%,rgba(255,120,40,.18),rgba(255,120,40,0) 70%),
-  radial-gradient(140% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%)}
+  linear-gradient(180deg,#050506 0,#050506 env(safe-area-inset-top),rgba(5,5,6,.35) calc(env(safe-area-inset-top) + 1px),rgba(5,5,6,0) 30%,rgba(5,5,6,0) 74%,rgba(5,5,6,.55) 88%,#050506 100%),
+  radial-gradient(60% 40% at 88% 100%,rgba(255,96,20,.3),rgba(255,96,20,0) 72%),
+  radial-gradient(50% 30% at 0% 100%,rgba(255,120,40,.14),rgba(255,120,40,0) 70%)}
 .pl-media.vacio{background:radial-gradient(60% 45% at 72% 42%,rgba(255,106,31,.32),rgba(255,106,31,0) 70%),radial-gradient(50% 35% at 15% 85%,rgba(255,140,60,.16),rgba(255,140,60,0) 70%),#0a0a0b}
 .pl-media.vacio::after{content:'';position:absolute;inset:0;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:25% 100%,100% 20%;background-position:-1px 0,0 -1px}
 .pl-media.vacio span{position:absolute;right:-6%;top:6%;font:800 min(78vw,420px)/1 'Unbounded Lode','Arial Black',sans-serif;color:rgba(255,120,50,.09);text-shadow:0 0 60px rgba(255,106,31,.25);text-transform:uppercase}
@@ -2335,7 +2335,7 @@ body .hoja.comunidad.lux .hoja-caja::before,body .hoja.comunidad.lux .hoja-caja:
 .pl-av{position:absolute;z-index:3;left:20px;bottom:-58px;width:116px;height:116px;border-radius:50%;padding:3px;background:#050506;border:1px solid rgba(255,140,70,.75);box-shadow:0 0 0 6px rgba(255,106,31,.08),0 0 34px rgba(255,106,31,.55),0 0 80px rgba(255,106,31,.25)}
 .pl-av>div{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#2a2a30,#111)}
 .pl-av img{width:100%;height:100%;object-fit:cover}.pl-av span{font:800 2.6rem 'Unbounded Lode',sans-serif;color:#fff}
-.pl-hero .pl-chip{position:absolute;right:16px;bottom:22px;padding:7px 13px;border-radius:999px;font-size:.78rem;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.38);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.pl-hero .pl-chip{position:absolute;right:16px;bottom:-40px;padding:7px 13px;border-radius:999px;font-size:.78rem;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.38);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .pl-hero .pl-chip b{color:var(--ambar);font-weight:600}
 .pl-cuerpo{position:relative;z-index:1;padding:74px 20px calc(48px + env(safe-area-inset-bottom));background:
   radial-gradient(90% 26% at 0% 8%,rgba(255,90,20,.16),rgba(255,90,20,0) 70%),
@@ -11826,7 +11826,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v223'; // igual que APP en sw.js
+  const VERSION_APP = 'v224'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -13621,7 +13621,7 @@ void main(){
   }
   async function volverALista() {
     const u = LUX.perfilU, hero = document.querySelector('#comPerfil .pl-hero');
-    const heroR = hero && hero.getBoundingClientRect();
+    const heroR = hero && (hero.querySelector('.pl-media') || hero).getBoundingClientRect(); // v224: la franja del fondo
     const heroImg = hero && hero.querySelector('.pl-media img:not(.borroso)');
     const src = heroImg && heroImg.complete && heroImg.naturalWidth ? heroImg.currentSrc || heroImg.src : '';
     limpiarPerfilLux();
@@ -13751,7 +13751,7 @@ void main(){
     let vuelo = null;
     if (pista && pista.src) {
       media.style.visibility = 'hidden';
-      vuelo = volar(pista.src, pista.de, hero.getBoundingClientRect(), 30, 0, 480).then((v) => { media.style.visibility = ''; if (v) v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).finished.then(() => v.remove(), () => v.remove()); });
+      vuelo = volar(pista.src, pista.de, media.getBoundingClientRect(), 30, 0, 480).then((v) => { media.style.visibility = ''; if (v) v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).finished.then(() => v.remove(), () => v.remove()); });
     }
     // barra con cristal al bajar
     c.onscroll = () => raiz.classList.toggle('fijo', c.scrollTop > hero.offsetHeight - 90);

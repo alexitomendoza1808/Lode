@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v223'`);
-- `APP` en `sw.js` (`'lode-app-v223'`).
+- `VERSION_APP` en `index.html` (ahora `'v224'`);
+- `APP` en `sw.js` (`'lode-app-v224'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,9 +155,14 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v223, 12 dic 2026)
+## 4. Estado actual (v224, 12 dic 2026)
 
-**v223 (PR `claude/perfil-publico-v223`): perfil público y búsqueda «lux»** (siguen detrás del interruptor del creador, `luxActivo()`)
+**v224 (PR `claude/perfil-franja-v224`): el fondo del perfil público es una franja horizontal arriba**
+- `.pl-hero` mide 16:9 del ancho (máx. 640 px) más la zona segura de arriba; `.pl-media` empieza bajo la zona segura, así una foto o video horizontal se ve completo de arriba y de los lados. Antes ocupaba `min(66svh, 560px)` y se difuminaba hasta media pantalla.
+- El difuminado solo cubre el último cuarto de la franja (`.pl-difu` 24 %, `.pl-velo` transparente hasta el 74 %). La foto de perfil (116 px) sigue centrada en el borde inferior de la franja y la píldora «días este mes» pasa a su derecha, debajo del borde.
+- El vuelo tarjeta ↔ perfil usa el rectángulo de `.pl-media`.
+
+**v223 (PR `claude/perfil-publico-v223`, publicado en #28): perfil público y búsqueda «lux»** (siguen detrás del interruptor del creador, `luxActivo()`)
 - Sin foto ni video de fondo propio (`!(portada || medios.video || medios.tarjeta)`), el perfil y su tarjeta muestran el video predeterminado de LODE: `portada-anim.mp4` con póster `portada-anim.jpg` (`VIDEO_DEF`, `POSTER_DEF`), el mismo que ya usaba el perfil privado sin fondo. En la tarjeta se reproduce solo cuando queda centrada.
 - Tarjeta de la búsqueda: foto de perfil (`.lx-av`, la `mini`) abajo a la izquierda y, a su lado, el **nombre real** (`nombreReal`: nombre y primer apellido si cabe a 34 px o más, si no solo el nombre; `@usuario` solo si no hay nombre). Letras de cristal casi transparentes: sombra suave solo por fuera, relleno blanco 6–20 % y canto iluminado (`pintarNombreVidrio(cv, opciones)`); ya no se usa la foto difuminada (efecto mate).
 - Perfil: el nombre va grande en la barra superior fija (`ponerNombreBarra`, Unbounded 15–23 px, con el acento de color); se quitaron «[ perfil público ]» y el título repetido del cuerpo. Foto de perfil de 116 px (antes 88) centrada en el borde entre el video y el fondo de la app (`.pl-hero` con `overflow: visible`; `.pl-media` recorta).
