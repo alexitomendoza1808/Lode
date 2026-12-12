@@ -20,7 +20,10 @@
     brilloAbajo: .62,         // intensidad de los brillos en la parte negra (sin estrías)
     fundeDesde: .32,          // el vidrio estriado empieza a difuminarse a esta fracción de la primera pantalla…
     fundeHasta: .72,          // …y desaparece aquí (abajo queda negro liso con brillos)
-    fpsReposo: 24             // en reposo las luces se mueven muy despacio: bastan pocos cuadros
+    fpsReposo: 0,             // v222: 0 = en reposo el fondo queda quieto (solo se mueve al tocar o deslizar).
+                              // Redibujarlo obliga al teléfono a recalcular el desenfoque de todos los cristales encima:
+                              // era lo que más trababa la app. Pon 24 para que las luces vuelvan a flotar solas.
+    dprMax: 1                 // v222: resolución del lienzo (las luces ya son difusas; 1 = 4 veces menos píxeles que 2)
   };
 
   var lienzo = document.getElementById('fondoEstrias');
@@ -52,7 +55,7 @@
   }
 
   function medir() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(CFG.dprMax || 1, window.devicePixelRatio || 1);
     W = window.innerWidth; H = window.innerHeight;
     lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
     lienzo.style.width = W + 'px'; lienzo.style.height = H + 'px';
@@ -72,7 +75,9 @@
   var dedos = {}, fuerza = 0, ultimaToque = 0;
   // v210: en el «estudio» del entreno en vivo el fondo es el del avatar: este lienzo se oculta y no se dibuja
   function oculto() { return document.hidden || document.body.classList.contains('estudio'); }
-  document.addEventListener('pointerdown', function (e) { dedos[e.pointerId] = { x: e.clientX, y: e.clientY }; ultimaToque = performance.now(); pedir(); }, { passive: true });
+  // v222: con una hoja abierta encima (búsqueda, perfiles, catálogo…) el fondo apenas se ve: se queda quieto
+  function tapado() { return document.body.classList.contains('con-hoja') || document.body.classList.contains('recortando'); }
+  document.addEventListener('pointerdown', function (e) { if (tapado()) return; dedos[e.pointerId] = { x: e.clientX, y: e.clientY }; ultimaToque = performance.now(); pedir(); }, { passive: true });
   document.addEventListener('pointermove', function (e) { if (dedos[e.pointerId]) { dedos[e.pointerId].x = e.clientX; dedos[e.pointerId].y = e.clientY; ultimaToque = performance.now(); pedir(); } }, { passive: true });
   ['pointerup', 'pointercancel'].forEach(function (n) { document.addEventListener(n, function (e) { var d = dedos[e.pointerId]; if (d) { delete dedos[e.pointerId]; soltados.push({ x: d.x, y: d.y }); } pedir(); }, { passive: true }); });
   var soltados = [], huecos = [];   // huecos: {x, y, s} que se abren al tocar y se cierran solos al soltar
@@ -139,10 +144,11 @@
   }
   var estr = document.createElement('canvas'), ec = estr.getContext('2d'), sombraE = null, grano = null;
 
-  var raf = 0, ultimo = 0, scrollYPrev = -1;
+  var raf = 0, ultimo = 0, scrollYPrev = -1, tReloj = 0, tPrevio = 0, sucio = true;
   function cuadro(t) {
     raf = 0;
-    if (oculto()) return;
+    if (oculto()) { tPrevio = 0; return; }
+    if (tapado() && !sucio) { tPrevio = 0; return; }
     // abrir / cerrar los huecos de los dedos con suavidad
     var dedosV = []; for (var id in dedos) dedosV.push(dedos[id]);
     var moviendo = dedosV.length > 0 || soltados.length > 0;
@@ -155,11 +161,16 @@
     huecos.forEach(function (h, i) { if (i >= dedosV.length) { h.vivo = false; h.s *= .9; if (h.s > .01) moviendo = true; } });
     soltados = [];
     var sc = window.scrollY !== scrollYPrev; scrollYPrev = window.scrollY;
-    var intervalo = (moviendo || sc) ? 0 : 1000 / CFG.fpsReposo;
-    if (t - ultimo >= intervalo - 2 || sc) { ultimo = t; dibujar(quieto.matches ? 0 : t); }
-    if (!quieto.matches || moviendo || sc) raf = requestAnimationFrame(cuadro);
+    // reloj propio: solo avanza mientras el fondo se mueve, así las luces no «saltan» al volver a tocar
+    if (tPrevio) tReloj += Math.min(50, t - tPrevio);
+    tPrevio = t;
+    var reposo = CFG.fpsReposo > 0 && !quieto.matches && !tapado();
+    var intervalo = (moviendo || sc || sucio) ? 0 : (reposo ? 1000 / CFG.fpsReposo : Infinity);
+    if (t - ultimo >= intervalo - 2 || sc) { ultimo = t; sucio = false; dibujar(quieto.matches ? 0 : tReloj); }
+    if (moviendo || sc || reposo) raf = requestAnimationFrame(cuadro);
+    else tPrevio = 0;
   }
-  function pedir(ya) { if (ya) ultimo = 0; if (!raf && !oculto()) raf = requestAnimationFrame(cuadro); }
+  function pedir(ya) { if (ya) { ultimo = 0; sucio = true; } if (!raf && !oculto()) raf = requestAnimationFrame(cuadro); }
 
   window.addEventListener('resize', medir);
   window.addEventListener('scroll', function () { pedir(); }, { passive: true });

@@ -2708,6 +2708,14 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
 .ej-elegir.vacio .ej-elegir-txt strong { color: #e4dcff; }
 .ej-fila .ej-elegir-acc { font: 600 .74rem 'Montserrat Lode', system-ui, sans-serif; letter-spacing: 0; text-transform: none; font-style: normal; color: #cfc3ff; }
 </style>
+<style id="estilo-fluidez">
+/* v222 · Fluidez. Mientras deslizas (la página o cualquier lista) los adornos que se animan sin fin se detienen y siguen al
+   soltar: así el teléfono solo se ocupa de mover la pantalla. La clase la pone pulido.js. */
+html.desplazando body *, html.desplazando body *::before, html.desplazando body *::after { animation-play-state: paused !important; }
+/* Registro de entrenos por páginas; los entrenos fuera de pantalla no se pintan hasta que te acercas */
+#perfilRegistro .reg-mas { display: block; width: 100%; margin-top: 14px; }
+#perfilRegistro .sesion { content-visibility: auto; contain-intrinsic-size: auto 320px; }
+</style>
 </head>
 <body>
 <div class="bienvenida" id="bienvenida">
@@ -4898,11 +4906,14 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
   function recalcPR() {
     RECORDS = {};
     const asc = registros.slice().sort((a, b) => (a.fecha || 0) - (b.fecha || 0));
+    // v222: por movimiento se guarda «peso → más repeticiones hechas con ese peso» en vez de la lista de todas las series
+    // (antes cada serie recorría todas las anteriores: con meses de historial se trababa). Mismo resultado.
     const mejorPeso = {}, previas = {};
+    const maxReps = (m, desde, igual) => { let r = -Infinity; m.forEach((reps, p) => { if (igual ? p === desde : p >= desde) { if (reps > r) r = reps; } }); return r; };
     asc.forEach((r) => {
       const k = claveMovimiento(r.nombre);
-      const lista = previas[k] || (previas[k] = []);
-      const tuvoAntes = lista.length > 0; // los calentamientos no cuentan para récords
+      const m = previas[k] || (previas[k] = new Map());
+      const tuvoAntes = m.size > 0; // los calentamientos no cuentan para récords
       const sets = seriesDe(r);
       RECORDS[r.id] = sets.map((s) => {
         const f = [];
@@ -4910,16 +4921,16 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
           if (s.peso > 0 && s.peso > mejorPeso[k]) {
             f.push('peso');
             // récord doble: más peso y además más repeticiones que tu mejor serie (la más pesada) anterior
-            const mejores = lista.filter((h) => h.peso === mejorPeso[k]);
-            if (mejores.length && s.reps > Math.max(...mejores.map((h) => h.reps))) f.push('reps');
+            const mr = maxReps(m, mejorPeso[k], true);
+            if (mr > -Infinity && s.reps > mr) f.push('reps');
           } else {
-            const iguales = lista.filter((h) => h.peso >= s.peso);
-            if (iguales.length && s.reps > Math.max(...iguales.map((h) => h.reps))) f.push('reps');
+            const mr = maxReps(m, s.peso, false);
+            if (mr > -Infinity && s.reps > mr) f.push('reps');
           }
         }
         return f;
       });
-      sets.forEach((s) => { if (s.tipo === 'w') return; lista.push(s); mejorPeso[k] = Math.max(mejorPeso[k] || 0, s.peso); });
+      sets.forEach((s) => { if (s.tipo === 'w') return; const a = m.get(s.peso); if (a === undefined || s.reps > a) m.set(s.peso, s.reps); mejorPeso[k] = Math.max(mejorPeso[k] || 0, s.peso); });
     });
   }
   /* ---------- Insignias, puntos y rangos ---------- */
@@ -8589,7 +8600,16 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       cr.append(f);
     });
 
-    const reg = $('perfilRegistro');
+    pintarRegistroPerfil();
+  }
+  /* v222 · Registro de entrenos: antes se pintaba el historial COMPLETO (miles de filas) cada vez que se abría Perfil,
+     aunque estuviera cerrado. Ahora solo se pinta al abrirlo y por páginas de 10 entrenos («Ver entrenos anteriores»). */
+  var REG_PAGINA = 10;
+  var regMostrar = 10;
+  function pintarRegistroPerfil() {
+    const reg = $('perfilRegistro'), caja = reg.closest('details');
+    if (caja && !caja.open) { reg.textContent = ''; reg.dataset.sucio = '1'; return; }
+    delete reg.dataset.sucio;
     reg.textContent = '';
     if (!registros.length) { reg.append(el('p', 'Todavía no tienes entrenos registrados.', 'nota')); return; }
     const grupos = new Map();
@@ -8598,9 +8618,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (!grupos.has(k)) grupos.set(k, { id: k, fecha: r.fecha, rutinaId: r.rutinaId, recs: [] });
       grupos.get(k).recs.push(r);
     });
-    [...grupos.values()].reverse().forEach((g) => {
-      const meta = sesionesMeta.find((s) => s.id === g.id);
-      const rt = rutinas.find((x) => x.id === g.rutinaId);
+    const metaDe = new Map(sesionesMeta.map((s) => [s.id, s])), rutDe = new Map(rutinas.map((x) => [x.id, x]));
+    const todos = [...grupos.values()].reverse();
+    todos.slice(0, regMostrar).forEach((g) => {
+      const meta = metaDe.get(g.id);
+      const rt = rutDe.get(g.rutinaId);
       const titulo = meta ? meta.nombre : rt ? rt.nombre : 'Entreno';
       const hora = new Date(g.fecha).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
       const dur = meta && meta.fin > meta.inicio ? ' · ' + mmss(meta.fin - meta.inicio) : '';
@@ -8656,7 +8678,16 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       caja.append(acc);
       reg.append(caja);
     });
+    if (todos.length > regMostrar) {
+      const mas = el('button', 'Ver entrenos anteriores (' + fmt0.format(todos.length - regMostrar) + ')', 'btn-sec reg-mas'); mas.type = 'button';
+      mas.addEventListener('click', () => { regMostrar += REG_PAGINA * 2; pintarRegistroPerfil(); });
+      reg.append(mas);
+    }
   }
+  $('perfilRegistro').closest('details').addEventListener('toggle', (e) => {
+    if (e.target.open) { if ($('perfilRegistro').dataset.sucio) pintarRegistroPerfil(); }
+    else { regMostrar = REG_PAGINA; $('perfilRegistro').textContent = ''; $('perfilRegistro').dataset.sucio = '1'; }
+  });
 
   function borrarGrupo(recs, metaId) {
     const ids = new Set(recs.map((r) => r.id));
@@ -11781,7 +11812,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v221'; // igual que APP en sw.js
+  const VERSION_APP = 'v222'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -12992,7 +13023,7 @@ void main(){
     const fondo = $('pfFondo'); if (!fondo) return;
     if (!fondoLeido) {
       fondoLeido = true;
-      fondoGuardado().then((v) => { fondoLocal = v || null; pintarFondoPerfil(); }).catch(() => {});
+      fondoGuardado().then(aligerarFondo).then((v) => { fondoLocal = v || null; pintarFondoPerfil(); }).catch(() => {});
     }
     const pk = (pp && pp.portada) || 'anim';
     const clave = fondoLocal ? 'local' + fondoLocal.t : (pk.length > 40 ? pk.length + pk.slice(-40) : pk);
@@ -13011,6 +13042,29 @@ void main(){
     v.addEventListener('loadeddata', jugar); setTimeout(jugar, 50);
     fondo.append(v);
     aplicarRecorte(v, fondoLocal.rect);
+  }
+  /* v222 · La foto de fondo se guardaba hasta 1800 px: el iPhone la decodificaba enorme detrás de los cristales y la app
+     se trababa (y los botones parpadeaban). Ahora se guarda a 1280 px como máximo y las que ya estaban se reducen una vez. */
+  var FONDO_MAX = 1280;
+  function aligerarFondo(reg) {
+    return new Promise((ok) => {
+      if (!reg || reg.tipo !== 'imagen' || !reg.blob || reg.v >= 2) { ok(reg); return; }
+      const u = URL.createObjectURL(reg.blob), im = new Image();
+      const fin = (r) => { URL.revokeObjectURL(u); ok(r); };
+      im.onload = () => {
+        const e = Math.min(1, FONDO_MAX / Math.max(im.naturalWidth || 1, im.naturalHeight || 1));
+        if (e >= 1 && reg.blob.size < 450000) { const r = Object.assign({}, reg, { v: 2 }); fondoGuardado(r).catch(() => {}); fin(r); return; }
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * e)); c.height = Math.max(1, Math.round(im.naturalHeight * e));
+        const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob((b) => {
+          if (!b) { fin(reg); return; }
+          const r = Object.assign({}, reg, { blob: b, v: 2 });
+          fondoGuardado(r).then(() => fin(r), () => fin(r));
+        }, 'image/jpeg', 0.85);
+      };
+      im.onerror = () => fin(reg);
+      im.src = u;
+    });
   }
   function fotoDeVideo(file) { // un cuadro del video, para la portada del perfil público
     return new Promise((ok) => {
@@ -13065,12 +13119,12 @@ void main(){
         fotoPublica = lz ? lz.toDataURL('image/jpeg', 0.9) : cuadro;
         reg = { tipo: 'video', blob: file, t: Date.now(), rect: { x: rc.x, y: rc.y, w: rc.w, h: rc.h, nw: rc.nw, nh: rc.nh } };
       } else {
-        const lz = await lienzoRecortado(u, rc, 1800);
+        const lz = await lienzoRecortado(u, rc, FONDO_MAX);
         URL.revokeObjectURL(u);
         if (!lz) { aviso('No se pudo leer esa imagen. Prueba con otra.'); return; }
-        const blob = await new Promise((ok) => lz.toBlob(ok, 'image/jpeg', 0.88));
+        const blob = await new Promise((ok) => lz.toBlob(ok, 'image/jpeg', 0.85));
         if (!blob) { aviso('No se pudo leer esa imagen. Prueba con otra.'); return; }
-        reg = { tipo: 'imagen', blob: blob, t: Date.now() }; fotoPublica = lz.toDataURL('image/jpeg', 0.88);
+        reg = { tipo: 'imagen', blob: blob, t: Date.now(), v: 2 }; fotoPublica = lz.toDataURL('image/jpeg', 0.85);
       }
       await fondoGuardado(reg);
       fondoLocal = reg; fondoLeido = true;

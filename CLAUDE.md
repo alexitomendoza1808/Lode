@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v221'`);
-- `APP` en `sw.js` (`'lode-app-v221'`).
+- `VERSION_APP` en `index.html` (ahora `'v222'`);
+- `APP` en `sw.js` (`'lode-app-v222'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,15 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v221, 12 dic 2026)
+## 4. Estado actual (v222, 12 dic 2026)
+
+**En PR (rama `claude/fluidez-perfil`, v222, pendiente del permiso de Alejandro): fluidez**
+- `fondo-estrias.js`: en reposo el fondo ya no se redibuja (`fpsReposo: 0`; antes 24 cuadros/s sin parar, y cada cuadro obligaba a recalcular el desenfoque de todos los cristales encima). Se mueve al tocar o deslizar, con reloj propio (`tReloj`) para que las luces no salten; lienzo a `dprMax: 1`; quieto con una hoja abierta (`con-hoja`, `recortando`).
+- Perfil → «Registro de entrenos»: se pinta solo al abrir el `<details>` y por páginas de 10 (`pintarRegistroPerfil`, `regMostrar`, botón «Ver entrenos anteriores»). Antes era el historial completo en cada visita a Perfil (con 200 entrenos: ~27 000 nodos y ~750 ms; ahora ~30 ms).
+- `recalcPR`: por movimiento guarda `peso → máx. reps` en un `Map` en vez de recorrer todas las series anteriores (mismo resultado, comprobado con datos al azar).
+- Fondo del perfil: se guarda a 1280 px como máximo (`FONDO_MAX`); los de antes (hasta 1800 px) se reducen una vez al leerlos (`aligerarFondo`, marca `v: 2`).
+- `html.desplazando` (puesto por `pulido.js` mientras se desliza cualquier cosa) pausa las animaciones infinitas (`<style id="estilo-fluidez">`).
+- Worker: índices (`indicesPerfil`, una vez por isolate), destacados de la búsqueda 30 s en memoria y las consultas de `/perfil/u/` en paralelo. **Hay que volver a desplegarlo** (Alejandro, panel de Cloudflare). Sin desplegar, la app funciona igual.
 
 **Publicado en gh-pages**
 - v221 (PR `claude/vivo-toque-neon`): en el entreno en vivo, los recuadros de peso y reps solo se editan con un toque de verdad: el dedo se levanta a menos de 10 px, sin que la página se haya desplazado y en menos de 650 ms (`toqueQuieto`). Deslizar empezando encima de un recuadro ya no abre el teclado propio del estudio, y deslizar fuera de él ya no lo cierra (solo un toque fuera, «Listo» o «Hecha»). En el modo normal (teclado del sistema), un foco que llegue tras deslizar se quita (`focoPorDeslizar`). El recuadro que se edita lleva contorno blanco neón que late (`neonEncender`/`neonApagar`, clases `tc-activo`, `tc-sigue`, `tc-sale`); borde y sombra con `!important` y transición, latido en `filter` porque las animaciones no vencen a `!important`.
