@@ -8463,26 +8463,43 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     op = op || {};
     return new Promise((fin) => {
       const asp = op.aspecto || 1, esVideo = !!op.video;
-      const capa = el('div', null, 'recorte'); capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', op.titulo || 'Recortar');
+      const nuevo = estudioActivo(); // v231: diseño nuevo y rotación, detrás del interruptor del creador
+      const capa = el('div', null, 'recorte' + (nuevo ? ' rc-nuevo' : '')); capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', op.titulo || 'Recortar');
       const cab = el('div', null, 'rc-cab');
-      cab.append(el('strong', op.titulo || 'Ajusta tu foto'), el('small', 'Arrastra para mover · pellizca o usa la barra para acercar'));
+      cab.append(el('strong', op.titulo || 'Ajusta tu foto'), el('small', nuevo ? 'Arrastra para mover · pellizca para acercar · gira en 90°' : 'Arrastra para mover · pellizca o usa la barra para acercar'));
       const zona = el('div', null, 'rc-zona');
       const m = el(esVideo ? 'video' : 'img', null, 'rc-medio');
       m.draggable = false; m.alt = '';
       if (esVideo) { m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; m.setAttribute('playsinline', ''); m.setAttribute('webkit-playsinline', ''); m.disablePictureInPicture = true; }
       const ven = el('div', null, 'rc-ventana' + (op.circulo ? ' circulo' : ''));
       ven.append(el('i'), el('i'));   // guías de tercios
+      if (nuevo) ['a', 'b', 'c', 'd'].forEach((k) => ven.append(el('b', null, 'rc-esq ' + k))); // esquinas
       zona.append(m, ven);
       const zoom = el('input', null, 'rc-zoom'); zoom.type = 'range'; zoom.min = '1'; zoom.max = '4'; zoom.step = '0.01'; zoom.value = '1'; zoom.setAttribute('aria-label', 'Acercar');
-      const fila = el('div', null, 'rc-zoom-fila'); fila.append(el('span', '−'), zoom, el('span', '+'));
+      const fila = el('div', null, 'rc-zoom-fila');
+      const lupa = (mas) => '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20M7.5 10.5h6' + (mas ? 'M10.5 7.5v6' : '') + '"/></svg>';
+      const lecturaZ = el('span', '1.0×', 'rc-lectura');
+      if (nuevo) { const a = el('span', null, 'rc-ico'), b = el('span', null, 'rc-ico'); a.innerHTML = lupa(false); b.innerHTML = lupa(true); fila.append(a, zoom, b, lecturaZ); }
+      else fila.append(el('span', '−'), zoom, el('span', '+'));
+      let rot = 0; // 0, 90, 180 o 270 grados, en el sentido del reloj
+      const herr = el('div', null, 'rc-herr');
+      const btnHerr = (svg, txt, fn) => { const b = el('button', null, 'rc-herr-b'); b.type = 'button'; b.setAttribute('aria-label', txt); b.innerHTML = svg; b.append(el('span', txt.replace('Girar a la ', ''))); b.addEventListener('click', fn); herr.append(b); return b; };
+      const lecturaR = el('span', '0°', 'rc-lectura rc-grados');
+      if (nuevo) {
+        btnHerr('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8v-4M4 8h4"/><path d="M4.6 8A8 8 0 1 1 4 12"/><rect x="9" y="10" width="6" height="6" rx="1"/></svg>', 'Girar a la izquierda', () => girar(-90));
+        herr.append(lecturaR);
+        btnHerr('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8v-4M20 8h-4"/><path d="M19.4 8A8 8 0 1 0 20 12"/><rect x="9" y="10" width="6" height="6" rx="1"/></svg>', 'Girar a la derecha', () => girar(90));
+      }
       const bts = el('div', null, 'rc-btns');
-      const bc = el('button', 'Cancelar', 'btn-sec'); bc.type = 'button';
-      const bu = el('button', 'Usar', 'btn-anotar'); bu.type = 'button'; bu.disabled = true;
+      const bc = el('button', 'Cancelar', nuevo ? 'rc-b rc-cancelar' : 'btn-sec'); bc.type = 'button';
+      const bu = el('button', nuevo ? 'Listo' : 'Usar', nuevo ? 'rc-b rc-usar' : 'btn-anotar'); bu.type = 'button'; bu.disabled = true;
       bts.append(bc, bu);
-      capa.append(cab, zona, fila, bts);
+      if (nuevo) { const pie = el('div', null, 'rc-pie'); pie.append(fila, herr); capa.append(cab, zona, pie, bts); }
+      else capa.append(cab, zona, fila, bts);
       document.body.append(capa);
       document.body.classList.add('recortando');
-      let nw = 0, nh = 0, Fw = 0, Fh = 0, wx = 0, wy = 0, s0 = 1, s = 1, ox = 0, oy = 0;
+      let nw = 0, nh = 0, ew = 0, eh = 0, Fw = 0, Fh = 0, wx = 0, wy = 0, s0 = 1, s = 1, ox = 0, oy = 0;
+      const dims = () => { ew = rot % 180 ? nh : nw; eh = rot % 180 ? nw : nh; };
       const medir = () => {
         const zr = zona.getBoundingClientRect();
         Fw = Math.min(zr.width - 32, 460); Fh = Fw / asp;
@@ -8491,10 +8508,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         ven.style.cssText = 'left:' + wx + 'px;top:' + wy + 'px;width:' + Fw + 'px;height:' + Fh + 'px';
       };
       const fijar = () => {
-        const dw = nw * s, dh = nh * s;
+        const dw = ew * s, dh = eh * s;
         ox = Math.min(0, Math.max(Fw - dw, ox)); oy = Math.min(0, Math.max(Fh - dh, oy));
-        m.style.width = dw + 'px'; m.style.height = dh + 'px';
-        m.style.transform = 'translate3d(' + (wx + ox) + 'px,' + (wy + oy) + 'px,0)';
+        m.style.width = nw * s + 'px'; m.style.height = nh * s + 'px';
+        m.style.transform = 'translate3d(' + (wx + ox + dw / 2) + 'px,' + (wy + oy + dh / 2) + 'px,0) rotate(' + rot + 'deg) translate(' + (-nw * s / 2) + 'px,' + (-nh * s / 2) + 'px)';
+        lecturaZ.textContent = (s / s0).toFixed(1) + '×';
+        zoom.style.setProperty('--p', ((s / s0 - 1) / 3 * 100).toFixed(1) + '%');
       };
       const aZoom = (ns, px, py) => {   // acerca manteniendo fijo el punto (px, py) de la ventana
         ns = Math.min(s0 * 4, Math.max(s0, ns));
@@ -8504,11 +8523,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const listo = () => {
         nw = esVideo ? m.videoWidth : m.naturalWidth; nh = esVideo ? m.videoHeight : m.naturalHeight;
         if (!nw || !nh) { cerrar(null); return; }
-        medir();
-        s0 = s = Math.max(Fw / nw, Fh / nh);
         const r = op.inicial;   // recorte anterior, si lo hay
-        if (r && r.w > 0) { s = Math.min(s0 * 4, Math.max(s0, Fw / (r.w * nw))); ox = -r.x * nw * s; oy = -r.y * nh * s; }
-        else { ox = (Fw - nw * s) / 2; oy = (Fh - nh * s) / 2; }
+        rot = nuevo && r && r.rot ? r.rot : 0; dims();
+        medir();
+        s0 = s = Math.max(Fw / ew, Fh / eh);
+        if (r && r.w > 0) { s = Math.min(s0 * 4, Math.max(s0, Fw / (r.w * ew))); ox = -r.x * ew * s; oy = -r.y * eh * s; }
+        else { ox = (Fw - ew * s) / 2; oy = (Fh - eh * s) / 2; }
         zoom.value = String(s / s0); fijar(); bu.disabled = false; capa.classList.add('listo');
       };
       if (esVideo) { m.addEventListener('loadedmetadata', listo, { once: true }); m.addEventListener('loadeddata', () => { const x = m.play(); if (x && x.catch) x.catch(() => {}); }); }
@@ -8532,7 +8552,20 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       zona.addEventListener('pointerup', soltar); zona.addEventListener('pointercancel', soltar);
       zona.addEventListener('wheel', (e) => { e.preventDefault(); const r = rel(e); aZoom(s * Math.exp(-e.deltaY * 0.0015), r[0], r[1]); }, { passive: false });
       zoom.addEventListener('input', () => aZoom(s0 * parseFloat(zoom.value), Fw / 2, Fh / 2));
-      const alCambiar = () => { if (!nw) return; const r = { x: -ox / (nw * s), y: -oy / (nh * s), w: Fw / (nw * s) }; medir(); s0 = Math.max(Fw / nw, Fh / nh); s = Math.max(s0, Fw / (r.w * nw)); ox = -r.x * nw * s; oy = -r.y * nh * s; fijar(); };
+      const alCambiar = () => { if (!nw) return; const r = { x: -ox / (ew * s), y: -oy / (eh * s), w: Fw / (ew * s) }; medir(); s0 = Math.max(Fw / ew, Fh / eh); s = Math.max(s0, Fw / (r.w * ew)); ox = -r.x * ew * s; oy = -r.y * eh * s; fijar(); };
+      // girar 90°: el centro de lo que se veía sigue en el centro de la ventana, con el mismo acercamiento relativo
+      function girar(g) {
+        if (!nw) return;
+        const z = s / s0, cxr = (Fw / 2 - ox) / (ew * s), cyr = (Fh / 2 - oy) / (eh * s);
+        rot = (rot + g + 360) % 360; dims();
+        const [nx, ny] = g > 0 ? [1 - cyr, cxr] : [cyr, 1 - cxr];
+        s0 = Math.max(Fw / ew, Fh / eh); s = Math.min(s0 * 4, s0 * z);
+        ox = Fw / 2 - nx * ew * s; oy = Fh / 2 - ny * eh * s;
+        lecturaR.textContent = rot + '°';
+        m.classList.add('girando'); clearTimeout(girar.t); girar.t = setTimeout(() => m.classList.remove('girando'), 320);
+        zoom.value = String(s / s0); fijar();
+        if (navigator.vibrate) navigator.vibrate(8);
+      }
       window.addEventListener('resize', alCambiar);
       function cerrar(res) {
         window.removeEventListener('resize', alCambiar);
@@ -8543,8 +8576,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       }
       bc.addEventListener('click', () => cerrar(null));
       bu.addEventListener('click', () => {
-        const dw = nw * s, dh = nh * s;
-        cerrar({ x: Math.max(0, -ox / dw), y: Math.max(0, -oy / dh), w: Math.min(1, Fw / dw), h: Math.min(1, Fh / dh), nw: nw, nh: nh });
+        const dw = ew * s, dh = eh * s; // x, y, w, h van en el espacio ya girado; nw y nh son los del archivo
+        const res = { x: Math.max(0, -ox / dw), y: Math.max(0, -oy / dh), w: Math.min(1, Fw / dw), h: Math.min(1, Fh / dh), nw: nw, nh: nh };
+        if (rot) res.rot = rot;
+        cerrar(res);
       });
     });
   }
@@ -8556,26 +8591,40 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const c = m.parentElement; if (!c) return;
       const nw = m.videoWidth || m.naturalWidth || r.nw, nh = m.videoHeight || m.naturalHeight || r.nh;
       const cw = c.clientWidth, ch = c.clientHeight; if (!nw || !nh || !cw || !ch) return;
-      const k = Math.max(cw / (r.w * nw), ch / (r.h * nh)), dw = nw * k, dh = nh * k;
+      const rot = r.rot || 0, ew = rot % 180 ? nh : nw, eh = rot % 180 ? nw : nh; // v231: medio girado
+      const k = Math.max(cw / (r.w * ew), ch / (r.h * eh)), dw = ew * k, dh = eh * k;
       const cxr = (r.x + r.w / 2) * dw, cyr = (r.y + r.h / 2) * dh;
       const l = Math.min(0, Math.max(cw - dw, cw / 2 - cxr)), t = Math.min(0, Math.max(ch - dh, ch / 2 - cyr));
-      m.style.cssText = 'position:absolute;left:' + l + 'px;top:' + t + 'px;width:' + dw + 'px;height:' + dh + 'px;max-width:none;object-fit:fill;transform:none';
+      const giro = rot ? 'transform-origin:0 0;transform:translate(' + dw / 2 + 'px,' + dh / 2 + 'px) rotate(' + rot + 'deg) translate(' + (-nw * k / 2) + 'px,' + (-nh * k / 2) + 'px)' : 'transform:none';
+      m.style.cssText = 'position:absolute;left:' + l + 'px;top:' + t + 'px;width:' + nw * k + 'px;height:' + nh * k + 'px;max-width:none;object-fit:fill;' + giro;
     };
     m.addEventListener('loadedmetadata', ajustar); m.addEventListener('load', ajustar);
     if ('ResizeObserver' in window) { const ro = new ResizeObserver(() => { if (!m.isConnected) { ro.disconnect(); return; } ajustar(); }); requestAnimationFrame(() => { if (m.parentElement) ro.observe(m.parentElement); ajustar(); }); }
     else requestAnimationFrame(ajustar);
   }
+  // v231: pinta en (0,0,W,H) la parte r de una imagen o cuadro de video de nw×nh, girada r.rot grados (r va en el espacio girado)
+  function pintarRecorte(ctx, src, nw, nh, r, W, H) {
+    const rot = r.rot || 0;
+    if (!rot) { ctx.drawImage(src, r.x * nw, r.y * nh, r.w * nw, r.h * nh, 0, 0, W, H); return; }
+    const ew = rot % 180 ? nh : nw, eh = rot % 180 ? nw : nh;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    ctx.scale(W / (r.w * ew), H / (r.h * eh)); ctx.translate(-r.x * ew + ew / 2, -r.y * eh + eh / 2); ctx.rotate(rot * Math.PI / 180);
+    ctx.drawImage(src, -nw / 2, -nh / 2, nw, nh);
+    ctx.restore();
+  }
+  // tamaño en px de la parte recortada (ya girada)
+  const ladoRecorte = (r, nw, nh) => (r.rot || 0) % 180 ? [r.w * nh, r.h * nw] : [r.w * nw, r.h * nh];
   // recorta una imagen (src) al rectángulo r y la devuelve en un lienzo de máx. `max` px por lado
   function lienzoRecortado(src, r, max) {
     return new Promise((ok) => {
       const im = new Image();
       im.onload = () => {
         const nw = im.naturalWidth, nh = im.naturalHeight;
-        const sx = r.x * nw, sy = r.y * nh, sw = r.w * nw, sh = r.h * nh;
+        const [sw, sh] = ladoRecorte(r, nw, nh);
         const k = Math.min(1, max / Math.max(sw, sh)), c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
         const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
-        x.drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height); ok(c);
+        pintarRecorte(x, im, nw, nh, r, c.width, c.height); ok(c);
       };
       im.onerror = () => ok(null);
       im.src = src;
@@ -11938,7 +11987,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v230'; // igual que APP en sw.js
+  const VERSION_APP = 'v231'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -13294,6 +13343,7 @@ void main(){
         const lz = await lienzoRecortado(cuadro, rc, 1400);
         fotoPublica = lz ? lz.toDataURL('image/jpeg', 0.9) : cuadro;
         reg = { tipo: 'video', blob: file, t: Date.now(), rect: { x: rc.x, y: rc.y, w: rc.w, h: rc.h, nw: rc.nw, nh: rc.nh } };
+        if (rc.rot) reg.rect.rot = rc.rot; // v231
       } else {
         const lz = await lienzoRecortado(u, rc, FONDO_MAX);
         URL.revokeObjectURL(u);
@@ -14094,7 +14144,7 @@ void main(){
       v.onloadedmetadata = () => {
         const nw = v.videoWidth, nh = v.videoHeight; if (!nw || !nh) { acabar(null); return; }
         const r = rect && rect.w > 0 ? rect : { x: 0, y: 0, w: 1, h: 1 };
-        const sx = r.x * nw, sy = r.y * nh, sw = r.w * nw, sh = r.h * nh;
+        const [sw, sh] = ladoRecorte(r, nw, nh); // v231: con giro
         const k = Math.min(1, (lado || 540) / Math.max(sw, sh));
         const W = Math.max(2, Math.round(sw * k / 2) * 2), H = Math.max(2, Math.round(sh * k / 2) * 2);
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -14104,7 +14154,7 @@ void main(){
         try { rec = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: bps }); } catch (e) { acabar(null); return; }
         rec.ondataavailable = (e) => { if (e.data && e.data.size) trozos.push(e.data); };
         rec.onstop = () => { const b = new Blob(trozos, { type: mime.split(';')[0] }); acabar(b.size > 20000 ? b : null); };
-        const pintar = () => { try { ctx.drawImage(v, sx, sy, sw, sh, 0, 0, W, H); } catch (e) { /* nada */ } };
+        const pintar = () => { try { pintarRecorte(ctx, v, nw, nh, r, W, H); } catch (e) { /* nada */ } };
         const dibujar = () => {
           if (fin || rec.state !== 'recording') return;
           pintar();

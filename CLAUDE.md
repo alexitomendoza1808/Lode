@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v230'`);
-- `APP` en `sw.js` (`'lode-app-v230'`).
+- `VERSION_APP` en `index.html` (ahora `'v231'`);
+- `APP` en `sw.js` (`'lode-app-v231'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,12 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v230, 12 dic 2026)
+## 4. Estado actual (v231, 12 dic 2026)
+
+**v231 (PR `claude/recorte-rotar`): editor de recorte nuevo con rotación** (detrás del interruptor: `recortar()` usa `estudioActivo()`; sin él, el editor de siempre)
+- Diseño (`.recorte.rc-nuevo`, estilos al final de `estilo-glass.css`): cristal oscuro con brillos azul y rojo, ventana con esquinas marcadas, barra de zoom propia (lupas y lectura `1.0×`), herramientas «Izquierda / 0° / Derecha» y botones en píldora «Cancelar» (cristal) y «Listo» (blanco). Ya no usa `btn-sec` / `btn-anotar` (el verde lima).
+- Rotación en pasos de 90° para la foto de perfil, la foto de fondo y el video de fondo. Al girar se conserva el centro de lo que se veía y el acercamiento, con una animación de 0,3 s.
+- El recorte devuelve `rot` (90, 180 o 270) y `x, y, w, h` **en el espacio ya girado** (`nw, nh` siguen siendo los del archivo). `pintarRecorte(ctx, src, nw, nh, r, W, H)` y `ladoRecorte` dibujan la parte girada: los usan `lienzoRecortado` (fotos y portada) y `clipDeVideo` (clip público). `aplicarRecorte` muestra el video de fondo girado con `transform`. El fondo de video guarda `rect.rot`.
 
 **v230 (mismo PR que v228–v229): cuadros cuadrados y colores del perfil público elegidos por cada usuario**
 - Los 4 cuadros (`.pl-mod`) son cuadrados exactos (`aspect-ratio: 1`), sin número, sin icono y sin flecha: cifra arriba, título y descripción (máx. 3 líneas) abajo. «Récords» sigue llevando a la lista de récords al tocarlo.
