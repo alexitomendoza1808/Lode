@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v226'`);
-- `APP` en `sw.js` (`'lode-app-v226'`).
+- `VERSION_APP` en `index.html` (ahora `'v227'`);
+- `APP` en `sw.js` (`'lode-app-v227'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,9 +155,13 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v226, 12 dic 2026)
+## 4. Estado actual (v227, 12 dic 2026)
 
-**v226 (PR `claude/tarjetas-foto-v226`): tarjetas de la búsqueda con la foto de perfil**
+**v227 (PR `claude/perfil-instagram-v227`): perfil público más simple, estilo Instagram**
+- A la derecha de la foto de perfil, texto simple (`.pl-cifras`): entrenos registrados, seguidores y seguidos (estos dos abren las listas). Se quitaron la píldora «días este mes», el botón «Seguidores» y el ··· de al lado, el encabezado «[ estadísticas ] EN CIFRAS» y las celdas de seguidores y siguiendo de la cuadrícula.
+- Sin tonos que se vean naranjas: el punto de la píldora de rango de las tarjetas ya no usa el color del rango (Aprendiz y Gladiador son naranjas) sino el rojo de la app con brillo azul; aro de la foto en rojo puro; brillo de la franja azul a la derecha y rojo a la izquierda; fondos negros.
+
+**v226 (PR `claude/tarjetas-foto-v226`, publicado en #31): tarjetas de la búsqueda con la foto de perfil**
 - Cada tarjeta es la foto de perfil a todo lo ancho (`img.foto`, `object-position: 50% 28%`), con la mini difuminada debajo mientras carga; solo lleva la píldora de rango, el botón ··· y el nombre. Sin círculo de avatar y sin video (ni el predeterminado ni el del usuario): el fondo y el video predeterminado van solo en la franja de arriba del perfil. Sin vuelo de imagen tarjeta ↔ perfil.
 - Nombre: el mismo cristal (máscara `--m`) pero grueso (`800` de `FUENTE_TARJ`, SF Pro en iPhone), grande (17 % del ancho, igual para todos), centrado y apoyado en el borde de abajo (la máscara corta el pie de las letras); relleno esmerilado claro con `backdrop-filter: blur(8px) brightness(1.3)`, como la referencia de Alejandro.
 - Foto grande: la foto de perfil local se guarda hasta 900 px y `subirFotoGrande()` la sube como medio `foto` (≤ 155 KB) al sincronizar. **Worker**: nuevo tipo `foto` en `MEDIO` y `GET /perfil/medio/<u>/foto` (cae a `perfiles.foto`). Hay que redesplegarlo; sin eso la tarjeta usa `/tarjeta` (portada o foto de 420 px).
