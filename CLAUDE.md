@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v222'`);
-- `APP` en `sw.js` (`'lode-app-v222'`).
+- `VERSION_APP` en `index.html` (ahora `'v223'`);
+- `APP` en `sw.js` (`'lode-app-v223'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,9 +155,16 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v222, 12 dic 2026)
+## 4. Estado actual (v223, 12 dic 2026)
 
-**En PR (rama `claude/fluidez-perfil`, v222, pendiente del permiso de Alejandro): fluidez**
+**v223 (PR `claude/perfil-publico-v223`): perfil público y búsqueda «lux»** (siguen detrás del interruptor del creador, `luxActivo()`)
+- Sin foto ni video de fondo propio (`!(portada || medios.video || medios.tarjeta)`), el perfil y su tarjeta muestran el video predeterminado de LODE: `portada-anim.mp4` con póster `portada-anim.jpg` (`VIDEO_DEF`, `POSTER_DEF`), el mismo que ya usaba el perfil privado sin fondo. En la tarjeta se reproduce solo cuando queda centrada.
+- Tarjeta de la búsqueda: foto de perfil (`.lx-av`, la `mini`) abajo a la izquierda y, a su lado, el **nombre real** (`nombreReal`: nombre y primer apellido si cabe a 34 px o más, si no solo el nombre; `@usuario` solo si no hay nombre). Letras de cristal casi transparentes: sombra suave solo por fuera, relleno blanco 6–20 % y canto iluminado (`pintarNombreVidrio(cv, opciones)`); ya no se usa la foto difuminada (efecto mate).
+- Perfil: el nombre va grande en la barra superior fija (`ponerNombreBarra`, Unbounded 15–23 px, con el acento de color); se quitaron «[ perfil público ]» y el título repetido del cuerpo. Foto de perfil de 116 px (antes 88) centrada en el borde entre el video y el fondo de la app (`.pl-hero` con `overflow: visible`; `.pl-media` recorta).
+- Nitidez: foto pública a 420 px y mini a 144 px (`fotoNitida`, la mejor calidad dentro de los límites del worker: 90 000 y 12 000 caracteres); foto local de perfil a 480 px; tarjeta a 960 px (≤ 150 KB, clave `t2` para volver a subirla una vez); clip de video a 720 px y 1,5 Mbps (clave `w2`). La portada completa entra con fundido sobre la tarjeta al abrir un perfil (`mejorarPoster`) y la foto grande sustituye a la mini cuando ya está decodificada. Las imágenes de las tarjetas aparecen con fundido.
+- Sin cambios en el worker.
+
+**Publicado en gh-pages: v222 (rama `claude/fluidez-perfil`): fluidez**
 - `fondo-estrias.js`: en reposo el fondo ya no se redibuja (`fpsReposo: 0`; antes 24 cuadros/s sin parar, y cada cuadro obligaba a recalcular el desenfoque de todos los cristales encima). Se mueve al tocar o deslizar, con reloj propio (`tReloj`) para que las luces no salten; lienzo a `dprMax: 1`; quieto con una hoja abierta (`con-hoja`, `recortando`).
 - Perfil → «Registro de entrenos»: se pinta solo al abrir el `<details>` y por páginas de 10 (`pintarRegistroPerfil`, `regMostrar`, botón «Ver entrenos anteriores»). Antes era el historial completo en cada visita a Perfil (con 200 entrenos: ~27 000 nodos y ~750 ms; ahora ~30 ms).
 - `recalcPR`: por movimiento guarda `peso → máx. reps` en un `Map` en vez de recorrer todas las series anteriores (mismo resultado, comprobado con datos al azar).
