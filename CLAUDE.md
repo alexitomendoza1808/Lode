@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v229'`);
-- `APP` en `sw.js` (`'lode-app-v229'`).
+- `VERSION_APP` en `index.html` (ahora `'v230'`);
+- `APP` en `sw.js` (`'lode-app-v230'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,13 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v229, 12 dic 2026)
+## 4. Estado actual (v230, 12 dic 2026)
+
+**v230 (mismo PR que v228–v229): cuadros cuadrados y colores del perfil público elegidos por cada usuario**
+- Los 4 cuadros (`.pl-mod`) son cuadrados exactos (`aspect-ratio: 1`), sin número, sin icono y sin flecha: cifra arriba, título y descripción (máx. 3 líneas) abajo. «Récords» sigue llevando a la lista de récords al tocarlo.
+- **Tema de dos colores** (Editar perfil → «Colores de tu perfil», solo con `luxActivo()`): 12 muestras + un color libre (`input type=color`) para el principal (botón Seguir, textos destacados, aro de la foto, corchetes, «marcas») y el secundario (brillos), con vista previa y «Volver a los colores de LODE». Se guarda en `pp.tema = {a, b}` y viaja en `datosPublicos().tema`.
+- `ponerTema(nodo, tema)` pone `--t1`/`--t2` (tripletes RGB para `rgba(var(--t1), α)`) y `--brasa`/`--ambar` (textos) en `.pl` y en cada `.lx-card`. `colorLegible(hex, contraste)` sube la luminosidad HSL, conservando tono y saturación, hasta un contraste mínimo sobre negro (3,2 principal, 2,6 secundario, 5,5 textos); así cualquier color se lee aunque no combinen. Sin tema, las variables de la hoja (rojo y azul de LODE) no cambian.
+- **Worker**: `limpiarDatos` acepta `tema` (dos `#rrggbb`) y `publicoDe` lo manda en la búsqueda. **Hay que redesplegarlo**; hasta entonces cada usuario solo ve sus propios colores (se usan los de su teléfono) y los demás ven los de LODE.
 
 **v229 (mismo PR que v228): botón «Seguir» al lado del nombre real**
 - En perfiles ajenos, «Seguir / Siguiendo ✓» sale de `.pl-acc` y va en `.pl-fila`, a la derecha del nombre real (`.pl-nomreal`, 1,3 rem; si no cabe, en dos líneas), centrado bajo las 3 cifras de `.pl-cifras` (mismo centro horizontal, ancho fijo de 118 px). El perfil propio sigue con «Editar perfil» y «Subir video» en `.pl-acc`.

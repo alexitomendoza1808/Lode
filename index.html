@@ -2256,7 +2256,7 @@
 .vt-seguir:disabled{opacity:.6}
 /* ====== v211 · Perfil público y búsqueda «lux» (solo creador con el interruptor) ====== */
 @font-face{font-family:'Unbounded Lode';src:url('unbounded-800.woff2') format('woff2');font-weight:800;font-display:swap}
-body .hoja.comunidad.lux{--brasa:#ff2d3d;--ambar:#8fb4ff;--azul:#1d4dff;--tx2:#a9a9ae;--tx3:#6f6f75;background:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;align-items:stretch}
+body .hoja.comunidad.lux{--t1:255,45,61;--t2:29,77,255;--brasa:#ff2d3d;--ambar:#8fb4ff;--azul:#1d4dff;--tx2:#a9a9ae;--tx3:#6f6f75;background:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;align-items:stretch}
 body .hoja.comunidad.lux .hoja-caja{max-height:none;height:100%;width:100%;max-width:none;margin:0;padding:0;border:0!important;border-radius:0!important;background:#000!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none}
 body .hoja.comunidad.lux .hoja-caja::before,body .hoja.comunidad.lux .hoja-caja::after{display:none!important}
 /* cabecera de la búsqueda: título grande y botón de cristal */
@@ -2313,7 +2313,7 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .lx-card::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 28%,rgba(0,0,0,0) 60%,rgba(0,0,0,.22));border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .lx-nom{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;pointer-events:none}
 .lx-chip{position:absolute;top:16px;left:16px;max-width:calc(100% - 84px);padding:7px 14px;border-radius:999px;color:#fff;font:500 .82rem/1.15 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.5);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 14px rgba(0,0,0,.18);text-shadow:0 1px 2px rgba(0,0,0,.3)}
-.lx-chip i{display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:50%;background:#ff2d3d;box-shadow:0 0 8px rgba(255,45,61,.8),0 0 14px rgba(29,77,255,.5)}
+.lx-chip i{display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:50%;background:rgb(var(--t1));box-shadow:0 0 8px rgba(var(--t1),.8),0 0 14px rgba(var(--t2),.5)}
 .lx-card .lx-redondo{position:absolute;top:12px;right:12px;width:40px;height:40px;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.5)}
 .lx-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* vuelo tarjeta → encabezado */
@@ -2347,14 +2347,14 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-difu{position:absolute;left:0;right:0;bottom:0;height:24%;z-index:-2;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 62%);mask-image:linear-gradient(180deg,transparent,#000 62%)}
 .pl-velo{position:absolute;inset:0;z-index:-1;pointer-events:none;background:
   linear-gradient(180deg,#000 0,#000 env(safe-area-inset-top),rgba(0,0,0,.35) calc(env(safe-area-inset-top) + 1px),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 74%,rgba(0,0,0,.55) 88%,#000 100%),
-  radial-gradient(60% 40% at 88% 100%,rgba(29,77,255,.24),rgba(29,77,255,0) 72%),
-  radial-gradient(50% 34% at 0% 100%,rgba(255,45,61,.2),rgba(255,45,61,0) 70%)}
-.pl-media.vacio{background:radial-gradient(60% 45% at 72% 42%,rgba(255,45,61,.32),rgba(255,45,61,0) 70%),radial-gradient(50% 35% at 15% 85%,rgba(29,77,255,.16),rgba(29,77,255,0) 70%),#0a0a0b}
+  radial-gradient(60% 40% at 88% 100%,rgba(var(--t2),.24),rgba(var(--t2),0) 72%),
+  radial-gradient(50% 34% at 0% 100%,rgba(var(--t1),.2),rgba(var(--t1),0) 70%)}
+.pl-media.vacio{background:radial-gradient(60% 45% at 72% 42%,rgba(var(--t1),.32),rgba(var(--t1),0) 70%),radial-gradient(50% 35% at 15% 85%,rgba(var(--t2),.16),rgba(var(--t2),0) 70%),#0a0a0b}
 .pl-media.vacio::after{content:'';position:absolute;inset:0;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:25% 100%,100% 20%;background-position:-1px 0,0 -1px}
-.pl-media.vacio span{position:absolute;right:-6%;top:6%;font:800 min(78vw,420px)/1 'Unbounded Lode','Arial Black',sans-serif;color:rgba(255,45,61,.09);text-shadow:0 0 60px rgba(255,45,61,.25);text-transform:uppercase}
+.pl-media.vacio span{position:absolute;right:-6%;top:6%;font:800 min(78vw,420px)/1 'Unbounded Lode','Arial Black',sans-serif;color:rgba(var(--t1),.09);text-shadow:0 0 60px rgba(var(--t1),.25);text-transform:uppercase}
 .pl-ret{display:none;position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:25% 100%;background-position:-1px 0}
 .pl-ret.abajo{-webkit-mask-image:linear-gradient(180deg,transparent,#000 70%);mask-image:linear-gradient(180deg,transparent,#000 70%)}
-.pl-av{position:absolute;z-index:3;left:20px;bottom:-58px;width:116px;height:116px;border-radius:50%;padding:3px;background:#000;border:1px solid rgba(255,45,61,.8);box-shadow: 0 0 0 6px rgba(255,45,61,.07),0 0 30px rgba(255,45,61,.45),0 0 70px rgba(29,77,255,.3)}
+.pl-av{position:absolute;z-index:3;left:20px;bottom:-58px;width:116px;height:116px;border-radius:50%;padding:3px;background:#000;border:1px solid rgba(var(--t1),.8);box-shadow: 0 0 0 6px rgba(var(--t1),.07),0 0 30px rgba(var(--t1),.45),0 0 70px rgba(var(--t2),.3)}
 .pl-av>div{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#2a2a30,#111)}
 .pl-av img{width:100%;height:100%;object-fit:cover}.pl-av span{font:800 2.6rem 'Unbounded Lode',sans-serif;color:#fff}
 .pl-hero .pl-chip{position:absolute;right:16px;bottom:-40px;padding:7px 13px;border-radius:999px;font-size:.78rem;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.38);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
@@ -2365,14 +2365,14 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-etq{display:block;font:500 .7rem/1.3 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.06em;color:var(--tx3);text-transform:lowercase}
 .pl-etq::before{content:'[ '}.pl-etq::after{content:' ]'}
 .pl-nom{margin:10px 0 8px;font:800 2.3rem/1.02 'Unbounded Lode','Archivo Ancha','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:-.015em;color:#fff;overflow-wrap:anywhere}
-.pl-nom em{font-style:normal;color:var(--brasa);text-shadow:0 0 24px rgba(255,45,61,.45)}
+.pl-nom em{font-style:normal;color:var(--brasa);text-shadow:0 0 24px rgba(var(--t1),.45)}
 .pl-id{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:.9rem;color:var(--tx2)}
 .pl-rango{color:#fff;font-weight:500;letter-spacing:.02em}
 .pl-rango::before,.pl-rango::after{color:var(--brasa);font-weight:300}
 .pl-rango::before{content:'[ '}.pl-rango::after{content:' ]'}
 .pl-bio{margin:14px 0 0;max-width:34em;font-size:.92rem;line-height:1.5;color:#c9c9ce}
 .pl-acc{display:flex;align-items:center;gap:10px;margin:20px 0 6px}
-.pl-pild{flex:0 1 auto;min-width:0;height:42px;padding:0 20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .9rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.01em;color:#fff;cursor:pointer;background:rgba(255,45,61,.14);border:1px solid rgba(255,45,61,.85);box-shadow:0 0 22px rgba(255,45,61,.22),inset 0 1px 0 rgba(255,255,255,.12);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .25s,border-color .25s,color .25s,box-shadow .25s}
+.pl-pild{flex:0 1 auto;min-width:0;height:42px;padding:0 20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .9rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.01em;color:#fff;cursor:pointer;background:rgba(var(--t1),.14);border:1px solid rgba(var(--t1),.85);box-shadow:0 0 22px rgba(var(--t1),.22),inset 0 1px 0 rgba(255,255,255,.12);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .25s,border-color .25s,color .25s,box-shadow .25s}
 .pl-pild:active{transform:scale(.96)}
 .pl-pild.sec,.pl-pild.siguiendo{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.22);box-shadow:none;color:#e6e6ea}
 .pl-pild:disabled{opacity:.6}
@@ -2383,28 +2383,22 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-sec h3{margin:6px 0 0;font:800 1.25rem/1.15 'Unbounded Lode','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:-.01em;color:#fff}
 .pl-sec h3 em{font-style:normal;color:var(--brasa)}
 .pl-sec>header small{color:var(--tx3);font-size:.74rem;text-align:right}
-/* módulos del perfil (v228): tarjetas de cristal numeradas, icono de puntos con un acento y flecha redonda, sobre luces rojas y azules */
+/* módulos del perfil (v230): tarjetas de cristal cuadradas, sin dibujos ni números; luces con los dos colores del tema */
 .pl-mods{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0 0;padding:4px 0}
-.pl-mods::before{content:'';position:absolute;z-index:-1;inset:-30px -20px;pointer-events:none;background:radial-gradient(60% 34% at 22% 30%,rgba(255,45,61,.55),transparent 70%),radial-gradient(48% 30% at 80% 72%,rgba(29,77,255,.42),transparent 70%),linear-gradient(118deg,transparent 30%,rgba(255,45,61,.28) 44%,transparent 58%);filter:blur(18px)}
-.pl-mod{position:relative;min-height:198px;padding:13px 14px 14px;border-radius:18px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:#fff;font:inherit;overflow:hidden;background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 46%,rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 34px -22px rgba(0,0,0,.9);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+.pl-mods::before{content:'';position:absolute;z-index:-1;inset:-30px -20px;pointer-events:none;background:radial-gradient(60% 34% at 22% 30%,rgba(var(--t1),.55),transparent 70%),radial-gradient(48% 30% at 80% 72%,rgba(var(--t2),.42),transparent 70%),linear-gradient(118deg,transparent 30%,rgba(var(--t1),.28) 44%,transparent 58%);filter:blur(18px)}
+.pl-mod{position:relative;aspect-ratio:1/1;min-height:0;padding:14px;border-radius:18px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:#fff;font:inherit;overflow:hidden;background:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.3)),linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 46%,rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 34px -22px rgba(0,0,0,.9);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
 button.pl-mod{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s}
 button.pl-mod:active{transform:scale(.97)}
-.pl-mod .n{font:400 .66rem/1 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.55);letter-spacing:.04em}
-.pl-mod .ico{display:block;width:40px;height:40px;margin:12px 0 10px}
-.pl-mod .ico circle{fill:#fff}.pl-mod .ico .ap{opacity:.28}.pl-mod .ico .ac{fill:#f3e85a}.pl-mod .ico line{stroke:#fff;stroke-width:1.3}.pl-mod .ico .lac{stroke:#f3e85a}
-.pl-mod strong{display:block;font:500 1.75rem/1 'Montserrat Lode',system-ui,sans-serif;letter-spacing:-.02em;color:#fff;white-space:nowrap}
-.pl-mod strong small{margin-left:5px;font:400 .72rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:rgba(255,255,255,.62)}
-.pl-mod h4{margin:6px 0 0;font:500 .98rem/1.1 'Montserrat Lode',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff}
-.pl-mod p{margin:6px 0 0;font:400 .74rem/1.35 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.72)}
-.pl-mod .flecha{display:grid;place-items:center;width:34px;height:34px;margin-top:auto;border:1.5px solid rgba(255,255,255,.85);border-radius:50%;flex:none}
-.pl-mod .flecha svg{width:15px;height:15px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.pl-mod p+.flecha{margin-top:12px}
-@media (max-width:340px){.pl-mod{min-height:184px;padding:12px}.pl-mod strong{font-size:1.5rem}}
+.pl-mod strong{display:block;margin-bottom:auto;font:500 1.75rem/1 'Montserrat Lode',system-ui,sans-serif;letter-spacing:-.02em;color:#fff;white-space:nowrap;text-shadow:0 1px 10px rgba(0,0,0,.45)}
+.pl-mod strong small{margin-left:5px;font:400 .72rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:rgba(255,255,255,.7)}
+.pl-mod h4{margin:0;font:500 .9rem/1.1 'Montserrat Lode',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.pl-mod p{margin:5px 0 0;font:400 .7rem/1.3 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.78);text-shadow:0 1px 6px rgba(0,0,0,.5);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+@media (max-width:360px){.pl-mod{padding:12px}.pl-mod strong{font-size:1.45rem}.pl-mod p{-webkit-line-clamp:2}}
 /* récords numerados */
 .pl-recs{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .pl-rec{display:grid;grid-template-columns:58px 1fr auto;align-items:stretch;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:rgba(255,255,255,.025);animation:plSube .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms + 120ms)}
 .pl-rec .num{display:grid;place-items:center;border-right:1px solid rgba(255,255,255,.12);font:300 1.35rem 'Montserrat Lode',system-ui,sans-serif;color:var(--tx3)}
-.pl-rec:first-child .num{color:var(--brasa);background:rgba(255,45,61,.08)}
+.pl-rec:first-child .num{color:var(--brasa);background:rgba(var(--t1),.08)}
 .pl-rec .txt{min-width:0;padding:12px 14px}
 .pl-rec .txt span{display:block;font-size:.88rem;font-weight:500;color:#f1f1f3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl-rec .txt b{display:block;margin-top:4px;font:800 .95rem 'Unbounded Lode','Arial Black',sans-serif;color:#fff;letter-spacing:-.01em}
@@ -2428,6 +2422,20 @@ button.pl-mod:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.lx-card,.pl-rec,.pl-entra>*,.lx-menu{animation:none!important}.lx-media img{transform:none!important}}
 @media (min-width:700px){.comunidad.lux .com-lista,.pl-cuerpo{max-width:640px;margin-left:auto;margin-right:auto;width:100%}.comunidad.lux .hoja-cab,.comunidad.lux #comBuscarCaja{max-width:640px;margin-left:auto;margin-right:auto;width:100%}}
 @media (max-width:540px){.vt-tools{margin-left:0}.vt-stats{width:100%}.vt-stats div{flex:1}.vt-seguir{max-width:none;margin-left:0;flex-basis:100%;padding:15px 28px}}
+.pp-tema{display:grid;gap:12px;margin:12px 0;padding:14px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1)}
+.pp-tema>strong{font-size:.95rem}.pp-tema>small{opacity:.6;font-size:.8rem;line-height:1.35;margin-top:-8px}
+.pp-tema-fila{display:grid;gap:8px}.pp-tema-fila span{display:block;font-size:.88rem;font-weight:600}.pp-tema-fila small{display:block;opacity:.55;font-size:.74rem}
+.pp-tema-ms{display:flex;flex-wrap:wrap;gap:9px}
+.pp-tema-m{position:relative;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.25);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.pp-tema-m:active{transform:scale(.9)}
+.pp-tema-m[aria-pressed="true"],.pp-tema-libre.on{box-shadow:0 0 0 2px #000,0 0 0 4px #fff}
+.pp-tema-libre{display:grid;place-items:center;overflow:hidden;background:conic-gradient(#ff2d3d,#ffd60a,#18c964,#14e0d0,#1d4dff,#8b5cf6,#ff3d9a,#ff2d3d)}
+.pp-tema-libre::after{content:'+';font:600 1.1rem/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 4px #000}
+.pp-tema-libre input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.pp-tema-vista{--t1:255,45,61;--t2:29,77,255;--brasa:#ff2d3d;--ambar:#8fb4ff;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:18px 16px;border-radius:16px;background:radial-gradient(70% 90% at 0% 0%,rgba(var(--t1),.3),transparent 70%),radial-gradient(70% 90% at 100% 100%,rgba(var(--t2),.35),transparent 70%),#000;border:1px solid rgba(255,255,255,.1)}
+.pp-tema-vista .pl-pild{height:36px;padding:0 18px;font-size:.84rem;cursor:default}
+.pp-tema-vista b{font:800 .95rem 'Unbounded Lode','Arial Black',sans-serif;text-transform:uppercase;color:#fff}.pp-tema-vista b em{font-style:normal;color:var(--brasa)}
+.pp-tema-vista .lx-chip{position:static}
 .pp-portada{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center;margin:12px 0}
 .pp-portada-vista{width:120px;aspect-ratio:16/10;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#000}
 .pp-portada-vista img,.pp-portada-vista video{width:100%;height:100%;object-fit:cover;display:block}
@@ -11673,6 +11681,35 @@ void main(){
       im.src = src;
     });
   }
+  /* v230: tema de color del perfil público. Cada usuario elige dos colores (pp.tema = { a, b }) que viajan en sus datos
+     públicos. Sobre el fondo negro cualquier color tiene que leerse: si uno es muy oscuro se aclara hacia el blanco lo
+     justo hasta llegar a un contraste mínimo (3,2:1 para brillos y bordes del principal, 2,6:1 del secundario, 5,5:1 para textos). */
+  const TEMA_DEF = { a: '#ff2d3d', b: '#1d4dff' };
+  const HEX_TEMA = /^#[0-9a-f]{6}$/i;
+  const TEMA_MUESTRAS = ['#ff2d3d', '#ff3d9a', '#ff7a1a', '#ffd60a', '#a3ff12', '#18c964', '#14e0d0', '#3fa9ff', '#1d4dff', '#8b5cf6', '#ffffff', '#8e8e93'];
+  function colorLegible(hex, minimo) {
+    let c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const lum = (x) => x.reduce((s, v, i) => { v /= 255; return s + [0.2126, 0.7152, 0.0722][i] * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }, 0);
+    if ((lum(c) + 0.05) / 0.05 >= minimo) return c.join(',');
+    // se sube la luminosidad (HSL) conservando tono y saturación, así un azul marino sigue siendo azul y no gris
+    const [r, g, b] = c.map((v) => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), dl = mx - mn;
+    let h = 0, l = (mx + mn) / 2; const sa = dl ? dl / (1 - Math.abs(2 * l - 1)) : 0;
+    if (dl) h = mx === r ? ((g - b) / dl + 6) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4;
+    const rgb = (L) => { const C = (1 - Math.abs(2 * L - 1)) * sa, X = C * (1 - Math.abs(h % 2 - 1)), m = L - C / 2;
+      const t = h < 1 ? [C, X, 0] : h < 2 ? [X, C, 0] : h < 3 ? [0, C, X] : h < 4 ? [0, X, C] : h < 5 ? [X, 0, C] : [C, 0, X];
+      return t.map((v) => Math.round((v + m) * 255)); };
+    for (let k = 0; k < 60 && (lum(c) + 0.05) / 0.05 < minimo; k++) { l = Math.min(1, l + 0.015); c = rgb(l); }
+    return c.join(',');
+  }
+  function temaValido(t) { return !!(t && HEX_TEMA.test(t.a) && HEX_TEMA.test(t.b)); }
+  function ponerTema(nodo, t) {
+    ['--t1', '--t2', '--brasa', '--ambar'].forEach((v) => nodo.style.removeProperty(v));
+    if (!temaValido(t)) return; // sin tema propio: rojo y azul de LODE (las variables de la hoja)
+    nodo.style.setProperty('--t1', colorLegible(t.a, 3.2));
+    nodo.style.setProperty('--t2', colorLegible(t.b, 2.6));
+    nodo.style.setProperty('--brasa', 'rgb(' + colorLegible(t.a, 5.5) + ')');
+    nodo.style.setProperty('--ambar', 'rgb(' + colorLegible(t.b, 5.5) + ')');
+  }
   function datosPublicos() {
     recalcPR();
     const R = rangoDe(puntosUsuario());
@@ -11686,6 +11723,7 @@ void main(){
       racha: (() => { const sem = new Set(registros.map((r) => inicioSemana(r.fecha))); let w = inicioSemana(Date.now()), n = 0; if (!sem.has(w)) w = semanaMas(w, -1); while (sem.has(w)) { n++; w = semanaMas(w, -1); } return n; })(),
       volumen: Math.round(registros.reduce((s, r) => s + (r.tipo === 'w' ? 0 : (r.series || 0) * (r.reps || 0) * (r.peso || 0)), 0))
     };
+    if (temaValido(pp.tema)) d.tema = { a: pp.tema.a, b: pp.tema.b };
     if (pp.mapa !== false) {
       const dias = {};
       registros.filter((r) => r.fecha >= hace30).forEach((r) => {
@@ -11900,7 +11938,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v229'; // igual que APP en sw.js
+  const VERSION_APP = 'v230'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -12966,6 +13004,55 @@ void main(){
     f.append(el('p', 'Guárdalo en el gestor de contraseñas de tu teléfono (llavero de iCloud o Google) y, si cambias de teléfono, aparecerá solo al recuperar tu perfil.', 'nota'), iu, ic, b);
     return f;
   }
+  // v230: «Colores de tu perfil»: dos colores con muestras, uno libre y una vista previa en vivo
+  let temaSyncT = 0;
+  function selectorTema() {
+    const caja = el('div', null, 'pp-tema'); caja.id = 'ppTema';
+    caja.append(el('strong', 'Colores de tu perfil'), el('small', 'Así te ve todo el que abre tu perfil público. Elige los que quieras: si uno es muy oscuro, LODE lo aclara lo justo para que se lea sobre el negro.'));
+    const vista = el('div', null, 'pp-tema-vista'); vista.setAttribute('aria-hidden', 'true');
+    const vNom = el('span', null, 'pl-rango'); vNom.textContent = 'Tu rango';
+    const vSeg = el('span', 'Seguir', 'pl-pild');
+    const vTit = el('b'); vTit.append('Mejores ', el('em', 'marcas'));
+    const vChip = el('span', null, 'lx-chip'); vChip.append(el('i'), 'Tarjeta');
+    vista.append(vNom, vSeg, vTit, vChip);
+    const actual = () => temaValido(pp.tema) ? pp.tema : TEMA_DEF;
+    const filas = {};
+    const pintar = () => {
+      ponerTema(vista, actual());
+      ['a', 'b'].forEach((k) => {
+        const v = actual()[k].toLowerCase();
+        filas[k].querySelectorAll('.pp-tema-m').forEach((m) => m.setAttribute('aria-pressed', String(m.dataset.c === v)));
+        filas[k].querySelector('input').value = v;
+        filas[k].querySelector('.pp-tema-libre').classList.toggle('on', !TEMA_MUESTRAS.includes(v));
+      });
+      rest.hidden = !temaValido(pp.tema);
+    };
+    const elegir = (k, v) => {
+      const t = Object.assign({}, actual()); t[k] = v.toLowerCase();
+      pp.tema = t; guardarPP(); pintar();
+      clearTimeout(temaSyncT); temaSyncT = setTimeout(() => sincronizarPerfil(true), 1500);
+    };
+    [['a', 'Color principal', 'Botón Seguir, textos destacados y aro de tu foto'], ['b', 'Color secundario', 'Brillos y detalles']].forEach(([k, t, d]) => {
+      const f = el('div', null, 'pp-tema-fila'); filas[k] = f;
+      const tx = el('div'); tx.append(el('span', t), el('small', d));
+      const ms = el('div', null, 'pp-tema-ms');
+      TEMA_MUESTRAS.forEach((h) => {
+        const m = el('button', null, 'pp-tema-m'); m.type = 'button'; m.dataset.c = h; m.style.background = h; m.setAttribute('aria-label', t + ' ' + h);
+        m.addEventListener('click', () => elegir(k, h)); ms.append(m);
+      });
+      const lib = el('label', null, 'pp-tema-m pp-tema-libre'); lib.title = 'Otro color';
+      const inp = el('input'); inp.type = 'color'; inp.setAttribute('aria-label', t + ': otro color');
+      inp.addEventListener('input', () => { lib.style.setProperty('--c', inp.value); });
+      inp.addEventListener('change', () => elegir(k, inp.value));
+      lib.append(inp); ms.append(lib);
+      f.append(tx, ms); caja.append(f);
+    });
+    const rest = el('button', 'Volver a los colores de LODE', 'btn-sec'); rest.type = 'button';
+    rest.addEventListener('click', () => { delete pp.tema; guardarPP(); pintar(); clearTimeout(temaSyncT); temaSyncT = setTimeout(() => sincronizarPerfil(true), 800); });
+    caja.append(vista, rest);
+    pintar();
+    return caja;
+  }
   function pintarPerfilPublico() {
     const c = $('ppCuerpo');
     if (!c) return;
@@ -13044,6 +13131,7 @@ void main(){
     pt.append(pbs);
     port.append(pv, pt, pin);
     c.append(port);
+    if (luxActivo()) c.append(selectorTema()); // v230: detrás del interruptor, como el perfil público nuevo
     const acc = el('div', null, 'acciones');
     const bVer = el('button', 'Ver mi perfil', 'btn-sec acid'); bVer.type = 'button';
     bVer.addEventListener('click', async () => { await sincronizarPerfil(true); abrirComunidad(pp.usuario); });
@@ -13590,6 +13678,7 @@ void main(){
       const card = el('article', null, 'lx-card'); card.tabIndex = 0; card.setAttribute('role', 'button');
       card.style.setProperty('--i', String(Math.min(k, 6)));
       card.style.setProperty('--rc', (p.rango && p.rango.c) || '#9a9a8f');
+      ponerTema(card, pp && pp.usuario === p.usuario && temaValido(pp.tema) ? pp.tema : p.tema);
       card.dataset.u = p.usuario;
       const md = p.medios || {};
       card.dataset.vid = ''; card.dataset.def = ''; // v226: en la búsqueda no hay video; el fondo y el video predeterminado van dentro del perfil
@@ -13822,6 +13911,7 @@ void main(){
     const d = p.datos || {}, ins = d.insignias || {};
     const rc = (d.rango && d.rango.c) || '#9a9a8f';
     raiz.style.setProperty('--rc', rc);
+    ponerTema(raiz, propio && temaValido(pp.tema) ? pp.tema : d.tema); // v230: los dos colores que eligió el usuario
     // medios definitivos (si no venía de una tarjeta, o si es el propio con su video local)
     if (!pista || propio || !pista.src) heroMedia(media, p, pista && pista.src ? pista : null, propio);
 
@@ -13907,24 +13997,12 @@ void main(){
     // módulos de la retícula
     const secStats = el('section', null, 'pl-sec');
     const mods = el('div', null, 'pl-mods');
-    // v228: tarjetas de cristal (número, icono de puntos con un acento, valor, título, descripción y flecha si llevan a algo)
-    const svgNS = 'http://www.w3.org/2000/svg';
-    const icono = (dibujar) => { const sv = document.createElementNS(svgNS, 'svg'); sv.setAttribute('viewBox', '0 0 40 40'); sv.setAttribute('class', 'ico'); sv.setAttribute('aria-hidden', 'true');
-      const pt = (x, y, r, cls) => { const c = document.createElementNS(svgNS, 'circle'); c.setAttribute('cx', x.toFixed(2)); c.setAttribute('cy', y.toFixed(2)); c.setAttribute('r', String(r)); if (cls) c.setAttribute('class', cls); sv.append(c); };
-      const ln = (x1, y1, x2, y2, cls) => { const l = document.createElementNS(svgNS, 'line'); l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2); if (cls) l.setAttribute('class', cls); sv.append(l); };
-      dibujar(pt, ln); return sv; };
-    // rejilla de puntos: los «llenos» primeros en blanco, el último lleno con acento y el resto tenues
-    const rejilla = (cols, filas, llenos) => icono((pt) => { const sx = 36 / cols, sy = 36 / filas; let k = 0;
-      for (let f = 0; f < filas; f++) for (let c = 0; c < cols; c++, k++) pt(2 + sx * (c + 0.5), 2 + sy * (f + 0.5), Math.min(sx, sy) * 0.24, k === llenos - 1 ? 'ac' : k < llenos ? '' : 'ap'); });
-    const flechaSvg = () => { const f = el('span', null, 'flecha'); f.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'; return f; };
-    let nMod = 0;
+    // v230: tarjetas de cristal cuadradas, sin dibujos ni números: cifra arriba, título y descripción abajo
     const mod = (o) => {
       const x = el(o.f ? 'button' : 'div', null, 'pl-mod');
-      if (o.f) { x.type = 'button'; x.addEventListener('click', o.f); }
-      x.append(el('span', String(++nMod).padStart(2, '0'), 'n'), o.ico);
+      if (o.f) { x.type = 'button'; x.addEventListener('click', o.f); x.setAttribute('aria-label', o.titulo + ': ' + o.valor + (o.unidad ? ' ' + o.unidad : '') + '. ' + o.desc); }
       const s = el('strong'); s.append(o.valor); if (o.unidad) s.append(el('small', o.unidad));
       x.append(s, el('h4', o.titulo), el('p', o.desc));
-      if (o.f) { x.append(flechaSvg()); x.setAttribute('aria-label', o.titulo + ': ' + o.valor + (o.unidad ? ' ' + o.unidad : '') + '. ' + o.desc); }
       mods.append(x); return x;
     };
     // récords superados: los de peso, los de repeticiones y los dobles (peso y repeticiones a la vez), sumados
@@ -13933,15 +14011,13 @@ void main(){
     if (rP) partes.push(fmt0.format(rP) + ' de peso'); if (rR) partes.push(fmt0.format(rR) + ' de reps'); if (rA) partes.push(fmt0.format(rA) + (rA === 1 ? ' doble' : ' dobles'));
     const descRec = rT ? 'Superados: ' + (partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0]) + '.' : 'Aún no ha superado ningún récord.';
     const irRecords = (d.records && d.records.length) ? () => { const r = cuerpo.querySelector('.pl-recs'); if (r) r.closest('.pl-sec').scrollIntoView({ behavior: 'smooth', block: 'start' }); } : null;
-    mod({ titulo: 'Récords', valor: fmt0.format(rT), desc: descRec, f: irRecords,
-      ico: icono((pt) => { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; pt(20 + Math.cos(a) * 16, 20 + Math.sin(a) * 16, 1.7); } for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; pt(20 + Math.cos(a) * 9, 20 + Math.sin(a) * 9, 1.2, 'ap'); } pt(20, 20, 3.4, 'ac'); }) });
+    mod({ titulo: 'Récords', valor: fmt0.format(rT), desc: descRec, f: irRecords });
     const racha = d.racha || 0;
-    mod({ titulo: 'Racha', valor: fmt0.format(racha), unidad: racha === 1 ? 'semana' : 'semanas', desc: racha ? 'Semanas seguidas entrenando.' : 'Sin semanas seguidas por ahora.', ico: rejilla(4, 4, Math.min(16, racha)) });
+    mod({ titulo: 'Racha', valor: fmt0.format(racha), unidad: racha === 1 ? 'semana' : 'semanas', desc: racha ? 'Semanas seguidas entrenando.' : 'Sin semanas seguidas por ahora.' });
     const mes = d.dias30 || 0;
-    mod({ titulo: 'Este mes', valor: fmt0.format(mes), unidad: mes === 1 ? 'día' : 'días', desc: 'Días con entreno en los últimos 30.', ico: rejilla(6, 5, Math.min(30, mes)) });
+    mod({ titulo: 'Este mes', valor: fmt0.format(mes), unidad: mes === 1 ? 'día' : 'días', desc: 'Días con entreno en los últimos 30.' });
     const t = (d.volumen || 0) / 1000;
-    mod({ titulo: 'Volumen total', valor: t >= 100 ? fmt0.format(t) : fmt.format(Math.round(t * 10) / 10), unidad: 't', desc: 'Toneladas levantadas en todos sus entrenos.',
-      ico: icono((pt, ln) => { for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI * 2, x = 20 + Math.cos(a) * 14, y = 20 + Math.sin(a) * 14, ac = i === 3; ln(20, 20, x.toFixed(2), y.toFixed(2), ac ? 'lac' : ''); pt(x, y, 3, ac ? 'ac' : ''); } }) });
+    mod({ titulo: 'Volumen total', valor: t >= 100 ? fmt0.format(t) : fmt.format(Math.round(t * 10) / 10), unidad: 't', desc: 'Toneladas levantadas en todos sus entrenos.' });
     secStats.append(mods);
     cuerpo.append(secStats);
     // récords numerados
