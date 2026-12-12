@@ -236,7 +236,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 ## 5. Pendientes
 - **Ronda 5 de animaciones y repetidos** (v215 + v216, ya publicadas en #21 detrás del interruptor): Alejandro revisa las vistas previas de los 13 ejercicios corregidos (artifact «Revisión 3D LODE · ronda 5», https://claude.ai/artifact/3Luj35NmjEXFP4RuJbhGTE) y la lista de «Ejercicios repetidos».
-- **Dudas abiertas de fusión:** ¿«Dominadas lastradas» es lo mismo que «Dominadas» con lastre (comparten animación)? ¿«Fondos» (tríceps) y «Fondos en paralelas» (pecho) se quedan separados?
+- **Fusiones de ejercicios:** las dudas («Dominadas lastradas», «Fondos» / «Fondos en paralelas») las resolvió Alejandro a mano desde la app (Administrador → «Catálogo de ejercicios»), el 12 dic 2026. Los cambios del catálogo viven en el servidor (`/config` → `catalogo`), no en `FUSIONADOS`.
 - **Entreno en vivo «estudio»** (v210): está hecho detrás del interruptor. Falta la revisión de Alejandro, ajustar lo que pida y publicarlo para todos.
 - **Perfil público y búsqueda** (v211): mismo caso. Faltan la revisión, los ajustes y la publicación (el worker con la moderación #2 y la clave del panel #1 ya está desplegado).
 - **Avatares definitivos:** uno masculino y uno femenino. Hacen falta modelos con licencia comercial y rig de Mixamo; se cambian con `avatar.config.json` + `rehacer.sh` sin tocar las animaciones. Para el femenino hay que revisar medidas, agarres y zonas de músculo, y añadir un selector en la app.
