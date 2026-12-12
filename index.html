@@ -2280,6 +2280,11 @@ body .hoja.comunidad.lux .hoja-caja::before,body .hoja.comunidad.lux .hoja-caja:
 .lx-media{position:absolute;inset:0;z-index:-2;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,color-mix(in srgb,var(--rc,#666) 45%,#222),#0b0b0c)}
 .lx-media img,.lx-media video{position:absolute;inset:-6% 0;width:100%;height:112%;object-fit:cover;display:block;transform:translate3d(0,var(--py,0px),0);will-change:transform}
 .lx-media video{opacity:0;transition:opacity .6s}
+.lx-media img{opacity:0;transition:opacity .45s ease}
+.lx-media img.listo{opacity:1}
+.lx-av{position:absolute;left:18px;bottom:18px;width:58px;height:58px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#2a2a30,#111);border:1.5px solid rgba(255,255,255,.8);box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 0 4px rgba(255,255,255,.1)}
+.lx-av img{width:100%;height:100%;object-fit:cover;display:block}
+.lx-av span{font:800 1.4rem 'Unbounded Lode',sans-serif;color:#fff}
 .lx-media video.listo{opacity:1}
 .lx-media img.mini{filter:blur(18px) saturate(130%);transform:scale(1.25)}
 .lx-card::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 52%,rgba(0,0,0,.32));border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
@@ -2305,10 +2310,13 @@ body .hoja.comunidad.lux .hoja-caja::before,body .hoja.comunidad.lux .hoja-caja:
 .pl-barra{position:sticky;top:0;z-index:6;height:0}
 .pl-barra>div{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
 .pl.fijo .pl-barra>div{background:rgba(8,8,10,.62);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);border-bottom-color:rgba(255,255,255,.08)}
-.pl-barra .pl-titulo{flex:1;min-width:0;text-align:center;font:500 .72rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.14em;text-transform:lowercase;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-barra .pl-titulo{flex:1;min-width:0;text-align:center;font:800 1.2rem/1.2 'Unbounded Lode','Archivo Ancha','Arial Black',sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 16px rgba(0,0,0,.6),0 0 2px rgba(0,0,0,.35)}
+.pl-barra .pl-titulo em{font-style:normal;color:var(--brasa);text-shadow:0 0 18px rgba(255,106,31,.5),0 2px 12px rgba(0,0,0,.5)}
 .pl.fijo .pl-titulo{color:#fff}
-.pl-hero{position:relative;height:min(66svh,560px);min-height:380px;overflow:hidden;isolation:isolate}
-.pl-media{position:absolute;inset:0;z-index:-3;background:#0b0b0c}
+.pl-hero{position:relative;z-index:2;height:min(66svh,560px);min-height:380px;overflow:visible;isolation:isolate}
+.pl-media{position:absolute;inset:0;z-index:-3;overflow:hidden;background:#0b0b0c}
+.pl-media img.mejor{animation:plFundido .35s ease both}
+@keyframes plFundido{from{opacity:0}to{opacity:1}}
 .pl-media img,.pl-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .pl-media video{opacity:0;transition:opacity .35s}
 .pl-media video.listo{opacity:1}
@@ -2324,12 +2332,12 @@ body .hoja.comunidad.lux .hoja-caja::before,body .hoja.comunidad.lux .hoja-caja:
 .pl-media.vacio span{position:absolute;right:-6%;top:6%;font:800 min(78vw,420px)/1 'Unbounded Lode','Arial Black',sans-serif;color:rgba(255,120,50,.09);text-shadow:0 0 60px rgba(255,106,31,.25);text-transform:uppercase}
 .pl-ret{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:25% 100%;background-position:-1px 0}
 .pl-ret.abajo{-webkit-mask-image:linear-gradient(180deg,transparent,#000 70%);mask-image:linear-gradient(180deg,transparent,#000 70%)}
-.pl-av{position:absolute;left:20px;bottom:18px;width:88px;height:88px;border-radius:50%;padding:3px;background:#050506;border:1px solid rgba(255,140,70,.75);box-shadow:0 0 0 6px rgba(255,106,31,.08),0 0 34px rgba(255,106,31,.55),0 0 80px rgba(255,106,31,.25)}
+.pl-av{position:absolute;z-index:3;left:20px;bottom:-58px;width:116px;height:116px;border-radius:50%;padding:3px;background:#050506;border:1px solid rgba(255,140,70,.75);box-shadow:0 0 0 6px rgba(255,106,31,.08),0 0 34px rgba(255,106,31,.55),0 0 80px rgba(255,106,31,.25)}
 .pl-av>div{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#2a2a30,#111)}
-.pl-av img{width:100%;height:100%;object-fit:cover}.pl-av span{font:800 2rem 'Unbounded Lode',sans-serif;color:#fff}
+.pl-av img{width:100%;height:100%;object-fit:cover}.pl-av span{font:800 2.6rem 'Unbounded Lode',sans-serif;color:#fff}
 .pl-hero .pl-chip{position:absolute;right:16px;bottom:22px;padding:7px 13px;border-radius:999px;font-size:.78rem;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.38);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .pl-hero .pl-chip b{color:var(--ambar);font-weight:600}
-.pl-cuerpo{position:relative;padding:4px 20px calc(48px + env(safe-area-inset-bottom));background:
+.pl-cuerpo{position:relative;z-index:1;padding:74px 20px calc(48px + env(safe-area-inset-bottom));background:
   radial-gradient(90% 26% at 0% 8%,rgba(255,90,20,.16),rgba(255,90,20,0) 70%),
   radial-gradient(80% 22% at 100% 58%,rgba(255,110,30,.13),rgba(255,110,30,0) 70%),
   radial-gradient(90% 20% at 20% 100%,rgba(255,80,20,.12),rgba(255,80,20,0) 70%)}
@@ -8746,9 +8754,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const lz = await lienzoRecortado(u, r, 480);
       URL.revokeObjectURL(u);
       if (!lz) throw new Error('imagen');
-      const c = document.createElement('canvas'); c.width = c.height = 320;
-      const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(lz, 0, 0, 320, 320);
-      const nueva = c.toDataURL('image/jpeg', 0.86);
+      const c = document.createElement('canvas'); c.width = c.height = 480; // v223: 480 px (antes 320) para que no se vea pixeleada
+      const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(lz, 0, 0, 480, 480);
+      const nueva = c.toDataURL('image/jpeg', 0.88);
       if (!nueva || nueva.length < 100) throw new Error('imagen');
       usuario.foto = nueva;
       escribir(K_USUARIO, usuario);
@@ -11556,15 +11564,21 @@ void main(){
     if (!r.ok) { const err = new Error(d.error || 'Algo falló (' + r.status + ').'); err.datos = d; throw err; }
     return d;
   }
-  function reducirFotoUrl(src, lado, calidad) {
+  function fotoNitida(src, lado, maxLen) { // cuadrada, suavizado alto y la mejor calidad que quepa en maxLen caracteres
     return new Promise((ok) => {
       if (!src) return ok('');
       const im = new Image();
       im.onload = () => {
-        const c = document.createElement('canvas'); c.width = c.height = lado;
-        const x = c.getContext('2d'), m = Math.min(im.naturalWidth, im.naturalHeight);
-        x.drawImage(im, (im.naturalWidth - m) / 2, (im.naturalHeight - m) / 2, m, m, 0, 0, lado, lado);
-        ok(c.toDataURL('image/jpeg', calidad));
+        let L = lado;
+        for (let intento = 0; intento < 4; intento++) {
+          const c = document.createElement('canvas'); c.width = c.height = L;
+          const x = c.getContext('2d'), m = Math.min(im.naturalWidth, im.naturalHeight);
+          x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+          x.drawImage(im, (im.naturalWidth - m) / 2, (im.naturalHeight - m) / 2, m, m, 0, 0, L, L);
+          for (let q = 0.9; q >= 0.5; q -= 0.06) { const out = c.toDataURL('image/jpeg', q); if (out.length <= maxLen) return ok(out); }
+          L = Math.round(L * 0.85);
+        }
+        ok('');
       };
       im.onerror = () => ok('');
       im.src = src;
@@ -11627,7 +11641,7 @@ void main(){
     if (sincronizando) return sincronizando;
     sincronizando = (async () => {
       try {
-        const foto = await reducirFotoUrl(fotoPerfil(), 256, 0.82), mini = await reducirFotoUrl(fotoPerfil(), 72, 0.72);
+        const foto = await fotoNitida(fotoPerfil(), 420, 86000), mini = await fotoNitida(fotoPerfil(), 144, 11500); // v223: más nítidas (límites del servidor: 90 000 y 12 000)
         const push = await pushActual();
         const cuerpo = { nombre: usuario.nombre || '', foto, mini, publico: pp.publico !== false, datos: datosPublicos(), push };
         const conPortada = !!pp.portadaPend;
@@ -11812,7 +11826,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v222'; // igual que APP en sw.js
+  const VERSION_APP = 'v223'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -13445,53 +13459,52 @@ void main(){
     catch (e) { aviso(e.message); }
   }
 
-  /* --- nombre gigante de vidrio esmerilado en la tarjeta (se pinta una vez en un canvas) --- */
-  function partirNombre(t, ctx, W, H) {
-    const medir = (s, fs) => { ctx.font = '700 ' + fs + 'px ' + FUENTE_TARJ; return ctx.measureText(s).width * 0.97; };
-    const maxFs = Math.round(H * 0.5), minFs = 34, ancho = W - 28;
-    const fsDe = (lineas) => Math.min(maxFs, Math.floor(Math.min(...lineas.map((l) => 100 * ancho / Math.max(1, medir(l, 100))))));
-    let lineas = [t], fs = fsDe(lineas);
-    const trozos = t.replace(/([_.\-\s])/g, '$1\u0000').split('\u0000').filter(Boolean);
-    if (fs < 58 && trozos.length > 1) { // usuario largo con _ . o espacio: dos líneas, la de abajo cortada por el borde
-      let mejor = null;
-      for (let i = 1; i < trozos.length; i++) {
-        const a = trozos.slice(0, i).join('').replace(/[_.\-\s]$/, ''), b = trozos.slice(i).join('');
-        const f = fsDe([a, b]);
-        if (!mejor || f > mejor.fs) mejor = { l: [a, b], fs: f };
-      }
-      if (mejor && mejor.fs > fs * 1.15) { lineas = mejor.l; fs = Math.min(mejor.fs, Math.round(H * 0.4)); }
-    }
-    if (fs < minFs) { fs = minFs; while (lineas[0].length > 4 && medir(lineas[0], fs) > ancho) lineas[0] = lineas[0].slice(0, -2) + '…'; }
-    return { lineas, fs };
+  /* --- v223 · nombre real de cristal casi transparente en la tarjeta (se pinta una vez en un canvas) ---
+     Antes: el @usuario con un relleno blanco esmerilado (mate). Ahora: nombre de pila y, si cabe, el apellido;
+     letras casi transparentes con el canto iluminado y una sombra suave por fuera para que se lean sobre cualquier fondo. */
+  const VIDEO_DEF = 'portada-anim.mp4', POSTER_DEF = 'portada-anim.jpg'; // video predeterminado del perfil sin fondo propio
+  function nombreReal(p) {
+    const pal = String((p && p.nombre) || '').trim().split(/\s+/).filter(Boolean);
+    if (!pal.length) return ['@' + ((p && p.usuario) || '')];
+    return pal.length > 1 ? [pal[0] + ' ' + pal[1], pal[0]] : [pal[0]];
   }
-  function pintarNombreVidrio(cv, texto, img) {
+  function elegirNombre(ctx, opciones, ancho, maxFs, minBueno, minFs) {
+    const medir = (s, fs) => { ctx.font = '700 ' + fs + 'px ' + FUENTE_TARJ; return ctx.measureText(s).width; };
+    let r = null;
+    for (const t of opciones) {
+      r = { t, fs: Math.min(maxFs, Math.floor(100 * ancho / Math.max(1, medir(t, 100)))) };
+      if (r.fs >= minBueno) return r;
+    }
+    if (r.fs < minFs) { // ni el nombre de pila cabe: tamaño mínimo y recortado
+      r.fs = minFs; let t = r.t;
+      if (medir(t, minFs) > ancho) { while (t.length > 2 && medir(t + '…', minFs) > ancho) t = t.slice(0, -1); r.t = t + '…'; }
+    }
+    return r;
+  }
+  function pintarNombreVidrio(cv, opciones) {
     const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const { lineas, fs } = partirNombre(texto, ctx, W, H);
-    ctx.font = '700 ' + fs + 'px ' + FUENTE_TARJ; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    const base = H + fs * 0.13, paso = fs * 0.86;
-    const ys = lineas.map((l, i) => base - (lineas.length - 1 - i) * paso);
-    const forma = (c) => lineas.forEach((l, i) => c.fillText(l, W / 2, ys[i]));
-    // 1) imagen difuminada barata: se reduce mucho y se vuelve a ampliar
-    if (img && img.naturalWidth) {
-      try {
-        const t = document.createElement('canvas'); t.width = 28; t.height = Math.max(8, Math.round(28 * H / W));
-        const tc = t.getContext('2d'), iw = img.naturalWidth, ih = img.naturalHeight, k = Math.max(W / iw, H / ih);
-        const sw = W / k, sh = H / k; tc.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, t.width, t.height);
-        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(t, 0, 0, W, H);
-      } catch (e) { /* imagen no disponible */ }
-    }
-    // 2) cristal: blanco translúcido con un brillo de arriba abajo
-    const g = ctx.createLinearGradient(0, H - fs * 1.3 - (lineas.length - 1) * paso, 0, H);
-    g.addColorStop(0, 'rgba(255,255,255,.62)'); g.addColorStop(1, 'rgba(255,255,255,.34)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // 3) solo dentro de las letras
-    ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = '#000'; forma(ctx);
-    // 4) canto fino iluminado
-    ctx.globalCompositeOperation = 'source-over'; ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.55)';
-    lineas.forEach((l, i) => ctx.strokeText(l, W / 2, ys[i]));
+    const x = 18 + 58 + 14, ancho = W - x - 18; // a la derecha de la foto de perfil (58 px a 18 px del borde)
+    const { t, fs } = elegirNombre(ctx, opciones, ancho, Math.round(Math.min(H * 0.3, 64)), 34, 22);
+    ctx.font = '700 ' + fs + 'px ' + FUENTE_TARJ; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    const y = H - 18 - 29 + fs * 0.36; // centrado con la foto
+    const forma = (c) => c.fillText(t, x, y);
+    // 1) sombra suave solo por fuera de las letras
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = Math.max(8, fs * 0.3); ctx.shadowOffsetY = Math.max(1, fs * 0.04);
+    ctx.fillStyle = '#000'; forma(ctx); ctx.restore();
+    ctx.globalCompositeOperation = 'destination-out'; forma(ctx);
+    ctx.globalCompositeOperation = 'source-over';
+    // 2) cuerpo casi transparente: deja ver el fondo, sin esmerilado
+    const arriba = y - fs * 0.75, abajo = y + fs * 0.1;
+    const g = ctx.createLinearGradient(0, arriba, 0, abajo);
+    g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.5, 'rgba(255,255,255,.06)'); g.addColorStop(1, 'rgba(255,255,255,.12)');
+    ctx.fillStyle = g; forma(ctx);
+    // 3) canto de cristal: brillo arriba, más tenue en medio
+    const gs = ctx.createLinearGradient(0, arriba, 0, abajo);
+    gs.addColorStop(0, 'rgba(255,255,255,.96)'); gs.addColorStop(0.55, 'rgba(255,255,255,.55)'); gs.addColorStop(1, 'rgba(255,255,255,.8)');
+    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.1, fs / 30); ctx.strokeStyle = gs; ctx.strokeText(t, x, y);
   }
 
   /* --- tarjetas de la búsqueda --- */
@@ -13505,20 +13518,25 @@ void main(){
       card.style.setProperty('--rc', (p.rango && p.rango.c) || '#9a9a8f');
       card.dataset.u = p.usuario;
       const md = p.medios || {};
+      const sinFondo = !(p.portada || md.tarjeta || md.video); // v223: sin foto ni video propio → video predeterminado
       card.dataset.vid = md.video || '';
+      card.dataset.def = sinFondo ? '1' : '';
       card.setAttribute('aria-label', 'Ver perfil de ' + (p.nombre || '@' + p.usuario) + ', @' + p.usuario);
       const media = el('div', null, 'lx-media');
       const img = el('img'); img.alt = ''; img.decoding = 'async'; img.loading = k < 3 ? 'eager' : 'lazy';
-      img.src = medioUrl(p.usuario, 'tarjeta', md.tarjeta || '');
+      if (k < 2) img.setAttribute('fetchpriority', 'high');
+      img.addEventListener('load', () => img.classList.add('listo'));
+      img.src = sinFondo ? POSTER_DEF : medioUrl(p.usuario, 'tarjeta', md.tarjeta || '');
       media.append(img);
       const cv = el('canvas', null, 'lx-nom'); cv.setAttribute('aria-hidden', 'true');
-      const nombreGrande = p.usuario;
-      const repintar = () => { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => pintarNombreVidrio(cv, nombreGrande, img)); else pintarNombreVidrio(cv, nombreGrande, img); };
-      img.addEventListener('load', repintar);
-      img.addEventListener('error', () => { // servidor sin la foto de tarjeta: la mini difuminada
+      const nombres = nombreReal(p); card._nom = nombres;
+      const repintar = () => { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => pintarNombreVidrio(cv, nombres)); else pintarNombreVidrio(cv, nombres); };
+      img.addEventListener('error', () => { // servidor sin la foto de tarjeta: el video predeterminado
         if (img.dataset.f) return; img.dataset.f = '1';
-        if (p.mini) { img.classList.add('mini'); img.src = p.mini; } else { img.remove(); repintar(); }
+        card.dataset.def = '1'; card.dataset.vid = ''; img.src = POSTER_DEF;
       });
+      const av = avatarDe(p.mini, p.nombre || p.usuario, 'lx-av'); av.setAttribute('aria-hidden', 'true');
+      const avi = av.querySelector('img'); if (avi) { avi.decoding = 'async'; avi.loading = k < 3 ? 'eager' : 'lazy'; }
       const chip = el('span', null, 'lx-chip');
       const n = p.sesiones || 0;
       chip.append(el('i'), ((p.rango && p.rango.n) || 'Novato') + (n ? ' · ' + fmt0.format(n) + (n === 1 ? ' entreno' : ' entrenos') : ''));
@@ -13532,7 +13550,7 @@ void main(){
           { t: 'Copiar @' + p.usuario, f: () => copiarUsuario(p.usuario) }
         ].filter(Boolean));
       });
-      card.append(media, cv, chip, mas, el('span', (p.nombre || '') + ' @' + p.usuario, 'lx-oculto'));
+      card.append(media, cv, av, chip, mas, el('span', (p.nombre || '') + ' @' + p.usuario, 'lx-oculto'));
       card.addEventListener('click', () => abrirTarjetaLux(card, p));
       card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirTarjetaLux(card, p); } });
       lista.append(card);
@@ -13546,7 +13564,7 @@ void main(){
     if (!lista.dataset.lux) {
       lista.dataset.lux = '1';
       lista.addEventListener('scroll', () => { if (!LUX.raf) LUX.raf = requestAnimationFrame(tickLux); }, { passive: true });
-      window.addEventListener('resize', () => { if (!$('comunidad').hidden && $('comunidad').classList.contains('lux')) document.querySelectorAll('#comLista .lx-card').forEach((c) => { const i = c.querySelector('.lx-media img'); const cv = c.querySelector('.lx-nom'); if (cv) pintarNombreVidrio(cv, c.dataset.u, i); }); });
+      window.addEventListener('resize', () => { if (!$('comunidad').hidden && $('comunidad').classList.contains('lux')) document.querySelectorAll('#comLista .lx-card').forEach((c) => { const cv = c.querySelector('.lx-nom'); if (cv) pintarNombreVidrio(cv, c._nom || ['@' + c.dataset.u]); }); });
     }
     LUX.raf = requestAnimationFrame(tickLux);
   }
@@ -13572,9 +13590,9 @@ void main(){
   function centrarVideoLux(card) {
     LUX.centrada = card;
     pararVideoTarjeta();
-    if (!card || !card.dataset.vid) return;
+    if (!card || (!card.dataset.vid && !card.dataset.def)) return;
     LUX.esperaVid = setTimeout(async () => { // solo si se queda centrada un momento: no se descargan videos al pasar rápido
-      const url = await blobVideoLux(card.dataset.u, card.dataset.vid);
+      const url = card.dataset.def ? VIDEO_DEF : await blobVideoLux(card.dataset.u, card.dataset.vid);
       if (!url || LUX.centrada !== card || $('comLista').hidden) return;
       const v = videoMudo(url);
       card.querySelector('.lx-media').append(v); jugarV(v);
@@ -13596,7 +13614,7 @@ void main(){
     const img = card.querySelector('.lx-media img');
     const src = img && img.complete && img.naturalWidth && !img.classList.contains('mini') ? img.currentSrc || img.src : '';
     LUX.scroll = $('comLista').scrollTop;
-    LUX.pista = { u: p.usuario, src, de: card.getBoundingClientRect(), nombre: p.nombre, rango: p.rango, mini: p.mini, medios: p.medios || {} };
+    LUX.pista = { u: p.usuario, src, de: card.getBoundingClientRect(), nombre: p.nombre, rango: p.rango, mini: p.mini, medios: p.medios || {}, portada: !!p.portada, def: card.dataset.def === '1' };
     pararVideoTarjeta(); LUX.centrada = null;
     perfilDirecto = false;
     verPerfil(p.usuario);
@@ -13638,12 +13656,31 @@ void main(){
     const w = pal[0], i = Math.max(0, Math.floor((w.length - 1) / 2));
     h.append(w.slice(0, i)); h.append(el('em', w.charAt(i))); h.append(w.slice(i + 1));
   }
-  function ajustarTitulo(h) { // que la palabra más larga quepa a lo ancho
-    const ancho = h.clientWidth; if (!ancho) return;
-    const c = document.createElement('canvas').getContext('2d');
-    c.font = "800 100px 'Unbounded Lode','Arial Black',sans-serif";
-    const larga = Math.max(...h.textContent.toUpperCase().split(/\s+/).map((w) => c.measureText(w).width));
-    h.style.fontSize = Math.max(22, Math.min(40, Math.floor(100 * ancho / (larga * 1.02)))) + 'px';
+  function ponerNombreBarra(h, nombre, usuario) { // v223: el nombre, más grande y siempre visible arriba del perfil
+    const pal = String(nombre || '').trim().split(/\s+/).filter(Boolean);
+    const ops = pal.length ? [pal.join(' '), pal.slice(0, 2).join(' '), pal[0]].filter((o, i, a) => a.indexOf(o) === i) : ['@' + usuario];
+    const ajustar = () => {
+      const ancho = h.clientWidth;
+      const c = document.createElement('canvas').getContext('2d'); c.font = "800 100px 'Unbounded Lode','Arial Black',sans-serif";
+      let t = ops[0], fs = 23;
+      if (ancho) for (const o of ops) {
+        t = o; fs = Math.min(23, Math.floor(100 * ancho / (c.measureText(o.toUpperCase()).width * 1.04)));
+        if (fs >= 17) break;
+      }
+      h.textContent = ''; if (t.charAt(0) === '@') h.append(t); else nombreConAcento(h, t);
+      h.style.fontSize = Math.max(15, fs) + 'px';
+    };
+    h.setAttribute('aria-label', pal.join(' ') || '@' + usuario);
+    ajustar(); requestAnimationFrame(ajustar);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (h.isConnected) ajustar(); });
+  }
+  function mejorarPoster(media, src) { // v223: la tarjeta (más ligera) vuela primero; luego la portada completa, con fundido
+    const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = src;
+    (im.decode ? im.decode() : Promise.resolve()).then(() => {
+      if (!media.isConnected) return;
+      im.className = 'mejor'; if (media.querySelector('video.listo')) im.style.visibility = 'hidden';
+      media.insertBefore(im, media.querySelector('video'));
+    }, () => {});
   }
   function heroMedia(media, p, pista, propio) {
     media.textContent = ''; media.classList.remove('vacio');
@@ -13657,6 +13694,12 @@ void main(){
         const v = videoMudo(url); ocultarFoto(v); media.append(v); aplicarRecorte(v, fondoLocal.rect); return v;
       }
       const im = el('img'); im.src = url; im.alt = ''; media.append(im); return null;
+    }
+    if (!(p.portada || md.video || md.tarjeta)) { // v223: sin foto ni video de fondo propio, el video predeterminado de LODE
+      const im = el('img'); im.src = POSTER_DEF; im.alt = ''; im.decoding = 'async'; media.append(im);
+      const v = videoMudo(VIDEO_DEF); ocultarFoto(v); media.append(v);
+      if (media.dataset.visible !== '0') jugarV(v);
+      return null;
     }
     poster = (pista && pista.src) || p.portada || (md.tarjeta ? medioUrl(p.usuario, 'tarjeta', md.tarjeta) : '');
     if (poster) { const im = el('img'); im.src = poster; im.alt = ''; im.decoding = 'async'; media.append(im); }
@@ -13685,9 +13728,10 @@ void main(){
     // barra superior fija
     const barra = el('div', null, 'pl-barra'), bi = el('div');
     const atras = botonRedondo(SVG_ATRAS, 'Volver'); atras.addEventListener('click', salirDePerfil);
-    const titulo = el('span', '[ @' + u + ' ]', 'pl-titulo');
+    const titulo = el('span', null, 'pl-titulo'); titulo.setAttribute('role', 'heading'); titulo.setAttribute('aria-level', '1');
     const mas = botonRedondo(SVG_MAS, 'Más opciones');
     bi.append(atras, titulo, mas); barra.append(bi);
+    ponerNombreBarra(titulo, (pista && pista.nombre) || '', u);
     // encabezado con video
     const hero = el('header', null, 'pl-hero');
     const media = el('div', null, 'pl-media');
@@ -13700,7 +13744,7 @@ void main(){
     c.append(raiz);
     if (pista) {
       av.append(avatarDe(pista.mini, pista.nombre || u, ''));
-      heroMedia(media, { usuario: u, medios: pista.medios, mini: pista.mini }, pista, propio);
+      heroMedia(media, { usuario: u, medios: pista.medios, mini: pista.mini, portada: pista.portada }, pista, propio);
       cuerpo.append(el('p', 'Cargando…', 'pl-carga'));
     } else cuerpo.append(el('p', 'Cargando…', 'pl-carga'));
     // vuelo desde la tarjeta
@@ -13721,8 +13765,15 @@ void main(){
     raiz.style.setProperty('--rc', rc);
     // medios definitivos (si no venía de una tarjeta, o si es el propio con su video local)
     if (!pista || propio || !pista.src) heroMedia(media, p, pista && pista.src ? pista : null, propio);
+    else if (p.portada && !pista.def && /^data:image\//.test(p.portada)) mejorarPoster(media, p.portada);
+    ponerNombreBarra(titulo, p.nombre, p.usuario);
     if (propio) subirMediosLux();
-    av.textContent = ''; av.append(avatarDe(p.foto, p.nombre || p.usuario, ''));
+    if (p.foto || !av.querySelector('img')) { // v223: la foto nítida entra sobre la mini sin parpadeo
+      const nuevo = avatarDe(p.foto, p.nombre || p.usuario, ''), im = nuevo.querySelector('img');
+      if (im) { im.loading = 'eager'; im.decoding = 'async'; }
+      const poner = () => { if (av.isConnected) { av.textContent = ''; av.append(nuevo); } };
+      if (im && im.decode) im.decode().then(poner, poner); else poner();
+    }
     if (d.dias30) { chip.hidden = false; chip.textContent = ''; chip.append(el('b', String(d.dias30)), (d.dias30 === 1 ? ' día' : ' días') + ' este mes'); }
     // pausa del video cuando no se ve
     if ('IntersectionObserver' in window) {
@@ -13735,8 +13786,6 @@ void main(){
     cuerpo.textContent = ''; cuerpo.classList.add('pl-entra');
     // nombre, @usuario y rango
     const cab = el('div');
-    cab.append(el('span', propio ? 'tu perfil público' : 'perfil público', 'pl-etq'));
-    const h = el('h2', null, 'pl-nom'); nombreConAcento(h, p.nombre || p.usuario); cab.append(h);
     const id = el('div', null, 'pl-id'); id.append(el('span', '@' + p.usuario), el('span', (d.rango && d.rango.n) || 'Novato', 'pl-rango')); cab.append(id);
     if (d.bio) cab.append(el('p', d.bio, 'pl-bio'));
     cuerpo.append(cab);
@@ -13863,12 +13912,10 @@ void main(){
       mapaCorporal(m, datos, max);
     }
     const pie = el('div', null, 'pl-pie'); pie.append(el('span', '[ LODE ]')); cuerpo.append(pie);
-    requestAnimationFrame(() => ajustarTitulo(h));
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ajustarTitulo(h));
   }
 
   /* --- v211: clip corto del video de fondo y foto de la tarjeta para el perfil público (solo con el interruptor) --- */
-  function clipDeVideo(blob, rect, bps, segs) {
+  function clipDeVideo(blob, rect, bps, segs, lado) {
     return new Promise((ok) => {
       if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return ok(null);
       const tipos = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
@@ -13888,7 +13935,7 @@ void main(){
         const nw = v.videoWidth, nh = v.videoHeight; if (!nw || !nh) { acabar(null); return; }
         const r = rect && rect.w > 0 ? rect : { x: 0, y: 0, w: 1, h: 1 };
         const sx = r.x * nw, sy = r.y * nh, sw = r.w * nw, sh = r.h * nh;
-        const k = Math.min(1, 540 / Math.max(sw, sh));
+        const k = Math.min(1, (lado || 540) / Math.max(sw, sh));
         const W = Math.max(2, Math.round(sw * k / 2) * 2), H = Math.max(2, Math.round(sh * k / 2) * 2);
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
         const ctx = cv.getContext('2d');
@@ -13909,15 +13956,17 @@ void main(){
       v.src = u;
     });
   }
-  function tarjetaDePortada(src) { // 720×490 JPEG (~50 KB) para el fondo de la tarjeta en la búsqueda
+  function tarjetaDePortada(src) { // v223: 960×653 JPEG (antes 720×490), la mejor calidad por debajo de 150 KB
     return new Promise((ok) => {
       if (!src) { ok(null); return; }
       const im = new Image();
       im.onload = () => {
-        const W = 720, H = Math.round(W * 0.68), iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih);
+        const W = 960, H = Math.round(W * 0.68), iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih);
         const sw = W / k, sh = H / k, c = document.createElement('canvas'); c.width = W; c.height = H;
-        c.getContext('2d').drawImage(im, (iw - sw) / 2, (ih - sh) * 0.35, sw, sh, 0, 0, W, H);
-        c.toBlob((b) => ok(b), 'image/jpeg', 0.74);
+        const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+        x.drawImage(im, (iw - sw) / 2, (ih - sh) * 0.35, sw, sh, 0, 0, W, H);
+        const probar = (q) => c.toBlob((b) => { if (b && b.size > 150000 && q > 0.5) probar(q - 0.08); else ok(b && b.size <= 158000 ? b : null); }, 'image/jpeg', q);
+        probar(0.86);
       };
       im.onerror = () => ok(null); im.src = src;
     });
@@ -13937,18 +13986,19 @@ void main(){
     subiendoMedios = (async () => {
       await null; // que la asignación de arriba ocurra antes del finally
       try {
-        const kT = pp.portada ? 'p' + pp.portada.length + pp.portada.slice(-24) : '';
+        const kT = pp.portada ? 't2' + pp.portada.length + pp.portada.slice(-24) : ''; // v223: t2 = tarjeta de 960 px
         if (kT !== (pp.medT || '')) {
           const b = kT ? await tarjetaDePortada(pp.portada) : null;
           if (!kT || b) { await subirMedio('tarjeta', b); pp.medT = kT; guardarPP(); }
         }
         if (!fondoLeido) { try { fondoLocal = (await fondoGuardado()) || null; fondoLeido = true; } catch (e) { /* nada */ } }
-        const kV = fondoLocal && fondoLocal.tipo === 'video' ? 'v' + fondoLocal.t : '';
+        const kV = fondoLocal && fondoLocal.tipo === 'video' ? 'w2' + fondoLocal.t : ''; // v223: w2 = se vuelve a subir una vez más nítido
         if (kV !== (pp.medV || '')) {
           let b = null;
           if (kV) {
-            b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 900000, 8);
-            if (b && b.size > 1900000) b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 420000, 6);
+            b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 1500000, 8, 720); // v223: 720 px (antes 540) para que no se pixele
+            if (!b || b.size > 1900000) b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 900000, 8, 540);
+            if (b && b.size > 1900000) b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 420000, 6, 540);
             if (!b || b.size > 1900000) return;
           }
           await subirMedio('video', b); pp.medV = kV; delete pp.medFallo; guardarPP();
