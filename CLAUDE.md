@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v233'`);
-- `APP` en `sw.js` (`'lode-app-v233'`).
+- `VERSION_APP` en `index.html` (ahora `'v234'`);
+- `APP` en `sw.js` (`'lode-app-v234'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,11 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v233, 13 dic 2026)
+## 4. Estado actual (v234, 13 dic 2026)
+
+**v234 (PR `claude/perfil-publico-todos`): el perfil público y la búsqueda nuevos son para todos** (Alejandro lo aprobó el 13 dic 2026)
+- `luxActivo()` devuelve siempre `true`: búsqueda con tarjetas de foto, perfil público v223–v233, «Colores de tu perfil» en Editar perfil y la subida de medios (`subirMediosLux`: tarjeta, foto grande y clip). El editor de recorte nuevo con rotación (v231) también es para todos (`recortar()` → `nuevo = true`).
+- El estudio del entreno en vivo y el 3D siguen detrás del interruptor (`estudioActivo()`, `avatarNuevo()`).
 
 **v233 (PR `claude/perfil-color2-brillos`): cada color del tema tiene su papel en todo el perfil, y los brillos del fondo ya no se cortan**
 - Sin mitades de un color y de otro (Alejandro no lo quería). **Principal** (`--t1`/`--brasa`): la segunda línea de cada título (`<em>` en `cabeza()`), el contorno de las tarjetas, los puntos, las rayas llenas de los medidores, el ♥ y el tinte del mapa. **Secundario** (`--t2`/`--ambar`): todo el difuminado de fondo, el brillo dentro de las tarjetas y lo discreto: unidades, números 01–04, rayas vacías y aro de los medidores, flecha de los títulos y «LODE ↗».
@@ -253,7 +257,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - **Ronda 5 de animaciones y repetidos** (v215 + v216, ya publicadas en #21 detrás del interruptor): Alejandro revisa las vistas previas de los 13 ejercicios corregidos (artifact «Revisión 3D LODE · ronda 5», https://claude.ai/artifact/3Luj35NmjEXFP4RuJbhGTE) y la lista de «Ejercicios repetidos».
 - **Fusiones de ejercicios:** las dudas («Dominadas lastradas», «Fondos» / «Fondos en paralelas») las resolvió Alejandro a mano desde la app (Administrador → «Catálogo de ejercicios»), el 12 dic 2026. Los cambios del catálogo viven en el servidor (`/config` → `catalogo`), no en `FUSIONADOS`.
 - **Entreno en vivo «estudio»** (v210): está hecho detrás del interruptor. Falta la revisión de Alejandro, ajustar lo que pida y publicarlo para todos.
-- **Perfil público y búsqueda** (v211): mismo caso. Faltan la revisión, los ajustes y la publicación (el worker con la moderación #2 y la clave del panel #1 ya está desplegado).
+- **Perfil público y búsqueda**: publicados para todos en v234.
 - **Avatares definitivos:** uno masculino y uno femenino. Hacen falta modelos con licencia comercial y rig de Mixamo; se cambian con `avatar.config.json` + `rehacer.sh` sin tocar las animaciones. Para el femenino hay que revisar medidas, agarres y zonas de músculo, y añadir un selector en la app.
 - **Rendimiento del 3D en un iPhone real:** medirlo con el medidor de rendimiento de los ajustes ⚙ de la vista 3D, que solo ve el creador (`lode.fps3d`).
 
