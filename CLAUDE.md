@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v232'`);
-- `APP` en `sw.js` (`'lode-app-v232'`).
+- `VERSION_APP` en `index.html` (ahora `'v233'`);
+- `APP` en `sw.js` (`'lode-app-v233'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,11 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v232, 13 dic 2026)
+## 4. Estado actual (v233, 13 dic 2026)
+
+**v233 (PR `claude/perfil-color2-brillos`): el segundo color del tema se nota y los brillos del fondo ya no se cortan**
+- Cada elemento de `.pl-ed` usa `--ac` (tríplete para brillos), `--act` (color de trazos y puntos) y `--ag` (fuerza del brillo). Por defecto son el color principal (`--t1`/`--brasa`); con la clase `s2` pasan al secundario (`--t2`/`--ambar`, brillo más fuerte). Llevan `s2`: el medidor de Racha, la tarjeta de Volumen, las marcas pares (02, 04), la gema de Reps y la flecha de las secciones alternas (`.pl-ed.alt`). La tarjeta del mapa tiene brillo de los dos colores y las tarjetas `s2` llevan el borde teñido.
+- Brillos de fondo (`.pl-ed::before`): cubren toda la sección (110 px arriba, 90 px abajo) y cada elipse termina en transparente dentro de la caja, así no hay bordes al desplazarse. Antes era una caja de 300 px con degradados que se salían y se veían cortados. `seccion()` alterna `alt`: principal arriba a la izquierda y secundario abajo a la derecha, y al revés en la siguiente sección.
 
 **v232 (PR `claude/perfil-estilo-eidetic`): perfil público de los cuadros hacia abajo con estilo editorial oscuro** (referencia de Alejandro; la parte de arriba no cambia)
 - Secciones `.pl-ed` con título grande y ligero en dos líneas (Montserrat 400, `cabeza()`), texto pequeño al lado y adorno de punto + flecha (`.pl-punto`, `.pl-ed-flecha`); brillo difuso detrás de cada sección con `--t1` y `--t2`.
