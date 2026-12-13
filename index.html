@@ -8511,7 +8511,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     op = op || {};
     return new Promise((fin) => {
       const asp = op.aspecto || 1, esVideo = !!op.video;
-      const nuevo = estudioActivo(); // v231: diseño nuevo y rotación, detrás del interruptor del creador
+      const nuevo = true; // v231: diseño nuevo y rotación; v234: para todos
       const capa = el('div', null, 'recorte' + (nuevo ? ' rc-nuevo' : '')); capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', op.titulo || 'Recortar');
       const cab = el('div', null, 'rc-cab');
       cab.append(el('strong', op.titulo || 'Ajusta tu foto'), el('small', nuevo ? 'Arrastra para mover · pellizca para acercar · gira en 90°' : 'Arrastra para mover · pellizca o usa la barra para acercar'));
@@ -12037,7 +12037,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v233'; // igual que APP en sw.js
+  const VERSION_APP = 'v234'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -13661,7 +13661,7 @@ void main(){
      Sin librerías: Web Animations API para el vuelo tarjeta → encabezado,
      IntersectionObserver para pausar videos, canvas para el nombre de vidrio.
      ==================================================================== */
-  const luxActivo = () => estudioActivo();
+  const luxActivo = () => true; // v234: el perfil público y la búsqueda nuevos ya son para todos (antes, solo el creador con el interruptor)
   const medioUrl = (u, tipo, ts) => PERFIL_API + '/perfil/medio/' + encodeURIComponent(u) + '/' + tipo + (ts ? '?t=' + ts : '');
   const LUX = { centrada: null, esperaVid: 0, raf: 0, heroObs: null, pista: null, scroll: 0, menu: null, perfilU: '' };
   const sinMovimiento = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
