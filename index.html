@@ -2385,36 +2385,41 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-sec>header small{color:var(--tx3);font-size:.74rem;text-align:right}
 /* v232: de los cuadros hacia abajo, estilo editorial oscuro con los colores del usuario (--t1 brillos y acentos, --t2 brillo secundario, --brasa puntos) */
 .pl-ed{position:relative;isolation:isolate;margin:44px 0 0}
-.pl-ed::before{content:'';position:absolute;z-index:-1;left:-20px;right:-20px;top:-50px;height:300px;pointer-events:none;background:radial-gradient(55% 60% at 0% 25%,rgba(var(--t1),.17),transparent 72%),radial-gradient(45% 55% at 100% 85%,rgba(var(--t2),.12),transparent 72%)}
+/* v233: cada color tiene su papel en todo el perfil. Principal (--t1/--brasa): palabras destacadas, contornos, puntos, rayas llenas, ♥.
+   Secundario (--t2/--ambar): difuminado de fondo, brillo dentro de las tarjetas y lo secundario (unidades, números, rayas vacías, flechas). */
+.pl-ed::before{content:'';position:absolute;z-index:-1;left:-20px;right:-20px;top:-110px;bottom:-90px;pointer-events:none;background:radial-gradient(48% 30% at 14% 30%,rgba(var(--t2),.22),rgba(var(--t2),.09) 45%,rgba(var(--t2),.025) 72%,rgba(var(--t2),0)),radial-gradient(52% 32% at 88% 70%,rgba(var(--t2),.3),rgba(var(--t2),.12) 45%,rgba(var(--t2),.035) 72%,rgba(var(--t2),0))}
+.pl-ed.alt::before{background:radial-gradient(52% 32% at 86% 30%,rgba(var(--t2),.3),rgba(var(--t2),.12) 45%,rgba(var(--t2),.035) 72%,rgba(var(--t2),0)),radial-gradient(48% 30% at 12% 70%,rgba(var(--t2),.22),rgba(var(--t2),.09) 45%,rgba(var(--t2),.025) 72%,rgba(var(--t2),0))}
+.pl-ed-cab h3 em{font-style:normal;color:var(--brasa)}
 .pl-ed-cab{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;margin:0 0 24px}
 .pl-ed-cab h3{margin:0;font:400 2.2rem/1.04 'Montserrat Lode',system-ui,sans-serif;letter-spacing:-.04em;color:#f3f1ea}
 .pl-ed-cab small{align-self:start;margin-top:.55rem;max-width:12em;font:400 .72rem/1.35 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.72)}
 .pl-ed-flecha{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-top:16px}
-.pl-ed-flecha i{position:relative;width:42px;height:1px;background:rgba(255,255,255,.4)}
-.pl-ed-flecha i::after{content:'';position:absolute;right:0;top:-2px;width:4px;height:4px;border-top:1px solid rgba(255,255,255,.5);border-right:1px solid rgba(255,255,255,.5);transform:rotate(45deg)}
+.pl-ed-flecha i{position:relative;width:42px;height:1px;background:var(--ambar);opacity:.8}
+.pl-ed-flecha i::after{content:'';position:absolute;right:0;top:-2px;width:4px;height:4px;border-top:1px solid var(--ambar);border-right:1px solid var(--ambar);transform:rotate(45deg)}
 .pl-punto{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,.55)}
-.pl-punto::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--brasa);box-shadow:0 0 8px rgba(var(--t1),.75)}
+.pl-punto::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--brasa);box-shadow:0 0 8px rgba(var(--t1),.8)}
 .pl-medidores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 26px}
 .pl-medidor{margin:0;text-align:center}
 .pl-medidor-g{position:relative;width:100%;max-width:176px;margin:0 auto;aspect-ratio:1}
 .pl-medidor svg{display:block;width:100%;height:100%;overflow:visible}
-.pl-medidor line{stroke:rgba(255,255,255,.3);stroke-width:1.3;stroke-linecap:round}
+.pl-medidor line{stroke:rgba(var(--t2),.55);stroke-width:1.3;stroke-linecap:round}
 .pl-medidor line.on{stroke:var(--brasa);stroke-width:1.5}
 .pl-medidor circle{fill:var(--brasa);filter:drop-shadow(0 0 3px rgba(var(--t1),.9))}
-.pl-medidor circle.aro{fill:none;filter:none;stroke:rgba(255,255,255,.16);stroke-width:1}
+.pl-medidor circle.aro{fill:none;filter:none;stroke:rgba(var(--t2),.45);stroke-width:1}
 .pl-medidor line.on,.pl-medidor circle:not(.aro){animation:plRaya .45s ease both;animation-delay:calc(var(--k) * 16ms + .25s)}
 @keyframes plRaya{from{opacity:0}}
 .pl-medidor-c{position:absolute;inset:0;display:flex;align-items:baseline;justify-content:center;padding-top:41%;font:300 1.95rem/1 'Montserrat Lode',system-ui,sans-serif;letter-spacing:-.03em;color:#f6f4ee}
-.pl-medidor-c small{margin-left:3px;font:400 .7rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:rgba(255,255,255,.7)}
+.pl-medidor-c small{margin-left:3px;font:400 .7rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:var(--ambar)}
 .pl-medidor figcaption{max-width:13em;margin:8px auto 0;font:400 .72rem/1.35 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.78)}
-.pl-ed-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:16px 16px 18px;border-radius:16px;text-align:left;color:#fff;font:inherit;border:1px solid rgba(255,255,255,.24);background:radial-gradient(120% 60% at 0% 100%,rgba(var(--t1),.15),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.02),rgba(0,0,0,.25))}
+.pl-ed-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:16px 16px 18px;border-radius:16px;text-align:left;color:#fff;font:inherit;border:1px solid rgba(var(--t1),.6);background:radial-gradient(120% 60% at 0% 100%,rgba(var(--t2),.2),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.02),rgba(0,0,0,.25))}
+.pl-ed-card.mapa{background:radial-gradient(90% 45% at 100% 0%,rgba(var(--t2),.22),transparent 70%),radial-gradient(90% 45% at 0% 100%,rgba(var(--t2),.16),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.02),rgba(0,0,0,.25))}
 button.pl-ed-card{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s}
 button.pl-ed-card:active{transform:scale(.98)}
 .pl-ed-card>.pl-punto{position:absolute;top:12px;right:12px}
 .pl-ed-card strong{display:block;margin-top:22px;font:300 2.15rem/1 'Montserrat Lode',system-ui,sans-serif;letter-spacing:-.035em;color:#f6f4ee;white-space:nowrap}
-.pl-ed-card strong small{margin-left:6px;font:400 .74rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:rgba(255,255,255,.62)}
+.pl-ed-card strong small{margin-left:6px;font:400 .74rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:var(--ambar)}
 .pl-ed-card p{margin:12px 0 0;font:400 .76rem/1.42 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.8)}
-.pl-ed-n{font:400 .72rem/1 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.72)}
+.pl-ed-n{font:400 .72rem/1 'Montserrat Lode',system-ui,sans-serif;color:var(--ambar)}
 .pl-cascada{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
 .pl-ed-card.alta{min-height:250px}
 .pl-ed-card.baja{min-height:180px;margin-top:70px}
@@ -2434,7 +2439,7 @@ button.pl-ed-card:active{transform:scale(.98)}
 .pl-ed-card.mapa{display:block;padding:12px}
 .pl-ed-card.mapa .chart{margin:0}
 .pl-ed-pie{display:flex;justify-content:space-between;align-items:center;margin:48px 0 0;font:400 .66rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.02em;color:rgba(255,255,255,.6)}
-.pl-ed-pie .der{color:#fff}
+.pl-ed-pie .der{color:var(--ambar)}
 @media (max-width:360px){.pl-ed-cab h3{font-size:1.9rem}.pl-ed-card strong{font-size:1.8rem}.pl-medidor-c{font-size:1.6rem}}
 @media (prefers-reduced-motion:reduce){.pl-medidor line.on,.pl-medidor circle,.pl-ed-card.rec{animation:none!important}}
 /* récords numerados */
@@ -12032,7 +12037,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v232'; // igual que APP en sw.js
+  const VERSION_APP = 'v233'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -14092,11 +14097,12 @@ void main(){
     // v232: de los cuadros hacia abajo, estilo editorial oscuro (referencia de Alejandro): medidores de marcas,
     // tarjetas escalonadas de borde fino con un punto, títulos grandes y ligeros. Todo con los colores del usuario (--t1, --t2, --brasa).
     const punto = () => el('span', null, 'pl-punto');
+    let nSec = 0; const seccion = () => el('section', null, 'pl-ed' + (nSec++ % 2 ? ' alt' : '')); // v233: el difuminado de fondo (color secundario) cambia de lado en cada sección
     const cabeza = (titulo, lado, conFlecha) => {
       const c = el('header', null, 'pl-ed-cab');
       const h = el('h3'), ws = titulo.split(' '); // en dos líneas: la primera palabra (o las primeras, si son cortas) y el resto
       let k = 1; while (k < ws.length - 1 && ws.slice(0, k + 1).join(' ').length <= ws.slice(k + 1).join(' ').length + 2) k++;
-      h.append(ws.slice(0, k).join(' ')); if (k < ws.length) h.append(el('br'), ws.slice(k).join(' '));
+      h.append(ws.slice(0, k).join(' ')); if (k < ws.length) h.append(el('br'), el('em', ws.slice(k).join(' ')));
       c.append(h); if (lado) c.append(el('small', lado));
       if (conFlecha) { const f = el('span', null, 'pl-ed-flecha'); f.append(punto(), el('i')); c.append(f); }
       return c;
@@ -14112,8 +14118,8 @@ void main(){
       return x;
     };
     // medidor: 48 rayas alrededor; las «llenas» (desde arriba, en el sentido del reloj) en el color del usuario con un punto en la punta
-    const medidor = (valor, total, centro, unidad, pie) => {
-      const fig = el('figure', null, 'pl-medidor');
+    const medidor = (valor, total, centro, unidad, pie, cls) => {
+      const fig = el('figure', null, 'pl-medidor' + (cls ? ' ' + cls : ''));
       const N = 48, llenas = Math.round(Math.max(0, Math.min(1, valor / total)) * N), ns = 'http://www.w3.org/2000/svg';
       const sv = document.createElementNS(ns, 'svg'); sv.setAttribute('viewBox', '0 0 200 200'); sv.setAttribute('aria-hidden', 'true');
       for (let i = 0; i < N; i++) {
@@ -14132,7 +14138,7 @@ void main(){
       fig.setAttribute('aria-label', centro + (unidad ? ' ' + unidad : '') + '. ' + pie);
       return fig;
     };
-    const secStats = el('section', null, 'pl-ed');
+    const secStats = seccion();
     secStats.append(cabeza(propio ? 'Tu progreso' : 'Su progreso', 'Lo que dejan los entrenos, semana a semana.', true));
     const mes = d.dias30 || 0, racha = d.racha || 0;
     const meds = el('div', null, 'pl-medidores');
@@ -14155,7 +14161,7 @@ void main(){
     cuerpo.append(secStats);
     // mejores marcas: tarjetas numeradas
     if (d.records && d.records.length) {
-      const sec = el('section', null, 'pl-ed');
+      const sec = seccion();
       sec.append(cabeza('Mejores marcas', propio ? 'Los likes que te dan.' : 'Toca ♥ para animarle.', true));
       const lista = el('div', null, 'pl-ed-recs');
       const likes = p.likes || {}, meGusta = new Set(p.meGusta || []);
@@ -14183,7 +14189,7 @@ void main(){
     }
     // logros (gemas)
     {
-      const sec = el('section', null, 'pl-ed');
+      const sec = seccion();
       sec.append(cabeza(propio ? 'Tus logros' : 'Sus logros', 'Gemas por cada récord superado.'));
       const caja = el('div', null, 'pl-ed-ins');
       ['peso', 'reps', 'ambos'].forEach((k) => {
@@ -14195,7 +14201,7 @@ void main(){
     }
     // mapa corporal
     if (d.musculos) {
-      const sec = el('section', null, 'pl-ed');
+      const sec = seccion();
       sec.append(cabeza(propio ? 'Lo que trabajas' : 'Lo que trabaja', 'Mapa corporal de los últimos 30 días.'));
       const caja = tarjeta({ cls: 'mapa' }); const m = el('div', null, 'chart'); caja.append(m);
       sec.append(caja); cuerpo.append(sec);

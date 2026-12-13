@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v232'`);
-- `APP` en `sw.js` (`'lode-app-v232'`).
+- `VERSION_APP` en `index.html` (ahora `'v233'`);
+- `APP` en `sw.js` (`'lode-app-v233'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,11 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v232, 13 dic 2026)
+## 4. Estado actual (v233, 13 dic 2026)
+
+**v233 (PR `claude/perfil-color2-brillos`): cada color del tema tiene su papel en todo el perfil, y los brillos del fondo ya no se cortan**
+- Sin mitades de un color y de otro (Alejandro no lo quería). **Principal** (`--t1`/`--brasa`): la segunda línea de cada título (`<em>` en `cabeza()`), el contorno de las tarjetas, los puntos, las rayas llenas de los medidores, el ♥ y el tinte del mapa. **Secundario** (`--t2`/`--ambar`): todo el difuminado de fondo, el brillo dentro de las tarjetas y lo discreto: unidades, números 01–04, rayas vacías y aro de los medidores, flecha de los títulos y «LODE ↗».
+- Brillos de fondo (`.pl-ed::before`): cubren toda la sección (110 px arriba, 90 px abajo) y cada elipse termina en transparente dentro de la caja, así no hay bordes al desplazarse (antes, una caja de 300 px con degradados que se salían). `seccion()` pone `alt` en secciones alternas para cambiar el brillo de lado.
 
 **v232 (PR `claude/perfil-estilo-eidetic`): perfil público de los cuadros hacia abajo con estilo editorial oscuro** (referencia de Alejandro; la parte de arriba no cambia)
 - Secciones `.pl-ed` con título grande y ligero en dos líneas (Montserrat 400, `cabeza()`), texto pequeño al lado y adorno de punto + flecha (`.pl-punto`, `.pl-ed-flecha`); brillo difuso detrás de cada sección con `--t1` y `--t2`.
