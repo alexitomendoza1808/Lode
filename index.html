@@ -2383,17 +2383,60 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-sec h3{margin:6px 0 0;font:800 1.25rem/1.15 'Unbounded Lode','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:-.01em;color:#fff}
 .pl-sec h3 em{font-style:normal;color:var(--brasa)}
 .pl-sec>header small{color:var(--tx3);font-size:.74rem;text-align:right}
-/* módulos del perfil (v230): tarjetas de cristal cuadradas, sin dibujos ni números; luces con los dos colores del tema */
-.pl-mods{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0 0;padding:4px 0}
-.pl-mods::before{content:'';position:absolute;z-index:-1;inset:-30px -20px;pointer-events:none;background:radial-gradient(60% 34% at 22% 30%,rgba(var(--t1),.55),transparent 70%),radial-gradient(48% 30% at 80% 72%,rgba(var(--t2),.42),transparent 70%),linear-gradient(118deg,transparent 30%,rgba(var(--t1),.28) 44%,transparent 58%);filter:blur(18px)}
-.pl-mod{position:relative;aspect-ratio:1/1;min-height:0;padding:14px;border-radius:18px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:#fff;font:inherit;overflow:hidden;background:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.3)),linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 46%,rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 34px -22px rgba(0,0,0,.9);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
-button.pl-mod{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s}
-button.pl-mod:active{transform:scale(.97)}
-.pl-mod strong{display:block;margin-bottom:auto;font:500 1.75rem/1 'Montserrat Lode',system-ui,sans-serif;letter-spacing:-.02em;color:#fff;white-space:nowrap;text-shadow:0 1px 10px rgba(0,0,0,.45)}
-.pl-mod strong small{margin-left:5px;font:400 .72rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:rgba(255,255,255,.7)}
-.pl-mod h4{margin:0;font:500 .9rem/1.1 'Montserrat Lode',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.45)}
-.pl-mod p{margin:5px 0 0;font:400 .7rem/1.3 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.78);text-shadow:0 1px 6px rgba(0,0,0,.5);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-@media (max-width:360px){.pl-mod{padding:12px}.pl-mod strong{font-size:1.45rem}.pl-mod p{-webkit-line-clamp:2}}
+/* v232: de los cuadros hacia abajo, estilo editorial oscuro con los colores del usuario (--t1 brillos y acentos, --t2 brillo secundario, --brasa puntos) */
+.pl-ed{position:relative;isolation:isolate;margin:44px 0 0}
+.pl-ed::before{content:'';position:absolute;z-index:-1;left:-20px;right:-20px;top:-50px;height:300px;pointer-events:none;background:radial-gradient(55% 60% at 0% 25%,rgba(var(--t1),.17),transparent 72%),radial-gradient(45% 55% at 100% 85%,rgba(var(--t2),.12),transparent 72%)}
+.pl-ed-cab{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;margin:0 0 24px}
+.pl-ed-cab h3{margin:0;font:400 2.2rem/1.04 'Montserrat Lode',system-ui,sans-serif;letter-spacing:-.04em;color:#f3f1ea}
+.pl-ed-cab small{align-self:start;margin-top:.55rem;max-width:12em;font:400 .72rem/1.35 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.72)}
+.pl-ed-flecha{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-top:16px}
+.pl-ed-flecha i{position:relative;width:42px;height:1px;background:rgba(255,255,255,.4)}
+.pl-ed-flecha i::after{content:'';position:absolute;right:0;top:-2px;width:4px;height:4px;border-top:1px solid rgba(255,255,255,.5);border-right:1px solid rgba(255,255,255,.5);transform:rotate(45deg)}
+.pl-punto{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,.55)}
+.pl-punto::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--brasa);box-shadow:0 0 8px rgba(var(--t1),.75)}
+.pl-medidores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 26px}
+.pl-medidor{margin:0;text-align:center}
+.pl-medidor-g{position:relative;width:100%;max-width:176px;margin:0 auto;aspect-ratio:1}
+.pl-medidor svg{display:block;width:100%;height:100%;overflow:visible}
+.pl-medidor line{stroke:rgba(255,255,255,.3);stroke-width:1.3;stroke-linecap:round}
+.pl-medidor line.on{stroke:var(--brasa);stroke-width:1.5}
+.pl-medidor circle{fill:var(--brasa);filter:drop-shadow(0 0 3px rgba(var(--t1),.9))}
+.pl-medidor circle.aro{fill:none;filter:none;stroke:rgba(255,255,255,.16);stroke-width:1}
+.pl-medidor line.on,.pl-medidor circle:not(.aro){animation:plRaya .45s ease both;animation-delay:calc(var(--k) * 16ms + .25s)}
+@keyframes plRaya{from{opacity:0}}
+.pl-medidor-c{position:absolute;inset:0;display:flex;align-items:baseline;justify-content:center;padding-top:41%;font:300 1.95rem/1 'Montserrat Lode',system-ui,sans-serif;letter-spacing:-.03em;color:#f6f4ee}
+.pl-medidor-c small{margin-left:3px;font:400 .7rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:rgba(255,255,255,.7)}
+.pl-medidor figcaption{max-width:13em;margin:8px auto 0;font:400 .72rem/1.35 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.78)}
+.pl-ed-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:16px 16px 18px;border-radius:16px;text-align:left;color:#fff;font:inherit;border:1px solid rgba(255,255,255,.24);background:radial-gradient(120% 60% at 0% 100%,rgba(var(--t1),.15),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.02),rgba(0,0,0,.25))}
+button.pl-ed-card{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s}
+button.pl-ed-card:active{transform:scale(.98)}
+.pl-ed-card>.pl-punto{position:absolute;top:12px;right:12px}
+.pl-ed-card strong{display:block;margin-top:22px;font:300 2.15rem/1 'Montserrat Lode',system-ui,sans-serif;letter-spacing:-.035em;color:#f6f4ee;white-space:nowrap}
+.pl-ed-card strong small{margin-left:6px;font:400 .74rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:0;color:rgba(255,255,255,.62)}
+.pl-ed-card p{margin:12px 0 0;font:400 .76rem/1.42 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.8)}
+.pl-ed-n{font:400 .72rem/1 'Montserrat Lode',system-ui,sans-serif;color:rgba(255,255,255,.72)}
+.pl-cascada{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.pl-ed-card.alta{min-height:250px}
+.pl-ed-card.baja{min-height:180px;margin-top:70px}
+.pl-ed-recs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pl-ed-card.rec{min-height:168px;animation:plSube .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms + 120ms)}
+.pl-ed-card.rec strong{font-size:1.75rem;margin-top:20px}
+.pl-ed-card.rec p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:8px}
+.pl-ed-card.rec .vp-like{margin-top:auto;padding:10px 0 0;min-width:0;justify-content:flex-start}
+.pl-ed .vp-like.on{color:var(--brasa)}.pl-ed .vp-like.on svg{filter:drop-shadow(0 0 5px rgba(var(--t1),.6))}
+.pl-ed-ins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pl-ed-card.ins{align-items:center;text-align:center;padding:30px 8px 14px}
+.pl-ed-card.ins>.pl-punto{top:9px;right:9px;width:16px;height:16px}.pl-ed-card.ins>.pl-punto::after{width:5px;height:5px}
+.pl-ed-card.ins i{display:block;width:34px;height:34px}.pl-ed-card.ins i svg,.pl-ed-card.ins i .gema{width:100%;height:100%}
+.pl-ed-card.ins strong{margin-top:12px;font-size:1.6rem}
+.pl-ed-card.ins p{margin-top:4px;font-size:.68rem}
+.pl-ed-card.ins.cero i{opacity:.35;filter:grayscale(1)}.pl-ed-card.ins.cero strong{color:rgba(255,255,255,.5)}
+.pl-ed-card.mapa{display:block;padding:12px}
+.pl-ed-card.mapa .chart{margin:0}
+.pl-ed-pie{display:flex;justify-content:space-between;align-items:center;margin:48px 0 0;font:400 .66rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.02em;color:rgba(255,255,255,.6)}
+.pl-ed-pie .der{color:#fff}
+@media (max-width:360px){.pl-ed-cab h3{font-size:1.9rem}.pl-ed-card strong{font-size:1.8rem}.pl-medidor-c{font-size:1.6rem}}
+@media (prefers-reduced-motion:reduce){.pl-medidor line.on,.pl-medidor circle,.pl-ed-card.rec{animation:none!important}}
 /* récords numerados */
 .pl-recs{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .pl-rec{display:grid;grid-template-columns:58px 1fr auto;align-items:stretch;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:rgba(255,255,255,.025);animation:plSube .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms + 120ms)}
@@ -9233,7 +9276,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const MAPA_VS = 'attribute vec2 p;varying vec2 vUv;void main(){vUv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
   const MAPA_FS = `precision highp float;
 uniform sampler2D tB,tV,tZ,tW;uniform vec2 uSize;uniform float uT,uSel;
-uniform vec4 uF0,uF1,uA0,uA1;varying vec2 vUv;
+uniform vec4 uF0,uF1,uA0,uA1,uTinte;varying vec2 vUv;
 const float S=0.467091;
 // las imágenes llevan 14 px de margen arriba (la cabeza completa y espacio para que no se corte al respirar o ladearse)
 vec2 toQ(vec2 uv){return uv*uSize/(2.*S)+vec2(42.,2.0135);}
@@ -9274,18 +9317,19 @@ void main(){
   vec2 uv=toUv(q-d);
   if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.){gl_FragColor=vec4(0.);return;}
   vec3 cb=texture2D(tB,uv).rgb,cv=texture2D(tV,uv).rgb;
+  if(uTinte.a>.5)cv=uTinte.rgb*max(cv.r,max(cv.g,cv.b))*1.12;  // v232: músculos con el color del usuario (perfil público)
   float lab=floor(texture2D(tZ,uv).r*255./12.+.5);
   float w=texture2D(tW,vec2((lab+.5)/32.,.5)).r;
   float es=(uSel>.5&&abs(lab-uSel)<.5)?1.:0.;
   if(uSel>.5)w=es>.5?1.:w*.45;
   w*=1.+.06*sin(uT*1.6+lab*1.7);                           // los músculos trabajados laten muy suave
   vec3 c=cb+(cv-cb)*clamp(w,0.,1.);
-  c+=es*vec3(.03,.17,.08)*(.5+.5*sin(uT*5.));
+  c+=es*(uTinte.a>.5?uTinte.rgb*.17:vec3(.03,.17,.08))*(.5+.5*sin(uT*5.));
   // sin fondo: el negro se vuelve transparente y el personaje flota sobre el cristal
   float lb=max(cb.r,max(cb.g,cb.b));float al=smoothstep(.07,.2,lb);
   gl_FragColor=vec4(min(c/max(al,.35),vec3(1.))*step(.001,al),al);
 }`;
-  function animarMapaGL(cv, M, pesos) {
+  function animarMapaGL(cv, M, pesos, tinte) {
     const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
     if (!gl) return null;
     const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
@@ -9294,6 +9338,7 @@ void main(){
     const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
     gl.useProgram(pr);
+    gl.uniform4f(gl.getUniformLocation(pr, 'uTinte'), tinte ? tinte[0] / 255 : 0, tinte ? tinte[1] / 255 : 0, tinte ? tinte[2] / 255 : 0, tinte ? 1 : 0);
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
@@ -9370,7 +9415,7 @@ void main(){
     arrancar();
     return { setSel: (k) => { sel = k; arrancar(); }, parar };
   }
-  function mapaCorporal(cont, datos, maxDias) {
+  function mapaCorporal(cont, datos, maxDias, tinte) { // tinte: [r, g, b] opcional (v232, perfil público)
     if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; }
     const caja = el('div', null, 'mapa-img');
     let cv = document.createElement('canvas');
@@ -9383,7 +9428,7 @@ void main(){
     cargarMapaImg().then((M) => {
       cv.width = M.w; cv.height = M.h;
       let sel = 0;
-      const anim = animarMapaGL(cv, M, pesos);
+      const anim = animarMapaGL(cv, M, pesos, tinte);
       if (anim) ANIM_MAPA = anim;
       else { const n = cv.cloneNode(); cv.replaceWith(n); cv = n; } // un lienzo que ya pidió WebGL no admite 2D
       const ctx = anim ? null : cv.getContext('2d');
@@ -11987,7 +12032,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v231'; // igual que APP en sw.js
+  const VERSION_APP = 'v232'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -14044,44 +14089,80 @@ void main(){
     const meta = el('div', null, 'pl-meta');
     if (d.desde) meta.append(el('span', 'Entrena con LODE desde ' + new Date(d.desde).toLocaleDateString('es', { month: 'long', year: 'numeric' })));
     if (meta.childElementCount) cuerpo.append(meta);
-    // módulos de la retícula
-    const secStats = el('section', null, 'pl-sec');
-    const mods = el('div', null, 'pl-mods');
-    // v230: tarjetas de cristal cuadradas, sin dibujos ni números: cifra arriba, título y descripción abajo
-    const mod = (o) => {
-      const x = el(o.f ? 'button' : 'div', null, 'pl-mod');
-      if (o.f) { x.type = 'button'; x.addEventListener('click', o.f); x.setAttribute('aria-label', o.titulo + ': ' + o.valor + (o.unidad ? ' ' + o.unidad : '') + '. ' + o.desc); }
-      const s = el('strong'); s.append(o.valor); if (o.unidad) s.append(el('small', o.unidad));
-      x.append(s, el('h4', o.titulo), el('p', o.desc));
-      mods.append(x); return x;
+    // v232: de los cuadros hacia abajo, estilo editorial oscuro (referencia de Alejandro): medidores de marcas,
+    // tarjetas escalonadas de borde fino con un punto, títulos grandes y ligeros. Todo con los colores del usuario (--t1, --t2, --brasa).
+    const punto = () => el('span', null, 'pl-punto');
+    const cabeza = (titulo, lado, conFlecha) => {
+      const c = el('header', null, 'pl-ed-cab');
+      const h = el('h3'), ws = titulo.split(' '); // en dos líneas: la primera palabra (o las primeras, si son cortas) y el resto
+      let k = 1; while (k < ws.length - 1 && ws.slice(0, k + 1).join(' ').length <= ws.slice(k + 1).join(' ').length + 2) k++;
+      h.append(ws.slice(0, k).join(' ')); if (k < ws.length) h.append(el('br'), ws.slice(k).join(' '));
+      c.append(h); if (lado) c.append(el('small', lado));
+      if (conFlecha) { const f = el('span', null, 'pl-ed-flecha'); f.append(punto(), el('i')); c.append(f); }
+      return c;
     };
+    const tarjeta = (o) => {
+      const x = el(o.f ? 'button' : 'div', null, 'pl-ed-card' + (o.cls ? ' ' + o.cls : ''));
+      if (o.f) { x.type = 'button'; x.addEventListener('click', o.f); }
+      if (o.etq) x.append(el('span', o.etq, 'pl-ed-n'));
+      x.append(punto());
+      if (o.valor !== undefined) { const v = el('strong'); v.append(o.valor); if (o.unidad) v.append(el('small', o.unidad)); x.append(v); }
+      if (o.desc) x.append(el('p', o.desc));
+      if (o.f) x.setAttribute('aria-label', (o.titulo || '') + ' ' + (o.valor || '') + (o.unidad ? ' ' + o.unidad : '') + '. ' + (o.desc || ''));
+      return x;
+    };
+    // medidor: 48 rayas alrededor; las «llenas» (desde arriba, en el sentido del reloj) en el color del usuario con un punto en la punta
+    const medidor = (valor, total, centro, unidad, pie) => {
+      const fig = el('figure', null, 'pl-medidor');
+      const N = 48, llenas = Math.round(Math.max(0, Math.min(1, valor / total)) * N), ns = 'http://www.w3.org/2000/svg';
+      const sv = document.createElementNS(ns, 'svg'); sv.setAttribute('viewBox', '0 0 200 200'); sv.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < N; i++) {
+        const a = -Math.PI / 2 + i / N * Math.PI * 2, c = Math.cos(a), si = Math.sin(a), on = i < llenas;
+        const r0 = 66, r1 = on ? 90 : 86;
+        const ln = document.createElementNS(ns, 'line');
+        ln.setAttribute('x1', (100 + c * r0).toFixed(2)); ln.setAttribute('y1', (100 + si * r0).toFixed(2));
+        ln.setAttribute('x2', (100 + c * r1).toFixed(2)); ln.setAttribute('y2', (100 + si * r1).toFixed(2));
+        ln.setAttribute('class', on ? 'on' : ''); ln.style.setProperty('--k', String(i)); sv.append(ln);
+        if (on) { const d0 = document.createElementNS(ns, 'circle'); d0.setAttribute('cx', (100 + c * 95).toFixed(2)); d0.setAttribute('cy', (100 + si * 95).toFixed(2)); d0.setAttribute('r', '2.6'); d0.style.setProperty('--k', String(i)); sv.append(d0); }
+      }
+      const aro = document.createElementNS(ns, 'circle'); aro.setAttribute('cx', '100'); aro.setAttribute('cy', '100'); aro.setAttribute('r', '46'); aro.setAttribute('class', 'aro'); sv.append(aro);
+      const cen = el('div', null, 'pl-medidor-c'); cen.append(centro); if (unidad) cen.append(el('small', unidad));
+      const caja = el('div', null, 'pl-medidor-g'); caja.append(sv, cen);
+      fig.append(caja, el('figcaption', pie));
+      fig.setAttribute('aria-label', centro + (unidad ? ' ' + unidad : '') + '. ' + pie);
+      return fig;
+    };
+    const secStats = el('section', null, 'pl-ed');
+    secStats.append(cabeza(propio ? 'Tu progreso' : 'Su progreso', 'Lo que dejan los entrenos, semana a semana.', true));
+    const mes = d.dias30 || 0, racha = d.racha || 0;
+    const meds = el('div', null, 'pl-medidores');
+    meds.append(
+      medidor(mes, 30, fmt0.format(mes), mes === 1 ? 'día' : 'días', 'Días con entreno en los últimos 30'),
+      medidor(racha, Math.max(12, racha), fmt0.format(racha), racha === 1 ? 'sem.' : 'sem.', racha ? 'Semanas seguidas entrenando' : 'Sin semanas seguidas por ahora'));
+    secStats.append(meds);
     // récords superados: los de peso, los de repeticiones y los dobles (peso y repeticiones a la vez), sumados
     const rP = ins.peso || 0, rR = ins.reps || 0, rA = ins.ambos || 0, rT = rP + rR + rA;
     const partes = [];
     if (rP) partes.push(fmt0.format(rP) + ' de peso'); if (rR) partes.push(fmt0.format(rR) + ' de reps'); if (rA) partes.push(fmt0.format(rA) + (rA === 1 ? ' doble' : ' dobles'));
-    const descRec = rT ? 'Superados: ' + (partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0]) + '.' : 'Aún no ha superado ningún récord.';
-    const irRecords = (d.records && d.records.length) ? () => { const r = cuerpo.querySelector('.pl-recs'); if (r) r.closest('.pl-sec').scrollIntoView({ behavior: 'smooth', block: 'start' }); } : null;
-    mod({ titulo: 'Récords', valor: fmt0.format(rT), desc: descRec, f: irRecords });
-    const racha = d.racha || 0;
-    mod({ titulo: 'Racha', valor: fmt0.format(racha), unidad: racha === 1 ? 'semana' : 'semanas', desc: racha ? 'Semanas seguidas entrenando.' : 'Sin semanas seguidas por ahora.' });
-    const mes = d.dias30 || 0;
-    mod({ titulo: 'Este mes', valor: fmt0.format(mes), unidad: mes === 1 ? 'día' : 'días', desc: 'Días con entreno en los últimos 30.' });
+    const descRec = rT ? 'Récords superados: ' + (partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0]) + '.' : 'Aún no ha superado ningún récord.';
+    const irRecords = (d.records && d.records.length) ? () => { const r = cuerpo.querySelector('.pl-ed-recs'); if (r) r.closest('.pl-ed').scrollIntoView({ behavior: 'smooth', block: 'start' }); } : null;
     const t = (d.volumen || 0) / 1000;
-    mod({ titulo: 'Volumen total', valor: t >= 100 ? fmt0.format(t) : fmt.format(Math.round(t * 10) / 10), unidad: 't', desc: 'Toneladas levantadas en todos sus entrenos.' });
-    secStats.append(mods);
+    const casc = el('div', null, 'pl-cascada');
+    casc.append(
+      tarjeta({ titulo: 'Récords', valor: fmt0.format(rT), unidad: rT === 1 ? 'récord' : 'récords', desc: descRec, f: irRecords, cls: 'alta' }),
+      tarjeta({ titulo: 'Volumen total', valor: t >= 100 ? fmt0.format(t) : fmt.format(Math.round(t * 10) / 10), unidad: 't', desc: 'Toneladas levantadas en todos sus entrenos.', cls: 'baja' }));
+    secStats.append(casc);
     cuerpo.append(secStats);
-    // récords numerados
+    // mejores marcas: tarjetas numeradas
     if (d.records && d.records.length) {
-      const sec = el('section', null, 'pl-sec');
-      const hr = el('header'); const hri = el('div'); hri.append(el('span', 'récords', 'pl-etq')); const t3 = el('h3'); t3.append('Mejores ', el('em', 'marcas')); hri.append(t3); hr.append(hri, el('small', propio ? 'Los likes que te dan' : 'Toca ♥ para animarle'));
-      sec.append(hr);
-      const ol = el('ol', null, 'pl-recs');
+      const sec = el('section', null, 'pl-ed');
+      sec.append(cabeza('Mejores marcas', propio ? 'Los likes que te dan.' : 'Toca ♥ para animarle.', true));
+      const lista = el('div', null, 'pl-ed-recs');
       const likes = p.likes || {}, meGusta = new Set(p.meGusta || []);
       d.records.forEach((r, i) => {
-        const li = el('li', null, 'pl-rec'); li.style.setProperty('--i', String(i));
-        const txt = el('div', null, 'txt'); const b = el('b'); b.append(fmt.format(r.p), el('i', ' kg'), ' × ' + r.r);
-        txt.append(el('span', r.e), b);
-        li.append(el('span', String(i + 1).padStart(2, '0'), 'num'), txt);
+        const c = tarjeta({ etq: String(i + 1).padStart(2, '0'), cls: 'rec' }); c.style.setProperty('--i', String(i));
+        const b = el('strong'); b.append(fmt.format(r.p), el('small', 'kg × ' + r.r));
+        c.append(b, el('p', r.e));
         const bl = el('button', null, 'vp-like'); bl.type = 'button';
         bl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.2-9.4C1.7 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.5 3.1 4.4 6.4-1.6 4.8-9.2 9.4-9.2 9.4z"/></svg>';
         const num = el('span', ''); bl.append(num);
@@ -14096,32 +14177,34 @@ void main(){
           try { const x = await apiPerfil('/perfil/like', { codigo: pp.codigo, body: { usuario: p.usuario, item: r.e, like: on } }); n = x.likes; pintar(); }
           catch (e) { on = !on; n += on ? 1 : -1; pintar(); aviso(e.message); }
         });
-        li.append(bl); ol.append(li);
+        c.append(bl); lista.append(c);
       });
-      sec.append(ol); cuerpo.append(sec);
+      sec.append(lista); cuerpo.append(sec);
     }
-    // insignias
+    // logros (gemas)
     {
-      const sec = el('section', null, 'pl-sec');
-      const hi = el('header'); const hii = el('div'); hii.append(el('span', 'insignias', 'pl-etq')); const t3 = el('h3'); t3.append('Sus ', el('em', 'logros')); if (propio) { t3.textContent = ''; t3.append('Tus ', el('em', 'logros')); } hii.append(t3); hi.append(hii);
-      const caja = el('div', null, 'pl-vidrio pl-ins');
-      ['peso', 'reps', 'ambos'].forEach((t) => {
-        const x = el('div'); const i = el('i', null, ins[t] ? '' : 'cero'); i.innerHTML = svgInsignia(t, true);
-        x.append(i, el('strong', fmt0.format(ins[t] || 0)), el('small', TIPO_INSIGNIA[t].corto)); caja.append(x);
+      const sec = el('section', null, 'pl-ed');
+      sec.append(cabeza(propio ? 'Tus logros' : 'Sus logros', 'Gemas por cada récord superado.'));
+      const caja = el('div', null, 'pl-ed-ins');
+      ['peso', 'reps', 'ambos'].forEach((k) => {
+        const x = tarjeta({ cls: 'ins' + (ins[k] ? '' : ' cero') });
+        const i = el('i'); i.innerHTML = svgInsignia(k, true);
+        x.append(i, el('strong', fmt0.format(ins[k] || 0)), el('p', TIPO_INSIGNIA[k].corto)); caja.append(x);
       });
-      sec.append(hi, caja); cuerpo.append(sec);
+      sec.append(caja); cuerpo.append(sec);
     }
     // mapa corporal
     if (d.musculos) {
-      const sec = el('section', null, 'pl-sec');
-      const hm = el('header'); const hmi = el('div'); hmi.append(el('span', 'mapa corporal · 30 días', 'pl-etq')); const t3 = el('h3'); t3.append('Lo que ', el('em', 'trabaja')); if (propio) { t3.textContent = ''; t3.append('Lo que ', el('em', 'trabajas')); } hmi.append(t3); hm.append(hmi);
-      const caja = el('div', null, 'pl-vidrio'); const m = el('div', null, 'chart'); caja.append(m);
-      sec.append(hm, caja); cuerpo.append(sec);
+      const sec = el('section', null, 'pl-ed');
+      sec.append(cabeza(propio ? 'Lo que trabajas' : 'Lo que trabaja', 'Mapa corporal de los últimos 30 días.'));
+      const caja = tarjeta({ cls: 'mapa' }); const m = el('div', null, 'chart'); caja.append(m);
+      sec.append(caja); cuerpo.append(sec);
       const datos = {}; let max = 1;
       ORDEN_MUSCULOS.forEach((k) => { const v = d.musculos[k] || 0; max = Math.max(max, v); datos[k] = { n: v, txt: v + ' día' + (v === 1 ? '' : 's') + ' en el último mes' }; });
-      mapaCorporal(m, datos, max);
+      const t1 = getComputedStyle(raiz).getPropertyValue('--t1').split(',').map(Number); // color principal del usuario (o el rojo de LODE)
+      mapaCorporal(m, datos, max, t1.length === 3 && t1.every((x) => x >= 0) ? t1 : null);
     }
-    const pie = el('div', null, 'pl-pie'); pie.append(el('span', '[ LODE ]')); cuerpo.append(pie);
+    const pie = el('footer', null, 'pl-ed-pie'); pie.append(el('span', fmt0.format(d.sesiones || 0) + ' entrenos registrados'), el('span', 'LODE ↗', 'der')); cuerpo.append(pie);
   }
 
   /* --- v211: clip corto del video de fondo y foto de la tarjeta para el perfil público (solo con el interruptor) --- */
