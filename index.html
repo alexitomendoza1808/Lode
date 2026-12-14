@@ -1746,6 +1746,13 @@
   .est-velo { position: absolute; left: 0; right: 0; bottom: -1px; height: 64px; pointer-events: none; z-index: 2; background: linear-gradient(rgba(17,18,21,0), #111215 92%); }
   .est-escena .e3d-tecnica { top: 112px; bottom: 64px; }
   .est-slot .escena3d:not([hidden]) ~ :is(.como-fila, .vista-previa) { display: none; }
+  /* v236 · sin animación 3D para el ejercicio: la figura, la técnica y la carga van en columna debajo del nombre (antes se encimaban) */
+  .est-escena:has(> .est-slot > .escena3d[hidden]) { height: auto; min-height: 0; }
+  .est-escena:has(> .est-slot > .escena3d[hidden]) > .est-slot { position: relative; inset: auto; padding: calc(env(safe-area-inset-top, 0px) + 122px) 0 18px; }
+  .est-escena:has(> .est-slot > .escena3d[hidden]) .est-slot :is(.como-fila, .vista-previa) { padding: 0 60px 0 14px; }
+  .est-escena:has(> .est-slot > .escena3d[hidden]) .est-slot .vista-previa { margin-top: 14px; padding-right: 14px; }
+  body.estudio.tc-abierto .est-escena:has(> .est-slot > .escena3d[hidden]) { height: auto; min-height: 0; }
+  body.estudio.tc-abierto .est-escena:has(> .est-slot > .escena3d[hidden]) .est-slot .como-fila { display: none; }
   /* barra de arriba: cronómetros y Fin en vidrio oscuro */
   .est-arriba { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 10px; right: 10px; }
   #vistaEntrenar .est-arriba .barra-sesion { position: static; margin: 0; display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,.12);
@@ -1761,7 +1768,7 @@
   #vistaEntrenar .est-arriba .crono-btns { display: flex; gap: 4px; margin-left: 6px; }
   /* botones flotantes */
   .est-lado { position: absolute; z-index: 4; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 58px); display: grid; gap: 8px; justify-items: end; }
-  .est-pie { position: absolute; z-index: 4; left: 10px; right: 60px; top: calc(env(safe-area-inset-top, 0px) + 58px); display: flex; align-items: center; gap: 6px; }
+  .est-pie { position: absolute; z-index: 4; left: 10px; right: 74px; top: calc(env(safe-area-inset-top, 0px) + 58px); display: flex; align-items: center; gap: 6px; }
   #vistaEntrenar .est-ico, #vistaEntrenar .est-slot .e3d-aj-btn { width: 38px; height: 38px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; flex: none;
     background: rgba(12,13,16,.55); border: 1px solid rgba(255,255,255,.14); color: #e8eaee; box-shadow: 0 0 0 0 rgba(57,255,136,0); transition: box-shadow .2s, border-color .2s; }
   #vistaEntrenar .est-ico:active, #vistaEntrenar .est-slot .e3d-aj-btn:active { border-color: rgba(57,255,136,.8); box-shadow: 0 0 14px rgba(57,255,136,.45); }
@@ -7123,14 +7130,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const numero = (v) => parseFloat(String(v).replace(',', '.'));
 
   /* ====================================================================
-     v210 · ESTUDIO del entreno en vivo (solo el creador con «Ver animaciones 3D (solo yo)» hasta que lo apruebe)
+     v210 · ESTUDIO del entreno en vivo (para todos desde v236)
      - Los nodos de siempre (mismos ids y eventos) se mueven a la estructura del estudio y vuelven a su sitio al salir:
        así guardar, editar, borrar, temporizador, historial y kg/lb funcionan igual.
      - Teclado numérico propio: el del sistema no se abre, así el iPhone no empuja la página y el avatar no se pierde.
      ==================================================================== */
   let estudioMontado = false, estudioFila = null;
   const estHuecos = [], estClases = [];
-  function estudioActivo() { try { return esCreador() && localStorage.getItem('lode.avatar3d') === '1'; } catch (e) { return false; } }
+  function estudioActivo() { return true; } // v236: el estudio del entreno en vivo es para todos (antes, solo el creador con su interruptor). El 3D nuevo sigue aparte: avatarNuevo()
   function estMover(nodo, destino) { if (!nodo) return; const h = document.createComment('estudio'); nodo.before(h); estHuecos.push([h, nodo]); destino.append(nodo); }
   function montarEstudio() {
     const panel = $('vivoEjercicioBox').querySelector('section.panel');
@@ -12041,7 +12048,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v235'; // igual que APP en sw.js
+  const VERSION_APP = 'v236'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {

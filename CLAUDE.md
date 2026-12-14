@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v235'`);
-- `APP` en `sw.js` (`'lode-app-v235'`).
+- `VERSION_APP` en `index.html` (ahora `'v236'`);
+- `APP` en `sw.js` (`'lode-app-v236'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,11 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v235, 14 dic 2026)
+## 4. Estado actual (v236, 14 dic 2026)
+
+**v236 (PR `claude/estudio-para-todos`): el estudio del entreno en vivo es para todos** (Alejandro lo aprobó el 14 dic 2026)
+- `estudioActivo()` devuelve siempre `true`. El 3D nuevo sigue aparte (`avatarNuevo()`, `publico3d`): sin él, el estudio muestra la figura de siempre y el piloto 3D de 3 ejercicios.
+- Arreglo: en los ejercicios sin animación 3D (`.escena3d[hidden]`), la figura, la técnica y la carga se encimaban en la escena de altura fija. Ahora la escena crece con su contenido (`.est-escena:has(> .est-slot > .escena3d[hidden])`), todo va en columna bajo el nombre y con el teclado abierto se oculta la técnica. `.est-pie` deja 74 px a la derecha para que la flecha «siguiente» no quede bajo kg/lb.
 
 **v235 (PR `claude/panel-personas-reales`): el panel de actividad cuenta solo personas reales** (Alejandro veía decenas de «teléfonos» sin haber lanzado la app: cada navegador que abre la página contaba)
 - App (`/uso`): no se manda nada desde robots y navegadores automáticos (`navigator.webdriver`, lista de agentes de robots, vistas previas de iPhone a 1x). Y solo se manda después de que alguien toque la pantalla o una tecla (`lode.uso.toque`; un evento `toque` por día). Con el perfil del creador se añade el evento `creador`. `toque` y `creador` no salen en «Uso de funciones».
@@ -261,7 +265,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 ## 5. Pendientes
 - **Ronda 5 de animaciones y repetidos** (v215 + v216, ya publicadas en #21 detrás del interruptor): Alejandro revisa las vistas previas de los 13 ejercicios corregidos (artifact «Revisión 3D LODE · ronda 5», https://claude.ai/artifact/3Luj35NmjEXFP4RuJbhGTE) y la lista de «Ejercicios repetidos».
 - **Fusiones de ejercicios:** las dudas («Dominadas lastradas», «Fondos» / «Fondos en paralelas») las resolvió Alejandro a mano desde la app (Administrador → «Catálogo de ejercicios»), el 12 dic 2026. Los cambios del catálogo viven en el servidor (`/config` → `catalogo`), no en `FUSIONADOS`.
-- **Entreno en vivo «estudio»** (v210): está hecho detrás del interruptor. Falta la revisión de Alejandro, ajustar lo que pida y publicarlo para todos.
+- **Entreno en vivo «estudio»**: publicado para todos en v236.
 - **Perfil público y búsqueda**: publicados para todos en v234.
 - **Avatares definitivos:** uno masculino y uno femenino. Hacen falta modelos con licencia comercial y rig de Mixamo; se cambian con `avatar.config.json` + `rehacer.sh` sin tocar las animaciones. Para el femenino hay que revisar medidas, agarres y zonas de músculo, y añadir un selector en la app.
 - **Rendimiento del 3D en un iPhone real:** medirlo con el medidor de rendimiento de los ajustes ⚙ de la vista 3D, que solo ve el creador (`lode.fps3d`).
