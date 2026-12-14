@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v236'`);
-- `APP` en `sw.js` (`'lode-app-v236'`).
+- `VERSION_APP` en `index.html` (ahora `'v237'`);
+- `APP` en `sw.js` (`'lode-app-v237'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,12 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v236, 14 dic 2026)
+## 4. Estado actual (v237, 14 dic 2026)
+
+**v237 (PR `claude/3d-para-todos`): el avatar 3D y sus 174 animaciones son para todos; la figura verde antigua se eliminó** (Alejandro: «no quiero que quede ni un solo ejercicio sin animación»)
+- `avatarNuevo()` devuelve siempre `true`: avatar real en el entreno en vivo y vistas previas animadas en el catálogo para todos. El registro de animaciones sale solo del módulo 3D (`REG_MOD`); mientras carga, `reg3dDe` devuelve `null` y se repinta al llegar.
+- Eliminados: la figura verde esquemática (`POSES`, `PATRONES`, `dibujarComo`…, ~740 líneas), el piloto de 3 ejercicios (`REGISTRO_3D`, `TIPO_3D`), el maniquí, el ajuste «Avatar nuevo en pruebas» (`e3dAvatar`) y los interruptores de Administrador «Ver animaciones 3D (solo yo)» y «Publicar animaciones 3D para todos». `.como` solo muestra la foto de un ejercicio propio; «Mis ejercicios» sin foto lleva la inicial.
+- Los ejercicios propios del usuario no tienen animación (no hay clip para ellos): se ven la técnica y la carga.
 
 **v236 (PR `claude/estudio-para-todos`): el estudio del entreno en vivo es para todos** (Alejandro lo aprobó el 14 dic 2026)
 - `estudioActivo()` devuelve siempre `true`. El 3D nuevo sigue aparte (`avatarNuevo()`, `publico3d`): sin él, el estudio muestra la figura de siempre y el piloto 3D de 3 ejercicios.
@@ -249,10 +254,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - v216 (PR `claude/ronda5-fusiones`; incluye v215): ejercicios repetidos. Además de `FUSIONADOS`, `equivalenteCatalogo` une solo los nombres que son el mismo ejercicio escrito de otra forma (clave sin acentos, plurales, palabras vacías ni orden, con sinónimos de México) y con el mismo equipo; `FUSIONADOS_EQ` añade nombres comunes que solo se unen si el equipo coincide; `reg3dDe` y `tecnicaDe` buscan por el ejercicio unido; los propios repetidos se ocultan. En Perfil → Administrador, «Ejercicios repetidos» lista lo que queda suelto y lo une a mano (`lode.fusionesPropias.v1`).
 - v215 (rama `claude/animaciones-ronda5`, dentro del PR de v216): ronda 5, los 13 fallos conocidos corregidos (press de banca y variantes, pullover, cruce de poleas bajo, crunch en polea, pantorrilla sentado, flexiones y declinadas, hip thrust y abducción en máquina), dedos del pie en el rig y `3d/LEEME.md` actualizado.
 
-**Detrás del interruptor de administrador** (Perfil → Administrador; solo se ve si `esCreador()`)
-- «Ver animaciones 3D (solo yo)» guarda `localStorage['lode.avatar3d']='1'` y activa `estudioActivo()` y `avatarNuevo()`. Con él se ven el catálogo 3D nuevo, el estudio del entreno en vivo y el perfil y la búsqueda nuevos.
-- «Publicar animaciones 3D para todos» pone `publico3d` en el servidor (`/config`), y cada cliente lo copia a `lode.publico3d`. **Solo se activa cuando Alejandro apruebe.**
-- Sin el interruptor, los usuarios ven el piloto antiguo (`REGISTRO_3D` de 3 ejercicios) o la figura de siempre.
+**Interruptor de administrador**: ya no hay. Desde v234–v237 el perfil, la búsqueda, el estudio y el 3D son para todos (`luxActivo()`, `estudioActivo()` y `avatarNuevo()` devuelven `true`). El worker sigue aceptando `publico3d` en `/config`, pero la app ya no lo usa.
 
 **Servidor**
 - El worker está al día con el repo (v230): lo desplegó Claude el 12 dic 2026 con permiso de Alejandro, por la API de Cloudflare (entorno «lode», que tiene el token como secreto de red), conservando los bindings (`DB`, `CLAVE_CREADOR`, `VAPID_*`). Incluye `renombrar` (v220), índices y caché de la búsqueda (v222), el medio `foto` (v226) y `tema` (v230).
