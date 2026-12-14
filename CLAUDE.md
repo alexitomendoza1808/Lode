@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v234'`);
-- `APP` en `sw.js` (`'lode-app-v234'`).
+- `VERSION_APP` en `index.html` (ahora `'v235'`);
+- `APP` en `sw.js` (`'lode-app-v235'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,12 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v234, 13 dic 2026)
+## 4. Estado actual (v235, 14 dic 2026)
+
+**v235 (PR `claude/panel-personas-reales`): el panel de actividad cuenta solo personas reales** (Alejandro veía decenas de «teléfonos» sin haber lanzado la app: cada navegador que abre la página contaba)
+- App (`/uso`): no se manda nada desde robots y navegadores automáticos (`navigator.webdriver`, lista de agentes de robots, vistas previas de iPhone a 1x). Y solo se manda después de que alguien toque la pantalla o una tecla (`lode.uso.toque`; un evento `toque` por día). Con el perfil del creador se añade el evento `creador`. `toque` y `creador` no salen en «Uso de funciones».
+- Panel: `tipoTelefono(d, historial de 120 días)` → `tu` (evento `creador` o este mismo teléfono), `auto` (vista previa @1, zona horaria vacía o UTC/GMT/Etc: servidores, robots y pruebas) o `real` (instalada, alguna función de verdad de `EV_REAL` o 2+ días de uso). Selector «Personas reales» (por defecto) / «+ Tus teléfonos» / «Todo», con un aviso de cuántos hay de cada tipo; en «Todo» cada fila lleva su etiqueta. Sin cambios en el worker.
+- Tus otros teléfonos se marcan como «Tú» la próxima vez que abran la app con tu perfil.
 
 **v234 (PR `claude/perfil-publico-todos`): el perfil público y la búsqueda nuevos son para todos** (Alejandro lo aprobó el 13 dic 2026)
 - `luxActivo()` devuelve siempre `true`: búsqueda con tarjetas de foto, perfil público v223–v233, «Colores de tu perfil» en Editar perfil y la subida de medios (`subirMediosLux`: tarjeta, foto grande y clip). El editor de recorte nuevo con rotación (v231) también es para todos (`recortar()` → `nuevo = true`).

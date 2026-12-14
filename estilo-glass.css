@@ -376,10 +376,12 @@ html body:not(#_):not(#__) .festejo-rayos { top: 98px; opacity: .2; }
 /* ---------- v124 · Panel del creador: actividad de la app ---------- */
 #hojaAdmin .hoja-caja.adm { position: relative; width: min(100%, 620px); max-height: 94vh; }
 #hojaAdmin .adm-nota { margin: 0 0 12px; }
-.adm-filtro { display: flex; gap: 8px; margin: 0 0 14px; }
-.adm-filtro button { flex: 1; min-height: 38px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); color: #d8e2f0;
+.adm-filtro, .adm-ver { display: flex; gap: 8px; margin: 0 0 14px; }
+.adm-filtro button, .adm-ver button { flex: 1; min-height: 38px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); color: #d8e2f0;
   font: 600 .82rem -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; cursor: pointer; }
-.adm-filtro button.activo { color: #7fe3ff; border-color: rgba(120, 200, 255, .7); background: rgba(40, 150, 255, .18); box-shadow: 0 0 14px rgba(40, 150, 255, .35); }
+.adm-filtro button.activo, .adm-ver button.activo { color: #7fe3ff; border-color: rgba(120, 200, 255, .7); background: rgba(40, 150, 255, .18); box-shadow: 0 0 14px rgba(40, 150, 255, .35); }
+.adm-ver button { min-height: 34px; font-size: .76rem; }
+.adm-aviso-real { margin: -4px 0 14px; font-size: .78rem; line-height: 1.4; color: #aab6c8; }
 .adm-clave { display: grid; gap: 10px; margin: 6px 0 14px; }
 #admCuerpo > .btn-sec { display: block; margin: 18px auto 4px; }
 .adm-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 0 0 12px; }
