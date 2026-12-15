@@ -11287,7 +11287,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v237'; // igual que APP en sw.js
+  const VERSION_APP = 'v238'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -11904,6 +11904,24 @@ void main(){
     try { localStorage.setItem(K, '1'); } catch (e) { /* nada */ }
   }
   rutinaDelCreador();
+  /* v238 · Rutina de Alejandro para hoy (15 dic 2026): se añade UNA sola vez y solo en su teléfono, al principio de la lista
+     y con el día de la semana en que abra la app, para que salga como «rutina de hoy» en Inicio. Nombres del catálogo:
+     «Press plano con barra (libre)» = Press de banca con barra; «Extensión de tríceps en polea» = Extensión de tríceps con barra (polea alta);
+     «… por encima de la cabeza con polea» = Tríceps encima de la cabeza (barra); «Encogimiento de hombros en polea baja (barra)» = Encogimientos con polea baja. */
+  function rutinaDelCreadorHoy() {
+    const K = 'lode.rutina-creador-hoy-v238';
+    if (!esCreador() || localStorage.getItem(K) === '1') return;
+    const nombre = 'LUNES — PECHO + HOMBROS + TRÍCEPS + TRAPECIO';
+    if (!rutinas.some((r) => normalizar(r.nombre) === normalizar(nombre)) && rutinas.length < MAX_RUTINAS) {
+      const ejs = [['Press de banca con barra', 3, 8], ['Press inclinado con mancuernas', 3, 10], ['Aperturas con mancuernas', 2, 15], ['Press militar con mancuernas', 2, 10],
+        ['Elevaciones laterales con mancuernas', 3, 15], ['Extensión de tríceps con barra', 3, 12], ['Tríceps encima de la cabeza (barra)', 2, 10], ['Encogimientos con polea baja', 2, 12]];
+      rutinas.unshift({ id: idNuevo(), nombre, ejercicios: ejs.map(([n, se, re]) => ({ nombre: n, equipo: 'auto', series: se, reps: re, unir: false })), dias: [new Date().getDay()] });
+      guardarRutinas();
+      renderRutinas();
+    }
+    try { localStorage.setItem(K, '1'); } catch (e) { /* nada */ }
+  }
+  rutinaDelCreadorHoy();
   $('latAsa').addEventListener('click', revisarAdmin, true);
   let admDias = 30, admVer = 'real';
   /* v235 · Personas reales. Cada teléfono es «tu» (abrió la app con el perfil del creador, o es este teléfono),
