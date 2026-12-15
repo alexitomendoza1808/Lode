@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v237'`);
-- `APP` en `sw.js` (`'lode-app-v237'`).
+- `VERSION_APP` en `index.html` (ahora `'v238'`);
+- `APP` en `sw.js` (`'lode-app-v238'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,11 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v237, 14 dic 2026)
+## 4. Estado actual (v238, 15 dic 2026)
+
+**v238 (PR `claude/rutina-hoy`): rutina «LUNES — PECHO + HOMBROS + TRÍCEPS + TRAPECIO» solo para Alejandro** (`rutinaDelCreadorHoy`, clave `lode.rutina-creador-hoy-v238`)
+- Se añade una sola vez y solo con `esCreador()`, al principio de la lista y con el día de la semana en que abra la app (sale como «rutina de hoy»). Si la borra, no vuelve.
+- Sus nombres → catálogo: Press plano con barra (libre) → Press de banca con barra; Extensión de tríceps en polea → Extensión de tríceps con barra (polea alta); por encima de la cabeza con polea → Tríceps encima de la cabeza (barra); Encogimiento de hombros en polea baja (barra) → Encogimientos con polea baja. Los demás tal cual.
 
 **v237 (PR `claude/3d-para-todos`): el avatar 3D y sus 174 animaciones son para todos; la figura verde antigua se eliminó** (Alejandro: «no quiero que quede ni un solo ejercicio sin animación»)
 - `avatarNuevo()` devuelve siempre `true`: avatar real en el entreno en vivo y vistas previas animadas en el catálogo para todos. El registro de animaciones sale solo del módulo 3D (`REG_MOD`); mientras carga, `reg3dDe` devuelve `null` y se repinta al llegar.
