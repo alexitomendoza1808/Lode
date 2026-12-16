@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v244'`);
-- `APP` en `sw.js` (`'lode-app-v244'`).
+- `VERSION_APP` en `index.html` (ahora `'v246'`);
+- `APP` en `sw.js` (`'lode-app-v246'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,24 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v244, 16 dic 2026)
+## 4. Estado actual (v246, 16 dic 2026)
+
+**v246 (mismo PR que v245, `claude/ajustes-bajo-series`): final del estudio y kg / lb**
+- Orden bajo las series: Ajustes de ejercicio → Coach en vivo → Historial → la nota «Toca el número de una serie…» (Alejandro lo eligió así). En `montarEstudio`, `estHistorial` se añade a `#estInfo` después del coach.
+- Se ocultan «Siguiente →» y la flecha ← (`#estInfo .vivo-nav`): se cambia de ejercicio con la lista de arriba y se termina con «Fin». Los botones siguen en el DOM.
+- «Cargar la rutina recomendada…» solo sale sin rutinas guardadas: `textoBtnEjemplos()` (llamada en cada `renderRutinas`) pone `hidden` con `rutinas.length > 0`; si las borra todas, vuelve. Se quitó del aviso «Si cambias de objetivo… puedes cargar la de ese objetivo».
+- Inicio: se eliminó la sección «Planes personalizados» (contacto de Alejandro: WhatsApp, Llamar, Guardar contacto). `alejandro-mendoza.vcf` sigue en el repo sin enlace.
+- Nuevo `.pers` (estilos al final de `estilo-glass.css`, lógica junto a los botones `.cp-btn`): botón chico y discreto (píldora con borde punteado) «Crear rutina personalizada» bajo «Mis rutinas» (`#persRutina`, donde estaba la rutina recomendada) y «Crear plan de nutrición personalizado» en Nutrición (`#persNutri`, al final de `.nutri-layout`). Al tocarlo aparece debajo «Contactar» en verde WhatsApp con el mismo enlace `wa.me/526591028510` y el mensaje de siempre («vengo de la app LODE…»).
+- Perfil público: el fondo (foto o video) se funde de verdad a negro: `-webkit-mask-image` en `.pl-media` sobre sus últimos 64 px (curva de 6 paradas, sin escalón) y fondo transparente sobre el negro de `.pl`. Se quitaron el reflejo (`-webkit-box-reflect`), el desenfoque `.pl-difu` y el oscurecido de abajo de `.pl-velo` de v244: en el iPhone se notaba el corte.
+- Inicio: «Comenzar rutina de hoy» (`#btnInicioHoy`) se oculta si hoy ya hay alguna serie guardada (`registros` con `diaClave(fecha)` de hoy, la misma regla que las frases «hecho» de `frasePara`).
+- Progreso → Frecuencia por músculo en 3D (referencia de Alejandro; bloque «v246 · Frecuencia por músculo en 3D» al final de `estilo-glass.css`): nuevo marcado `.f3-fila` (nombre + muestra de color | eje | `.f3-barra`) y eje de abajo `.f3-eje` (10 marcas, 0 · mitad · máximo en días). Cápsulas pegadas una sobre otra, punta redonda con brillo, luz arriba y sombra abajo; color por fila: azul arriba → rojo abajo, interpolado en OKLCH (`colorDe(idx / (n − 1))`, paleta `PAL` de 9 paradas que pasa por violeta y magenta). Vacía: bola del color de su fila en el eje. El ancho lo anima el mismo bucle `llenar` (`--p`) al entrar en pantalla. Título: «FRECUENCIA» solo contorno blanco y «POR MÚSCULO» blanco (`.f3-tit`). Ya no hay línea de referencia (2 veces por semana); sigue en el tooltip.
+- kg / lb: cada texto centrado en su mitad (estaban pegados a la derecha): botones `flex` centrados, `padding: 0`, `text-indent: .08em` para compensar el `letter-spacing`.
+
+**v245 (PR `claude/ajustes-bajo-series`): «Ajustes de ejercicio» bajo las series**
+- En `montarEstudio`, `#vivoAjustes` (el botón que despliega Reemplazar, Superserie, Quitar ejercicio y Descartar entreno) se mueve a `#estRegistro`, justo debajo de las series y de «+ Serie / − Serie / + Ejercicio» (antes iba en `#estInfo`).
+- Se quitó el recuadro «Siguiente» (`#estSiguiente`) del estudio: ya no se mueve a `#estInfo` y en CSS va `display: none`.
+- Con la animación 3D visible se ocultan `.como-fila` / `.vista-previa` del slot (ficha antigua que podía asomar).
+- Ojo en pruebas: si el servidor local muere, el 3D no carga y se ve la ficha antigua; no es un fallo de la app.
 
 **v244 (PR `claude/juego-azul`): perfil público, entreno en vivo y juego**
 - Juego: el botón «Empezar» de la invitación es azul (`.jg-inv .jg-b.pri` en `juego.js`). Los demás botones principales del juego siguen verdes.

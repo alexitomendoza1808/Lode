@@ -2372,6 +2372,12 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-velo{position:absolute;left:0;right:0;top:0;bottom:-66px;z-index:-1;pointer-events:none;background:
   linear-gradient(180deg,#000 0,#000 env(safe-area-inset-top,0px),rgba(0,0,0,.35) calc(env(safe-area-inset-top,0px) + 1px),rgba(0,0,0,0) 24%,rgba(0,0,0,0) calc(100% - 112px),rgba(0,0,0,.18) calc(100% - 84px),rgba(0,0,0,.5) calc(100% - 52px),rgba(0,0,0,.85) calc(100% - 20px),#000 100%)}
 .pl-velo::after{content:'';position:absolute;inset:0;background:radial-gradient(60% 40% at 88% 100%,rgba(var(--t2),.24),rgba(var(--t2),0) 72%),radial-gradient(50% 34% at 0% 100%,rgba(var(--t1),.2),rgba(var(--t1),0) 70%)}
+/* v246 · fundido real a negro: sin reflejo ni desenfoque (en el iPhone se veía el corte). La propia foto o video se desvanece con una máscara
+   en los últimos 64 px de su franja (curva suave, sin escalón) sobre el negro de la página; el velo ya no oscurece abajo */
+.pl-media{-webkit-box-reflect:none;background:transparent;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 64px),rgba(0,0,0,.82) calc(100% - 48px),rgba(0,0,0,.52) calc(100% - 32px),rgba(0,0,0,.22) calc(100% - 16px),rgba(0,0,0,.06) calc(100% - 6px),transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 64px),rgba(0,0,0,.82) calc(100% - 48px),rgba(0,0,0,.52) calc(100% - 32px),rgba(0,0,0,.22) calc(100% - 16px),rgba(0,0,0,.06) calc(100% - 6px),transparent 100%)}
+.pl-media.vacio{-webkit-mask-image:none;mask-image:none}
+.pl-difu{display:none}
+.pl-velo{bottom:0;background:linear-gradient(180deg,#000 0,#000 env(safe-area-inset-top,0px),rgba(0,0,0,.35) calc(env(safe-area-inset-top,0px) + 1px),rgba(0,0,0,0) 24%)}
 .pl-media.vacio{background:radial-gradient(60% 45% at 72% 42%,rgba(var(--t1),.32),rgba(var(--t1),0) 70%),radial-gradient(50% 35% at 15% 85%,rgba(var(--t2),.16),rgba(var(--t2),0) 70%),#0a0a0b}
 .pl-media.vacio::after{content:'';position:absolute;inset:0;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:25% 100%,100% 20%;background-position:-1px 0,0 -1px}
 .pl-media.vacio span{position:absolute;right:-6%;top:6%;font:800 min(78vw,420px)/1 'Unbounded Lode','Arial Black',sans-serif;color:rgba(var(--t1),.09);text-shadow:0 0 60px rgba(var(--t1),.25);text-transform:uppercase}
@@ -3085,33 +3091,6 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
       <p class="conv-nota" id="convNota">Escribe en cualquiera de los dos y se convierte al instante.</p>
     </section>
 
-    <section class="contacto cp" aria-labelledby="tituloPlanes">
-      <p class="cp-kicker"><span class="cp-punto"></span>DISPONIBLE</p>
-      <h3 id="tituloPlanes" class="cp-tit">Planes personalizados</h3>
-      <p class="cp-txt">¿Quieres una rutina que maximice tus objetivos o un plan de alimentación personalizado basado en tus datos personales? Escríbeme y lo diseñamos juntos en base a tu nivel.</p>
-      <div class="cp-coach">
-        <div class="cp-avatar" aria-hidden="true"><span>AM</span></div>
-        <div class="cp-datos">
-          <p class="cp-nombre">Alejandro Mendoza</p>
-          <p class="cp-rol">CREADOR DE LODE</p>
-          <p class="cp-tel" id="cpTel" aria-label="+52 659 102 8510">+52 659 102 8510</p>
-        </div>
-      </div>
-      <div class="cp-botones">
-        <a class="cp-btn cp-verde cp-ancho" href="https://wa.me/526591028510?text=Hola%20Alejandro%2C%20vengo%20de%20la%20app%20LODE%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 8.2c.3-.7.6-.7.9-.7h.5c.2 0 .4 0 .6.5l.7 1.6c.1.2.1.4 0 .6l-.5.7c-.1.2-.1.4 0 .5.5.9 1.4 1.8 2.4 2.3.2.1.4.1.5 0l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .5-.2 1.1-.6 1.4-.5.4-1.3.6-2.3.3-1.6-.5-3.6-2.1-4.6-3.8-.7-1.2-.9-2.4-.4-3.3z" fill="currentColor"/></svg>
-          <span>Escríbeme por WhatsApp</span>
-        </a>
-        <a class="cp-btn cp-azul" href="tel:+526591028510">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.1-1.9 1.3a12 12 0 0 0 6.4 6.4l1.3-1.9 4.1 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-          <span>Llamar</span>
-        </a>
-        <a class="cp-btn cp-plata" href="alejandro-mendoza.vcf" download="Alejandro Mendoza.vcf">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 20c.8-3.6 3.4-5.6 6.5-5.6 1.4 0 2.6.4 3.6 1.1M18 13v7M14.5 16.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <span>Guardar contacto</span>
-        </a>
-      </div>
-    </section>
     </div>
   </div>
 
@@ -3167,6 +3146,11 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           <button type="button" class="btn-sec" id="btnEjemplos">Cargar la rutina recomendada</button>
         </div>
         <p class="estado" id="estadoRutinas" role="status"></p>
+        <!-- v246: plan personalizado; al tocarlo aparece «Contactar» por WhatsApp -->
+        <div class="pers" id="persRutina">
+          <button type="button" class="pers-btn" aria-expanded="false" aria-controls="persRutinaWa">Crear rutina personalizada<i aria-hidden="true"></i></button>
+          <a class="pers-wa" id="persRutinaWa" href="https://wa.me/526591028510?text=Hola%20Alejandro%2C%20vengo%20de%20la%20app%20LODE%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 8.2c.3-.7.6-.7.9-.7h.5c.2 0 .4 0 .6.5l.7 1.6c.1.2.1.4 0 .6l-.5.7c-.1.2-.1.4 0 .5.5.9 1.4 1.8 2.4 2.3.2.1.4.1.5 0l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .5-.2 1.1-.6 1.4-.5.4-1.3.6-2.3.3-1.6-.5-3.6-2.1-4.6-3.8-.7-1.2-.9-2.4-.4-3.3z" fill="currentColor"/></svg><span>Contactar</span></a>
+        </div>
       </section>
       <div data-lx-resto="entreno"></div>
     </div>
@@ -3340,7 +3324,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
       </section>
 
       <section class="caja frec-caja" aria-labelledby="tMusculos">
-        <h3 id="tMusculos" class="frec-tit" aria-label="Frecuencia por músculo"><span class="ft-1" aria-hidden="true">Frecuencia</span><span class="ft-2" aria-hidden="true">por músculo</span></h3>
+        <h3 id="tMusculos" class="f3-tit" aria-label="Frecuencia por músculo"><span class="f3-t1" aria-hidden="true">Frecuencia</span><span class="f3-t2" aria-hidden="true">por músculo</span></h3>
         <div id="chartMusculos"></div>
       </section>
 
@@ -3600,6 +3584,11 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
         </details>
       </div>
     </div>
+    <!-- v246: plan personalizado; al tocarlo aparece «Contactar» por WhatsApp -->
+        <div class="pers" id="persNutri">
+          <button type="button" class="pers-btn" aria-expanded="false" aria-controls="persNutriWa">Crear plan de nutrición personalizado<i aria-hidden="true"></i></button>
+          <a class="pers-wa" id="persNutriWa" href="https://wa.me/526591028510?text=Hola%20Alejandro%2C%20vengo%20de%20la%20app%20LODE%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 8.2c.3-.7.6-.7.9-.7h.5c.2 0 .4 0 .6.5l.7 1.6c.1.2.1.4 0 .6l-.5.7c-.1.2-.1.4 0 .5.5.9 1.4 1.8 2.4 2.3.2.1.4.1.5 0l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .5-.2 1.1-.6 1.4-.5.4-1.3.6-2.3.3-1.6-.5-3.6-2.1-4.6-3.8-.7-1.2-.9-2.4-.4-3.3z" fill="currentColor"/></svg><span>Contactar</span></a>
+        </div>
     <div data-lx-resto="nutricion"></div>
     <p class="nota" style="margin-top:6px">Las cifras son estimaciones orientativas (fórmula de Mifflin-St Jeor) y no sustituyen la opinión de un médico o nutricionista, sobre todo si tienes alguna condición de salud o eres menor de edad. Al usar la IA se envían a Anthropic tu perfil y lo que escribas.</p>
   </div>
@@ -6854,7 +6843,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   const ejemplosObj = () => EJEMPLOS[RANGOS[ajustes.objetivo] ? ajustes.objetivo : 'hipertrofia'];
   function textoBtnEjemplos() {
-    const b = $('btnEjemplos'); if (b) b.textContent = 'Cargar la rutina recomendada de ' + NOMBRE_OBJ[ajustes.objetivo] + ' (' + ejemplosObj().length + ' días)';
+    const b = $('btnEjemplos'); if (!b) return;
+    b.textContent = 'Cargar la rutina recomendada de ' + NOMBRE_OBJ[ajustes.objetivo] + ' (' + ejemplosObj().length + ' días)';
+    b.hidden = rutinas.length > 0; // v246: con una o más rutinas guardadas ya no se ofrece la recomendada
   }
   const idNuevo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -7108,7 +7099,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
     guardarRutinas();
     renderRutinas();
-    estado('estadoRutinas', nuevas ? 'Se añadieron ' + nuevas + ' rutinas recomendadas para ' + NOMBRE_OBJ[ajustes.objetivo] + ' (' + lista.map((x) => x[0].split(' · ')[0].toLowerCase()).join(', ') + '). Edítalas o bórralas cuando quieras. Si cambias de objetivo en Ajustes, puedes cargar la de ese objetivo.' : 'La rutina recomendada de ' + NOMBRE_OBJ[ajustes.objetivo] + ' ya estaba cargada.', nuevas ? 'bien' : '');
+    estado('estadoRutinas', nuevas ? 'Se añadieron ' + nuevas + ' rutinas recomendadas para ' + NOMBRE_OBJ[ajustes.objetivo] + ' (' + lista.map((x) => x[0].split(' · ')[0].toLowerCase()).join(', ') + '). Edítalas o bórralas cuando quieras.' : 'La rutina recomendada de ' + NOMBRE_OBJ[ajustes.objetivo] + ' ya estaba cargada.', nuevas ? 'bien' : '');
   });
 
   /* ====================================================================
@@ -7177,14 +7168,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     estMover(panel.querySelector('.serie-cab'), $('estRegistro'));
     estMover($('vivoFilas'), $('estRegistro'));
     estMover($('btnVivoAdd').parentNode, $('estRegistro'));
+    estMover($('vivoAjustes'), $('estRegistro')); // v245: «Ajustes de ejercicio» justo debajo de las series y de + Serie / − Serie / + Ejercicio
     estMover($('errorVivo'), $('estRegistro'));
     const info = $('estInfo');
-    info.append($('estSiguiente'));
     estMover($('e3dPanel'), info);
-    info.append($('estHistorial'));
     estMover($('vivoEjercicioBox').querySelector('.coach'), info);
+    info.append($('estHistorial')); // v246: el historial va debajo del coach en vivo
     estMover(panel.querySelector('.vivo-nav'), info);
-    estMover($('vivoAjustes'), info);
     estMover(panel.querySelector('.pista'), info);
     // fuera el estilo «cristal» general dentro del estudio; se devuelve tal cual al salir
     $('estudio').querySelectorAll('.btn-sec, .btn-borrar, .btn-anotar, .mini').forEach((b) => {
@@ -9843,40 +9833,44 @@ void main(){
     tile('Racha', String(racha), racha === 1 ? 'semana' : 'semanas');
     tile('Más trabajado', top);
 
-    // --- Barras de frecuencia por músculo
+    // --- Barras de frecuencia por músculo (v246: barras 3D tipo cápsula, de blanco a rojo según los días, sobre un fondo oscuro)
     const cm = $('chartMusculos');
     cm.textContent = '';
+    cm.classList.add('f3');
     const ref = Math.max(1, Math.round(2 * semanas));
     const escala = Math.max(ref, ...ordenFreq.map((k) => freq[k].dias.size));
     const barras = [];
+    // color por fila: azul arriba → rojo abajo, interpolado en OKLCH (pasa por violeta y magenta sin ponerse gris)
+    const PAL = [[58, 118, 255], [105, 103, 250], [136, 88, 236], [159, 74, 216], [177, 61, 190], [191, 48, 159], [201, 35, 125], [206, 26, 88], [206, 26, 44]];
+    const colorDe = (f) => {
+      const x = Math.min(1, Math.max(0, f)) * (PAL.length - 1), a = Math.floor(Math.min(x, PAL.length - 2)), t = x - a;
+      return 'rgb(' + PAL[a].map((v, q) => Math.round(v + (PAL[a + 1][q] - v) * t)).join(',') + ')';
+    };
     ordenFreq.forEach((k, idx) => {
-      const d = freq[k], n = d.dias.size;
-      const fila = el('div', null, 'macro-fila ancha');
-      fila.dataset.tip = nomFreq(k) + ': ' + n + ' día' + (n === 1 ? '' : 's') + ' · ' + fmt.format(d.series) + ' series' + (n ? ' · ' + fmt.format(Math.round((n / semanas) * 10) / 10) + ' veces/semana' : '');
+      const d = freq[k], n = d.dias.size, f = n / escala, nombre = nomFreq(k), col = colorDe(idx / Math.max(1, ordenFreq.length - 1));
+      const fila = el('div', null, 'f3-fila');
+      fila.dataset.tip = nombre + ': ' + n + ' día' + (n === 1 ? '' : 's') + ' · ' + fmt.format(d.series) + ' series' + (n ? ' · ' + fmt.format(Math.round((n / semanas) * 10) / 10) + ' veces/semana' : '');
       fila.tabIndex = 0;
-      const cols = DEGRADADOS_MUSCULO[idx % DEGRADADOS_MUSCULO.length];
-      const b = el('div', null, 'barra-mus' + (n ? '' : ' vacia'));
-      b.style.setProperty('--g', 'linear-gradient(90deg,' + cols.join(',') + ')');
-      b.style.setProperty('--c0', cols[0]);
-      b.style.setProperty('--d', (idx * 0.045).toFixed(3) + 's');
-      const nombre = nomFreq(k);
-      b.style.setProperty('--n', nombre.length);
-      const luz = el('b'), i = el('i');
-      i.append(el('span', nombre, 'txt'));
-      luz.append(i);
-      b.append(el('span', nombre, 'txt'));
-      const rf = el('span', null, 'ref'); rf.style.left = 'calc(' + (ref / escala) * 100 + '% - 1px)';
-      if (ref / escala < 0.97) b.append(luz, rf); else b.append(luz);   // en el borde la línea se confundía con el final del riel
-      barras.push([b, n / escala]);
-      b.setAttribute('aria-label', nombre);
-      fila.append(b, (() => {
-        const ser = Math.round(d.series), c = el('span', null, 'val cifras');
-        c.append(el('span', n + (n === 1 ? ' día' : ' días'), 'val dias-vidrio' + (n ? '' : ' cero')),
-          el('span', ser + (ser === 1 ? ' serie' : ' series'), 'val dias-vidrio series' + (ser ? '' : ' cero')));
-        return c;
-      })());
+      fila.style.setProperty('--c', col);
+      const etq = el('div', null, 'f3-etq');
+      etq.append(el('span', nombre, 'f3-nom'), el('i', null, 'f3-mues'));
+      const riel = el('div', null, 'f3-riel');
+      const b = el('div', null, 'f3-barra' + (n ? '' : ' vacia'));
+      b.append(el('span', n + (n === 1 ? ' día' : ' días'), 'f3-val'));
+      riel.append(b);
+      fila.append(etq, riel);
+      barras.push([b, f]);
       cm.append(fila);
     });
+    // eje de abajo: línea, 10 marcas y 0 · mitad · máximo (en días)
+    {
+      const eje = el('div', null, 'f3-eje'), marcas = el('div', null, 'f3-marcas'), nums = el('div', null, 'f3-nums');
+      for (let q = 0; q <= 10; q++) marcas.append(el('i'));
+      const mitad = escala / 2;
+      nums.append(el('span', '0'), el('span', Number.isInteger(mitad) ? String(mitad) : fmt.format(mitad)), el('span', escala + (escala === 1 ? ' día' : ' días')));
+      eje.append(el('b'), marcas, nums);
+      cm.append(eje);
+    }
     // se llenan (desde el punto de luz) cuando el apartado aparece en pantalla
     // animación cuadro a cuadro (no depende de transiciones CSS de clip-path, que Safari ignora con variables)
     const llenar = () => {
@@ -10780,7 +10774,9 @@ void main(){
     $('inicioFrase').textContent = fraseDelDia(rt);
     requestAnimationFrame(() => { if (typeof ajustarHero === 'function') ajustarHero(); });
     const bh = $('btnInicioHoy');
-    bh.hidden = !rt || !!a;
+    // v246: si hoy ya entrenó (alguna serie guardada con fecha de hoy), ya no se ofrece «Comenzar rutina de hoy»
+    const hoy = diaClave(ahora), yaEntreno = registros.some((r) => r.fecha && diaClave(r.fecha) === hoy);
+    bh.hidden = !rt || !!a || yaEntreno;
     bh.dataset.rutina = rt ? rt.id : '';
     bh.setAttribute('aria-label', rt ? 'Comenzar rutina de hoy: ' + rt.nombre : 'Comenzar rutina de hoy');
     requestAnimationFrame(() => { if (typeof ajustarTextosCristal === 'function') ajustarTextosCristal(); });
@@ -11160,8 +11156,17 @@ void main(){
     b.addEventListener('pointercancel', () => b.classList.remove('pulsado'));
     b.addEventListener('animationend', (e) => { if (e.animationName === 'bvGelatina') b.classList.remove('rebote'); });
   });
+  /* v246 · «Crear rutina / plan de nutrición personalizado»: al tocarlo se despliega «Contactar» (WhatsApp) justo abajo */
+  document.querySelectorAll('.pers').forEach((c) => {
+    const b = c.querySelector('.pers-btn'), wa = c.querySelector('.pers-wa');
+    b.addEventListener('click', () => {
+      const abrir = wa.hidden;
+      wa.hidden = !abrir; b.setAttribute('aria-expanded', String(abrir)); c.classList.toggle('abierto', abrir);
+      if (abrir) { wa.classList.remove('entra'); void wa.offsetWidth; wa.classList.add('entra'); }
+    });
+  });
   /* Teléfono de contacto en matriz de puntos */
-  if (window.LODE_MATRIZ) { const t = $('cpTel'); t.innerHTML = LODE_MATRIZ(t.textContent.trim()); t.classList.add('mz-tel'); }
+  if (window.LODE_MATRIZ && $('cpTel')) { const t = $('cpTel'); t.innerHTML = LODE_MATRIZ(t.textContent.trim()); t.classList.add('mz-tel'); }
   /* Convertidor kg ⇄ lb */
   (function () {
     const kg = $('convKg'), lb = $('convLb'), nota = $('convNota');
@@ -11559,7 +11564,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v244'; // igual que APP en sw.js
+  const VERSION_APP = 'v246'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
