@@ -1,5 +1,5 @@
 /* LODE · Entrada de la pestaña Inicio, hecha con código (sin video).
-   El nombre «Lude» se forma con una matriz de puntos de luz que llegan volando, con brillos magenta, azul y naranja,
+   El nombre «Lode» se forma con una matriz de puntos de luz que llegan volando, con brillos magenta, azul y naranja,
    órbitas punteadas que giran alrededor y una retícula de puntos al fondo. Los puntos se apartan del dedo y vuelven.
    API: LODE_HERO.crear(canvas) → { entrar(), activo(bool), destruir() }  ·  LODE_MATRIZ(texto) → SVG en matriz de puntos */
 (function () {
@@ -65,7 +65,7 @@
     const dedos = new Map();
     const mascara = new Image();
     mascara.decoding = 'async';
-    mascara.src = 'logo-letras.webp';
+    mascara.src = 'logo-letras-o.webp';
 
     let tapado = 0, borde = 0; // parte del lienzo tapada arriba (encabezado / barra de estado)
     function medir() {

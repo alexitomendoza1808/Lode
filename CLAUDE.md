@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v240'`);
-- `APP` en `sw.js` (`'lode-app-v240'`).
+- `VERSION_APP` en `index.html` (ahora `'v241'`);
+- `APP` en `sw.js` (`'lode-app-v241'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,11 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v240, 16 dic 2026)
+## 4. Estado actual (v241, 16 dic 2026)
+
+**v241 (PR `claude/logo-con-o`): el logo dice «Lode» con O** (las letras tenían forma de «u»: «Lude»)
+- `logo-letras-o.webp` (máscara del título de Inicio en `inicio-hero.js` y del nombre de cristal de la bienvenida en `estilo-glass.css`) y `logo-lode-o.webp` (logo con el puño: cabecera e `instalar.html`): la «u» se cambió por una «O» circular de 153 × 153 px (mismo alto que la «e», trazo de 19,5 px); para que quepa redonda, «d» y «e» (y el puño) se corrieron 24 px a la derecha con el mismo hueco entre letras: las imágenes miden 605 × 202 y 984 × 237 (`aspect-ratio: 605 / 202` en `.bv-nombre`, `width="984"` en los `<img>`). Nombres nuevos para que la caché de medios (`lode-medios-v1`, no se renueva por versión) no siga sirviendo la imagen vieja; las viejas se dejan en el repo para versiones guardadas.
+
 
 **v240 (PR `claude/inicio-entreno-curso`): Inicio con un entreno en curso** (captura de Alejandro: «Ver mis rutinas» tapaba el título)
 - Con entreno en curso se oculta «Ver mis rutinas» (`btnInicioRutinas.hidden = !!a` en la pintura de Inicio; «Comenzar rutina de hoy» ya se ocultaba) y el título «Lude» se ve completo.
