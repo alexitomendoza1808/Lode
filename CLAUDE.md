@@ -161,6 +161,8 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - Orden bajo las series: Ajustes de ejercicio → Coach en vivo → Historial → la nota «Toca el número de una serie…» (Alejandro lo eligió así). En `montarEstudio`, `estHistorial` se añade a `#estInfo` después del coach.
 - Se ocultan «Siguiente →» y la flecha ← (`#estInfo .vivo-nav`): se cambia de ejercicio con la lista de arriba y se termina con «Fin». Los botones siguen en el DOM.
 - «Cargar la rutina recomendada…» solo sale sin rutinas guardadas: `textoBtnEjemplos()` (llamada en cada `renderRutinas`) pone `hidden` con `rutinas.length > 0`; si las borra todas, vuelve. Se quitó del aviso «Si cambias de objetivo… puedes cargar la de ese objetivo».
+- Inicio: se eliminó la sección «Planes personalizados» (contacto de Alejandro: WhatsApp, Llamar, Guardar contacto). `alejandro-mendoza.vcf` sigue en el repo sin enlace.
+- Nuevo `.pers` (estilos al final de `estilo-glass.css`, lógica junto a los botones `.cp-btn`): botón chico y discreto (píldora con borde punteado) «Crear rutina personalizada» bajo «Mis rutinas» (`#persRutina`, donde estaba la rutina recomendada) y «Crear plan de nutrición personalizado» en Nutrición (`#persNutri`, al final de `.nutri-layout`). Al tocarlo aparece debajo «Contactar» en verde WhatsApp con el mismo enlace `wa.me/526591028510` y el mensaje de siempre («vengo de la app LODE…»).
 - kg / lb: cada texto centrado en su mitad (estaban pegados a la derecha): botones `flex` centrados, `padding: 0`, `text-indent: .08em` para compensar el `letter-spacing`.
 
 **v245 (PR `claude/ajustes-bajo-series`): «Ajustes de ejercicio» bajo las series**

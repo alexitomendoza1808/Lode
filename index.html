@@ -3085,33 +3085,6 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
       <p class="conv-nota" id="convNota">Escribe en cualquiera de los dos y se convierte al instante.</p>
     </section>
 
-    <section class="contacto cp" aria-labelledby="tituloPlanes">
-      <p class="cp-kicker"><span class="cp-punto"></span>DISPONIBLE</p>
-      <h3 id="tituloPlanes" class="cp-tit">Planes personalizados</h3>
-      <p class="cp-txt">¿Quieres una rutina que maximice tus objetivos o un plan de alimentación personalizado basado en tus datos personales? Escríbeme y lo diseñamos juntos en base a tu nivel.</p>
-      <div class="cp-coach">
-        <div class="cp-avatar" aria-hidden="true"><span>AM</span></div>
-        <div class="cp-datos">
-          <p class="cp-nombre">Alejandro Mendoza</p>
-          <p class="cp-rol">CREADOR DE LODE</p>
-          <p class="cp-tel" id="cpTel" aria-label="+52 659 102 8510">+52 659 102 8510</p>
-        </div>
-      </div>
-      <div class="cp-botones">
-        <a class="cp-btn cp-verde cp-ancho" href="https://wa.me/526591028510?text=Hola%20Alejandro%2C%20vengo%20de%20la%20app%20LODE%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 8.2c.3-.7.6-.7.9-.7h.5c.2 0 .4 0 .6.5l.7 1.6c.1.2.1.4 0 .6l-.5.7c-.1.2-.1.4 0 .5.5.9 1.4 1.8 2.4 2.3.2.1.4.1.5 0l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .5-.2 1.1-.6 1.4-.5.4-1.3.6-2.3.3-1.6-.5-3.6-2.1-4.6-3.8-.7-1.2-.9-2.4-.4-3.3z" fill="currentColor"/></svg>
-          <span>Escríbeme por WhatsApp</span>
-        </a>
-        <a class="cp-btn cp-azul" href="tel:+526591028510">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.1-1.9 1.3a12 12 0 0 0 6.4 6.4l1.3-1.9 4.1 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-          <span>Llamar</span>
-        </a>
-        <a class="cp-btn cp-plata" href="alejandro-mendoza.vcf" download="Alejandro Mendoza.vcf">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 20c.8-3.6 3.4-5.6 6.5-5.6 1.4 0 2.6.4 3.6 1.1M18 13v7M14.5 16.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <span>Guardar contacto</span>
-        </a>
-      </div>
-    </section>
     </div>
   </div>
 
@@ -3167,6 +3140,11 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           <button type="button" class="btn-sec" id="btnEjemplos">Cargar la rutina recomendada</button>
         </div>
         <p class="estado" id="estadoRutinas" role="status"></p>
+        <!-- v246: plan personalizado; al tocarlo aparece «Contactar» por WhatsApp -->
+        <div class="pers" id="persRutina">
+          <button type="button" class="pers-btn" aria-expanded="false" aria-controls="persRutinaWa">Crear rutina personalizada<i aria-hidden="true"></i></button>
+          <a class="pers-wa" id="persRutinaWa" href="https://wa.me/526591028510?text=Hola%20Alejandro%2C%20vengo%20de%20la%20app%20LODE%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 8.2c.3-.7.6-.7.9-.7h.5c.2 0 .4 0 .6.5l.7 1.6c.1.2.1.4 0 .6l-.5.7c-.1.2-.1.4 0 .5.5.9 1.4 1.8 2.4 2.3.2.1.4.1.5 0l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .5-.2 1.1-.6 1.4-.5.4-1.3.6-2.3.3-1.6-.5-3.6-2.1-4.6-3.8-.7-1.2-.9-2.4-.4-3.3z" fill="currentColor"/></svg><span>Contactar</span></a>
+        </div>
       </section>
       <div data-lx-resto="entreno"></div>
     </div>
@@ -3600,6 +3578,11 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
         </details>
       </div>
     </div>
+    <!-- v246: plan personalizado; al tocarlo aparece «Contactar» por WhatsApp -->
+        <div class="pers" id="persNutri">
+          <button type="button" class="pers-btn" aria-expanded="false" aria-controls="persNutriWa">Crear plan de nutrición personalizado<i aria-hidden="true"></i></button>
+          <a class="pers-wa" id="persNutriWa" href="https://wa.me/526591028510?text=Hola%20Alejandro%2C%20vengo%20de%20la%20app%20LODE%20y%20me%20interesa%20una%20rutina%20o%20plan%20personalizado." target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 8.2c.3-.7.6-.7.9-.7h.5c.2 0 .4 0 .6.5l.7 1.6c.1.2.1.4 0 .6l-.5.7c-.1.2-.1.4 0 .5.5.9 1.4 1.8 2.4 2.3.2.1.4.1.5 0l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .5-.2 1.1-.6 1.4-.5.4-1.3.6-2.3.3-1.6-.5-3.6-2.1-4.6-3.8-.7-1.2-.9-2.4-.4-3.3z" fill="currentColor"/></svg><span>Contactar</span></a>
+        </div>
     <div data-lx-resto="nutricion"></div>
     <p class="nota" style="margin-top:6px">Las cifras son estimaciones orientativas (fórmula de Mifflin-St Jeor) y no sustituyen la opinión de un médico o nutricionista, sobre todo si tienes alguna condición de salud o eres menor de edad. Al usar la IA se envían a Anthropic tu perfil y lo que escribas.</p>
   </div>
@@ -11161,8 +11144,17 @@ void main(){
     b.addEventListener('pointercancel', () => b.classList.remove('pulsado'));
     b.addEventListener('animationend', (e) => { if (e.animationName === 'bvGelatina') b.classList.remove('rebote'); });
   });
+  /* v246 · «Crear rutina / plan de nutrición personalizado»: al tocarlo se despliega «Contactar» (WhatsApp) justo abajo */
+  document.querySelectorAll('.pers').forEach((c) => {
+    const b = c.querySelector('.pers-btn'), wa = c.querySelector('.pers-wa');
+    b.addEventListener('click', () => {
+      const abrir = wa.hidden;
+      wa.hidden = !abrir; b.setAttribute('aria-expanded', String(abrir)); c.classList.toggle('abierto', abrir);
+      if (abrir) { wa.classList.remove('entra'); void wa.offsetWidth; wa.classList.add('entra'); }
+    });
+  });
   /* Teléfono de contacto en matriz de puntos */
-  if (window.LODE_MATRIZ) { const t = $('cpTel'); t.innerHTML = LODE_MATRIZ(t.textContent.trim()); t.classList.add('mz-tel'); }
+  if (window.LODE_MATRIZ && $('cpTel')) { const t = $('cpTel'); t.innerHTML = LODE_MATRIZ(t.textContent.trim()); t.classList.add('mz-tel'); }
   /* Convertidor kg ⇄ lb */
   (function () {
     const kg = $('convKg'), lb = $('convLb'), nota = $('convNota');
