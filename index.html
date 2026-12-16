@@ -6598,7 +6598,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return items;
   }
   function pintarHoja() {
-    const { crudo, todos, res } = filtrarHoja();
+    const { crudo, todos: todos0, res: res0 } = filtrarHoja();
+    let todos = todos0;
+    // v239: si lo escrito no aparece tal cual pero es un ejercicio del catálogo con otro nombre («Curl invertido con polea»), se muestra ese
+    let res = res0;
+    if (crudo && crudo.length >= 4 && !res0.some((x) => normalizar(x.n) === normalizar(crudo))) {
+      const c = nombreDelCatalogo(crudo, 'auto', null, 0.6);
+      if (c && !c.propio && !todos0.includes(c)) { todos = [c].concat(todos0); if (!hojaFiltro || (c.p && grupoLegado(c.p) === hojaFiltro)) res = [c].concat(res0); }
+    }
     pintarFiltrosHoja(todos);
     const lista = $('hojaLista');
     lista.textContent = '';
@@ -6846,7 +6853,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return { id: x.id.slice(0, 40), nombre: x.nombre.trim().slice(0, 60) || 'Rutina', ejercicios: ej, dias };
   }
   let rutinas = (() => { const d = leer(K_RUT, []); return Array.isArray(d) ? d.map(limpiarRutina).filter(Boolean) : []; })();
-  const guardarRutinas = () => { escribir(K_RUT, rutinas); programarAvisos(); };
+  const guardarRutinas = () => { if (PROPIOS_LISTOS) { const idx = idxCatalogo(); rutinas.forEach((rt) => catalogarLista(rt.ejercicios, idx)); } escribir(K_RUT, rutinas); programarAvisos(); };
 
   let editando = null;
   let borrador = [];
@@ -6957,6 +6964,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const err = (m, campo) => { $('errorRutina').textContent = m; if (campo) campo.focus(); };
     if (!nombre) return err('Ponle un nombre a la rutina.', $('rNombre'));
     if (!ejercicios.length) return err('Elige al menos un ejercicio del catálogo.');
+    { const fuera = ejercicios.find((x) => !esDelCatalogo(x.nombre)); if (fuera) return err('«' + fuera.nombre + '» no está en el catálogo. Tócalo y elige uno del catálogo.'); }
     if (ejercicios.some((x) => !(x.series >= 1 && x.series <= 99 && x.reps >= 1 && x.reps <= 999))) return err('Revisa las series y repeticiones de cada ejercicio (números de 1 en adelante).');
     if (!editando && rutinas.length >= MAX_RUTINAS) return err('Llegaste al máximo de ' + MAX_RUTINAS + ' rutinas. Borra alguna para crear otra.');
     if (editando) {
@@ -7835,6 +7843,69 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return r;
   }
   function reg3dActual() { return vivo && vivo.ej ? reg3dDe(vivo.ej.nombre, vivo.eq) : null; }
+  /* v239 · Solo ejercicios del catálogo (o los propios del usuario): ninguna rutina ni entreno conserva un nombre distinto.
+     Cualquier nombre que llegue (rutinas viejas, copias de seguridad, la nube, importaciones, rutinas añadidas desde el código)
+     se cambia por el ejercicio del catálogo que le corresponde: el exacto, una fusión, una equivalencia o, si no, el más
+     parecido (mismas reglas que regParecido). Así siempre tiene su animación 3D. */
+  let PROPIOS_LISTOS = false;
+  function idxCatalogo() {
+    const df = new Map(), lista = [];
+    CATALOGO.forEach((x) => {
+      const t = new Set(palabrasEj(x.n)); if (x.n0) palabrasEj(x.n0).forEach((w) => t.add(w));
+      lista.push({ x, t, f: familiaEq(normEq(x.e)) }); t.forEach((w) => df.set(w, (df.get(w) || 0) + 1));
+    });
+    const N = lista.length;
+    return { lista, idf: (w) => Math.log(1 + N / (df.get(w) || 0.5)) };
+  }
+  function nombreDelCatalogo(nombre, eq, idx, min) {
+    min = min || 0.3;
+    if (typeof nombre !== 'string' || !nombre.trim()) return null;
+    const k = normalizar(nombre);
+    if (PROPIO_MAP.has(k)) return PROPIO_MAP.get(k);          // ejercicio creado por el usuario: se respeta
+    const exacto = CAT_MAP.get(k); if (exacto) return exacto;
+    const b = buscarCatalogo(nombre); if (b && !b.propio) return b;
+    const eqv = equivalenteCatalogo(nombre, eq); if (eqv) return eqv;
+    idx = idx || idxCatalogo();
+    const q = palabrasEj(nombre), qs = new Set(q), e0 = normEq(eq), fq = e0 && e0 !== 'auto' ? familiaEq(e0) : familiaEq(normEq(detectarEquipoTexto(nombre) || ''));
+    let mejor = null, nota = 0;
+    const puntuar = (exigePrimera) => {
+      for (const c of idx.lista) {
+        if (exigePrimera && !c.t.has(q[0])) continue;
+        let com = 0, uni = 0;
+        new Set([...qs, ...c.t]).forEach((w) => { const v = idx.idf(w); uni += v; if (qs.has(w) && c.t.has(w)) com += v; });
+        if (!com) continue;
+        const n = com / uni + (c.f === fq ? 0.2 : 0);
+        if (n > nota) { nota = n; mejor = c.x; }
+      }
+    };
+    if (q.length) { puntuar(true); if (!mejor || nota < min) { mejor = null; nota = 0; puntuar(false); if (nota < Math.max(min, 0.45)) mejor = null; } }
+    return mejor;
+  }
+  // cambia los nombres de una lista de ejercicios ({ nombre, equipo }); devuelve cuántos cambió
+  function catalogarLista(lista, idx) {
+    let n = 0;
+    (Array.isArray(lista) ? lista : []).forEach((e) => {
+      if (!e || typeof e.nombre !== 'string' || !e.nombre.trim()) return;
+      const c = nombreDelCatalogo(e.nombre, e.equipo, idx);
+      if (c && c.n !== e.nombre) { if (!c.propio && e.equipo && e.equipo !== 'auto' && normEq(e.equipo) !== c.e) e.equipo = 'auto'; e.nombre = c.n; n++; }
+    });
+    return n;
+  }
+  function catalogarDatos() {
+    PROPIOS_LISTOS = true;
+    let total = 0;
+    try {
+      const idx = idxCatalogo();
+      rutinas.forEach((rt) => { total += catalogarLista(rt.ejercicios, idx); });
+      if (total) escribir(K_RUT, rutinas);
+      const act = leer(K_ACTIVA, null);
+      if (act && Array.isArray(act.ejercicios) && catalogarLista(act.ejercicios, idx)) escribir(K_ACTIVA, act);
+      if (vivo && Array.isArray(vivo.ejercicios) && catalogarLista(vivo.ejercicios, idx)) { total++; guardarActiva(); }
+    } catch (e) { /* nada: los datos siguen como estaban */ }
+    return total;
+  }
+  // ¿se puede guardar este nombre en una rutina? (del catálogo tal cual o un ejercicio propio)
+  const esDelCatalogo = (n) => { const k = normalizar(n); return CAT_MAP.has(k) || PROPIO_MAP.has(k); };
   // Calculador de carga: el dato de la app es el TOTAL (barra incluida; mancuernas = las dos; pila = lo que marca).
   // Greedy con el inventario de discos configurado; si no cuadra, se avisa y en 3D solo se ve lo que sí se puede cargar.
   function calcularCarga(eq, total, u, una) {
@@ -10386,6 +10457,11 @@ void main(){
     if (!ejEditando) {
       if (CAT_MAP.has(normalizar(n))) return err('Ese ejercicio ya está en el catálogo: búscalo con ese nombre.', $('ejNombre'));
       if (PROPIO_MAP.has(normalizar(n))) return err('Ya creaste un ejercicio con ese nombre.', $('ejNombre'));
+      // v239: el mismo ejercicio escrito de otra forma («Curl invertido con polea» = «Curl inverso con polea»): se ofrece el del catálogo
+      const cat = nombreDelCatalogo(n, $('ejEquipo').value, null, 0.75);
+      if (cat && !cat.propio && await confirmar('Ese ejercicio ya está en el catálogo como «' + cat.n + '», con su animación 3D. ¿Usar el del catálogo?', 'Usar «' + cat.n + '»')) {
+        const cb = ejCallback; cerrarCreadorEj(); if (cb) cb(cat.n); return;
+      }
     }
     if (!ejFoto && !await confirmar('¿Guardar sin imagen? Puedes añadir una foto de tu galería para verla cuando hagas el ejercicio.', 'Guardar sin imagen')) return;
     const p = $('ejPrincipal').value;
@@ -13800,6 +13876,7 @@ void main(){
 
   /* ---------- Ejercicios propios y datalist del editor ---------- */
   cargarEjPropios();
+  if (catalogarDatos()) renderRutinas(); // v239: ningún nombre fuera del catálogo
 
   /* ---------- Sincronización con tu cuenta (solo cuando la app se abre como página publicada) ---------- */
   function volcarDocs() {
@@ -13829,6 +13906,7 @@ void main(){
     const ss = leer(K_SES, []);
     sesionesMeta = Array.isArray(ss) ? ss.filter((x) => x && typeof x.id === 'string' && Number.isFinite(x.inicio)) : [];
     cargarEjPropios();
+    catalogarDatos(); // v239
     recalcPR();
     rellenarPerfil();
     pintarQuitarFoto();
