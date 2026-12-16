@@ -1,0 +1,2361 @@
+[
+{
+"nombre": "(Abdominal part of pectoralis major muscle).l",
+"m": "pecho_inf",
+"prio": 1,
+"nv": 756,
+"nt": 1508
+},
+{
+"nombre": "(Abdominal part of pectoralis major muscle).ol",
+"m": "pecho_inf",
+"prio": 1,
+"nv": 664,
+"nt": 1324
+},
+{
+"nombre": "(Abdominal part of pectoralis major muscle).or",
+"m": "pecho_inf",
+"prio": 1,
+"nv": 664,
+"nt": 1324
+},
+{
+"nombre": "(Abdominal part of pectoralis major muscle).r",
+"m": "pecho_inf",
+"prio": 1,
+"nv": 756,
+"nt": 1508
+},
+{
+"nombre": "Abductor pollicis longus.el",
+"m": "antebrazo",
+"prio": 1,
+"nv": 142,
+"nt": 280
+},
+{
+"nombre": "Abductor pollicis longus.er",
+"m": "antebrazo",
+"prio": 1,
+"nv": 142,
+"nt": 280
+},
+{
+"nombre": "Abductor pollicis longus.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1233,
+"nt": 2462
+},
+{
+"nombre": "Abductor pollicis longus.ol",
+"m": "antebrazo",
+"prio": 1,
+"nv": 806,
+"nt": 1608
+},
+{
+"nombre": "Abductor pollicis longus.or",
+"m": "antebrazo",
+"prio": 1,
+"nv": 806,
+"nt": 1608
+},
+{
+"nombre": "Abductor pollicis longus.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1233,
+"nt": 2462
+},
+{
+"nombre": "Acromial part of deltoid muscle.l",
+"m": "delt_lat",
+"prio": 1,
+"nv": 1482,
+"nt": 2964
+},
+{
+"nombre": "Acromial part of deltoid muscle.ol",
+"m": "delt_lat",
+"prio": 1,
+"nv": 3454,
+"nt": 6904
+},
+{
+"nombre": "Acromial part of deltoid muscle.or",
+"m": "delt_lat",
+"prio": 1,
+"nv": 3454,
+"nt": 6904
+},
+{
+"nombre": "Acromial part of deltoid muscle.r",
+"m": "delt_lat",
+"prio": 1,
+"nv": 1482,
+"nt": 2964
+},
+{
+"nombre": "Adductor brevis.l",
+"m": "aductores",
+"prio": 1,
+"nv": 1064,
+"nt": 2132
+},
+{
+"nombre": "Adductor brevis.r",
+"m": "aductores",
+"prio": 1,
+"nv": 1064,
+"nt": 2132
+},
+{
+"nombre": "Adductor longus.el",
+"m": "aductores",
+"prio": 1,
+"nv": 296,
+"nt": 580
+},
+{
+"nombre": "Adductor longus.er",
+"m": "aductores",
+"prio": 1,
+"nv": 296,
+"nt": 580
+},
+{
+"nombre": "Adductor longus.l",
+"m": "aductores",
+"prio": 1,
+"nv": 1855,
+"nt": 3714
+},
+{
+"nombre": "Adductor longus.ol",
+"m": "aductores",
+"prio": 1,
+"nv": 160,
+"nt": 316
+},
+{
+"nombre": "Adductor longus.or",
+"m": "aductores",
+"prio": 1,
+"nv": 160,
+"nt": 316
+},
+{
+"nombre": "Adductor longus.r",
+"m": "aductores",
+"prio": 1,
+"nv": 1855,
+"nt": 3714
+},
+{
+"nombre": "Adductor magnus.el",
+"m": "aductores",
+"prio": 1,
+"nv": 1042,
+"nt": 2076
+},
+{
+"nombre": "Adductor magnus.er",
+"m": "aductores",
+"prio": 1,
+"nv": 1042,
+"nt": 2076
+},
+{
+"nombre": "Adductor magnus.l",
+"m": "aductores",
+"prio": 1,
+"nv": 4096,
+"nt": 8192
+},
+{
+"nombre": "Adductor magnus.ol",
+"m": "aductores",
+"prio": 1,
+"nv": 438,
+"nt": 872
+},
+{
+"nombre": "Adductor magnus.or",
+"m": "aductores",
+"prio": 1,
+"nv": 438,
+"nt": 872
+},
+{
+"nombre": "Adductor magnus.r",
+"m": "aductores",
+"prio": 1,
+"nv": 4096,
+"nt": 8192
+},
+{
+"nombre": "Anconeus muscle.el",
+"m": "triceps",
+"prio": 1,
+"nv": 218,
+"nt": 432
+},
+{
+"nombre": "Anconeus muscle.er",
+"m": "triceps",
+"prio": 1,
+"nv": 218,
+"nt": 432
+},
+{
+"nombre": "Anconeus muscle.l",
+"m": "triceps",
+"prio": 1,
+"nv": 723,
+"nt": 1442
+},
+{
+"nombre": "Anconeus muscle.ol",
+"m": "triceps",
+"prio": 1,
+"nv": 264,
+"nt": 524
+},
+{
+"nombre": "Anconeus muscle.or",
+"m": "triceps",
+"prio": 1,
+"nv": 264,
+"nt": 524
+},
+{
+"nombre": "Anconeus muscle.r",
+"m": "triceps",
+"prio": 1,
+"nv": 723,
+"nt": 1442
+},
+{
+"nombre": "Ascending part of trapezius muscle.el",
+"m": "trap_med",
+"prio": 1,
+"nv": 184,
+"nt": 364
+},
+{
+"nombre": "Ascending part of trapezius muscle.er",
+"m": "trap_med",
+"prio": 1,
+"nv": 184,
+"nt": 364
+},
+{
+"nombre": "Ascending part of trapezius muscle.l",
+"m": "trap_med",
+"prio": 1,
+"nv": 2298,
+"nt": 4596
+},
+{
+"nombre": "Ascending part of trapezius muscle.ol",
+"m": "trap_med",
+"prio": 1,
+"nv": 500,
+"nt": 996
+},
+{
+"nombre": "Ascending part of trapezius muscle.or",
+"m": "trap_med",
+"prio": 1,
+"nv": 500,
+"nt": 996
+},
+{
+"nombre": "Ascending part of trapezius muscle.r",
+"m": "trap_med",
+"prio": 1,
+"nv": 2298,
+"nt": 4596
+},
+{
+"nombre": "Brachialis muscle.el",
+"m": "biceps",
+"prio": 0,
+"nv": 512,
+"nt": 1020
+},
+{
+"nombre": "Brachialis muscle.er",
+"m": "biceps",
+"prio": 0,
+"nv": 512,
+"nt": 1020
+},
+{
+"nombre": "Brachialis muscle.l",
+"m": "biceps",
+"prio": 0,
+"nv": 1741,
+"nt": 3478
+},
+{
+"nombre": "Brachialis muscle.ol",
+"m": "biceps",
+"prio": 0,
+"nv": 1450,
+"nt": 2896
+},
+{
+"nombre": "Brachialis muscle.or",
+"m": "biceps",
+"prio": 0,
+"nv": 1450,
+"nt": 2896
+},
+{
+"nombre": "Brachialis muscle.r",
+"m": "biceps",
+"prio": 0,
+"nv": 1741,
+"nt": 3478
+},
+{
+"nombre": "Brachioradialis muscle.el",
+"m": "antebrazo",
+"prio": 1,
+"nv": 258,
+"nt": 512
+},
+{
+"nombre": "Brachioradialis muscle.er",
+"m": "antebrazo",
+"prio": 1,
+"nv": 258,
+"nt": 512
+},
+{
+"nombre": "Brachioradialis muscle.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 3658,
+"nt": 7312
+},
+{
+"nombre": "Brachioradialis muscle.ol",
+"m": "antebrazo",
+"prio": 1,
+"nv": 254,
+"nt": 504
+},
+{
+"nombre": "Brachioradialis muscle.or",
+"m": "antebrazo",
+"prio": 1,
+"nv": 254,
+"nt": 504
+},
+{
+"nombre": "Brachioradialis muscle.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 3658,
+"nt": 7312
+},
+{
+"nombre": "Clavicular head of pectoralis major muscle.l",
+"m": "pecho_sup",
+"prio": 1,
+"nv": 425,
+"nt": 850
+},
+{
+"nombre": "Clavicular head of pectoralis major muscle.r",
+"m": "pecho_sup",
+"prio": 1,
+"nv": 425,
+"nt": 850
+},
+{
+"nombre": "Clavicular part of deltoid muscle.l",
+"m": "delt_ant",
+"prio": 1,
+"nv": 1453,
+"nt": 2902
+},
+{
+"nombre": "Clavicular part of deltoid muscle.ol",
+"m": "delt_ant",
+"prio": 1,
+"nv": 964,
+"nt": 1924
+},
+{
+"nombre": "Clavicular part of deltoid muscle.or",
+"m": "delt_ant",
+"prio": 1,
+"nv": 964,
+"nt": 1924
+},
+{
+"nombre": "Clavicular part of deltoid muscle.r",
+"m": "delt_ant",
+"prio": 1,
+"nv": 1453,
+"nt": 2902
+},
+{
+"nombre": "Coracobrachialis muscle.l",
+"m": "biceps",
+"prio": 0,
+"nv": 582,
+"nt": 1160
+},
+{
+"nombre": "Coracobrachialis muscle.ol",
+"m": "biceps",
+"prio": 0,
+"nv": 1452,
+"nt": 2900
+},
+{
+"nombre": "Coracobrachialis muscle.or",
+"m": "biceps",
+"prio": 0,
+"nv": 1452,
+"nt": 2900
+},
+{
+"nombre": "Coracobrachialis muscle.r",
+"m": "biceps",
+"prio": 0,
+"nv": 582,
+"nt": 1160
+},
+{
+"nombre": "Deep head of pronator teres.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 559,
+"nt": 1114
+},
+{
+"nombre": "Deep head of pronator teres.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 559,
+"nt": 1114
+},
+{
+"nombre": "Descending part of trapezius muscle.l",
+"m": "trap_sup",
+"prio": 1,
+"nv": 3376,
+"nt": 6760
+},
+{
+"nombre": "Descending part of trapezius muscle.ol",
+"m": "trap_sup",
+"prio": 1,
+"nv": 1832,
+"nt": 3660
+},
+{
+"nombre": "Descending part of trapezius muscle.or",
+"m": "trap_sup",
+"prio": 1,
+"nv": 1832,
+"nt": 3660
+},
+{
+"nombre": "Descending part of trapezius muscle.r",
+"m": "trap_sup",
+"prio": 1,
+"nv": 3376,
+"nt": 6760
+},
+{
+"nombre": "Extensor carpi radialis brevis.el",
+"m": "antebrazo",
+"prio": 1,
+"nv": 132,
+"nt": 260
+},
+{
+"nombre": "Extensor carpi radialis brevis.er",
+"m": "antebrazo",
+"prio": 1,
+"nv": 132,
+"nt": 260
+},
+{
+"nombre": "Extensor carpi radialis brevis.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1573,
+"nt": 3142
+},
+{
+"nombre": "Extensor carpi radialis brevis.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1573,
+"nt": 3142
+},
+{
+"nombre": "Extensor carpi radialis longus.el",
+"m": "antebrazo",
+"prio": 1,
+"nv": 124,
+"nt": 244
+},
+{
+"nombre": "Extensor carpi radialis longus.er",
+"m": "antebrazo",
+"prio": 1,
+"nv": 124,
+"nt": 244
+},
+{
+"nombre": "Extensor carpi radialis longus.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1857,
+"nt": 3706
+},
+{
+"nombre": "Extensor carpi radialis longus.ol",
+"m": "antebrazo",
+"prio": 1,
+"nv": 512,
+"nt": 1020
+},
+{
+"nombre": "Extensor carpi radialis longus.or",
+"m": "antebrazo",
+"prio": 1,
+"nv": 512,
+"nt": 1020
+},
+{
+"nombre": "Extensor carpi radialis longus.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1857,
+"nt": 3706
+},
+{
+"nombre": "Extensor carpi ulnaris.el",
+"m": "antebrazo",
+"prio": 1,
+"nv": 60,
+"nt": 116
+},
+{
+"nombre": "Extensor carpi ulnaris.er",
+"m": "antebrazo",
+"prio": 1,
+"nv": 60,
+"nt": 116
+},
+{
+"nombre": "Extensor carpi ulnaris.ol",
+"m": "antebrazo",
+"prio": 1,
+"nv": 100,
+"nt": 196
+},
+{
+"nombre": "Extensor carpi ulnaris.or",
+"m": "antebrazo",
+"prio": 1,
+"nv": 100,
+"nt": 196
+},
+{
+"nombre": "Extensor digiti minimi.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1078,
+"nt": 2152
+},
+{
+"nombre": "Extensor digiti minimi.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1078,
+"nt": 2152
+},
+{
+"nombre": "Extensor digitorum longus.e1l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 126,
+"nt": 248
+},
+{
+"nombre": "Extensor digitorum longus.e1r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 126,
+"nt": 248
+},
+{
+"nombre": "Extensor digitorum longus.e2l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 160,
+"nt": 316
+},
+{
+"nombre": "Extensor digitorum longus.e2r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 160,
+"nt": 316
+},
+{
+"nombre": "Extensor digitorum longus.e3l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 70,
+"nt": 136
+},
+{
+"nombre": "Extensor digitorum longus.e3r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 70,
+"nt": 136
+},
+{
+"nombre": "Extensor digitorum longus.e4l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 132,
+"nt": 260
+},
+{
+"nombre": "Extensor digitorum longus.e4r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 132,
+"nt": 260
+},
+{
+"nombre": "Extensor digitorum longus.el",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 132,
+"nt": 260
+},
+{
+"nombre": "Extensor digitorum longus.er",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 132,
+"nt": 260
+},
+{
+"nombre": "Extensor digitorum longus.l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 1597,
+"nt": 3176
+},
+{
+"nombre": "Extensor digitorum longus.o1l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 1640,
+"nt": 3276
+},
+{
+"nombre": "Extensor digitorum longus.o1r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 1640,
+"nt": 3276
+},
+{
+"nombre": "Extensor digitorum longus.ol",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 156,
+"nt": 308
+},
+{
+"nombre": "Extensor digitorum longus.or",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 156,
+"nt": 308
+},
+{
+"nombre": "Extensor digitorum longus.r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 1597,
+"nt": 3176
+},
+{
+"nombre": "Extensor digitorum.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 3201,
+"nt": 6410
+},
+{
+"nombre": "Extensor digitorum.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 3201,
+"nt": 6410
+},
+{
+"nombre": "Extensor pollicis brevis.el",
+"m": "antebrazo",
+"prio": 1,
+"nv": 150,
+"nt": 296
+},
+{
+"nombre": "Extensor pollicis brevis.er",
+"m": "antebrazo",
+"prio": 1,
+"nv": 150,
+"nt": 296
+},
+{
+"nombre": "Extensor pollicis brevis.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 590,
+"nt": 1176
+},
+{
+"nombre": "Extensor pollicis brevis.ol",
+"m": "antebrazo",
+"prio": 1,
+"nv": 476,
+"nt": 948
+},
+{
+"nombre": "Extensor pollicis brevis.or",
+"m": "antebrazo",
+"prio": 1,
+"nv": 476,
+"nt": 948
+},
+{
+"nombre": "Extensor pollicis brevis.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 590,
+"nt": 1176
+},
+{
+"nombre": "Extensor pollicis longus.el",
+"m": "antebrazo",
+"prio": 1,
+"nv": 132,
+"nt": 260
+},
+{
+"nombre": "Extensor pollicis longus.er",
+"m": "antebrazo",
+"prio": 1,
+"nv": 132,
+"nt": 260
+},
+{
+"nombre": "Extensor pollicis longus.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 803,
+"nt": 1602
+},
+{
+"nombre": "Extensor pollicis longus.ol",
+"m": "antebrazo",
+"prio": 1,
+"nv": 522,
+"nt": 1040
+},
+{
+"nombre": "Extensor pollicis longus.or",
+"m": "antebrazo",
+"prio": 1,
+"nv": 522,
+"nt": 1040
+},
+{
+"nombre": "Extensor pollicis longus.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 803,
+"nt": 1602
+},
+{
+"nombre": "External abdominal oblique muscle.l",
+"m": "oblicuos",
+"prio": 1,
+"nv": 14811,
+"nt": 29622
+},
+{
+"nombre": "External abdominal oblique muscle.o1l",
+"m": "oblicuos",
+"prio": 1,
+"nv": 1068,
+"nt": 2132
+},
+{
+"nombre": "External abdominal oblique muscle.o1r",
+"m": "oblicuos",
+"prio": 1,
+"nv": 1068,
+"nt": 2132
+},
+{
+"nombre": "External abdominal oblique muscle.o2l",
+"m": "oblicuos",
+"prio": 1,
+"nv": 864,
+"nt": 1724
+},
+{
+"nombre": "External abdominal oblique muscle.o2r",
+"m": "oblicuos",
+"prio": 1,
+"nv": 864,
+"nt": 1724
+},
+{
+"nombre": "External abdominal oblique muscle.o3l",
+"m": "oblicuos",
+"prio": 1,
+"nv": 1578,
+"nt": 3152
+},
+{
+"nombre": "External abdominal oblique muscle.o4l",
+"m": "oblicuos",
+"prio": 1,
+"nv": 598,
+"nt": 1184
+},
+{
+"nombre": "External abdominal oblique muscle.o4r",
+"m": "oblicuos",
+"prio": 1,
+"nv": 598,
+"nt": 1184
+},
+{
+"nombre": "External abdominal oblique muscle.o5l",
+"m": "oblicuos",
+"prio": 1,
+"nv": 1482,
+"nt": 2960
+},
+{
+"nombre": "External abdominal oblique muscle.o5r",
+"m": "oblicuos",
+"prio": 1,
+"nv": 1482,
+"nt": 2960
+},
+{
+"nombre": "External abdominal oblique muscle.ol",
+"m": "oblicuos",
+"prio": 1,
+"nv": 1018,
+"nt": 2032
+},
+{
+"nombre": "External abdominal oblique muscle.or",
+"m": "oblicuos",
+"prio": 1,
+"nv": 1018,
+"nt": 2032
+},
+{
+"nombre": "External abdominal oblique muscle.r",
+"m": "oblicuos",
+"prio": 1,
+"nv": 14811,
+"nt": 29622
+},
+{
+"nombre": "External abdominal oblique muscle.o3r",
+"m": "oblicuos",
+"prio": 1,
+"nv": 1578,
+"nt": 3152
+},
+{
+"nombre": "Fibularis brevis muscle.el",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 358,
+"nt": 712
+},
+{
+"nombre": "Fibularis brevis muscle.er",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 358,
+"nt": 712
+},
+{
+"nombre": "Fibularis brevis muscle.l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 1723,
+"nt": 3446
+},
+{
+"nombre": "Fibularis brevis muscle.ol",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 434,
+"nt": 864
+},
+{
+"nombre": "Fibularis brevis muscle.or",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 434,
+"nt": 864
+},
+{
+"nombre": "Fibularis brevis muscle.r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 1723,
+"nt": 3446
+},
+{
+"nombre": "Fibularis longus muscle.l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 2739,
+"nt": 5522
+},
+{
+"nombre": "Fibularis longus muscle.ol",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 786,
+"nt": 1568
+},
+{
+"nombre": "Fibularis longus muscle.or",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 786,
+"nt": 1568
+},
+{
+"nombre": "Fibularis longus muscle.r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 2739,
+"nt": 5522
+},
+{
+"nombre": "Flexor carpi radialis.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 835,
+"nt": 1666
+},
+{
+"nombre": "Flexor carpi radialis.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 835,
+"nt": 1666
+},
+{
+"nombre": "Flexor carpi ulnaris.el",
+"m": "antebrazo",
+"prio": 1,
+"nv": 450,
+"nt": 896
+},
+{
+"nombre": "Flexor carpi ulnaris.er",
+"m": "antebrazo",
+"prio": 1,
+"nv": 450,
+"nt": 896
+},
+{
+"nombre": "Gluteus maximus muscle.el",
+"m": "gluteos",
+"prio": 1,
+"nv": 490,
+"nt": 976
+},
+{
+"nombre": "Gluteus maximus muscle.er",
+"m": "gluteos",
+"prio": 1,
+"nv": 490,
+"nt": 976
+},
+{
+"nombre": "Gluteus maximus muscle.l",
+"m": "gluteos",
+"prio": 1,
+"nv": 1663,
+"nt": 3326
+},
+{
+"nombre": "Gluteus maximus muscle.ol",
+"m": "gluteos",
+"prio": 1,
+"nv": 646,
+"nt": 1280
+},
+{
+"nombre": "Gluteus maximus muscle.or",
+"m": "gluteos",
+"prio": 1,
+"nv": 646,
+"nt": 1280
+},
+{
+"nombre": "Gluteus maximus muscle.r",
+"m": "gluteos",
+"prio": 1,
+"nv": 1663,
+"nt": 3326
+},
+{
+"nombre": "Gluteus medius muscle.el",
+"m": "gluteos",
+"prio": 1,
+"nv": 274,
+"nt": 544
+},
+{
+"nombre": "Gluteus medius muscle.er",
+"m": "gluteos",
+"prio": 1,
+"nv": 322,
+"nt": 640
+},
+{
+"nombre": "Gluteus medius muscle.l",
+"m": "gluteos",
+"prio": 1,
+"nv": 2590,
+"nt": 5176
+},
+{
+"nombre": "Gluteus medius muscle.ol",
+"m": "gluteos",
+"prio": 1,
+"nv": 504,
+"nt": 1004
+},
+{
+"nombre": "Gluteus medius muscle.or",
+"m": "gluteos",
+"prio": 1,
+"nv": 504,
+"nt": 1004
+},
+{
+"nombre": "Gluteus medius muscle.r",
+"m": "gluteos",
+"prio": 1,
+"nv": 2590,
+"nt": 5176
+},
+{
+"nombre": "Gracilis muscle.el",
+"m": "aductores",
+"prio": 1,
+"nv": 134,
+"nt": 264
+},
+{
+"nombre": "Gracilis muscle.er",
+"m": "aductores",
+"prio": 1,
+"nv": 134,
+"nt": 264
+},
+{
+"nombre": "Gracilis muscle.l",
+"m": "aductores",
+"prio": 1,
+"nv": 2404,
+"nt": 4812
+},
+{
+"nombre": "Gracilis muscle.ol",
+"m": "aductores",
+"prio": 1,
+"nv": 504,
+"nt": 1004
+},
+{
+"nombre": "Gracilis muscle.or",
+"m": "aductores",
+"prio": 1,
+"nv": 504,
+"nt": 1004
+},
+{
+"nombre": "Gracilis muscle.r",
+"m": "aductores",
+"prio": 1,
+"nv": 2404,
+"nt": 4812
+},
+{
+"nombre": "Humeral head of extensor carpi ulnaris.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 411,
+"nt": 830
+},
+{
+"nombre": "Humeral head of extensor carpi ulnaris.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 411,
+"nt": 830
+},
+{
+"nombre": "Humeral head of flexor carpi ulnaris.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1954,
+"nt": 3912
+},
+{
+"nombre": "Humeral head of flexor carpi ulnaris.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1954,
+"nt": 3912
+},
+{
+"nombre": "Humero-ulnar head of flexor digitorum superficialis.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 6401,
+"nt": 12798
+},
+{
+"nombre": "Humero-ulnar head of flexor digitorum superficialis.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 6401,
+"nt": 12798
+},
+{
+"nombre": "Infraspinatus muscle.el",
+"m": "delt_post",
+"prio": 0,
+"nv": 624,
+"nt": 1244
+},
+{
+"nombre": "Infraspinatus muscle.er",
+"m": "delt_post",
+"prio": 0,
+"nv": 624,
+"nt": 1244
+},
+{
+"nombre": "Infraspinatus muscle.l",
+"m": "delt_post",
+"prio": 0,
+"nv": 1585,
+"nt": 3166
+},
+{
+"nombre": "Infraspinatus muscle.ol",
+"m": "delt_post",
+"prio": 0,
+"nv": 6728,
+"nt": 13452
+},
+{
+"nombre": "Infraspinatus muscle.or",
+"m": "delt_post",
+"prio": 0,
+"nv": 6728,
+"nt": 13452
+},
+{
+"nombre": "Infraspinatus muscle.r",
+"m": "delt_post",
+"prio": 0,
+"nv": 1585,
+"nt": 3166
+},
+{
+"nombre": "Lateral head of gastrocnemius.l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 2454,
+"nt": 4908
+},
+{
+"nombre": "Lateral head of gastrocnemius.ol",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 170,
+"nt": 336
+},
+{
+"nombre": "Lateral head of gastrocnemius.or",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 170,
+"nt": 336
+},
+{
+"nombre": "Lateral head of gastrocnemius.r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 2454,
+"nt": 4908
+},
+{
+"nombre": "Lateral head of triceps brachii.l",
+"m": "triceps",
+"prio": 1,
+"nv": 1816,
+"nt": 3628
+},
+{
+"nombre": "Lateral head of triceps brachii.ol",
+"m": "triceps",
+"prio": 1,
+"nv": 578,
+"nt": 1152
+},
+{
+"nombre": "Lateral head of triceps brachii.or",
+"m": "triceps",
+"prio": 1,
+"nv": 578,
+"nt": 1152
+},
+{
+"nombre": "Lateral head of triceps brachii.r",
+"m": "triceps",
+"prio": 1,
+"nv": 1816,
+"nt": 3628
+},
+{
+"nombre": "Latissimus dorsi muscle.el",
+"m": "dorsal",
+"prio": 1,
+"nv": 1650,
+"nt": 3296
+},
+{
+"nombre": "Latissimus dorsi muscle.er",
+"m": "dorsal",
+"prio": 1,
+"nv": 1650,
+"nt": 3296
+},
+{
+"nombre": "Latissimus dorsi muscle.l",
+"m": "dorsal",
+"prio": 1,
+"nv": 10796,
+"nt": 21580
+},
+{
+"nombre": "Latissimus dorsi muscle.ol",
+"m": "dorsal",
+"prio": 1,
+"nv": 508,
+"nt": 1012
+},
+{
+"nombre": "Latissimus dorsi muscle.or",
+"m": "dorsal",
+"prio": 1,
+"nv": 508,
+"nt": 1012
+},
+{
+"nombre": "Latissimus dorsi muscle.r",
+"m": "dorsal",
+"prio": 1,
+"nv": 10796,
+"nt": 21580
+},
+{
+"nombre": "Long head of biceps brachii.l",
+"m": "biceps",
+"prio": 1,
+"nv": 1611,
+"nt": 3218
+},
+{
+"nombre": "Long head of biceps brachii.ol",
+"m": "biceps",
+"prio": 1,
+"nv": 610,
+"nt": 1216
+},
+{
+"nombre": "Long head of biceps brachii.or",
+"m": "biceps",
+"prio": 1,
+"nv": 610,
+"nt": 1216
+},
+{
+"nombre": "Long head of biceps brachii.r",
+"m": "biceps",
+"prio": 1,
+"nv": 1611,
+"nt": 3218
+},
+{
+"nombre": "Long head of biceps femoris.l",
+"m": "isquios",
+"prio": 1,
+"nv": 3623,
+"nt": 7258
+},
+{
+"nombre": "Long head of biceps femoris.ol",
+"m": "isquios",
+"prio": 1,
+"nv": 208,
+"nt": 412
+},
+{
+"nombre": "Long head of biceps femoris.or",
+"m": "isquios",
+"prio": 1,
+"nv": 208,
+"nt": 412
+},
+{
+"nombre": "Long head of biceps femoris.r",
+"m": "isquios",
+"prio": 1,
+"nv": 3623,
+"nt": 7258
+},
+{
+"nombre": "Long head of triceps brachii.l",
+"m": "triceps",
+"prio": 1,
+"nv": 1977,
+"nt": 3950
+},
+{
+"nombre": "Long head of triceps brachii.ol",
+"m": "triceps",
+"prio": 1,
+"nv": 748,
+"nt": 1492
+},
+{
+"nombre": "Long head of triceps brachii.or",
+"m": "triceps",
+"prio": 1,
+"nv": 748,
+"nt": 1492
+},
+{
+"nombre": "Long head of triceps brachii.r",
+"m": "triceps",
+"prio": 1,
+"nv": 1977,
+"nt": 3950
+},
+{
+"nombre": "Medial head of gastrocnemius.l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 3233,
+"nt": 6462
+},
+{
+"nombre": "Medial head of gastrocnemius.ol",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 450,
+"nt": 896
+},
+{
+"nombre": "Medial head of gastrocnemius.or",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 450,
+"nt": 896
+},
+{
+"nombre": "Medial head of gastrocnemius.r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 3233,
+"nt": 6462
+},
+{
+"nombre": "Medial head of triceps brachii.l",
+"m": "triceps",
+"prio": 1,
+"nv": 1345,
+"nt": 2686
+},
+{
+"nombre": "Medial head of triceps brachii.ol",
+"m": "triceps",
+"prio": 1,
+"nv": 772,
+"nt": 1540
+},
+{
+"nombre": "Medial head of triceps brachii.or",
+"m": "triceps",
+"prio": 1,
+"nv": 772,
+"nt": 1540
+},
+{
+"nombre": "Medial head of triceps brachii.r",
+"m": "triceps",
+"prio": 1,
+"nv": 1345,
+"nt": 2686
+},
+{
+"nombre": "Palmaris longus muscle.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 2177,
+"nt": 4374
+},
+{
+"nombre": "Palmaris longus muscle.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 2177,
+"nt": 4374
+},
+{
+"nombre": "Pectineus muscle.el",
+"m": "aductores",
+"prio": 1,
+"nv": 152,
+"nt": 300
+},
+{
+"nombre": "Pectineus muscle.l",
+"m": "aductores",
+"prio": 1,
+"nv": 974,
+"nt": 1952
+},
+{
+"nombre": "Pectineus muscle.ol",
+"m": "aductores",
+"prio": 1,
+"nv": 448,
+"nt": 892
+},
+{
+"nombre": "Pectineus muscle.or",
+"m": "aductores",
+"prio": 1,
+"nv": 448,
+"nt": 892
+},
+{
+"nombre": "Pectineus muscle.r",
+"m": "aductores",
+"prio": 1,
+"nv": 974,
+"nt": 1952
+},
+{
+"nombre": "Pronator teres.er",
+"m": "antebrazo",
+"prio": 1,
+"nv": 154,
+"nt": 304
+},
+{
+"nombre": "Pronator teres.ol",
+"m": "antebrazo",
+"prio": 1,
+"nv": 162,
+"nt": 320
+},
+{
+"nombre": "Radial head of flexor digitorum superficialis.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 640,
+"nt": 1276
+},
+{
+"nombre": "Radial head of flexor digitorum superficialis.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 640,
+"nt": 1276
+},
+{
+"nombre": "Rectus abdominis muscle.l",
+"m": "abs",
+"prio": 1,
+"nv": 10304,
+"nt": 20604
+},
+{
+"nombre": "Rectus abdominis muscle.r",
+"m": "abs",
+"prio": 1,
+"nv": 10304,
+"nt": 20604
+},
+{
+"nombre": "Rectus femoris muscle.l",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 4136,
+"nt": 8276
+},
+{
+"nombre": "Rectus femoris muscle.r",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 4136,
+"nt": 8276
+},
+{
+"nombre": "Rhomboid major muscle.l",
+"m": "romboides",
+"prio": 2,
+"nv": 2402,
+"nt": 4800
+},
+{
+"nombre": "Rhomboid major muscle.r",
+"m": "romboides",
+"prio": 2,
+"nv": 2402,
+"nt": 4800
+},
+{
+"nombre": "Rhomboid minor muscle.l",
+"m": "romboides",
+"prio": 2,
+"nv": 747,
+"nt": 1494
+},
+{
+"nombre": "Rhomboid minor muscle.r",
+"m": "romboides",
+"prio": 2,
+"nv": 747,
+"nt": 1494
+},
+{
+"nombre": "Sartorius muscle.l",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 2481,
+"nt": 4966
+},
+{
+"nombre": "Sartorius muscle.r",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 2481,
+"nt": 4966
+},
+{
+"nombre": "Semimembranosus muscle.l",
+"m": "isquios",
+"prio": 1,
+"nv": 3725,
+"nt": 7442
+},
+{
+"nombre": "Semimembranosus muscle.r",
+"m": "isquios",
+"prio": 1,
+"nv": 3725,
+"nt": 7442
+},
+{
+"nombre": "Semitendinosus muscle.l",
+"m": "isquios",
+"prio": 1,
+"nv": 2158,
+"nt": 4316
+},
+{
+"nombre": "Semitendinosus muscle.r",
+"m": "isquios",
+"prio": 1,
+"nv": 2158,
+"nt": 4316
+},
+{
+"nombre": "Serratus anterior muscle.l",
+"m": "oblicuos",
+"prio": 0,
+"nv": 12618,
+"nt": 25240
+},
+{
+"nombre": "Serratus anterior muscle.r",
+"m": "oblicuos",
+"prio": 0,
+"nv": 12618,
+"nt": 25240
+},
+{
+"nombre": "Short head of biceps brachii.l",
+"m": "biceps",
+"prio": 1,
+"nv": 1344,
+"nt": 2696
+},
+{
+"nombre": "Short head of biceps brachii.r",
+"m": "biceps",
+"prio": 1,
+"nv": 1344,
+"nt": 2696
+},
+{
+"nombre": "Short head of biceps femoris.l",
+"m": "isquios",
+"prio": 1,
+"nv": 1238,
+"nt": 2476
+},
+{
+"nombre": "Short head of biceps femoris.r",
+"m": "isquios",
+"prio": 1,
+"nv": 1238,
+"nt": 2476
+},
+{
+"nombre": "Soleus muscle.l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 3379,
+"nt": 6774
+},
+{
+"nombre": "Soleus muscle.r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 3379,
+"nt": 6774
+},
+{
+"nombre": "Pronator teres.el",
+"m": "antebrazo",
+"prio": 1,
+"nv": 154,
+"nt": 304
+},
+{
+"nombre": "Pronator teres.or",
+"m": "antebrazo",
+"prio": 1,
+"nv": 162,
+"nt": 320
+},
+{
+"nombre": "Rectus abdominis muscle.el",
+"m": "abs",
+"prio": 1,
+"nv": 482,
+"nt": 960
+},
+{
+"nombre": "Rectus abdominis muscle.er",
+"m": "abs",
+"prio": 1,
+"nv": 482,
+"nt": 960
+},
+{
+"nombre": "Rectus abdominis muscle.ol",
+"m": "abs",
+"prio": 1,
+"nv": 2288,
+"nt": 4564
+},
+{
+"nombre": "Rectus abdominis muscle.or",
+"m": "abs",
+"prio": 1,
+"nv": 2288,
+"nt": 4564
+},
+{
+"nombre": "Rectus femoris muscle.ol",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 288,
+"nt": 568
+},
+{
+"nombre": "Rectus femoris muscle.or",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 288,
+"nt": 568
+},
+{
+"nombre": "Rhomboid major muscle.el",
+"m": "romboides",
+"prio": 2,
+"nv": 7950,
+"nt": 15896
+},
+{
+"nombre": "Rhomboid major muscle.er",
+"m": "romboides",
+"prio": 2,
+"nv": 7950,
+"nt": 15896
+},
+{
+"nombre": "Rhomboid minor muscle.el",
+"m": "romboides",
+"prio": 2,
+"nv": 2350,
+"nt": 4696
+},
+{
+"nombre": "Rhomboid minor muscle.er",
+"m": "romboides",
+"prio": 2,
+"nv": 2350,
+"nt": 4696
+},
+{
+"nombre": "Sartorius muscle.el",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 90,
+"nt": 176
+},
+{
+"nombre": "Sartorius muscle.er",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 90,
+"nt": 176
+},
+{
+"nombre": "Sartorius muscle.ol",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 656,
+"nt": 1308
+},
+{
+"nombre": "Sartorius muscle.or",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 656,
+"nt": 1308
+},
+{
+"nombre": "Scapular spinal part of deltoid muscle.l",
+"m": "delt_post",
+"prio": 1,
+"nv": 2189,
+"nt": 4378
+},
+{
+"nombre": "Scapular spinal part of deltoid muscle.ol",
+"m": "delt_post",
+"prio": 1,
+"nv": 5866,
+"nt": 11728
+},
+{
+"nombre": "Scapular spinal part of deltoid muscle.or",
+"m": "delt_post",
+"prio": 1,
+"nv": 5866,
+"nt": 11728
+},
+{
+"nombre": "Scapular spinal part of deltoid muscle.r",
+"m": "delt_post",
+"prio": 1,
+"nv": 2189,
+"nt": 4378
+},
+{
+"nombre": "Semimembranosus muscle.el",
+"m": "isquios",
+"prio": 1,
+"nv": 342,
+"nt": 676
+},
+{
+"nombre": "Semimembranosus muscle.er",
+"m": "isquios",
+"prio": 1,
+"nv": 342,
+"nt": 676
+},
+{
+"nombre": "Semimembranosus muscle.ol",
+"m": "isquios",
+"prio": 1,
+"nv": 274,
+"nt": 544
+},
+{
+"nombre": "Semimembranosus muscle.or",
+"m": "isquios",
+"prio": 1,
+"nv": 274,
+"nt": 544
+},
+{
+"nombre": "Semitendinosus muscle.el",
+"m": "isquios",
+"prio": 1,
+"nv": 234,
+"nt": 464
+},
+{
+"nombre": "Semitendinosus muscle.er",
+"m": "isquios",
+"prio": 1,
+"nv": 234,
+"nt": 464
+},
+{
+"nombre": "Semitendinosus muscle.ol",
+"m": "isquios",
+"prio": 1,
+"nv": 400,
+"nt": 796
+},
+{
+"nombre": "Semitendinosus muscle.or",
+"m": "isquios",
+"prio": 1,
+"nv": 400,
+"nt": 796
+},
+{
+"nombre": "Serratus anterior muscle.e1l",
+"m": "oblicuos",
+"prio": 0,
+"nv": 1004,
+"nt": 2004
+},
+{
+"nombre": "Serratus anterior muscle.e2l",
+"m": "oblicuos",
+"prio": 0,
+"nv": 1310,
+"nt": 2616
+},
+{
+"nombre": "Serratus anterior muscle.e2r",
+"m": "oblicuos",
+"prio": 0,
+"nv": 1310,
+"nt": 2616
+},
+{
+"nombre": "Serratus anterior muscle.e3l",
+"m": "oblicuos",
+"prio": 0,
+"nv": 2080,
+"nt": 4156
+},
+{
+"nombre": "Serratus anterior muscle.e3r",
+"m": "oblicuos",
+"prio": 0,
+"nv": 2080,
+"nt": 4156
+},
+{
+"nombre": "Serratus anterior muscle.e4l",
+"m": "oblicuos",
+"prio": 0,
+"nv": 868,
+"nt": 1732
+},
+{
+"nombre": "Serratus anterior muscle.e4r",
+"m": "oblicuos",
+"prio": 0,
+"nv": 868,
+"nt": 1732
+},
+{
+"nombre": "Serratus anterior muscle.e5l",
+"m": "oblicuos",
+"prio": 0,
+"nv": 1004,
+"nt": 2004
+},
+{
+"nombre": "Serratus anterior muscle.e5r",
+"m": "oblicuos",
+"prio": 0,
+"nv": 1004,
+"nt": 2004
+},
+{
+"nombre": "Serratus anterior muscle.e6l",
+"m": "oblicuos",
+"prio": 0,
+"nv": 1406,
+"nt": 2808
+},
+{
+"nombre": "Serratus anterior muscle.e6r",
+"m": "oblicuos",
+"prio": 0,
+"nv": 1406,
+"nt": 2808
+},
+{
+"nombre": "Serratus anterior muscle.e7l",
+"m": "oblicuos",
+"prio": 0,
+"nv": 924,
+"nt": 1844
+},
+{
+"nombre": "Serratus anterior muscle.e7r",
+"m": "oblicuos",
+"prio": 0,
+"nv": 924,
+"nt": 1844
+},
+{
+"nombre": "Serratus anterior muscle.e8l",
+"m": "oblicuos",
+"prio": 0,
+"nv": 670,
+"nt": 1336
+},
+{
+"nombre": "Serratus anterior muscle.el",
+"m": "oblicuos",
+"prio": 0,
+"nv": 902,
+"nt": 1800
+},
+{
+"nombre": "Serratus anterior muscle.er",
+"m": "oblicuos",
+"prio": 0,
+"nv": 902,
+"nt": 1800
+},
+{
+"nombre": "Serratus anterior muscle.ol",
+"m": "oblicuos",
+"prio": 0,
+"nv": 2518,
+"nt": 5032
+},
+{
+"nombre": "Serratus anterior muscle.or",
+"m": "oblicuos",
+"prio": 0,
+"nv": 2518,
+"nt": 5032
+},
+{
+"nombre": "Short head of biceps brachii.ol",
+"m": "biceps",
+"prio": 1,
+"nv": 1384,
+"nt": 2764
+},
+{
+"nombre": "Short head of biceps femoris.el",
+"m": "isquios",
+"prio": 1,
+"nv": 576,
+"nt": 1148
+},
+{
+"nombre": "Soleus muscle.o1l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 402,
+"nt": 800
+},
+{
+"nombre": "Soleus muscle.o1r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 402,
+"nt": 800
+},
+{
+"nombre": "Soleus muscle.ol",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 406,
+"nt": 808
+},
+{
+"nombre": "Soleus muscle.or",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 406,
+"nt": 808
+},
+{
+"nombre": "Sternocostal head of pectoralis major muscle.e1r",
+"m": "pecho_med",
+"prio": 1,
+"nv": 2392,
+"nt": 4776
+},
+{
+"nombre": "Sternocostal head of pectoralis major muscle.e1l",
+"m": "pecho_med",
+"prio": 1,
+"nv": 2392,
+"nt": 4776
+},
+{
+"nombre": "Sternocostal head of pectoralis major muscle.e2r",
+"m": "pecho_med",
+"prio": 1,
+"nv": 1166,
+"nt": 2328
+},
+{
+"nombre": "Sternocostal head of pectoralis major muscle.e2l",
+"m": "pecho_med",
+"prio": 1,
+"nv": 1166,
+"nt": 2328
+},
+{
+"nombre": "Sternocostal head of pectoralis major muscle.el",
+"m": "pecho_med",
+"prio": 1,
+"nv": 3022,
+"nt": 6040
+},
+{
+"nombre": "Sternocostal head of pectoralis major muscle.er",
+"m": "pecho_med",
+"prio": 1,
+"nv": 3022,
+"nt": 6040
+},
+{
+"nombre": "Sternocostal head of pectoralis major muscle.l",
+"m": "pecho_med",
+"prio": 1,
+"nv": 1611,
+"nt": 3222
+},
+{
+"nombre": "Sternocostal head of pectoralis major muscle.r",
+"m": "pecho_med",
+"prio": 1,
+"nv": 1611,
+"nt": 3222
+},
+{
+"nombre": "Superficial head of pronator teres.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1273,
+"nt": 2546
+},
+{
+"nombre": "Superficial head of pronator teres.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1273,
+"nt": 2546
+},
+{
+"nombre": "Teres major muscle.l",
+"m": "dorsal",
+"prio": 1,
+"nv": 577,
+"nt": 1154
+},
+{
+"nombre": "Teres major muscle.ol",
+"m": "dorsal",
+"prio": 1,
+"nv": 2380,
+"nt": 4756
+},
+{
+"nombre": "Teres major muscle.or",
+"m": "dorsal",
+"prio": 1,
+"nv": 2380,
+"nt": 4756
+},
+{
+"nombre": "Teres major muscle.r",
+"m": "dorsal",
+"prio": 1,
+"nv": 577,
+"nt": 1154
+},
+{
+"nombre": "Teres minor muscle.el",
+"m": "delt_post",
+"prio": 0,
+"nv": 912,
+"nt": 1820
+},
+{
+"nombre": "Teres minor muscle.er",
+"m": "delt_post",
+"prio": 0,
+"nv": 912,
+"nt": 1820
+},
+{
+"nombre": "Teres minor muscle.l",
+"m": "delt_post",
+"prio": 0,
+"nv": 763,
+"nt": 1522
+},
+{
+"nombre": "Teres minor muscle.ol",
+"m": "delt_post",
+"prio": 0,
+"nv": 2826,
+"nt": 5648
+},
+{
+"nombre": "Teres minor muscle.or",
+"m": "delt_post",
+"prio": 0,
+"nv": 2826,
+"nt": 5648
+},
+{
+"nombre": "Teres minor muscle.r",
+"m": "delt_post",
+"prio": 0,
+"nv": 763,
+"nt": 1522
+},
+{
+"nombre": "Tibialis anterior muscle.e1l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 284,
+"nt": 564
+},
+{
+"nombre": "Tibialis anterior muscle.e1r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 284,
+"nt": 564
+},
+{
+"nombre": "Tibialis anterior muscle.el",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 654,
+"nt": 1304
+},
+{
+"nombre": "Tibialis anterior muscle.er",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 654,
+"nt": 1304
+},
+{
+"nombre": "Tibialis anterior muscle.l",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 1761,
+"nt": 3526
+},
+{
+"nombre": "Tibialis anterior muscle.ol",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 2706,
+"nt": 5408
+},
+{
+"nombre": "Tibialis anterior muscle.or",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 2706,
+"nt": 5408
+},
+{
+"nombre": "Tibialis anterior muscle.r",
+"m": "pantorrillas",
+"prio": 1,
+"nv": 1761,
+"nt": 3526
+},
+{
+"nombre": "Transverse part of trapezius muscle.l",
+"m": "trap_med",
+"prio": 1,
+"nv": 1494,
+"nt": 2992
+},
+{
+"nombre": "Transverse part of trapezius muscle.ol",
+"m": "trap_med",
+"prio": 1,
+"nv": 1526,
+"nt": 3048
+},
+{
+"nombre": "Transverse part of trapezius muscle.or",
+"m": "trap_med",
+"prio": 1,
+"nv": 1526,
+"nt": 3048
+},
+{
+"nombre": "Transverse part of trapezius muscle.r",
+"m": "trap_med",
+"prio": 1,
+"nv": 1494,
+"nt": 2992
+},
+{
+"nombre": "Ulnar head of extensor carpi ulnaris.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 292,
+"nt": 582
+},
+{
+"nombre": "Ulnar head of extensor carpi ulnaris.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 292,
+"nt": 582
+},
+{
+"nombre": "Ulnar head of flexor carpi ulnaris.l",
+"m": "antebrazo",
+"prio": 1,
+"nv": 725,
+"nt": 1466
+},
+{
+"nombre": "Ulnar head of flexor carpi ulnaris.ol",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1718,
+"nt": 3432
+},
+{
+"nombre": "Ulnar head of flexor carpi ulnaris.or",
+"m": "antebrazo",
+"prio": 1,
+"nv": 1718,
+"nt": 3432
+},
+{
+"nombre": "Ulnar head of flexor carpi ulnaris.r",
+"m": "antebrazo",
+"prio": 1,
+"nv": 725,
+"nt": 1466
+},
+{
+"nombre": "Vastus lateralis muscle.l",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 4678,
+"nt": 9356
+},
+{
+"nombre": "Vastus lateralis muscle.ol",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 1000,
+"nt": 1996
+},
+{
+"nombre": "Vastus lateralis muscle.or",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 1000,
+"nt": 1996
+},
+{
+"nombre": "Vastus lateralis muscle.r",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 4678,
+"nt": 9356
+},
+{
+"nombre": "Vastus medialis muscle.l",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 3232,
+"nt": 6460
+},
+{
+"nombre": "Vastus medialis muscle.ol",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 948,
+"nt": 1892
+},
+{
+"nombre": "Vastus medialis muscle.or",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 948,
+"nt": 1892
+},
+{
+"nombre": "Vastus medialis muscle.r",
+"m": "cuadriceps",
+"prio": 1,
+"nv": 3232,
+"nt": 6460
+}
+]

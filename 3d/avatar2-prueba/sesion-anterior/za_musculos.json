@@ -1,0 +1,3947 @@
+[
+[
+"",
+"Muscular system.g",
+766
+],
+[
+"",
+"Muscles of lower limb.j",
+0
+],
+[
+"",
+"Anterior compartment of thigh.j",
+0
+],
+[
+"",
+"Posterior compartment of thigh.j",
+0
+],
+[
+"",
+"Pelvic diaphragm.j",
+0
+],
+[
+"",
+"Perineal muscles.j",
+0
+],
+[
+"",
+"Muscles of pelvis.j",
+0
+],
+[
+"",
+"Deltoid muscle.j",
+0
+],
+[
+"",
+"Rotator cuff muscles.j",
+0
+],
+[
+"",
+"Medial compartment of thigh.j",
+0
+],
+[
+"",
+"Anterior compartment of leg.j",
+0
+],
+[
+"",
+"Lateral compartment of leg.j",
+0
+],
+[
+"",
+"Posterior compartment of leg.j",
+0
+],
+[
+"",
+"Superficial part of posterior compartment of leg.j",
+0
+],
+[
+"",
+"Deep part of posterior compartment of leg.j",
+0
+],
+[
+"",
+"Muscles of foot.j",
+0
+],
+[
+"",
+"Flexor hallucis brevis.j",
+0
+],
+[
+"",
+"Adductor hallucis.j",
+0
+],
+[
+"",
+"Muscles.j",
+0
+],
+[
+"",
+"Fasciae.j",
+0
+],
+[
+"",
+"Synovial bursae.j",
+0
+],
+[
+"",
+"Tendon sheaths.j",
+0
+],
+[
+"",
+"Lateral rectus muscle.l",
+1600
+],
+[
+"",
+"Lateral rectus muscle.r",
+1600
+],
+[
+"",
+"Superior oblique muscle.l",
+1750
+],
+[
+"",
+"Superior oblique muscle.r",
+1750
+],
+[
+"",
+"Common tendinous ring.r",
+362
+],
+[
+"",
+"Inferior oblique muscle.r",
+1148
+],
+[
+"",
+"Inferior rectus muscle.r",
+1736
+],
+[
+"",
+"Inferior tarsus.r",
+106
+],
+[
+"",
+"Levator palpebrae superioris.r",
+2152
+],
+[
+"",
+"Medial rectus muscle.r",
+1252
+],
+[
+"",
+"Superior rectus muscle.r",
+1284
+],
+[
+"",
+"Superior tarsus.r",
+178
+],
+[
+"",
+"Trochlea of superior oblique muscle.r",
+192
+],
+[
+"",
+"Common tendinous ring.l",
+362
+],
+[
+"",
+"Inferior oblique muscle.l",
+1148
+],
+[
+"",
+"Inferior rectus muscle.l",
+1736
+],
+[
+"",
+"Inferior tarsus.l",
+106
+],
+[
+"",
+"Levator palpebrae superioris.l",
+2152
+],
+[
+"",
+"Medial rectus muscle.l",
+1252
+],
+[
+"",
+"Superior rectus muscle.l",
+1284
+],
+[
+"",
+"Superior tarsus.l",
+178
+],
+[
+"",
+"Trochlea of superior oblique muscle.l",
+192
+],
+[
+"",
+"Extra-ocular muscles.j",
+0
+],
+[
+"",
+"Frontalis muscle.r",
+5874
+],
+[
+"",
+"Occipitalis muscle.r",
+2602
+],
+[
+"",
+"Epicranial aponeurosis.r",
+20118
+],
+[
+"",
+"Frontalis muscle.l",
+5874
+],
+[
+"",
+"Occipitalis muscle.l",
+2602
+],
+[
+"",
+"Epicranial aponeurosis.l",
+20118
+],
+[
+"",
+"Temporoparietalis muscle.r",
+11972
+],
+[
+"",
+"Temporoparietalis muscle.l",
+11972
+],
+[
+"",
+"Epicranius muscle.j",
+0
+],
+[
+"",
+"Nasalis muscle.r",
+704
+],
+[
+"",
+"Nasalis muscle.l",
+704
+],
+[
+"",
+"Orbital part of orbicularis oculi.r",
+2390
+],
+[
+"",
+"Palpebral part of orbicularis oculi.r",
+830
+],
+[
+"",
+"Orbital part of orbicularis oculi.l",
+2390
+],
+[
+"",
+"Palpebral part of orbicularis oculi.l",
+830
+],
+[
+"",
+"Orbicularis oris muscle.r",
+1880
+],
+[
+"",
+"Orbicularis oris muscle.l",
+1880
+],
+[
+"",
+"Zygomaticus major muscle.r",
+798
+],
+[
+"",
+"Corrugator supercilii.r",
+278
+],
+[
+"",
+"Depressor anguli oris.r",
+594
+],
+[
+"",
+"Depressor labii inferioris.r",
+832
+],
+[
+"",
+"Levator anguli oris.r",
+330
+],
+[
+"",
+"Procerus muscle.r",
+546
+],
+[
+"",
+"Risorius muscle.r",
+592
+],
+[
+"",
+"Zygomaticus minor muscle.r",
+432
+],
+[
+"",
+"Levator labii superioris.r",
+540
+],
+[
+"",
+"Depressor septi nasi.r",
+276
+],
+[
+"",
+"Mentalis muscle.r",
+166
+],
+[
+"",
+"Levator nasolabialis.r",
+172
+],
+[
+"",
+"Bucinator.r",
+884
+],
+[
+"",
+"Zygomaticus major muscle.l",
+798
+],
+[
+"",
+"Corrugator supercilii.l",
+278
+],
+[
+"",
+"Depressor anguli oris.l",
+594
+],
+[
+"",
+"Depressor labii inferioris.l",
+832
+],
+[
+"",
+"Levator anguli oris.l",
+330
+],
+[
+"",
+"Procerus muscle.l",
+546
+],
+[
+"",
+"Risorius muscle.l",
+592
+],
+[
+"",
+"Zygomaticus minor muscle.l",
+432
+],
+[
+"",
+"Levator labii superioris.l",
+540
+],
+[
+"",
+"Depressor septi nasi.l",
+276
+],
+[
+"",
+"Mentalis muscle.l",
+166
+],
+[
+"",
+"Levator nasolabialis.l",
+172
+],
+[
+"",
+"Bucinator.l",
+884
+],
+[
+"",
+"Facial muscles.j",
+0
+],
+[
+"",
+"Extrinsic auricular muscles.j",
+0
+],
+[
+"",
+"Superficial muscles of head.j",
+0
+],
+[
+"",
+"Intrinsic auricular muscles.j",
+0
+],
+[
+"",
+"Muscles of auditory ossicles.j",
+0
+],
+[
+"",
+"Superficial part of masseter.r",
+1402
+],
+[
+"",
+"Deep part of masseter.r",
+994
+],
+[
+"",
+"Superficial part of masseter.l",
+1402
+],
+[
+"",
+"Deep part of masseter.l",
+994
+],
+[
+"",
+"Medial pterygoid muscle.r",
+496
+],
+[
+"",
+"Medial pterygoid muscle.l",
+496
+],
+[
+"",
+"Inferior head of lateral pterygoid muscle.r",
+326
+],
+[
+"",
+"Superior head of lateral pterygoid muscle.r",
+226
+],
+[
+"",
+"Inferior head of lateral pterygoid muscle.l",
+326
+],
+[
+"",
+"Superior head of lateral pterygoid muscle.l",
+226
+],
+[
+"",
+"Temporalis muscle.r",
+10260
+],
+[
+"",
+"Temporalis muscle.l",
+10260
+],
+[
+"",
+"Masticatory muscles.j",
+0
+],
+[
+"",
+"Hyoglossus muscle.r",
+1424
+],
+[
+"",
+"Hyoglossus muscle.l",
+1424
+],
+[
+"",
+"Genioglossus muscle.r",
+3746
+],
+[
+"",
+"Genioglossus muscle.l",
+3746
+],
+[
+"",
+"Muscles of tongue.j",
+0
+],
+[
+"",
+"Palatopharyngeus muscle.r",
+15282
+],
+[
+"",
+"Palatopharyngeus muscle.l",
+15282
+],
+[
+"",
+"Muscles of soft palate.j",
+0
+],
+[
+"",
+"Muscles of head.j",
+0
+],
+[
+"",
+"Superficial layer of temporal fascia.r",
+359
+],
+[
+"",
+"Masseteric fascia.r",
+205
+],
+[
+"",
+"Superficial layer of temporal fascia.l",
+359
+],
+[
+"",
+"Masseteric fascia.l",
+205
+],
+[
+"",
+"Fasciae of head.j",
+0
+],
+[
+"",
+"Bursae of head.j",
+0
+],
+[
+"",
+"Cranial part of muscular system.j",
+0
+],
+[
+"",
+"Sternocleidomastoid muscle.r",
+4952
+],
+[
+"",
+"Sternocleidomastoid muscle.l",
+4952
+],
+[
+"",
+"Intermediate tendon of digastric muscle.r",
+228
+],
+[
+"",
+"Anterior belly of digastric muscle.r",
+392
+],
+[
+"",
+"Posterior belly of digastric muscle.r",
+1276
+],
+[
+"",
+"Intermediate tendon of digastric muscle.l",
+228
+],
+[
+"",
+"Anterior belly of digastric muscle.l",
+392
+],
+[
+"",
+"Posterior belly of digastric muscle.l",
+1276
+],
+[
+"",
+"Digastric muscle.j",
+0
+],
+[
+"",
+"Mylohyoid muscle.r",
+1122
+],
+[
+"",
+"Stylohyoid muscle.r",
+694
+],
+[
+"",
+"Geniohyoid muscle.r",
+530
+],
+[
+"",
+"Mylohyoid muscle.l",
+1122
+],
+[
+"",
+"Stylohyoid muscle.l",
+694
+],
+[
+"",
+"Geniohyoid muscle.l",
+530
+],
+[
+"",
+"Suprahyoid muscles.j",
+0
+],
+[
+"",
+"Omohyoid muscle.r",
+2706
+],
+[
+"",
+"Omohyoid muscle.l",
+2706
+],
+[
+"",
+"Sternohyoid muscle.r",
+1394
+],
+[
+"",
+"Sternothyroid muscle.r",
+1088
+],
+[
+"",
+"Thyrohyoid muscle.r",
+692
+],
+[
+"",
+"Sternohyoid muscle.l",
+1394
+],
+[
+"",
+"Sternothyroid muscle.l",
+1088
+],
+[
+"",
+"Thyrohyoid muscle.l",
+692
+],
+[
+"",
+"Infrahyoid muscles.j",
+0
+],
+[
+"",
+"Superior pharyngeal constrictor.r",
+5334
+],
+[
+"",
+"Superior pharyngeal constrictor.l",
+5334
+],
+[
+"",
+"Middle pharyngeal constrictor.r",
+2948
+],
+[
+"",
+"Middle pharyngeal constrictor.l",
+2948
+],
+[
+"",
+"Inferior pharyngeal constrictor.r",
+3696
+],
+[
+"",
+"Inferior pharyngeal constrictor.l",
+3696
+],
+[
+"",
+"Stylopharyngeus muscle.r",
+9478
+],
+[
+"",
+"Stylopharyngeus muscle.l",
+9478
+],
+[
+"",
+"Pharyngeal muscles.j",
+0
+],
+[
+"",
+"Oblique part of cricothyroid muscle.r",
+2060
+],
+[
+"",
+"Straight part of cricothyroid muscle.r",
+1180
+],
+[
+"",
+"Oblique part of cricothyroid muscle.l",
+2060
+],
+[
+"",
+"Straight part of cricothyroid muscle.l",
+1180
+],
+[
+"",
+"External part of thyro-arytenoid muscle.r",
+2236
+],
+[
+"",
+"External part of thyro-arytenoid muscle.l",
+2236
+],
+[
+"",
+"Ary-epiglottic part of oblique arytenoid muscle.r",
+1022
+],
+[
+"",
+"Thyro-epiglottic part of thyro-arytenoid muscle.r",
+3110
+],
+[
+"",
+"Ary-epiglottic part of oblique arytenoid muscle.l",
+1022
+],
+[
+"",
+"Thyro-epiglottic part of thyro-arytenoid muscle.l",
+3110
+],
+[
+"",
+"Transverse arytenoid muscle",
+1822
+],
+[
+"",
+"Lateral crico-arytenoid muscle.r",
+1624
+],
+[
+"",
+"Lateral crico-arytenoid muscle.l",
+1624
+],
+[
+"",
+"Posterior crico-arytenoid muscle.r",
+1812
+],
+[
+"",
+"Posterior crico-arytenoid muscle.l",
+1812
+],
+[
+"",
+"Laryngeal muscles.j",
+0
+],
+[
+"",
+"Platysma.r",
+6548
+],
+[
+"",
+"Scalenus medius muscle.r",
+2078
+],
+[
+"",
+"Scalenus posterior muscle.r",
+1326
+],
+[
+"",
+"Scalenus anterior muscle.r",
+1386
+],
+[
+"",
+"Longus capitis muscle.r",
+1980
+],
+[
+"",
+"Longus colli muscle.r",
+6294
+],
+[
+"",
+"Rectus anterior capitis muscle.r",
+396
+],
+[
+"",
+"Rectus lateralis capitis muscle.r",
+360
+],
+[
+"",
+"Platysma.l",
+6548
+],
+[
+"",
+"Scalenus medius muscle.l",
+2078
+],
+[
+"",
+"Scalenus posterior muscle.l",
+1326
+],
+[
+"",
+"Scalenus anterior muscle.l",
+1386
+],
+[
+"",
+"Longus capitis muscle.l",
+1980
+],
+[
+"",
+"Longus colli muscle.l",
+6294
+],
+[
+"",
+"Rectus anterior capitis muscle.l",
+396
+],
+[
+"",
+"Rectus lateralis capitis muscle.l",
+360
+],
+[
+"",
+"Muscles of neck.j",
+0
+],
+[
+"",
+"Superficial investing cervical fascia.r",
+1715
+],
+[
+"",
+"Superficial investing cervical fascia.l",
+1715
+],
+[
+"",
+"Cervical fasciae.j",
+0
+],
+[
+"",
+"Cervical bursae.j",
+0
+],
+[
+"",
+"Cervical part of muscular system.j",
+0
+],
+[
+"",
+"Posterior layer of thoracolumbar fascia.r",
+158
+],
+[
+"",
+"Thoracolumbar fascia.j",
+0
+],
+[
+"",
+"Middle layer of thoracolumbar fascia.r",
+82
+],
+[
+"",
+"Anterior layer of thoracolumbar fascia.r",
+90
+],
+[
+"",
+"Posterior layer of thoracolumbar fascia.l",
+158
+],
+[
+"",
+"Middle layer of thoracolumbar fascia.l",
+82
+],
+[
+"",
+"Anterior layer of thoracolumbar fascia.l",
+90
+],
+[
+"",
+"Obliquus inferior capitis muscle.r",
+540
+],
+[
+"",
+"Obliquus superior capitis muscle.r",
+654
+],
+[
+"",
+"Rectus posterior major capitis muscle.r",
+788
+],
+[
+"",
+"Rectus posterior minor capitis muscle.r",
+432
+],
+[
+"",
+"Obliquus inferior capitis muscle.l",
+540
+],
+[
+"",
+"Obliquus superior capitis muscle.l",
+654
+],
+[
+"",
+"Rectus posterior major capitis muscle.l",
+788
+],
+[
+"",
+"Rectus posterior minor capitis muscle.l",
+432
+],
+[
+"",
+"Suboccipital muscles.j",
+0
+],
+[
+"",
+"Tendon sheaths of upper limb.j",
+0
+],
+[
+"",
+"Iliocostalis lumborum muscle.r",
+10038
+],
+[
+"",
+"Iliocostalis thoracis muscle.r",
+5772
+],
+[
+"",
+"Iliocostalis colli muscle.r",
+2050
+],
+[
+"",
+"Iliocostalis lumborum muscle.l",
+10038
+],
+[
+"",
+"Iliocostalis thoracis muscle.l",
+5772
+],
+[
+"",
+"Iliocostalis colli muscle",
+2050
+],
+[
+"",
+"Iliocostalis muscles.j",
+0
+],
+[
+"",
+"Longissimus thoracis muscle.r",
+9652
+],
+[
+"",
+"Longissimus thoracis muscle.l",
+9652
+],
+[
+"",
+"Longissimus capitis muscle.r",
+1574
+],
+[
+"",
+"Longissimus colli muscle.r",
+1826
+],
+[
+"",
+"Longissimus capitis muscle.l",
+1574
+],
+[
+"",
+"Longissimus colli muscle.l",
+1826
+],
+[
+"",
+"Longissimus muscles.j",
+0
+],
+[
+"",
+"Spinalis capitis muscle.r",
+2560
+],
+[
+"",
+"Spinalis colli muscle.r",
+596
+],
+[
+"",
+"Spinalis thoracis muscle.r",
+5532
+],
+[
+"",
+"Spinalis capitis muscle.l",
+2560
+],
+[
+"",
+"Spinalis colli muscle.l",
+596
+],
+[
+"",
+"Spinalis thoracis muscle.l",
+5532
+],
+[
+"",
+"Spinalis muscles.j",
+0
+],
+[
+"",
+"Splenius capitis muscle.r",
+5262
+],
+[
+"",
+"Splenius colli muscle.r",
+4314
+],
+[
+"",
+"Splenius capitis muscle.l",
+5262
+],
+[
+"",
+"Splenius colli muscle.l",
+4314
+],
+[
+"",
+"Splenius muscles.j",
+0
+],
+[
+"",
+"Multifidus colli muscle.r",
+1390
+],
+[
+"",
+"Multifidus thoracis muscle.r",
+3902
+],
+[
+"",
+"Multifidus lumborum muscle.r",
+2820
+],
+[
+"",
+"Multifidus colli muscle.l",
+1390
+],
+[
+"",
+"Multifidus thoracis muscle.l",
+3902
+],
+[
+"",
+"Multifidus lumborum muscle.l",
+2820
+],
+[
+"",
+"Multifidus muscles.j",
+0
+],
+[
+"",
+"Semispinalis thoracis muscle.r",
+4972
+],
+[
+"",
+"Semispinalis colli muscle.r",
+2584
+],
+[
+"",
+"Semispinalis thoracis muscle.l",
+4972
+],
+[
+"",
+"Semispinalis colli muscle.l",
+2584
+],
+[
+"",
+"Semispinalis muscles.j",
+0
+],
+[
+"",
+"Rotatores.j",
+0
+],
+[
+"",
+"Rotatores.l",
+6518
+],
+[
+"",
+"Rotatores.r",
+6518
+],
+[
+"",
+"Transversospinal muscles.j",
+0
+],
+[
+"",
+"Interspinales colli muscles.r",
+444
+],
+[
+"",
+"Interspinales thoracis muscles.r",
+198
+],
+[
+"",
+"Interspinales lumborum muscles.r",
+562
+],
+[
+"",
+"Interspinales colli muscles.l",
+444
+],
+[
+"",
+"Interspinales thoracis muscles.l",
+198
+],
+[
+"",
+"Interspinales lumborum muscles.l",
+562
+],
+[
+"",
+"Interspinales muscles.j",
+0
+],
+[
+"",
+"Ascending part of trapezius muscle.r",
+4596
+],
+[
+"",
+"Descending part of trapezius muscle.r",
+6760
+],
+[
+"",
+"Transverse part of trapezius muscle.r",
+2992
+],
+[
+"",
+"Ascending part of trapezius muscle.l",
+4596
+],
+[
+"",
+"Descending part of trapezius muscle.l",
+6760
+],
+[
+"",
+"Transverse part of trapezius muscle.l",
+2992
+],
+[
+"",
+"Trapezius muscle.j",
+0
+],
+[
+"",
+"Dorsal parts of lateral intertransversarii lumborum muscles.r",
+720
+],
+[
+"",
+"Ventral parts of lateral intertransversarii lumborum muscles.r",
+996
+],
+[
+"",
+"Dorsal parts of lateral intertransversarii lumborum muscles.l",
+720
+],
+[
+"",
+"Ventral parts of lateral intertransversarii lumborum muscles.l",
+996
+],
+[
+"",
+"Levator scapulae.r",
+3082
+],
+[
+"",
+"Rhomboid major muscle.r",
+4800
+],
+[
+"",
+"Rhomboid minor muscle.r",
+1494
+],
+[
+"",
+"Latissimus dorsi muscle.r",
+21580
+],
+[
+"",
+"Serratus posterior inferior muscle.r",
+8958
+],
+[
+"",
+"Serratus posterior superior muscle.r",
+5518
+],
+[
+"",
+"Levator scapulae.l",
+3082
+],
+[
+"",
+"Rhomboid major muscle.l",
+4800
+],
+[
+"",
+"Rhomboid minor muscle.l",
+1494
+],
+[
+"",
+"Latissimus dorsi muscle.l",
+21580
+],
+[
+"",
+"Serratus posterior inferior muscle.l",
+8958
+],
+[
+"",
+"Serratus posterior superior muscle.l",
+5518
+],
+[
+"",
+"Hypaxial muscles of back.j",
+0
+],
+[
+"",
+"Intertransversarii muscles.j",
+0
+],
+[
+"",
+"Epaxial muscles.j",
+0
+],
+[
+"",
+"Dorsal part of muscular system.j",
+0
+],
+[
+"",
+"Clavicular head of pectoralis major muscle.r",
+850
+],
+[
+"",
+"Sternocostal head of pectoralis major muscle.r",
+3217
+],
+[
+"",
+"(Abdominal part of pectoralis major muscle).r",
+1508
+],
+[
+"",
+"Clavicular head of pectoralis major muscle.l",
+850
+],
+[
+"",
+"Sternocostal head of pectoralis major muscle.l",
+3217
+],
+[
+"",
+"(Abdominal part of pectoralis major muscle).l",
+1508
+],
+[
+"",
+"Pectoralis major muscle.j",
+0
+],
+[
+"",
+"Levatores longi costarum.r",
+5930
+],
+[
+"",
+"Levatores breves costarum.r",
+2690
+],
+[
+"",
+"Levatores longi costarum.l",
+5930
+],
+[
+"",
+"Levatores breves costarum.l",
+2690
+],
+[
+"",
+"Levatores costarum.j",
+0
+],
+[
+"",
+"Pectoralis minor muscle.r",
+4142
+],
+[
+"",
+"External intercostal muscles.r",
+41357
+],
+[
+"",
+"Internal intercostal muscles.r",
+40184
+],
+[
+"",
+"Serratus anterior muscle.r",
+25240
+],
+[
+"",
+"Innermost intercostal muscles.r",
+38254
+],
+[
+"",
+"Subclavius muscle.r",
+794
+],
+[
+"",
+"Transversus thoracis muscle.r",
+1670
+],
+[
+"",
+"Pectoralis minor muscle.l",
+4142
+],
+[
+"",
+"External intercostal muscles.l",
+41357
+],
+[
+"",
+"Internal intercostal muscles.l",
+40184
+],
+[
+"",
+"Serratus anterior muscle.l",
+25240
+],
+[
+"",
+"Innermost intercostal muscles.l",
+38254
+],
+[
+"",
+"Subclavius muscle.l",
+794
+],
+[
+"",
+"Transversus thoracis muscle.l",
+1670
+],
+[
+"",
+"Muscles of thorax.j",
+0
+],
+[
+"",
+"Pectoral fascia.r",
+1376
+],
+[
+"",
+"Pectoral fascia.l",
+1376
+],
+[
+"",
+"Fasciae of thorax.j",
+0
+],
+[
+"",
+"Diaphragm",
+4921
+],
+[
+"",
+"Thoracic part of muscular system.j",
+0
+],
+[
+"",
+"Rectus abdominis muscle.r",
+20604
+],
+[
+"",
+"Rectus abdominis muscle.l",
+20604
+],
+[
+"",
+"Inguinal ligament.l",
+1056
+],
+[
+"",
+"Inguinal ligament.r",
+1056
+],
+[
+"",
+"External abdominal oblique muscle.r",
+29622
+],
+[
+"",
+"External abdominal oblique muscle.l",
+29622
+],
+[
+"",
+"Internal abdominal oblique muscle.r",
+28869
+],
+[
+"",
+"Internal abdominal oblique muscle.l",
+28869
+],
+[
+"",
+"Transversus abdominis muscle.r",
+34328
+],
+[
+"",
+"Transversus abdominis muscle.l",
+34328
+],
+[
+"",
+"Linea alba",
+338
+],
+[
+"",
+"Pyramidalis muscle.r",
+1112
+],
+[
+"",
+"Quadratus lumborum muscle.r",
+2832
+],
+[
+"",
+"Pyramidalis muscle.l",
+1112
+],
+[
+"",
+"Quadratus lumborum muscle.l",
+2832
+],
+[
+"",
+"Muscles of abdomen.j",
+0
+],
+[
+"",
+"Investing abdominal fascia.r",
+5618
+],
+[
+"",
+"Investing abdominal fascia.l",
+5618
+],
+[
+"",
+"Fasciae of abdomen.j",
+0
+],
+[
+"",
+"Abdominal part of muscular system.j",
+0
+],
+[
+"",
+"Coccygeus muscle.r",
+1034
+],
+[
+"",
+"Iliococcygeus muscle.r",
+1962
+],
+[
+"",
+"Pubo-analis muscle.r",
+1440
+],
+[
+"",
+"Pubococcygeus muscle.r",
+2512
+],
+[
+"",
+"Coccygeus muscle.l",
+1034
+],
+[
+"",
+"Iliococcygeus muscle.l",
+1962
+],
+[
+"",
+"Pubo-analis muscle.l",
+1440
+],
+[
+"",
+"Pubococcygeus muscle.l",
+2512
+],
+[
+"",
+"Levator ani.j",
+0
+],
+[
+"",
+"Piriformis fascia.r",
+469
+],
+[
+"",
+"Piriformis fascia.l",
+469
+],
+[
+"",
+"Pelvic part of muscular system.j",
+0
+],
+[
+"",
+"Acromial part of deltoid muscle.r",
+2964
+],
+[
+"",
+"Clavicular part of deltoid muscle.r",
+2902
+],
+[
+"",
+"Scapular spinal part of deltoid muscle.r",
+4378
+],
+[
+"",
+"Acromial part of deltoid muscle.l",
+2964
+],
+[
+"",
+"Clavicular part of deltoid muscle.l",
+2902
+],
+[
+"",
+"Scapular spinal part of deltoid muscle.l",
+4378
+],
+[
+"",
+"Subscapularis muscle.r",
+2954
+],
+[
+"",
+"Supraspinatus muscle.r",
+1430
+],
+[
+"",
+"Teres minor muscle.r",
+1522
+],
+[
+"",
+"Infraspinatus muscle.r",
+3166
+],
+[
+"",
+"Subscapularis muscle.l",
+2954
+],
+[
+"",
+"Supraspinatus muscle.l",
+1430
+],
+[
+"",
+"Teres minor muscle.l",
+1522
+],
+[
+"",
+"Infraspinatus muscle.l",
+3166
+],
+[
+"",
+"Teres major muscle.r",
+1154
+],
+[
+"",
+"Teres major muscle.l",
+1154
+],
+[
+"",
+"Scapulohumeral mucles.j",
+0
+],
+[
+"",
+"Long head of biceps brachii.r",
+3218
+],
+[
+"",
+"Short head of biceps brachii.r",
+2696
+],
+[
+"",
+"Long head of biceps brachii.l",
+3218
+],
+[
+"",
+"Short head of biceps brachii.l",
+2696
+],
+[
+"",
+"Biceps brachii muscle.j",
+0
+],
+[
+"",
+"Brachialis muscle.r",
+3478
+],
+[
+"",
+"Coracobrachialis muscle.r",
+1160
+],
+[
+"",
+"Brachialis muscle.l",
+3478
+],
+[
+"",
+"Coracobrachialis muscle.l",
+1160
+],
+[
+"",
+"Anterior compartment of arm.j",
+0
+],
+[
+"",
+"Medial head of triceps brachii.r",
+2686
+],
+[
+"",
+"Lateral head of triceps brachii.r",
+3628
+],
+[
+"",
+"Long head of triceps brachii.r",
+3950
+],
+[
+"",
+"Medial head of triceps brachii.l",
+2686
+],
+[
+"",
+"Lateral head of triceps brachii.l",
+3628
+],
+[
+"",
+"Long head of triceps brachii.l",
+3950
+],
+[
+"",
+"Triceps brachii muscle.j",
+0
+],
+[
+"",
+"Posterior compartment of arm.j",
+0
+],
+[
+"",
+"Superficial head of pronator teres.r",
+2546
+],
+[
+"",
+"Deep head of pronator teres.r",
+1114
+],
+[
+"",
+"Superficial head of pronator teres.l",
+2546
+],
+[
+"",
+"Deep head of pronator teres.l",
+1114
+],
+[
+"",
+"Humeral head of flexor carpi ulnaris.r",
+3912
+],
+[
+"",
+"Ulnar head of flexor carpi ulnaris.r",
+1466
+],
+[
+"",
+"Humeral head of flexor carpi ulnaris.l",
+3912
+],
+[
+"",
+"Ulnar head of flexor carpi ulnaris.l",
+1466
+],
+[
+"",
+"Humero-ulnar head of flexor digitorum superficialis.r",
+12798
+],
+[
+"",
+"Humero-ulnar head of flexor digitorum superficialis.l",
+12798
+],
+[
+"",
+"Flexor carpi radialis.r",
+1666
+],
+[
+"",
+"Palmaris longus muscle.r",
+4374
+],
+[
+"",
+"Flexor carpi radialis.l",
+1666
+],
+[
+"",
+"Palmaris longus muscle.l",
+4374
+],
+[
+"",
+"Superficial part of anterior compartment of forearm.j",
+0
+],
+[
+"",
+"Radial head of flexor digitorum superficialis.r",
+1276
+],
+[
+"",
+"Flexor digitorum profundus.r",
+7110
+],
+[
+"",
+"Flexor pollicis longus.r",
+1666
+],
+[
+"",
+"Pronator quadratus.r",
+1020
+],
+[
+"",
+"Radial head of flexor digitorum superficialis.l",
+1276
+],
+[
+"",
+"Flexor digitorum profundus.l",
+7110
+],
+[
+"",
+"Flexor pollicis longus.l",
+1666
+],
+[
+"",
+"Pronator quadratus.l",
+1020
+],
+[
+"",
+"Deep part of anterior compartment of forearm.j",
+0
+],
+[
+"",
+"Anterior compartment of forearm.j",
+0
+],
+[
+"",
+"Extensor digitorum.r",
+6410
+],
+[
+"",
+"Extensor digitorum.l",
+6410
+],
+[
+"",
+"Ulnar head of extensor carpi ulnaris.r",
+582
+],
+[
+"",
+"Humeral head of extensor carpi ulnaris.r",
+830
+],
+[
+"",
+"Ulnar head of extensor carpi ulnaris.l",
+582
+],
+[
+"",
+"Humeral head of extensor carpi ulnaris.l",
+830
+],
+[
+"",
+"Brachioradialis muscle.r",
+7312
+],
+[
+"",
+"Extensor carpi radialis longus.r",
+3706
+],
+[
+"",
+"Extensor carpi radialis brevis.r",
+3142
+],
+[
+"",
+"Anconeus muscle.r",
+1442
+],
+[
+"",
+"Extensor digiti minimi.r",
+2152
+],
+[
+"",
+"Brachioradialis muscle.l",
+7312
+],
+[
+"",
+"Extensor carpi radialis longus.l",
+3706
+],
+[
+"",
+"Extensor carpi radialis brevis.l",
+3142
+],
+[
+"",
+"Anconeus muscle.l",
+1442
+],
+[
+"",
+"Extensor digiti minimi.l",
+2152
+],
+[
+"",
+"Superficial part of posterior compartment of forearm.j",
+0
+],
+[
+"",
+"Supinator.r",
+2754
+],
+[
+"",
+"Supinator.l",
+2754
+],
+[
+"",
+"Abductor pollicis longus.r",
+2462
+],
+[
+"",
+"Extensor indicis.r",
+1142
+],
+[
+"",
+"Extensor pollicis brevis.r",
+1173
+],
+[
+"",
+"Extensor pollicis longus.r",
+1602
+],
+[
+"",
+"Abductor pollicis longus.l",
+2462
+],
+[
+"",
+"Extensor indicis.l",
+1142
+],
+[
+"",
+"Extensor pollicis brevis.l",
+1173
+],
+[
+"",
+"Extensor pollicis longus.l",
+1602
+],
+[
+"",
+"Deep part of posterior compartment of forearm.j",
+0
+],
+[
+"",
+"Posterior compartment of forearm.j",
+0
+],
+[
+"",
+"Superficial head of flexor pollicis brevis.r",
+276
+],
+[
+"",
+"Deep head of flexor pollicis brevis.r",
+746
+],
+[
+"",
+"Superficial head of flexor pollicis brevis.l",
+276
+],
+[
+"",
+"Deep head of flexor pollicis brevis.l",
+746
+],
+[
+"",
+"Oblique head of adductor pollicis.r",
+450
+],
+[
+"",
+"Transverse head of adductor pollicis.r",
+1014
+],
+[
+"",
+"Oblique head of adductor pollicis.l",
+450
+],
+[
+"",
+"Transverse head of adductor pollicis.l",
+1014
+],
+[
+"",
+"Abductor pollicis brevis.r",
+624
+],
+[
+"",
+"Opponens pollicis muscle.r",
+384
+],
+[
+"",
+"Abductor digiti minimi of hand.r",
+672
+],
+[
+"",
+"Flexor digiti minimi of hand.r",
+308
+],
+[
+"",
+"Opponens digiti minimi muscle of hand.r",
+420
+],
+[
+"",
+"Lumbrical muscles of hand.r",
+1368
+],
+[
+"",
+"Dorsal interossei muscles of hand.r",
+1364
+],
+[
+"",
+"Palmar interossei muscles.r",
+172
+],
+[
+"",
+"Abductor pollicis brevis.l",
+624
+],
+[
+"",
+"Opponens pollicis muscle.l",
+384
+],
+[
+"",
+"Abductor digiti minimi of hand.l",
+672
+],
+[
+"",
+"Flexor digiti minimi of hand.l",
+308
+],
+[
+"",
+"Opponens digiti minimi muscle of hand.l",
+420
+],
+[
+"",
+"Lumbrical muscles of hand.l",
+1368
+],
+[
+"",
+"Dorsal interossei muscles of hand.l",
+1364
+],
+[
+"",
+"Palmar interossei muscles.l",
+172
+],
+[
+"",
+"Muscles of hand.j",
+0
+],
+[
+"",
+"Muscles of upper limb.j",
+0
+],
+[
+"",
+"Medial intermuscular septum of arm.r",
+156
+],
+[
+"",
+"Lateral intermuscular septum of arm.r",
+80
+],
+[
+"",
+"Deltoid fascia.r",
+1821
+],
+[
+"",
+"Brachial fascia.r",
+1532
+],
+[
+"",
+"Antebrachial fascia.r",
+2253
+],
+[
+"",
+"Extensor retinaculum of wrist.r",
+78
+],
+[
+"",
+"Flexor retinaculum of wrist.r",
+113
+],
+[
+"",
+"Dorsal fascia of hand.r",
+746
+],
+[
+"",
+"Superficial transverse metacarpal ligament.r",
+33
+],
+[
+"",
+"Palmar aponeurosis.r",
+663
+],
+[
+"",
+"Medial intermuscular septum of arm.l",
+156
+],
+[
+"",
+"Lateral intermuscular septum of arm.l",
+80
+],
+[
+"",
+"Deltoid fascia.l",
+1821
+],
+[
+"",
+"Brachial fascia.l",
+1532
+],
+[
+"",
+"Antebrachial fascia.l",
+2253
+],
+[
+"",
+"Extensor retinaculum of wrist.l",
+78
+],
+[
+"",
+"Flexor retinaculum of wrist.l",
+113
+],
+[
+"",
+"Dorsal fascia of hand.l",
+746
+],
+[
+"",
+"Superficial transverse metacarpal ligament.l",
+33
+],
+[
+"",
+"Palmar aponeurosis.l",
+663
+],
+[
+"",
+"Fasciae of upper limb.j",
+0
+],
+[
+"",
+"Muscular system of upper limb.j",
+0
+],
+[
+"",
+"Iliacus muscle.r",
+4354
+],
+[
+"",
+"Psoas major.r",
+5474
+],
+[
+"",
+"Iliacus muscle.l",
+4354
+],
+[
+"",
+"Psoas major.l",
+5474
+],
+[
+"",
+"Iliopsoas muscle.j",
+0
+],
+[
+"",
+"Gluteus medius muscle.r",
+5176
+],
+[
+"",
+"Gluteus maximus muscle.r",
+3326
+],
+[
+"",
+"Gluteus minimus muscle.r",
+6250
+],
+[
+"",
+"Tensor fasciae latae.r",
+1862
+],
+[
+"",
+"Gluteus medius muscle.l",
+5176
+],
+[
+"",
+"Gluteus maximus muscle.l",
+3326
+],
+[
+"",
+"Gluteus minimus muscle.l",
+6250
+],
+[
+"",
+"Tensor fasciae latae.l",
+1862
+],
+[
+"",
+"Superficial gluteal muscles.j",
+0
+],
+[
+"",
+"Piriformis muscle.r",
+1500
+],
+[
+"",
+"Quadratus femoris muscle.r",
+1646
+],
+[
+"",
+"Inferior gemellus muscle.r",
+976
+],
+[
+"",
+"Obturator internus.r",
+3760
+],
+[
+"",
+"Superior gemellus muscle.r",
+404
+],
+[
+"",
+"Piriformis muscle.l",
+1500
+],
+[
+"",
+"Quadratus femoris muscle.l",
+1646
+],
+[
+"",
+"Inferior gemellus muscle.l",
+976
+],
+[
+"",
+"Obturator internus.l",
+3760
+],
+[
+"",
+"Superior gemellus muscle.l",
+404
+],
+[
+"",
+"Deep gluteal muscles.j",
+0
+],
+[
+"",
+"Lateral patellar retinaculum.r",
+6
+],
+[
+"",
+"Medial patellar retinaculum.r",
+8
+],
+[
+"",
+"Lateral patellar retinaculum.l",
+6
+],
+[
+"",
+"Rectus femoris muscle.r",
+8276
+],
+[
+"",
+"Vastus lateralis muscle.r",
+9356
+],
+[
+"",
+"Vastus medialis muscle.r",
+6460
+],
+[
+"",
+"Vastus intermedius muscle.r",
+6164
+],
+[
+"",
+"Rectus femoris muscle.l",
+8276
+],
+[
+"",
+"Vastus lateralis muscle.l",
+9356
+],
+[
+"",
+"Vastus medialis muscle.l",
+6460
+],
+[
+"",
+"Vastus intermedius muscle.l",
+6164
+],
+[
+"",
+"Sartorius muscle.r",
+4966
+],
+[
+"",
+"Sartorius muscle.l",
+4966
+],
+[
+"",
+"Adductor magnus.r",
+8192
+],
+[
+"",
+"Adductor longus.r",
+3714
+],
+[
+"",
+"Pectineus muscle.r",
+1952
+],
+[
+"",
+"Adductor brevis.r",
+2132
+],
+[
+"",
+"(Adductor minimus).r",
+948
+],
+[
+"",
+"Gracilis muscle.r",
+4812
+],
+[
+"",
+"Obturator externus.r",
+1156
+],
+[
+"",
+"Adductor magnus.l",
+8192
+],
+[
+"",
+"Adductor longus.l",
+3714
+],
+[
+"",
+"Pectineus muscle.l",
+1952
+],
+[
+"",
+"Adductor brevis.l",
+2132
+],
+[
+"",
+"(Adductor minimus).l",
+948
+],
+[
+"",
+"Gracilis muscle.l",
+4812
+],
+[
+"",
+"Obturator externus.l",
+1156
+],
+[
+"",
+"Long head of biceps femoris.r",
+7258
+],
+[
+"",
+"Short head of biceps femoris.r",
+2476
+],
+[
+"",
+"Long head of biceps femoris.l",
+7258
+],
+[
+"",
+"Short head of biceps femoris.l",
+2476
+],
+[
+"",
+"Semimembranosus muscle.r",
+7442
+],
+[
+"",
+"Semitendinosus muscle.r",
+4316
+],
+[
+"",
+"Semimembranosus muscle.l",
+7442
+],
+[
+"",
+"Semitendinosus muscle.l",
+4316
+],
+[
+"",
+"Extensor digitorum longus.r",
+3176
+],
+[
+"",
+"Tendon of extensor digitorum longus.r",
+5184
+],
+[
+"",
+"Extensor digitorum longus.l",
+3176
+],
+[
+"",
+"Tendon of extensor digitorum longus.l",
+5184
+],
+[
+"",
+"Tibialis anterior muscle.r",
+3526
+],
+[
+"",
+"Fibularis tertius muscle.r",
+586
+],
+[
+"",
+"Extensor hallucis longus.r",
+2362
+],
+[
+"",
+"Tibialis anterior muscle.l",
+3526
+],
+[
+"",
+"Fibularis tertius muscle.l",
+586
+],
+[
+"",
+"Extensor hallucis longus.l",
+2362
+],
+[
+"",
+"Fibularis longus muscle.r",
+5522
+],
+[
+"",
+"Fibularis brevis muscle.r",
+3446
+],
+[
+"",
+"Fibularis longus muscle.l",
+5522
+],
+[
+"",
+"Fibularis brevis muscle.l",
+3446
+],
+[
+"",
+"Lateral head of gastrocnemius.r",
+4908
+],
+[
+"",
+"Medial head of gastrocnemius.r",
+6462
+],
+[
+"",
+"Calcaneal tendon.r",
+4334
+],
+[
+"",
+"Lateral head of gastrocnemius.l",
+4908
+],
+[
+"",
+"Medial head of gastrocnemius.l",
+6462
+],
+[
+"",
+"Calcaneal tendon.l",
+4334
+],
+[
+"",
+"Soleus muscle.r",
+6774
+],
+[
+"",
+"Soleus muscle.l",
+6774
+],
+[
+"",
+"Plantaris muscle.r",
+4698
+],
+[
+"",
+"Plantaris muscle.l",
+4698
+],
+[
+"",
+"Flexor digitorum longus.r",
+6836
+],
+[
+"",
+"Popliteus muscle.r",
+1132
+],
+[
+"",
+"Tibialis posterior muscle.r",
+5526
+],
+[
+"",
+"Flexor hallucis longus.r",
+5878
+],
+[
+"",
+"Flexor digitorum longus.l",
+6836
+],
+[
+"",
+"Popliteus muscle.l",
+1132
+],
+[
+"",
+"Tibialis posterior muscle.l",
+5526
+],
+[
+"",
+"Flexor hallucis longus.l",
+5878
+],
+[
+"",
+"Medial head of flexor hallucis brevis.r",
+514
+],
+[
+"",
+"Lateral head of flexor hallucis brevis.r",
+966
+],
+[
+"",
+"Medial head of flexor hallucis brevis.l",
+514
+],
+[
+"",
+"Lateral head of flexor hallucis brevis.l",
+966
+],
+[
+"",
+"Oblique head of adductor hallucis.r",
+904
+],
+[
+"",
+"Transverse head of adductor hallucis.r",
+366
+],
+[
+"",
+"Oblique head of adductor hallucis.l",
+904
+],
+[
+"",
+"Transverse head of adductor hallucis.l",
+366
+],
+[
+"",
+"Abductor digiti minimi of foot.r",
+1280
+],
+[
+"",
+"Abductor digiti minimi of foot.l",
+1280
+],
+[
+"",
+"Abductor hallucis.r",
+1688
+],
+[
+"",
+"Extensor digitorum brevis.r",
+3184
+],
+[
+"",
+"Extensor hallucis brevis.r",
+1118
+],
+[
+"",
+"Dorsal interossei muscles of foot.r",
+1946
+],
+[
+"",
+"Flexor digitorum brevis.r",
+3224
+],
+[
+"",
+"Flexor digiti minimi of foot.r",
+464
+],
+[
+"",
+"Lumbrical muscles of foot.r",
+418
+],
+[
+"",
+"(Opponens digiti minimi muscle of foot).r",
+236
+],
+[
+"",
+"Plantar interossei muscles.r",
+1242
+],
+[
+"",
+"Quadratus plantae muscle.r",
+1176
+],
+[
+"",
+"Abductor hallucis.l",
+1688
+],
+[
+"",
+"Extensor digitorum brevis.l",
+3184
+],
+[
+"",
+"Extensor hallucis brevis.l",
+1118
+],
+[
+"",
+"Dorsal interossei muscles of foot.l",
+1946
+],
+[
+"",
+"Flexor digitorum brevis.l",
+3224
+],
+[
+"",
+"Flexor digiti minimi of foot.l",
+464
+],
+[
+"",
+"Lumbrical muscles of foot.l",
+418
+],
+[
+"",
+"(Opponens digiti minimi muscle of foot).l",
+236
+],
+[
+"",
+"Plantar interossei muscles.l",
+1242
+],
+[
+"",
+"Quadratus plantae muscle.l",
+1176
+],
+[
+"",
+"Iliotibial tract.r",
+48612
+],
+[
+"",
+"Fascia lata.r",
+6530
+],
+[
+"",
+"Iliotibial tract.l",
+48612
+],
+[
+"",
+"Fascia lata.l",
+6530
+],
+[
+"",
+"Medial femoral intermuscular septum.r",
+3861
+],
+[
+"",
+"Lateral femoral intermuscular septum.r",
+294
+],
+[
+"",
+"Popliteal fascia.r",
+246
+],
+[
+"",
+"Crural fascia.r",
+5523
+],
+[
+"",
+"Anterior intermuscular septum of leg.r",
+208
+],
+[
+"",
+"Posterior intermuscular septum of leg.r",
+265
+],
+[
+"",
+"Transverse intermuscular septum of leg.r",
+492
+],
+[
+"",
+"Superior extensor retinaculum of ankle.r",
+50
+],
+[
+"",
+"Inferior extensor retinaculum of ankle.r",
+65
+],
+[
+"",
+"Superior fibular retinaculum.r",
+138
+],
+[
+"",
+"Inferior fibular retinaculum.r",
+35
+],
+[
+"",
+"Superficial transverse metatarsal ligament.r",
+55
+],
+[
+"",
+"Plantar aponeurosis.r",
+211
+],
+[
+"",
+"Flexor retinaculum of ankle.r",
+154
+],
+[
+"",
+"Iliopectineal arch.r",
+13
+],
+[
+"",
+"Medial femoral intermuscular septum.l",
+3861
+],
+[
+"",
+"Lateral femoral intermuscular septum.l",
+294
+],
+[
+"",
+"Popliteal fascia.l",
+246
+],
+[
+"",
+"Crural fascia.l",
+5523
+],
+[
+"",
+"Anterior intermuscular septum of leg.l",
+208
+],
+[
+"",
+"Posterior intermuscular septum of leg.l",
+265
+],
+[
+"",
+"Transverse intermuscular septum of leg.l",
+492
+],
+[
+"",
+"Superior extensor retinaculum of ankle.l",
+50
+],
+[
+"",
+"Inferior extensor retinaculum of ankle.l",
+65
+],
+[
+"",
+"Superior fibular retinaculum.l",
+138
+],
+[
+"",
+"Inferior fibular retinaculum.l",
+35
+],
+[
+"",
+"Superficial transverse metatarsal ligament.l",
+55
+],
+[
+"",
+"Plantar aponeurosis.l",
+211
+],
+[
+"",
+"Flexor retinaculum of ankle.l",
+154
+],
+[
+"",
+"Iliopectineal arch.l",
+13
+],
+[
+"",
+"Fasciae of lower limb.j",
+0
+],
+[
+"",
+"Bursae of lower limb.j",
+0
+],
+[
+"",
+"Tendon sheaths of lower limb.j",
+0
+],
+[
+"",
+"Muscular system of lower limb.j",
+0
+],
+[
+"",
+"External anal sphincter.r",
+202
+],
+[
+"",
+"External anal sphincter.l",
+202
+],
+[
+"",
+"Erector spinae.j",
+0
+],
+[
+"",
+"Spinotransversales muscles.j",
+0
+],
+[
+"",
+"Clavipectoral fascia.r",
+656
+],
+[
+"",
+"Clavipectoral fascia.l",
+656
+],
+[
+"",
+"Iliopsoas fascia.r",
+830
+],
+[
+"",
+"Iliopsoas fascia.l",
+830
+],
+[
+"",
+"Transversalis fascia",
+2175
+],
+[
+"",
+"Diaphragmatic fascia",
+2391
+],
+[
+"",
+"Endo-abdominal fascia.j",
+0
+],
+[
+"",
+"Tendinous arch of levator ani.r",
+750
+],
+[
+"",
+"Tendinous arch of levator ani.l",
+750
+],
+[
+"",
+"Subtendinous bursa of trapezius muscle.r",
+192
+],
+[
+"",
+"Subtendinous bursa of trapezius muscle.l",
+192
+],
+[
+"",
+"Bursae of upper limb.j",
+0
+],
+[
+"",
+"Subcutaneous acromial bursa.r",
+192
+],
+[
+"",
+"Subcutaneous acromial bursa.l",
+192
+],
+[
+"",
+"Subacromial bursa.r",
+192
+],
+[
+"",
+"Subacromial bursa.l",
+192
+],
+[
+"",
+"Subdeltoid bursa.r",
+192
+],
+[
+"",
+"Subdeltoid bursa.l",
+192
+],
+[
+"",
+"Coracobrachial bursa.r",
+192
+],
+[
+"",
+"Coracobrachial bursa.l",
+192
+],
+[
+"",
+"Subtendinous bursa of infraspinatus muscle.r",
+192
+],
+[
+"",
+"Subtendinous bursa of infraspinatus muscle.l",
+192
+],
+[
+"",
+"Subtendinous bursa of teres major muscle.r",
+192
+],
+[
+"",
+"Subtendinous bursa of teres major muscle.l",
+192
+],
+[
+"",
+"Subtendinous bursa of triceps brachii muscle.r",
+192
+],
+[
+"",
+"Subtendinous bursa of triceps brachii muscle.l",
+192
+],
+[
+"",
+"Bicipitoradial bursa.r",
+192
+],
+[
+"",
+"Bicipitoradial bursa.l",
+192
+],
+[
+"",
+"Subcutaneous trochanteric bursa.r",
+192
+],
+[
+"",
+"Subcutaneous trochanteric bursa.l",
+192
+],
+[
+"",
+"Trochanteric bursa of gluteus medius muscle.r",
+192
+],
+[
+"",
+"Trochanteric bursa of gluteus maximus muscle.r",
+192
+],
+[
+"",
+"Trochanteric bursa of gluteus maximus muscle.l",
+192
+],
+[
+"",
+"Trochanteric bursa of gluteus medius muscle.l",
+192
+],
+[
+"",
+"Trochanteric bursa of gluteus minimus muscle.r",
+192
+],
+[
+"",
+"Trochanteric bursa of gluteus minimus muscle.l",
+192
+],
+[
+"",
+"Bursa of piriformis muscle.r",
+192
+],
+[
+"",
+"Bursa of piriformis muscle.l",
+192
+],
+[
+"",
+"Sciatic bursa of obturator internus.r",
+192
+],
+[
+"",
+"Sciatic bursa of obturator internus.l",
+192
+],
+[
+"",
+"Subtendinous bursa of obturator internus.r",
+192
+],
+[
+"",
+"Subtendinous bursa of obturator internus.l",
+192
+],
+[
+"",
+"Sciatic bursa of gluteus maximus muscle.r",
+192
+],
+[
+"",
+"Sciatic bursa of gluteus maximus muscle.l",
+192
+],
+[
+"",
+"Intermuscular gluteal bursae.r",
+164
+],
+[
+"",
+"Intermuscular gluteal bursae.l",
+164
+],
+[
+"",
+"(Iliopectineal bursa).r",
+192
+],
+[
+"",
+"(Iliopectineal bursa).l",
+192
+],
+[
+"",
+"Subtendinous bursa of iliacus muscle.r",
+192
+],
+[
+"",
+"Subtendinous bursa of iliacus muscle.l",
+192
+],
+[
+"",
+"Superior bursa of biceps femoris muscle.r",
+192
+],
+[
+"",
+"Superior bursa of biceps femoris muscle.l",
+192
+],
+[
+"",
+"Subtendinous prepatellar bursa.r",
+48
+],
+[
+"",
+"Subtendinous prepatellar bursa.l",
+48
+],
+[
+"",
+"Subcutaneous prepatellar bursa.r",
+48
+],
+[
+"",
+"Subcutaneous prepatellar bursa.l",
+48
+],
+[
+"",
+"Deep infrapatellar bursa.r",
+48
+],
+[
+"",
+"Deep infrapatellar bursa.l",
+48
+],
+[
+"",
+"Medial patellar retinaculum.l",
+8
+],
+[
+"",
+"Subfacial prepatellar bursa.r",
+48
+],
+[
+"",
+"Subfacial prepatellar bursa.l",
+48
+],
+[
+"",
+"Subcutaneous infrapatellar bursa.r",
+192
+],
+[
+"",
+"Subcutaneous infrapatellar bursa.l",
+192
+],
+[
+"",
+"Suprapatellar bursa.r",
+72
+],
+[
+"",
+"Suprapatellar bursa.l",
+72
+],
+[
+"",
+"Subcutaneous bursa of tuberosity of tibia.r",
+192
+],
+[
+"",
+"Subcutaneous bursa of tuberosity of tibia.l",
+192
+],
+[
+"",
+"Inferior subtendinous bursa of biceps femoris muscle.r",
+48
+],
+[
+"",
+"Subtendinous bursa of sartorius muscle.r",
+72
+],
+[
+"",
+"Subtendinous bursa of sartorius muscle.l",
+72
+],
+[
+"",
+"Anserine bursa.r",
+60
+],
+[
+"",
+"Anserine bursa.l",
+60
+],
+[
+"",
+"Inferior subtendinous bursa of biceps femoris muscle.l",
+48
+],
+[
+"",
+"Medial subtendinous bursa of gastrocnemius muscle.r",
+40
+],
+[
+"",
+"Lateral subtendinous bursa of gastrocnemius muscle.r",
+48
+],
+[
+"",
+"Medial subtendinous bursa of gastrocnemius muscle.l",
+40
+],
+[
+"",
+"Lateral subtendinous bursa of gastrocnemius muscle.l",
+48
+],
+[
+"",
+"Semimembranosus bursa.r",
+48
+],
+[
+"",
+"Semimembranosus bursa.l",
+48
+],
+[
+"",
+"Subcutaneous bursa of lateral malleolus.r",
+30
+],
+[
+"",
+"Subcutaneous bursa of medial malleolus.r",
+30
+],
+[
+"",
+"Subcutaneous bursa of lateral malleolus.l",
+30
+],
+[
+"",
+"Subcutaneous bursa of medial malleolus.l",
+30
+],
+[
+"",
+"Subtendinous bursa of tibialis anterior.r",
+32
+],
+[
+"",
+"Subcutaneous calcaneal bursa.r",
+24
+],
+[
+"",
+"Subtendinous calcaneal bursa.r",
+68
+],
+[
+"",
+"Subtendinous bursa of tibialis anterior.l",
+32
+],
+[
+"",
+"Subcutaneous calcaneal bursa.l",
+24
+],
+[
+"",
+"Subtendinous calcaneal bursa.l",
+68
+],
+[
+"",
+"Intertubercular tendon sheath.r",
+0
+],
+[
+"",
+"Intertubercular tendon sheath.l",
+0
+],
+[
+"",
+"Tendon sheath of flexor pollicis longus.r",
+0
+],
+[
+"",
+"Tendon sheath of flexor pollicis longus.l",
+0
+],
+[
+"",
+"Tendon sheath of flexor carpi radialis.r",
+0
+],
+[
+"",
+"Tendon sheath of flexor carpi radialis.l",
+0
+],
+[
+"",
+"Common flexor tendon sheath.r",
+441
+],
+[
+"",
+"Common flexor tendon sheath.l",
+441
+],
+[
+"",
+"Tendon sheath of extensor carpi ulnaris.l",
+0
+],
+[
+"",
+"Synovial sheaths of digits of hand.r",
+218
+],
+[
+"",
+"Cruciform part of fibrous sheath of digit of hand.r",
+150
+],
+[
+"",
+"Carpal tendon sheaths.j",
+0
+],
+[
+"",
+"Palmar carpal tendon sheaths.j",
+0
+],
+[
+"",
+"Dorsal carpal tendon sheaths.j",
+0
+],
+[
+"",
+"Tendon sheath of extensor digiti minimi manus.r",
+0
+],
+[
+"",
+"Tendon sheath of extensor digiti minimi manus.l",
+0
+],
+[
+"",
+"Tendon sheath of extensor pollicis longus.r",
+0
+],
+[
+"",
+"Tendon sheath of extensor pollicis longus.l",
+0
+],
+[
+"",
+"Tendon sheath - abd. pollicis longus - ext. pollicis brevis.r",
+342
+],
+[
+"",
+"Tendon sheath of extensors carpi radialis.r",
+71
+],
+[
+"",
+"Tendon sheath - abd. pollicis longus - ext. pollicis brevis.l",
+342
+],
+[
+"",
+"Tendon sheath of extensors carpi radialis.l",
+71
+],
+[
+"",
+"Synovial sheaths of digits of hand.l",
+218
+],
+[
+"",
+"Tendon sheath of extensor digitorum and extensor indicis.r",
+74
+],
+[
+"",
+"Tendon sheath of extensor digitorum and extensor indicis.l",
+74
+],
+[
+"",
+"Anterior tarsal tendon sheaths.j",
+0
+],
+[
+"",
+"Tibial tarsal tendon sheaths.j",
+0
+],
+[
+"",
+"Fibular tarsal tendon sheaths.j",
+0
+],
+[
+"",
+"Tendon sheaths of toes.j",
+0
+],
+[
+"",
+"Tendon sheaths of digits of hand.j",
+0
+],
+[
+"",
+"Tendon sheath of tibialis anterior.r",
+120
+],
+[
+"",
+"Tendon sheath of extensor hallucis longus.r",
+0
+],
+[
+"",
+"Tendon sheath of extensor digitorum longus.r",
+65
+],
+[
+"",
+"Tendon sheath of tibialis anterior.l",
+120
+],
+[
+"",
+"Tendon sheath of extensor hallucis longus.l",
+0
+],
+[
+"",
+"Tendon sheath of extensor digitorum longus.l",
+65
+],
+[
+"",
+"Tendon sheath of flexor digitorum longus.r",
+128
+],
+[
+"",
+"Tendon sheath of tibialis posterior muscle.r",
+150
+],
+[
+"",
+"Tendon sheath of flexor hallucis longus.r",
+216
+],
+[
+"",
+"Tendon sheath of flexor digitorum longus.l",
+128
+],
+[
+"",
+"Tendon sheath of tibialis posterior muscle.l",
+150
+],
+[
+"",
+"Tendon sheath of flexor hallucis longus.l",
+216
+],
+[
+"",
+"Common tendon sheath of fibularis muscles.r",
+192
+],
+[
+"",
+"Common tendon sheath of fibularis muscles.l",
+192
+],
+[
+"",
+"Plantar tendon sheath of fibularis longus muscle.r",
+80
+],
+[
+"",
+"Plantar tendon sheath of fibularis longus muscle.l",
+80
+],
+[
+"",
+"Cruciform part of fibrous sheath of digit of hand.l",
+150
+],
+[
+"",
+"Tendon sheath of extensor carpi ulnaris.r",
+0
+]
+]
