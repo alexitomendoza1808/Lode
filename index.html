@@ -9840,14 +9840,14 @@ void main(){
     const ref = Math.max(1, Math.round(2 * semanas));
     const escala = Math.max(ref, ...ordenFreq.map((k) => freq[k].dias.size));
     const barras = [];
-    // color según lo lleno: blanco → rosa → rojo (como la referencia de Alejandro)
-    const PAL = [[246, 244, 244], [241, 196, 201], [234, 140, 148], [212, 72, 84], [178, 18, 32]];
+    // color por fila: azul arriba → rojo abajo, interpolado en OKLCH (pasa por violeta y magenta sin ponerse gris)
+    const PAL = [[58, 118, 255], [105, 103, 250], [136, 88, 236], [159, 74, 216], [177, 61, 190], [191, 48, 159], [201, 35, 125], [206, 26, 88], [206, 26, 44]];
     const colorDe = (f) => {
       const x = Math.min(1, Math.max(0, f)) * (PAL.length - 1), a = Math.floor(Math.min(x, PAL.length - 2)), t = x - a;
       return 'rgb(' + PAL[a].map((v, q) => Math.round(v + (PAL[a + 1][q] - v) * t)).join(',') + ')';
     };
-    ordenFreq.forEach((k) => {
-      const d = freq[k], n = d.dias.size, f = n / escala, nombre = nomFreq(k), col = colorDe(f);
+    ordenFreq.forEach((k, idx) => {
+      const d = freq[k], n = d.dias.size, f = n / escala, nombre = nomFreq(k), col = colorDe(idx / Math.max(1, ordenFreq.length - 1));
       const fila = el('div', null, 'f3-fila');
       fila.dataset.tip = nombre + ': ' + n + ' día' + (n === 1 ? '' : 's') + ' · ' + fmt.format(d.series) + ' series' + (n ? ' · ' + fmt.format(Math.round((n / semanas) * 10) / 10) + ' veces/semana' : '');
       fila.tabIndex = 0;
