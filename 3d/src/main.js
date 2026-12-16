@@ -93,10 +93,11 @@ export function crearMotor(cont, op = {}) {
   maniqui.agarrar = (l, g, d, e, po) => agarrar(maniqui, l, g, d, e, po);
   maniqui.real = false;
   let cuerpo = maniqui;
-  escena.add(cuerpo.raiz);
+  // v239: con avatar real, el maniquí antiguo NUNCA se ve: mientras baja el avatar no se monta nada (queda «pedido»)
+  if (!op.avatar) escena.add(cuerpo.raiz);
   let mixer = new THREE.AnimationMixer(cuerpo.raiz);
   let uPiel = matPiel.userData.u;
-  let defs = CLIPS, avatarReal = null;
+  let defs = op.avatar ? {} : CLIPS, avatarReal = null;
   if (op.avatar) {
     cargarAvatar(op.avatar, CFG_AVATAR).then(({ raiz, mallas, rig }) => {
       if (!vivo) return;

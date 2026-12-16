@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v238'`);
-- `APP` en `sw.js` (`'lode-app-v238'`).
+- `VERSION_APP` en `index.html` (ahora `'v239'`);
+- `APP` en `sw.js` (`'lode-app-v239'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,14 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v238, 15 dic 2026)
+## 4. Estado actual (v239, 16 dic 2026)
+
+**v239 (PR `claude/sin-animacion-antigua`): el maniquí antiguo no se ve nunca y todo ejercicio tiene animación 3D** (Alejandro: «la animación antigua no debe de aparecer en ningún momento»)
+- `3d/src/main.js`: con `op.avatar` el maniquí no se añade a la escena; mientras baja el avatar no se monta nada (el ejercicio queda `pedido` y se monta al llegar). `ejercicio3d.js` recompilado; su import lleva el sufijo propio `?v=' + VERSION_3D + 'm239'` (`VERSION_3D` sigue en `'215'` para no invalidar avatar ni vistas previas).
+- `reg3dDe` → si no hay clip exacto, `regParecido(nombre, eq)`: Jaccard ponderado por rareza de palabras (`PAL_SINON`: inverso↔invertido, pecho→banca, abdominales→crunch…), exige la primera palabra, +0,2 si el equipo es de la misma familia, umbral 0,3. Si nada se parece, la animación del músculo principal (`buscarCatalogo(nombre).p`), mejor con el mismo equipo. Si el equipo difiere, la copia lleva `otroEq` (la carga se calcula con ese equipo). Así también los ejercicios propios tienen 3D.
+- `FUSIONADOS`: «Curl invertido con polea» → «Curl inverso con polea».
+- **Solo nombres del catálogo** (Alejandro: «tienen que ser los que ya están en el catálogo sí o sí, a menos de que el usuario haya creado su ejercicio»): `nombreDelCatalogo(nombre, eq, idx, min)` da el ejercicio del catálogo (o el propio) para cualquier nombre: exacto → fusión → `equivalenteCatalogo` → el más parecido del catálogo visible (mismas reglas que `regParecido`). `catalogarDatos()` lo aplica a todas las rutinas y al entreno guardado al abrir la app (después de `cargarEjPropios`) y tras datos de la nube (`aplicarDatos`); `guardarRutinas` también, una vez cargados los propios (`PROPIOS_LISTOS`). El editor no deja guardar un nombre fuera del catálogo (`esDelCatalogo`). Al crear un ejercicio propio que ya existe con otro nombre (parecido ≥ 0,75) se ofrece usar el del catálogo. El buscador muestra el del catálogo aunque se escriba distinto (parecido ≥ 0,6). Un nombre sin ningún parecido (p. ej. texto al azar de una importación) se deja y se marca «No está en el catálogo». El historial (registros) no se toca.
+
 
 **v238 (PR `claude/rutina-hoy`): rutina «LUNES — PECHO + HOMBROS + TRÍCEPS + TRAPECIO» solo para Alejandro** (`rutinaDelCreadorHoy`, clave `lode.rutina-creador-hoy-v238`)
 - Se añade una sola vez y solo con `esCreador()`, al principio de la lista y con el día de la semana en que abra la app (sale como «rutina de hoy»). Si la borra, no vuelve.
@@ -164,7 +171,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 **v237 (PR `claude/3d-para-todos`): el avatar 3D y sus 174 animaciones son para todos; la figura verde antigua se eliminó** (Alejandro: «no quiero que quede ni un solo ejercicio sin animación»)
 - `avatarNuevo()` devuelve siempre `true`: avatar real en el entreno en vivo y vistas previas animadas en el catálogo para todos. El registro de animaciones sale solo del módulo 3D (`REG_MOD`); mientras carga, `reg3dDe` devuelve `null` y se repinta al llegar.
 - Eliminados: la figura verde esquemática (`POSES`, `PATRONES`, `dibujarComo`…, ~740 líneas), el piloto de 3 ejercicios (`REGISTRO_3D`, `TIPO_3D`), el maniquí, el ajuste «Avatar nuevo en pruebas» (`e3dAvatar`) y los interruptores de Administrador «Ver animaciones 3D (solo yo)» y «Publicar animaciones 3D para todos». `.como` solo muestra la foto de un ejercicio propio; «Mis ejercicios» sin foto lleva la inicial.
-- Los ejercicios propios del usuario no tienen animación (no hay clip para ellos): se ven la técnica y la carga.
+- (Hasta v238 los ejercicios propios no tenían animación; desde v239 usan `regParecido`.)
 
 **v236 (PR `claude/estudio-para-todos`): el estudio del entreno en vivo es para todos** (Alejandro lo aprobó el 14 dic 2026)
 - `estudioActivo()` devuelve siempre `true`. El 3D nuevo sigue aparte (`avatarNuevo()`, `publico3d`): sin él, el estudio muestra la figura de siempre y el piloto 3D de 3 ejercicios.
