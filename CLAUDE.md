@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v242'`);
-- `APP` en `sw.js` (`'lode-app-v242'`).
+- `VERSION_APP` en `index.html` (ahora `'v243'`);
+- `APP` en `sw.js` (`'lode-app-v243'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,17 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v242, 16 dic 2026)
+## 4. Estado actual (v243, 16 dic 2026)
+
+**v243 (PR `claude/barra-vivo-v243`): barra del entreno en vivo y vistas del avatar** (captura de Alejandro; estilos al final de `estilo-glass.css`)
+- Sin la palabra «Entreno»: solo el tiempo total a la izquierda (`.crono-total`). «Descanso» va encima de su cronómetro, en rojo oscuro (`#c8202f`) mientras corre. Al terminar dice **«Descanso terminado»** (antes «¡Ya!») en rojo neón (`#ff1f3d`, brillo que late) y se oculta la etiqueta.
+- −15 / +15 cuadrados de bordes redondeados (40 × 36, radio 11); ✕ redonda de 28 px; «Fin» píldora pequeña de 28 px con el mismo rojo.
+- Todo lo de la barra centrado en la misma línea (`align-items: center`, botones con `place-items: center`).
+- Las 4 vistas (`.e3d-mini`): 80 × 72, muy redondeadas y con todo el contorno difuminado: máscara PNG hecha una vez con la sombra de un canvas (`mascaraVistas()` → variable `--mask-vista`; `ctx.filter` no existe en Safari viejo). La elegida brilla en blanco (`::before`). La tira mide 78 px: nombre y botones bajan a `env + 148px`, técnica a `env + 196px`.
+- **Todo flota en el ambiente del avatar** (bloque «v243 · ENTRENO EN VIVO» al final de `estilo-glass.css`): la escena es `sticky` (top 0) y series, botones e información pasan por encima (`z-index: 8`). Al bajar, `estScroll()` pone `--k` (0 → 1 en media escena): la escena se atenúa (`.est-slot::after`) y técnica, vistas, nombre y botones de la escena se desvanecen con `filter: opacity()` (no `opacity`, para que `margenes3d` no los dé por ocultos y el avatar no se reencuadre); con `est-cubierta` dejan de recibir toques. La barra (`#estArriba`) salió de la escena (la escena sticky es su propio contexto de apilado) y es `position: fixed`; con `est-bajado` un velo fijo detrás de ella desvanece lo que sube. Con el teclado abierto la escena va encima (`z-index: 9`) sin atenuar. En el estudio no se ve el video de las ondas del pie (`.inicio-pie`).
+- **Cristal líquido** en todos los botones y recuadros del entreno en vivo y del teclado (número de serie, reps, peso, ✓, ✕, + Serie, − Serie, + Ejercicio, Siguiente, lista de ejercicios, kg/lb, iconos, cajas, coach): degradado casi transparente y cantos iluminados, como las letras de la bienvenida. `backdrop-filter` solo en los pocos que van sobre la escena (iconos, kg/lb, ⚙, etiqueta del peso); en las series no, por rendimiento.
+- Colores: el verde y el amarillo pasan a azul (`--v-azul: 77,140,255`; ✓, «Hecha», «+ Ejercicio», «Siguiente», ejercicio activo, kg/lb, técnica, pasos del teclado) y rojo (`--v-rojo`; ✕, aviso de discos).
+
 
 **v242 (PR `claude/estudio-avatar-completo`): en el entreno en vivo el avatar se ve siempre completo** (Alejandro: cabeza bajo la barra en los ejercicios de pie, banca recortada)
 - Motor 3D (`3d/src/main.js`): `margenes(arriba, abajo, der)` en px. El encuadre automático usa solo el rectángulo libre (`altoLibre`, `aspectoLibre`; `encuadre(v, aspecto, out, fh)` con margen 0,9) y `setViewOffset` centra la escena en ese hueco (izquierda: técnica con `reservar`; derecha: botones). `ejercicio3d.js` recompilado; import con sufijo `m242`.
