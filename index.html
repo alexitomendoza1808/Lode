@@ -2819,7 +2819,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
 <body>
 <div class="bienvenida" id="bienvenida">
   <canvas class="bv-adn" id="bvAdn" aria-hidden="true"></canvas>
-  <div class="bv-nombre" role="img" aria-label="Lude"><i class="bv-n-relleno"></i><i class="bv-n-luz"></i><i class="bv-n-canto"></i></div>
+  <div class="bv-nombre" role="img" aria-label="Lode"><i class="bv-n-relleno"></i><i class="bv-n-luz"></i><i class="bv-n-canto"></i></div>
   <button type="button" class="bv-flechas" id="bvEntrar" aria-label="Desliza hacia arriba para entrar"><svg viewBox="0 0 46 24" aria-hidden="true"><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(190,255,235,.45)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19 23 6l18 13" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 17.6 23 5.6l16.5 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
 <script src="adn-config.js"></script>
@@ -2905,7 +2905,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
 <div class="wrap">
 
   <header class="top">
-    <h1 class="logo-lode"><img src="logo-lode.webp" alt="LODE" width="960" height="237" decoding="async"></h1>
+    <h1 class="logo-lode"><img src="logo-lode-o.webp" alt="LODE" width="960" height="237" decoding="async"></h1>
   </header>
 
   <div class="ep-pantalla" id="editarPerfil" role="dialog" aria-modal="true" aria-labelledby="epTitulo" hidden>
@@ -3004,7 +3004,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
   <!-- ================= INICIO ================= -->
   <div id="vistaInicio" role="tabpanel" aria-labelledby="tabInicio">
     <section class="inicio-hero" aria-label="LODE: registra tus entrenamientos, planifica tu alimentación">
-      <!-- Entrada hecha con código (inicio-hero.js): «Lude» en matriz de puntos de luz con órbitas punteadas -->
+      <!-- Entrada hecha con código (inicio-hero.js): «Lode» en matriz de puntos de luz con órbitas punteadas -->
       <!-- tu animación líquida, girada 180°, detrás del nombre -->
       <video id="liqVideo" class="video-auto lx-video" aria-hidden="true" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="liquida-h.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
       <canvas class="lx-hero" id="heroLx" aria-hidden="true"></canvas>
@@ -10758,7 +10758,7 @@ void main(){
   $('btnInicioRutinas').addEventListener('click', () => usoEv('inicio_rutinas') || setTimeout(() => mostrarTab('entrenar'), 260));
   $('btnInicioHoy').addEventListener('click', () => { usoEv('inicio_hoy'); const id = $('btnInicioHoy').dataset.rutina; if (!id) return; setTimeout(() => { mostrarTab('entrenar'); iniciarRutina(id); }, 260); });
 
-  /* ---------- Entrada de Inicio hecha con código: «Lude» en matriz de puntos de luz (inicio-hero.js) ---------- */
+  /* ---------- Entrada de Inicio hecha con código: «Lode» en matriz de puntos de luz (inicio-hero.js) ---------- */
   const heroSec = document.querySelector('.inicio-hero');
   const heroLx = window.LODE_HERO ? LODE_HERO.crear($('heroLx')) : null;
   let heroListo = !document.getElementById('bienvenida');
@@ -11453,7 +11453,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v240'; // igual que APP en sw.js
+  const VERSION_APP = 'v241'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
