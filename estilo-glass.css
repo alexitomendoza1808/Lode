@@ -1224,29 +1224,55 @@ html body.estudio:not(#_) #estInfo .vivo-nav { display: none !important; }
 @keyframes persEntra { from { opacity: 0; transform: translateY(-8px) scale(.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pers-wa.entra { animation: none; } }
 
-/* ---------- v246 · Frecuencia por músculo, simple y minimalista: rieles finos de cristal, punto blanco a la izquierda,
-   relleno blanco (sin azul ni rojo), nombre pequeño a la izquierda y cifras sencillas; ocupa ~la mitad de alto ---------- */
-html body:not(#_):not(#__):not(#___) #chartMusculos .macro-fila.ancha { grid-template-columns: 1fr 62px; gap: 10px; margin: 0 0 8px; align-items: center; }
-html body:not(#_):not(#__):not(#___) #chartMusculos .barra-mus { --h: 22px; height: 22px; background: rgba(255, 255, 255, .05); border: 0;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .14); }
-html body:not(#_):not(#__):not(#___) #chartMusculos .barra-mus::before,
-html body:not(#_):not(#__):not(#___) #chartMusculos .barra-mus::after,
-html body:not(#_):not(#__):not(#___) #chartMusculos .barra-mus i::before,
-html body:not(#_):not(#__):not(#___) #chartMusculos .barra-mus i::after { display: none; animation: none; }
-html body:not(#_):not(#__):not(#___) #chartMusculos .barra-mus b { filter: none; animation: none; }
-/* relleno blanco; vacío queda un punto de 8 px a la izquierda */
-html body:not(#_):not(#__):not(#___) #chartMusculos .barra-mus i { background: linear-gradient(90deg, rgba(255, 255, 255, .78), #fff); box-shadow: none;
-  clip-path: inset(calc(2px + 5px * (1 - var(--q))) calc((100% - 16px) * (1 - var(--p)) + 2px) calc(2px + 5px * (1 - var(--q))) calc(2px + 5px * (1 - var(--q))) round 999px); }
-/* nombre pequeño a la izquierda, después del punto: blanco sobre el riel y negro sobre el relleno */
-html body:not(#_):not(#__):not(#___) #chartMusculos .barra-mus .txt { place-items: center start; padding-left: 22px; font: 600 10.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-  letter-spacing: .06em; text-transform: uppercase; text-shadow: none; -webkit-text-stroke: 0; }
-html body:not(#_):not(#__):not(#___) #chartMusculos .barra-mus > .txt { color: rgba(255, 255, 255, .72); }
-html body:not(#_):not(#__):not(#___) #chartMusculos .barra-mus i .txt { color: #0c0c10; }
-html body:not(#_):not(#__):not(#___) #chartMusculos .barra-mus .ref { top: 3px; bottom: 3px; width: 1px; background: rgba(255, 255, 255, .3); box-shadow: none; }
-/* cifras: «4 días» y «12 series» en una sola columna, texto plano */
-html body:not(#_):not(#__):not(#___) #chartMusculos .val.cifras { gap: 1px; }
-html body:not(#_):not(#__):not(#___) #chartMusculos .val.dias-vidrio { font: 600 11px/1.1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: rgba(255, 255, 255, .88);
-  -webkit-text-fill-color: currentColor; -webkit-text-stroke: 0; background: none; filter: none; animation: none; font-variant-numeric: tabular-nums; }
-html body:not(#_):not(#__):not(#___) #chartMusculos .val.dias-vidrio.series { font-size: 9.5px; font-weight: 500; color: rgba(255, 255, 255, .42); }
-html body:not(#_):not(#__):not(#___) #chartMusculos .val.dias-vidrio.cero { opacity: .5; }
-html body:not(#_):not(#__):not(#___) #vistaProgreso .frec-caja { padding-bottom: 10px; }
+
+/* ---------- v246 · Frecuencia por músculo en 3D (referencia de Alejandro): cápsulas brillantes de blanco a rojo según los días,
+   pegadas una sobre otra, con nombre y muestra de color a la izquierda, eje vertical y eje de abajo con marcas; todo flota sobre un fondo oscuro.
+   El ancho lo anima el mismo bucle de siempre (--p, de 0 a lo lleno). Vacía: una bola blanca pegada al eje. ---------- */
+html body:not(#_):not(#__):not(#___) #vistaProgreso .frec-caja { position: relative; isolation: isolate; overflow: hidden; padding: 22px 14px 16px; border-radius: 26px;
+  background: radial-gradient(85% 60% at 55% 42%, #202125 0%, #121316 55%, #08080a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 0 0 1px rgba(255, 255, 255, .05), 0 22px 44px -18px rgba(0, 0, 0, .9); }
+/* título: «FRECUENCIA» solo en contorno blanco y «POR MÚSCULO» blanco, centrados */
+html body:not(#_):not(#__):not(#___) #vistaProgreso .frec-caja > h3.f3-tit { display: grid; justify-items: center; gap: 7px; margin: 0 0 20px; text-align: center; text-transform: uppercase;
+  font-family: 'Archivo Ancha', 'Arial Black', Impact, sans-serif; font-weight: 900; font-stretch: 125%; line-height: 1; background: none; filter: none; }
+.f3-tit .f3-t1 { font-size: clamp(27px, 8.6vw, 40px); letter-spacing: .03em; color: transparent; -webkit-text-fill-color: transparent; -webkit-text-stroke: 1.2px #fff; }
+.f3-tit .f3-t2 { font-size: clamp(12px, 3.7vw, 16px); letter-spacing: .34em; padding-left: .34em; color: #fff; -webkit-text-fill-color: #fff; }
+/* rejilla: nombres | eje | barras */
+#chartMusculos.f3 { --h: 26px; --et: 112px; position: relative; display: grid; gap: 0; padding-left: 0; }
+#chartMusculos.f3::before { content: ''; position: absolute; left: calc(var(--et) + 6px); top: -6px; bottom: 44px; width: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, #8d8e92, #e9e9ec 45%, #9a9b9f); box-shadow: 0 0 6px rgba(0, 0, 0, .6); }
+.f3-fila { display: grid; grid-template-columns: var(--et) 1fr; column-gap: 14px; align-items: center; height: var(--h); }
+.f3-etq { display: grid; justify-items: end; gap: 1px; min-width: 0; }
+.f3-nom { max-width: 100%; white-space: nowrap; padding-top: 2px; font: 600 8.4px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  letter-spacing: .05em; text-transform: uppercase; color: rgba(255, 255, 255, .9); }
+.f3-mues { display: block; width: 22px; height: 3px; border-radius: 1px; background: var(--c); box-shadow: 0 0 4px rgba(0, 0, 0, .5); }
+.f3-riel { position: relative; height: 100%; padding-right: 46px; contain: layout style; }
+/* la cápsula: borde plano en el eje, punta redonda, luz arriba y sombra abajo (cilindro) */
+.f3-barra { --p: 0; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--h) + (100% - 46px - var(--h)) * var(--p));
+  border-radius: 0 999px 999px 0; background-color: var(--c);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .55) 16%, rgba(255, 255, 255, .22) 30%, rgba(255, 255, 255, 0) 46%, rgba(0, 0, 0, .08) 62%, rgba(0, 0, 0, .3) 86%, rgba(0, 0, 0, .46) 100%);
+  box-shadow: inset -5px 0 7px -3px rgba(0, 0, 0, .35), inset 0 -1px 1px rgba(0, 0, 0, .25), 0 7px 9px -5px rgba(0, 0, 0, .75), 0 2px 3px rgba(0, 0, 0, .35);
+  will-change: width; }
+/* brillo de la punta redonda */
+.f3-barra::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: var(--h); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 54% 40%, rgba(255, 255, 255, .55) 0, rgba(255, 255, 255, .18) 18%, rgba(255, 255, 255, 0) 34%); }
+/* cada cápsula tapa un poco la de abajo con su sombra, como en la referencia: la de arriba va encima */
+.f3-fila:nth-child(1) { z-index: 30; } .f3-fila:nth-child(2) { z-index: 29; } .f3-fila:nth-child(3) { z-index: 28; } .f3-fila:nth-child(4) { z-index: 27; }
+.f3-fila:nth-child(5) { z-index: 26; } .f3-fila:nth-child(6) { z-index: 25; } .f3-fila:nth-child(7) { z-index: 24; } .f3-fila:nth-child(8) { z-index: 23; }
+.f3-fila:nth-child(9) { z-index: 22; } .f3-fila:nth-child(10) { z-index: 21; } .f3-fila:nth-child(11) { z-index: 20; } .f3-fila:nth-child(12) { z-index: 19; }
+.f3-fila:nth-child(13) { z-index: 18; } .f3-fila:nth-child(14) { z-index: 17; } .f3-fila:nth-child(15) { z-index: 16; } .f3-fila:nth-child(16) { z-index: 15; }
+.f3-fila:nth-child(17) { z-index: 14; } .f3-fila:nth-child(18) { z-index: 13; } .f3-fila:nth-child(19) { z-index: 12; } .f3-fila:nth-child(20) { z-index: 11; }
+.f3-fila { position: relative; }
+/* vacía: una bola blanca pegada al eje */
+.f3-barra.vacia { width: var(--h); border-radius: 50%; transform: scale(.62); transform-origin: 30% 50%; }
+.f3-val { position: absolute; left: calc(100% + 7px); top: 50%; transform: translateY(-50%); white-space: nowrap; font: 600 10px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  color: rgba(255, 255, 255, .78); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.f3-barra.vacia .f3-val { transform: translateY(-50%) scale(1.6); transform-origin: 0 50%; color: rgba(255, 255, 255, .4); left: calc(100% + 4px); }
+/* eje de abajo */
+.f3-eje { display: grid; grid-template-columns: var(--et) 1fr; column-gap: 14px; margin-top: 12px; }
+.f3-eje > b { grid-column: 2; display: block; height: 3px; margin-right: 46px; border-radius: 2px; background: linear-gradient(180deg, #e9e9ec, #8d8e92); box-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+.f3-marcas { grid-column: 2; display: flex; justify-content: space-between; margin: 8px 46px 0 0; }
+.f3-marcas i { display: block; width: 1.5px; height: 7px; background: rgba(255, 255, 255, .55); }
+.f3-nums { grid-column: 2; display: flex; justify-content: space-between; margin: 6px 46px 0 0; font: 400 11px/1 Georgia, "Times New Roman", serif; color: rgba(255, 255, 255, .8); }
+.f3-nums span:first-child { transform: translateX(-35%); } .f3-nums span:last-child { transform: translateX(35%); white-space: nowrap; }
+@media (min-width: 481px) { #chartMusculos.f3 { --h: 30px; --et: 140px; } .f3-nom { font-size: 10px; } }

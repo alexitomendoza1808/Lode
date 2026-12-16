@@ -3324,7 +3324,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
       </section>
 
       <section class="caja frec-caja" aria-labelledby="tMusculos">
-        <h3 id="tMusculos">Frecuencia por músculo</h3>
+        <h3 id="tMusculos" class="f3-tit" aria-label="Frecuencia por músculo"><span class="f3-t1" aria-hidden="true">Frecuencia</span><span class="f3-t2" aria-hidden="true">por músculo</span></h3>
         <div id="chartMusculos"></div>
       </section>
 
@@ -9833,40 +9833,44 @@ void main(){
     tile('Racha', String(racha), racha === 1 ? 'semana' : 'semanas');
     tile('Más trabajado', top);
 
-    // --- Barras de frecuencia por músculo
+    // --- Barras de frecuencia por músculo (v246: barras 3D tipo cápsula, de blanco a rojo según los días, sobre un fondo oscuro)
     const cm = $('chartMusculos');
     cm.textContent = '';
+    cm.classList.add('f3');
     const ref = Math.max(1, Math.round(2 * semanas));
     const escala = Math.max(ref, ...ordenFreq.map((k) => freq[k].dias.size));
     const barras = [];
-    ordenFreq.forEach((k, idx) => {
-      const d = freq[k], n = d.dias.size;
-      const fila = el('div', null, 'macro-fila ancha');
-      fila.dataset.tip = nomFreq(k) + ': ' + n + ' día' + (n === 1 ? '' : 's') + ' · ' + fmt.format(d.series) + ' series' + (n ? ' · ' + fmt.format(Math.round((n / semanas) * 10) / 10) + ' veces/semana' : '');
+    // color según lo lleno: blanco → rosa → rojo (como la referencia de Alejandro)
+    const PAL = [[246, 244, 244], [241, 196, 201], [234, 140, 148], [212, 72, 84], [178, 18, 32]];
+    const colorDe = (f) => {
+      const x = Math.min(1, Math.max(0, f)) * (PAL.length - 1), a = Math.floor(Math.min(x, PAL.length - 2)), t = x - a;
+      return 'rgb(' + PAL[a].map((v, q) => Math.round(v + (PAL[a + 1][q] - v) * t)).join(',') + ')';
+    };
+    ordenFreq.forEach((k) => {
+      const d = freq[k], n = d.dias.size, f = n / escala, nombre = nomFreq(k), col = colorDe(f);
+      const fila = el('div', null, 'f3-fila');
+      fila.dataset.tip = nombre + ': ' + n + ' día' + (n === 1 ? '' : 's') + ' · ' + fmt.format(d.series) + ' series' + (n ? ' · ' + fmt.format(Math.round((n / semanas) * 10) / 10) + ' veces/semana' : '');
       fila.tabIndex = 0;
-      const cols = DEGRADADOS_MUSCULO[idx % DEGRADADOS_MUSCULO.length];
-      const b = el('div', null, 'barra-mus' + (n ? '' : ' vacia'));
-      b.style.setProperty('--g', 'linear-gradient(90deg,' + cols.join(',') + ')');
-      b.style.setProperty('--c0', cols[0]);
-      b.style.setProperty('--d', (idx * 0.045).toFixed(3) + 's');
-      const nombre = nomFreq(k);
-      b.style.setProperty('--n', nombre.length);
-      const luz = el('b'), i = el('i');
-      i.append(el('span', nombre, 'txt'));
-      luz.append(i);
-      b.append(el('span', nombre, 'txt'));
-      const rf = el('span', null, 'ref'); rf.style.left = 'calc(' + (ref / escala) * 100 + '% - 1px)';
-      if (ref / escala < 0.97) b.append(luz, rf); else b.append(luz);   // en el borde la línea se confundía con el final del riel
-      barras.push([b, n / escala]);
-      b.setAttribute('aria-label', nombre);
-      fila.append(b, (() => {
-        const ser = Math.round(d.series), c = el('span', null, 'val cifras');
-        c.append(el('span', n + (n === 1 ? ' día' : ' días'), 'val dias-vidrio' + (n ? '' : ' cero')),
-          el('span', ser + (ser === 1 ? ' serie' : ' series'), 'val dias-vidrio series' + (ser ? '' : ' cero')));
-        return c;
-      })());
+      fila.style.setProperty('--c', col);
+      const etq = el('div', null, 'f3-etq');
+      etq.append(el('span', nombre, 'f3-nom'), el('i', null, 'f3-mues'));
+      const riel = el('div', null, 'f3-riel');
+      const b = el('div', null, 'f3-barra' + (n ? '' : ' vacia'));
+      b.append(el('span', n + (n === 1 ? ' día' : ' días'), 'f3-val'));
+      riel.append(b);
+      fila.append(etq, riel);
+      barras.push([b, f]);
       cm.append(fila);
     });
+    // eje de abajo: línea, 10 marcas y 0 · mitad · máximo (en días)
+    {
+      const eje = el('div', null, 'f3-eje'), marcas = el('div', null, 'f3-marcas'), nums = el('div', null, 'f3-nums');
+      for (let q = 0; q <= 10; q++) marcas.append(el('i'));
+      const mitad = escala / 2;
+      nums.append(el('span', '0'), el('span', Number.isInteger(mitad) ? String(mitad) : fmt.format(mitad)), el('span', escala + (escala === 1 ? ' día' : ' días')));
+      eje.append(el('b'), marcas, nums);
+      cm.append(eje);
+    }
     // se llenan (desde el punto de luz) cuando el apartado aparece en pantalla
     // animación cuadro a cuadro (no depende de transiciones CSS de clip-path, que Safari ignora con variables)
     const llenar = () => {
