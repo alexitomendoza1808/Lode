@@ -1,0 +1,140 @@
+[
+ {
+  "num": 51,
+  "clip": "pressBanca",
+  "n": "Press de banca con barra",
+  "grupo": "pecho",
+  "ok": false,
+  "fallos": [
+   {
+    "tipo": "colision",
+    "que": "cuerpo dentro del mueble · tronco",
+    "p": 0,
+    "puntos": 84,
+    "detalle": "Spine2>RoundedBoxGeometry ×84"
+   },
+   {
+    "tipo": "colision",
+    "que": "cuerpo dentro del mueble · brazo",
+    "p": 0,
+    "puntos": 74,
+    "detalle": "RightShoulder>RoundedBoxGeometry ×43, LeftShoulder>RoundedBoxGeometry ×31"
+   }
+  ],
+  "medidas": {
+   "agarreL": 0,
+   "agarreR": 0,
+   "salto": {
+    "max": 0
+   },
+   "discos": {
+    "izq": [
+     25
+    ],
+    "der": [
+     25
+    ],
+    "total": 70
+   },
+   "angulos": {
+    "codoL@0": 76,
+    "rodillaL@0": 101,
+    "caderaL@0": 161,
+    "hombroL@0": 48,
+    "codoR@0": 77,
+    "rodillaR@0": 101,
+    "caderaR@0": 162,
+    "hombroR@0": 46,
+    "codoL@1": 149,
+    "rodillaL@1": 101,
+    "caderaL@1": 161,
+    "hombroL@1": 83,
+    "codoR@1": 172,
+    "rodillaR@1": 101,
+    "caderaR@1": 161,
+    "hombroR@1": 85
+   }
+  }
+ },
+ {
+  "num": 87,
+  "clip": "remoPoleaBaja",
+  "n": "Remo en polea cerrado",
+  "grupo": "espalda",
+  "ok": true,
+  "fallos": [],
+  "medidas": {
+   "agarreL": 0,
+   "agarreR": 0,
+   "salto": {
+    "max": 0
+   },
+   "angulos": {
+    "codoL@0": 170,
+    "rodillaL@0": 135,
+    "caderaL@0": 59,
+    "hombroL@0": 91,
+    "codoR@0": 170,
+    "rodillaR@0": 135,
+    "caderaR@0": 59,
+    "hombroR@0": 91,
+    "codoL@1": 90,
+    "rodillaL@1": 135,
+    "caderaL@1": 82,
+    "hombroL@1": 13,
+    "codoR@1": 90,
+    "rodillaR@1": 135,
+    "caderaR@1": 82,
+    "hombroR@1": 13
+   }
+  }
+ },
+ {
+  "num": 117,
+  "clip": "facePull",
+  "n": "Face pull en polea",
+  "grupo": "hombros",
+  "ok": false,
+  "fallos": [
+   {
+    "tipo": "cara",
+    "que": "barra atraviesa la cabeza",
+    "p": 1,
+    "puntos": 4,
+    "detalle": "CylinderGeometry ×4"
+   },
+   {
+    "tipo": "colision",
+    "que": "equipo · cabeza",
+    "p": 1,
+    "puntos": 4,
+    "detalle": "Head>CylinderGeometry ×4"
+   }
+  ],
+  "medidas": {
+   "agarreL": 0,
+   "agarreR": 0,
+   "salto": {
+    "max": 0
+   },
+   "angulos": {
+    "codoL@0": 171,
+    "rodillaL@0": 174,
+    "caderaL@0": 173,
+    "hombroL@0": 101,
+    "codoR@0": 171,
+    "rodillaR@0": 174,
+    "caderaR@0": 165,
+    "hombroR@0": 101,
+    "codoL@1": 53,
+    "rodillaL@1": 174,
+    "caderaL@1": 175,
+    "hombroL@1": 96,
+    "codoR@1": 53,
+    "rodillaR@1": 174,
+    "caderaR@1": 162,
+    "hombroR@1": 96
+   }
+  }
+ }
+]
