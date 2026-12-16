@@ -160,7 +160,8 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 **v243 (PR `claude/barra-vivo-v243`): barra del entreno en vivo y vistas del avatar** (captura de Alejandro; estilos al final de `estilo-glass.css`)
 - Sin la palabra «Entreno»: solo el tiempo total a la izquierda (`.crono-total`). «Descanso» va encima de su cronómetro, en rojo oscuro (`#c8202f`) mientras corre. Al terminar dice **«Descanso terminado»** (antes «¡Ya!») en rojo neón (`#ff1f3d`, brillo que late) y se oculta la etiqueta.
 - −15 / +15 cuadrados de bordes redondeados (40 × 36, radio 11); ✕ redonda de 28 px; «Fin» píldora pequeña de 28 px con el mismo rojo.
-- Las 4 vistas (`.e3d-mini`): 80 × 72, cuadradas con radio 16, difuminado solo en el borde (máscara lineal 10 %); la elegida brilla en blanco. La tira mide 78 px: nombre y botones bajan a `env + 148px`, técnica a `env + 196px`.
+- Todo lo de la barra centrado en la misma línea (`align-items: center`, botones con `place-items: center`).
+- Las 4 vistas (`.e3d-mini`): 80 × 72, cuadradas con radio 24, difuminado solo en el borde (máscara lineal 10 %); la elegida brilla en blanco. La tira mide 78 px: nombre y botones bajan a `env + 148px`, técnica a `env + 196px`.
 
 
 **v242 (PR `claude/estudio-avatar-completo`): en el entreno en vivo el avatar se ve siempre completo** (Alejandro: cabeza bajo la barra en los ejercicios de pie, banca recortada)
