@@ -142,7 +142,9 @@ SPECS.curlConcentrado = {
     // ronda 3 #156: la parte de atrás del brazo (junto al codo) apoyada en la cara INTERNA del muslo derecho, cerca de la rodilla
     const rod = A.cadera.R.clone().addScaledVector(n(-0.235, 0, 0.405), M.muslo), codo = A.cadera.R.clone().lerp(rod, 0.74).add(V(0.068, 0.05, 0));
     const dB = codo.sub(A.hombro.R).normalize();
-    const R = brazoFK(this, A, 'R', dB, V(0.25, -Math.cos(t), Math.sin(t)), V(0.6, 0.2, 1).normalize().lerp(V(0.4, Math.sin(t), Math.cos(t)), q), { cierre: 1 });
+    // abajo el antebrazo sigue la línea del brazo (codo casi estirado aunque el brazo no cuelgue vertical: hombro más atrás)
+    const fa = V(0.25, -Math.cos(t), Math.sin(t)).normalize().lerp(dB, 0.55 * (1 - q)).normalize();
+    const R = brazoFK(this, A, 'R', dB, fa, V(0.6, 0.2, 1).normalize().lerp(V(0.4, Math.sin(t), Math.cos(t)), q), { cierre: 1 });
     // mano izquierda sobre el muslo izquierdo
     const kz = A.caderaM.z + M.muslo * 0.75;
     const L = mano(V(0.24, A.cadera.L.y + 0.1, kz), n(0.2, -0.4, 1), V(0, -1, 0), n(0.6, 0.4, -0.3), 0.15);
@@ -398,7 +400,8 @@ function nuca(o = {}) {
       return { pelvis: dePie(M, 22, 12), pitch: 22, curva: -3, cabeza: -6 };
     },
     manos(p, A) {
-      const q = suave(p), g = (B - (180 - lerp(48, 179, q))) * RAD; // ronda 4: extensión completa arriba (antes ~166° medidos)
+      // con la mancuerna, abajo el codo se cierra a 62° (con 48° el disco se metía en el brazo de un avatar musculoso)
+      const q = suave(p), g = (B - (180 - lerp(una ? 62 : 48, 179, q))) * RAD; // ronda 4: extensión completa arriba (antes ~166° medidos)
       // ronda 3 #183: con la mancuerna, las DOS manos la sujetan juntas (brazos cerrados, codos al frente)
       // ronda 4: con barra, codos cerrados a la anchura de los hombros (brazo y antebrazo en el mismo plano sagital: sin abrirse)
       const dB = V(una ? -0.42 : cu ? 0.07 : 0.0, Math.cos(B * RAD), Math.sin(B * RAD)), dA = V(una ? -0.5 : cu ? lerp(-0.02, 0.12, q) : -0.015, Math.cos(g), Math.sin(g));

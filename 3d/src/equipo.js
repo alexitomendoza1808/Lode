@@ -348,6 +348,7 @@ export class Kettlebell {
     this.kg = w;
     for (const c of [...this.grupo.children]) { this.grupo.remove(c); c.geometry.dispose(); }
     const d = 0.165 * Math.cbrt(w / 8), R = d / 2, hw = Math.max(0.12, 0.62 * d), hh = 0.05 + 0.25 * d, ra = 0.0165 + 0.004 * Math.cbrt(w / 8);
+    this.radio = ra; // los dedos del avatar se cierran con este radio
     const m = this.mats.hierro || this.mats.marco;
     const asa = new THREE.Mesh(new THREE.CylinderGeometry(ra, ra, hw, 14), m); asa.rotation.z = Math.PI / 2; this.grupo.add(asa);
     for (const s of [1, -1]) {

@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
 import { crearCuerpo, posar, agarrar, MID, liberarGeometrias, baseQ, baseQX } from './cuerpo.js';
 import { cargarAvatar } from './rig.js';
+import { crearApoyo } from './apoyo.js';
 import { crearDefs } from './biblioteca.js';
 import CFG_AVATAR from '../avatar/avatar.config.json';
 import { materialPiel, materialShort, materialPielAvatar, crearLinea, crearSombra, liberarSombra } from './materiales.js';
@@ -101,9 +102,9 @@ export function crearMotor(cont, op = {}) {
   if (op.avatar) {
     cargarAvatar(op.avatar, CFG_AVATAR).then(({ raiz, mallas, rig }) => {
       if (!vivo) return;
-      const mat = materialPielAvatar(mallas[0].material.normalMap, CFG_AVATAR.piel);
+      const mat = materialPielAvatar(mallas[0].material.normalMap, Object.assign({ altura: rig.M.altura }, CFG_AVATAR.piel), mallas[0].material.emissiveMap, mallas[0].geometry);
       mallas.forEach((o) => { o.material.dispose(); o.material = mat; });
-      avatarReal = { raiz, mallas, mat };
+      avatarReal = { raiz, mallas, mat, empuje: crearApoyo(mallas[0]) };
       const previo = (act && act.cfg) || pedido;
       if (act) desmontar();
       mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz);
@@ -198,10 +199,11 @@ export function crearMotor(cont, op = {}) {
     return eq;
   }
   const _qe = new THREE.Quaternion();
-  function moverEquipoNuevo(def, eq, p, ag, dt) {
+  function moverEquipoNuevo(def, eq, p, ag, dt, corr) {
     if (eq.tipo === 'barra' || eq.tipo === 'disco') {
       const b = def.barra(p);
       eq.obj.grupo.position.copy(b.pos);
+      if (corr && eq.tipo === 'barra') eq.obj.grupo.position.add(corr);
       eq.obj.grupo.quaternion.setFromUnitVectors(V(1, 0, 0), b.eje.clone().normalize());
       eq.obj.actualizar(dt); eq.obj.grupo.updateMatrixWorld(true);
     } else if (eq.manc) {
@@ -484,6 +486,54 @@ export function crearMotor(cont, op = {}) {
     if (op.alCuadro) op.alCuadro();
     seguir();
   }
+  // radio del mango que agarra cada mano (mancuernas: según su peso; lo demás: el de la barra)
+  function radioMano(eq, k, def) {
+    if (eq.tipo === 'mancuerna' && eq.mundo && eq.obj.radio && k === (def.mano || 'R')) return eq.obj.radio;
+    if (eq.manc) { const m = eq.manc.find((x) => x.k === k); if (m && m.o.radio) return m.o.radio; }
+    return 0;
+  }
+  // desplazamiento de la barra por la piel, guardado por tramos de la fase (se mide la primera vez que pasa por cada tramo:
+  // la pose de una fase es siempre la misma, así que tras la primera repetición no cuesta nada)
+  const N_EMP = 160;
+  function empujeBarra(def, p) {
+    if (!avatarReal || !cuerpo.real || !def.barra || !act.eq || act.eq.tipo !== 'barra') return null;
+    if (def.barraFija && !def.barraEnCadera) return null; // apoyada en la espalda o en guías: ya va donde debe
+    return porTramos(act.emp || (act.emp = new Map()), p, () => {
+      const b = def.barra(p), r = (act.eq.obj && act.eq.obj.radio) || 0.0145;
+      // apoyada en la cadera: baja en vertical hasta tocar la piel (como la deja la gravedad); en las manos: se aparta en
+      // horizontal desde la pelvis hacia la barra
+      let n;
+      if (def.barraEnCadera) n = V(0, 1, 0);
+      else { const h = cuerpo.H.Hips.getWorldPosition(V(0, 0, 0)); n = b.pos.clone().sub(h); n.y = 0; }
+      return def.barraEnCadera ? avatarReal.empuje.valle(b.pos, b.eje, r, def.barraRueda == null ? 0.08 : typeof def.barraRueda === 'function' ? def.barraRueda(p) : def.barraRueda) : avatarReal.empuje(b.pos, b.eje, r, n, 'fuera');
+    });
+  }
+  // valor por tramos de la fase: interpola entre los tramos ya medidos; si falta, lo mide ahora (con la pose actual)
+  function porTramos(tab, p, calc) {
+    const x = p * N_EMP, i0 = Math.floor(x), i1 = Math.min(N_EMP, i0 + 1);
+    if (tab.has(i0) && tab.has(i1)) { const a = tab.get(i0), b = tab.get(i1); return a && b ? a.clone().lerp(b, x - i0) : (a || b) && (a || b).clone().multiplyScalar(a ? i1 - x : x - i0); }
+    const k = Math.round(x);
+    if (!tab.has(k)) tab.set(k, calc());
+    const v = tab.get(k); return v ? v.clone() : null;
+  }
+  // mancuernas: los discos no se meten en los muslos ni en el tronco; la mancuerna (y la mano que la lleva) se separa lo justo
+  function empujeMancuernas(def, p, ag) {
+    if (!avatarReal || !cuerpo.real || !act.eq || !act.eq.manc) return;
+    const tabs = act.empM || (act.empM = {});
+    for (const { k, o } of act.eq.manc) {
+      const a = ag[k];
+      if (!a || !a.eje || !o.carga || !o.carga.lista) continue;
+      const d = porTramos(tabs[k] || (tabs[k] = new Map()), p, () => {
+        let R = 0, medio = 0;
+        for (const x of o.carga.lista) if (!x.sale) { R = Math.max(R, (x.d || 0.2) / 2); medio = Math.max(medio, Math.abs(x.x) + (x.g || 0.03) / 2); }
+        if (!R) return null;
+        const eje = V(1, 0, 0).applyQuaternion(baseQX(a.dir, a.eje)), h = cuerpo.H.Hips.getWorldPosition(V(0, 0, 0)), n = a.grip.clone().sub(h); n.y = 0;
+        return avatarReal.empuje(a.grip, eje, R - 0.006, n, 'lado', 0, medio, 0.08); // 6 mm de roce permitido, como la revisión
+      });
+      // la mancuerna y las manos que la sujetan (en la goblet las dos manos van bajo el disco de arriba: 'G')
+      if (d) for (const j of new Set([k, 'L', 'R'])) if (ag[j] && (j === k || ag[j].grip.distanceTo(a.grip) < 0.15)) ag[j] = Object.assign({}, ag[j], { grip: ag[j].grip.clone().add(d) });
+    }
+  }
   function paso(dt, ahora) {
     const { def, T, accion } = act;
     mixer.update(dt);
@@ -502,10 +552,34 @@ export function crearMotor(cont, op = {}) {
     cuerpo.raiz.updateMatrixWorld(true);
     // manos al agarre (IK en vivo) y equipo siguiendo la fase
     const ag = def.agarres(p);
-    for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre);
+    // la barra no atraviesa la cadera ni el tronco (medido en la piel del avatar ya posado); las manos que la agarran la siguen
+    const dB = empujeBarra(def, p);
+    if (dB) for (const k of ['L', 'R']) if (ag[k]) ag[k] = Object.assign({}, ag[k], { grip: ag[k].grip.clone().add(dB) });
+    empujeMancuernas(def, p, ag);
+    for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre, ag[k].radio || radioMano(act.eq, k, def));
     cuerpo.raiz.updateMatrixWorld(true);
+    // el equipo va donde de verdad quedó el puño: si el brazo no llega del todo (≤ 2 cm), la barra o el mango se acercan
+    // a la mano en vez de quedar los dedos hundidos o flotando (la revisión sigue avisando si pasa de 2 cm)
+    let corr = null;
+    if (cuerpo.rig && cuerpo.rig.manos && !def.barraFija) { // barra apoyada en el cuerpo o en guías: manda la barra
+      for (const k of ['L', 'R']) {
+        const a = ag[k];
+        if (!a || (a.cierre != null && a.cierre < 0.5)) continue;
+        const pa = cuerpo.rig.puntoAgarre(k === 'L' ? 'Left' : 'Right'), d = pa.clone().sub(a.grip);
+        const e = d.length();
+        if (e < 1e-5 || e > 0.06) continue;
+        d.multiplyScalar(e < 0.04 ? 1 : 1 - (e - 0.04) / 0.02); // hasta 4 cm del todo y luego se desvanece (sin saltos)
+        ag[k] = Object.assign({}, a, { grip: a.grip.clone().add(d) });
+        corr = corr ? corr.add(d).multiplyScalar(0.5) : d;
+      }
+    }
     const eq = act.eq;
-    if (eq.nuevo) moverEquipoNuevo(def, eq, p, ag, dt);
+    if (dB) corr = corr ? corr.add(dB) : dB;
+    // dónde quedó de verdad cada agarre (la revisión mide la mano contra esto): con barra, el agarre de la spec movido con la barra
+    const ag0 = def.agarres(p);
+    act.agUsado = {};
+    for (const k of ['L', 'R']) if (ag[k]) act.agUsado[k] = eq.tipo === 'barra' && eq.nuevo && def.barra ? Object.assign({}, ag[k], { grip: corr ? ag0[k].grip.clone().add(corr) : ag0[k].grip }) : ag[k];
+    if (eq.nuevo) moverEquipoNuevo(def, eq, p, ag, dt, corr);
     else if (eq.tipo === 'barra') { eq.obj.grupo.position.copy(def.barra(p).pos); eq.obj.actualizar(dt); eq.obj.grupo.updateMatrixWorld(true); }
     else if (eq.tipo === 'mancuerna') {
       if (eq.mundo) { // avatar real: la mancuerna va en el centro del puño, con el mango a lo largo del agarre
@@ -644,7 +718,7 @@ export function crearMotor(cont, op = {}) {
   }
 
   return {
-    _dbg: { escena, camara, renderer, get cuerpo() { return cuerpo; }, get defs() { return defs; }, composer, get act() { return act; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; } },
+    _dbg: { escena, camara, renderer, get cuerpo() { return cuerpo; }, get defs() { return defs; }, composer, get act() { return act; }, get piel() { return uPiel; }, get avatar() { return avatarReal; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; } },
     ejercicio,
     carga(c) { carga = c; aplicarCarga(); },
     estudio(b) { ESTUDIO.on = !!b; },

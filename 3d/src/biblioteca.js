@@ -56,10 +56,17 @@ export const pie = (x, z, dir = n(0, 0, 1), y = 0.085, arriba = null) => ({ tobi
 
 // tumbado boca arriba sobre un banco a altura «banco»: glúteos y parte alta de la espalda apoyados (sin hundirse)
 export function tumbado(M, banco, z = 0.2) {
-  const L = M.dyPecho, dz = M.dzPecho, quiere = M.espaldaZ(0) - M.atrasHips; // Spine2 sobre el banco lo que sobresale su espalda
-  // y(Spine2) - y(Hips) = L·cos(θ) − dz·sin(θ) con θ ≈ −90°
+  const L = M.dyPecho, dz = M.dzPecho;
+  // cada punto de la espalda (dy sobre Spine2, «sale» por detrás) girado θ ≈ −90° queda a y = (L+dy)·cos θ − (dz−sale)·sin θ del
+  // hueso Hips; el más bajo de la espalda alta (no solo el de Spine2: con una espalda musculosa los omóplatos sobresalen 4 cm
+  // más) se apoya en el banco, a −atrasHips como los glúteos
+  const perfil = (M.espalda || [[0, M.espaldaZ(0)]]).filter(([dy]) => dy >= -0.05 && dy <= 0.25);
   let mejor = -90, err = 9;
-  for (let t = -100; t <= -70; t += 0.25) { const r = t * RAD, e = Math.abs(L * Math.cos(r) - dz * Math.sin(r) - quiere); if (e < err) { err = e; mejor = t; } }
+  for (let t = -100; t <= -70; t += 0.25) {
+    const r = t * RAD, c = Math.cos(r), s = Math.sin(r);
+    let bajo = 9; for (const [dy, sale] of perfil) bajo = Math.min(bajo, (L + dy) * c - (dz - sale) * s);
+    const e = Math.abs(bajo + M.atrasHips - 0.008); if (e < err) { err = e; mejor = t; } // 8 mm: la espalda alta se arquea al empujar
+  }
   return { pelvis: V(0, banco + M.atrasHips + 0.004, z), pitch: mejor };
 }
 // altura del agarre (y) a la que el codo queda a «grados» con la mano orientada como «mn», agarre en (x, ?, z)
@@ -247,6 +254,7 @@ export function noAtravesarMuslos(sp, p, A, M, r) {
   const wc = Math.max(0, Math.min(1, (Math.min(A.cadera.L.y, A.cadera.R.y) - 0.62) / 0.1));
   if (wc <= 0) return r;
   const tipo = sp.equipo && sp.equipo.tipo, L = r.L, R = r.R;
+  if (tipo === 'corporal') return r; // las manos van en apoyos fijos (paralelas, banco, suelo): no hay barra que apartar de los muslos
   const agarra = (m) => m.cierre == null || m.cierre >= 0.5;
   if (tipo === 'mancuernas') {
     for (const k of ['L', 'R']) {
@@ -347,6 +355,15 @@ export function brazosP(sp, A, dB, dA, palma, o = {}) {
     const f = (v) => enPecho(A, V(s * v.x, v.y, v.z));
     r[k] = brazoFK(sp, A, k, f(dB), f(dA), f(palma), Object.assign({}, o, o.dedos ? { dedos: f(o.dedos) } : {}));
   }
+  return r;
+}
+// la barra que sube o baja pegada al cuerpo (remo al mentón…) pasa siempre por delante de la superficie medida del tronco:
+// si el centro de las manos queda a menos de «radio + margen» de la piel, las dos manos se adelantan lo que falte
+export function fueraDelTronco(A, M, r, radio = 0.0145, margen = 0.008) {
+  const c = centro(r), w = c.clone().sub(A.pecho), dy = w.dot(A.uPecho);
+  let fz = 0; for (let j = -8; j <= 8; j++) fz = Math.max(fz, M.frenteZ(dy + j * 0.005)); // lo que más sobresale en ±4 cm (el perfil se mide por cm, con ruido)
+  const falta = fz + radio + margen - w.dot(A.nPecho);
+  if (falta > 0) for (const k of ['L', 'R']) if (r[k]) r[k].grip.addScaledVector(A.nPecho, falta);
   return r;
 }
 // manos sin equipo: «cintura», «pecho» (cruzadas), «delante» (brazos al frente), «lados» (colgando), «nuca»
@@ -504,7 +521,7 @@ SPECS.pressBanca = {
   musculos: [['pecho_med', 'pecho_inf'], ['triceps'], ['delt_ant']],
   tempo: { con: 1, arriba: 0.3, exc: 1.8, abajo: 0.25 },
   banco: 0.44,
-  cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3 - 2 * p, cabeza: 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
+  cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, giro: M.giroHombros, curva: -3 - 2 * p, cabeza: 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
   ancho(A) { return Math.max(0.38, Math.abs(A.hombro.L.x) * 1.8); },
   barra(p, A, M) {
     const ancho = this.ancho(A), sh = A.hombroM, lat = ancho - Math.abs(A.hombro.L.x);

@@ -64,7 +64,7 @@ function revisarEnPagina(op) {
   }
   const ang = (a, b, c) => { const u = a.clone().sub(b).normalize(), t = c.clone().sub(b).normalize(); return Math.acos(Math.max(-1, Math.min(1, u.dot(t)))) * 180 / Math.PI; };
   const P = (k) => H[k].getWorldPosition(new T());
-  const fases = [0, 0.15, 0.35, 0.5, 0.65, 0.85, 1];
+  const fases = window.__fases ? window.__fases : [0, 0.15, 0.35, 0.5, 0.65, 0.85, 1]; // FASES=0.6,0.7: probar más fases
   const angulos = {};
   for (const p of fases) {
     m.fase(p);
@@ -76,9 +76,23 @@ function revisarEnPagina(op) {
       const a = ag[k];
       if (!a || (a.cierre != null && a.cierre < 0.5)) continue;
       agarran.push(k);
-      const e = rig.puntoAgarre(k === 'L' ? 'Left' : 'Right').distanceTo(a.grip);
+      const gU = d.act.agUsado && d.act.agUsado[k] ? d.act.agUsado[k].grip : a.grip; // donde quedó el agarre de verdad (la barra se aparta del cuerpo)
+      const e = rig.puntoAgarre(k === 'L' ? 'Left' : 'Right').distanceTo(gU);
       medidas['agarre' + k] = Math.max(medidas['agarre' + k] || 0, +e.toFixed(3));
       if (e > 0.02) add({ tipo: 'agarre', que: 'mano ' + k, p, dist: +e.toFixed(3) });
+      // dedos de verdad: cada falange debe quedar pegada al mango (ni dentro ni flotando)
+      if (rig.manos && a.eje && (a.cierre == null || a.cierre >= 0.9)) { // con la mano entreabierta (rack, goblet) no se exige el cierre
+        const l = k === 'L' ? 'Left' : 'Right', eje = a.eje.clone().normalize(), r = rig.manos.ultimo[k];
+        const g0 = rig.puntoAgarre(l), dd = (b) => { const w = b.getWorldPosition(new T()).sub(g0); w.addScaledVector(eje, -w.dot(eje)); return w.length(); };
+        let dentro = 0, lejos = 0;
+        for (const d of ['Index', 'Middle', 'Ring', 'Pinky']) {
+          const c = rig.manos.cad[l][d];
+          for (const j of [1, 2, 3]) { const x = dd(c[j]) - r; if (x < 0.002) dentro = Math.max(dentro, +(0.002 - x).toFixed(3)); if (x > 0.03) lejos = Math.max(lejos, +x.toFixed(3)); }
+        }
+        medidas['dedos' + k] = Math.max(medidas['dedos' + k] || 0, lejos);
+        if (dentro) add({ tipo: 'dedos', que: 'falange dentro del mango ' + k, p, dist: dentro });
+        if (lejos) add({ tipo: 'dedos', que: 'dedos sin cerrar ' + k, p, dist: lejos });
+      }
     }
     // 2. colisiones
     const eq = act.eq;
@@ -215,7 +229,7 @@ function revisarEnPagina(op) {
     }
   }
   const resumen = {};
-  for (const ph of [0, 1]) for (const [k, a] of Object.entries(angulos[ph])) resumen[k + '@' + ph] = Math.round(a);
+  for (const ph of [0, 1]) for (const [k, a] of Object.entries(angulos[ph] || {})) resumen[k + '@' + ph] = Math.round(a);
   medidas.angulos = resumen;
   return { fallos, medidas };
 }
@@ -230,6 +244,7 @@ function revisarEnPagina(op) {
   let lista = reg.lista;
   if (process.env.SOLO) { const s = process.env.SOLO.split(','); lista = lista.filter((e) => s.includes(e.clip)); }
   if (process.env.GRUPO) lista = lista.filter((e) => e.grupo === process.env.GRUPO);
+  if (process.env.PARTE) { const [i, n] = process.env.PARTE.split('/').map(Number); lista = lista.filter((e, j) => j % n === i); } // PARTE=0/4: para correr en paralelo
   const vistos = new Set(); lista = lista.filter((e) => (vistos.has(e.clip) ? false : vistos.add(e.clip)));
   const res = [];
   for (const e of lista) {
@@ -237,7 +252,7 @@ function revisarEnPagina(op) {
     if (carga.tipo === 'barra') carga.barra = e.e === 'B' ? 20 : 0;
     await pag.goto(URL + '/3d/preview/index.html');
     await pag.waitForFunction(() => window.preparar);
-    await pag.evaluate((op) => { window.__carga = op.carga; return window.preparar(op); }, { cfg: { clip: e.clip, focos: [] }, carga, avatar: '../../assets/3d/avatar.glb', vistas: [0], ancho: 200, alto: 200 });
+    await pag.evaluate((op) => { window.__carga = op.carga; window.__fases = op.fases; return window.preparar(op); }, { cfg: { clip: e.clip, focos: [] }, carga, avatar: process.env.AVATAR || '../../assets/3d/avatar.glb', vistas: [0], ancho: 200, alto: 200, fases: process.env.FASES ? process.env.FASES.split(',').map(Number) : null });
     // el equipo termina de colocar los discos (animación de carga)
     await pag.evaluate(() => { for (let i = 0; i < 30; i++) window.motor.avanzar(0.05); });
     const r = await pag.evaluate(revisarEnPagina);

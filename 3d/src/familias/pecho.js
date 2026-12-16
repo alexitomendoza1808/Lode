@@ -74,7 +74,7 @@ function press(o = {}) {
     equipo: o.manc ? { tipo: 'mancuernas' } : { tipo: 'barra' },
     musculos: ang > 0 ? [['pecho_sup'], ['delt_ant'], ['triceps']] : ang < 0 ? [['pecho_inf', 'pecho_med'], ['triceps']] : [['pecho_med', 'pecho_inf'], ['triceps'], ['delt_ant']],
     tempo: { con: 1, arriba: 0.3, exc: 1.8, abajo: 0.25 },
-    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3 - 2 * p, cabeza: ang > 0 ? 0 : 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
+    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: M.giroHombros, curva: -3 - 2 * p, cabeza: ang > 0 ? 0 : 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
     // abajo (ronda 5): la barra toca el pecho (media-baja) o la mancuerna queda a la altura del pecho, al lado. El agarre es
     // ~1,5× el ancho de hombros y la muñeca va algo extendida (la barra en la base de la palma, sobre el antebrazo), y el codo
     // se resuelve con IK a «abd»° del tronco y algo por debajo del plano del pecho. Antes el antebrazo se forzaba vertical con la
@@ -161,7 +161,7 @@ function aperturas(o = {}) {
     equipo: { tipo: 'mancuernas' },
     musculos: ang > 0 ? [['pecho_sup'], ['delt_ant']] : ang < 0 ? [['pecho_inf', 'pecho_med']] : [['pecho_med'], ['delt_ant']],
     tempo: TEMPO.aislado,
-    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3, cabeza: ang > 0 ? 0 : 4 }; },
+    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: M.giroHombros, curva: -3, cabeza: ang > 0 ? 0 : 4 }; },
     manos(p, A) {
       const q = suave(p);
       // en el marco del pecho: z = fuera del pecho (hacia arriba tumbado), x = lado
@@ -181,7 +181,7 @@ SPECS.aperturasDeclinadas = aperturas({ ang: -15 });
 /* ---------- PULLOVER: una mancuerna con las dos manos, de encima del pecho a detrás de la cabeza ---------- */
 SPECS.pullover = {
   equipo: { tipo: 'mancuernas', manos: ['G'] }, musculos: [['pecho_med', 'dorsal'], ['triceps']], tempo: TEMPO.lento,
-  cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3, cabeza: 4 }; },
+  cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, giro: M.giroHombros, curva: -3, cabeza: 4 }; },
   manos(p, A) {
     const q = suave(p);
     // p = 0 brazos estirados detrás de la cabeza (casi en línea con el tronco), p = 1 sobre el pecho
@@ -190,8 +190,10 @@ SPECS.pullover = {
     // ronda 5: mientras la mancuerna pasa por encima de la cara, las manos la cogen por la parte de DENTRO y la mancuerna sigue
     // la línea de los brazos hacia fuera; ya sobre el pecho cuelga hacia abajo como siempre. Antes colgaba hacia la cabeza todo
     // el recorrido y el disco de abajo tocaba la cara (con los brazos del avatar la cabeza queda a 34 cm del hombro).
-    const m = centro(r), ax = enPecho(A, da.clone().setX(0).normalize());
-    const t = Math.min(1, Math.max(0, (q - 0.6) / 0.4)), off = lerp(0.075, -0.07, t * t * (3 - 2 * t));
+    // avatar 4: ya no se desliza entre las manos (el disco de abajo atravesaba los antebrazos a mitad del recorrido): cuelga
+    // siempre bajo las palmas, como en el pullover real; detrás de la cabeza su eje se inclina hacia el suelo (lejos de la cara)
+    const m = centro(r), ax = enPecho(A, da.clone().setX(0).normalize().lerp(V(0, 0, 1), (this._rig.manos ? Math.min(1, 1.35 * (1 - q)) : 0)).normalize());
+    const t = this._rig.manos ? 1 : Math.min(1, Math.max(0, (q - 0.6) / 0.4)), off = lerp(0.075, -0.07, t * t * (3 - 2 * t));
     r.G = { grip: m.addScaledVector(ax, off), dir: enPecho(A, V(0, -1, 0)), eje: ax, polo: enPecho(A, V(0, 0, -1)) };
     return r;
   },
@@ -307,8 +309,15 @@ function flexiones(o = {}) {
       // ronda 5: el tobillo sube para que la bola del pie apoye y los dedos se doblan sobre el apoyo (antes las puntas
       // atravesaban el suelo 11 cm, o el cajón en las declinadas)
       const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = yPie + 0.155;
-      const yBot = M.frenteZ(M.hombro.y - M.dyPecho) + 0.13;
-      const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + (o.diamante ? -0.09 : 0.02); // ronda 3 #192: en diamante las manos van bajo el esternón
+      // abajo apoya lo que más sobresale del pecho (no la altura del hombro: en un avatar con el hombro alto el pecho sobresale más abajo)
+      const hY = M.hombro.y - M.dyPecho; let fr = 0; for (let dy = hY - 0.2; dy <= hY + 1e-6; dy += 0.02) fr = Math.max(fr, M.frenteZ(dy));
+      const yBot = fr + 0.13;
+      // las manos bajan hacia los pies lo necesario para que abajo el codo quede a ~70° (con el brazo largo y el antebrazo corto
+      // quedaba a 33°, con el brazo arrugado); hasta 12 cm, a la altura de la parte baja del pecho
+      const yW0 = M.palma + 0.032, dx0 = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), a = M.brazo, b = M.antebrazo;
+      const dNec = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(70 * RAD)), dzNec = Math.sqrt(Math.max(0, dNec ** 2 - (yBot - yW0) ** 2 - dx0 ** 2));
+      const baja = o.diamante ? 0 : Math.min(0.12, Math.max(0, dzNec + 0.02));
+      const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + (o.diamante ? -0.09 : 0.02 - baja); // ronda 3 #192: en diamante las manos van bajo el esternón
       // v208: arriba el hombro no puede pasar del alcance real del brazo (antes las manos se despegaban del suelo y daban un salto)
       const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = (o.decl ? 0.99 : 0.998) * (M.brazo + M.antebrazo), yW = M.palma + 0.032; // muñeca con la mano plana en el suelo
       let lo = yBot, hi = yBot + 1;
@@ -321,7 +330,7 @@ function flexiones(o = {}) {
       const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch));
       // ronda 5: giro −2,4° como en el press: el tronco del avatar viene algo girado y el hombro derecho quedaba 2 cm más bajo
       // (el brazo derecho no llegaba a estirarse arriba: codo a 138°)
-      return { pelvis: V(0, g.y - off.y, g.zS - 0.5 - off.z), pitch, giro: -2.4, curva: 0, cabeza: -10 };
+      return { pelvis: V(0, g.y - off.y, g.zS - 0.5 - off.z), pitch, giro: M.giroHombros, curva: 0, cabeza: -10 };
     },
     manos(p, A, M) {
       const g = this.geo(0, M), r = {}, x = o.diamante ? 0.07 : Math.abs(A.hombro.L.x) * 1.45;

@@ -1,6 +1,19 @@
 import * as THREE from 'three';
 
 const N = 22; // 21 músculos + «ninguno»
+import MUSCULOS from '../avatar/musculos.config.json';
+// dirección de la fibra de cada músculo (lado izquierdo, +X; en el derecho se refleja), en ejes del cuerpo: x lateral, y arriba, z adelante
+const FIBRA_DIR = (() => {
+  const d = Array.from({ length: N }, () => new THREE.Vector3(0, 1, 0));
+  const extra = { pecho_sup: [1, 0.3, 0], pecho_med: [1, 0, 0], pecho_inf: [1, -0.3, 0], abs_sup: [0, 1, 0], abs_inf: [0, 1, 0] };
+  const vistos = new Set();
+  for (const r of MUSCULOS.reglas) {
+    const i = MUSCULOS.ids.indexOf(r.m);
+    if (i > 0 && r.fibra && !vistos.has(i)) { d[i].fromArray(r.fibra).normalize(); vistos.add(i); }
+  }
+  for (const k in extra) { const i = MUSCULOS.ids.indexOf(k); if (i > 0) d[i].fromArray(extra[k]).normalize(); }
+  return d;
+})();
 
 // Piel satinada gris-blanca: un solo material y una sola pasada.
 // Por músculo: intensidad y color (uniforms), emisivo rojo-naranja con núcleo rosado, estrías y borde fresnel brillante.
@@ -143,7 +156,7 @@ export function liberarSombra() { if (texSombra) { texSombra.dispose(); texSombr
 // La intensidad y el color de cada músculo se leen en el vertex shader y se interpolan: el borde del brillo queda suave
 // aunque la máscara sea por vértice. _fibra = coordenada de las estrías. MeshStandard (no Physical): el sheen se imita
 // con el fresnel, que en iPhone cuesta mucho menos.
-export function materialPielAvatar(normalMap, cfg = {}) {
+export function materialPielAvatar(normalMap, cfg = {}, distMap = null, geo = null) {
   const u = {
     uInt: { value: new Float32Array(N) },
     uCol: { value: Array.from({ length: N }, () => new THREE.Color(1, 0.3, 0.12)) },
@@ -158,19 +171,65 @@ export function materialPielAvatar(normalMap, cfg = {}) {
   });
   const kN = cfg.normal != null ? cfg.normal : 1.6;
   m.normalScale.set(kN, -kN); // el mapa viene en convención OpenGL (+Y) y GLTFLoader no trae tangentes
+  // avatar nuevo (prueba): «mascara» = el id del músculo va en el alfa del mapa normal (id·12) con borde nítido en el
+  // surco de la escultura; «estilo: fibra» = el músculo que trabaja se ve rojo con fibras finas (referencia de Alejandro)
+  const mascara = !!(cfg.mascara && normalMap), fibra = cfg.estilo === 'fibra', premium = cfg.estilo === 'premium';
+  u.uT = { value: 0 };
+  u.uFibD = { value: FIBRA_DIR };
+  if (distMap) { distMap.colorSpace = THREE.NoColorSpace; distMap.needsUpdate = true; }
+  u.uDist = { value: distMap };
+  // contracción: centro de cada músculo en reposo (lado derecho, x > 0) para que sus bandas se junten hacia el vientre
+  // del músculo al contraer y se separen al estirar; uEsc = unidades de la malla por metro
+  u.uCen = { value: Array.from({ length: N }, () => new THREE.Vector3()) };
+  u.uEsc = { value: 1 };
+  if (geo && geo.attributes._musculo) {
+    const pos = geo.attributes.position, mu = geo.attributes._musculo, n = new Float32Array(N);
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); if (x <= 0) continue; const id = Math.round(mu.getX(i)); if (id <= 0 || id >= N) continue; u.uCen.value[id].x += x; u.uCen.value[id].y += pos.getY(i); u.uCen.value[id].z += pos.getZ(i); n[id]++; }
+    for (let id = 1; id < N; id++) if (n[id]) u.uCen.value[id].multiplyScalar(1 / n[id]);
+    geo.computeBoundingBox(); u.uEsc.value = (geo.boundingBox.max.y - geo.boundingBox.min.y) / (cfg.altura || 1.8);
+  }
+  if (premium) m.onBeforeRender = () => { u.uT.value = performance.now() / 1000; };
+  if (mascara || fibra || premium) m.defines = Object.assign({}, m.defines, mascara ? { MASCARA: '' } : {}, fibra ? { FIBRA_ROJA: '' } : {}, premium && distMap ? { PREMIUM: '' } : {});
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute float _musculo; attribute float _fibra; attribute float _short;
 uniform float uInt[${N}]; uniform vec3 uCol[${N}];
-varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort;`)
+varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort; varying vec3 vRest;
+#ifdef PREMIUM
+uniform sampler2D uDist; uniform float uPulso; uniform float uEsc;
+#ifdef MASCARA
+uniform sampler2D normalMap;
+#endif
+#endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-{ int i = int(_musculo + .5); vInt = uInt[i]; vCol = uCol[i]; vFib = _fibra; vShort = _short; }`);
+vRest = position;
+{ int i = int(_musculo + .5); vInt = uInt[i]; vCol = uCol[i]; vFib = _fibra; vShort = _short;
+#ifdef PREMIUM
+  // el músculo que trabaja se abulta al contraer (hasta ~7 mm en el vientre) y se aplana un poco al estirar
+  float kv = vInt;
+#ifdef MASCARA
+  { ivec2 ts = textureSize(normalMap, 0); int id = clamp(int(texelFetch(normalMap, clamp(ivec2(vNormalMapUv * vec2(ts)), ivec2(0), ts - 1), 0).a * 23.1818 + .5) - 1, 0, ${N - 1}); kv = uInt[id]; }
+#endif
+  if (kv > .002) {
+    float dv = textureLod(uDist, vNormalMapUv, 0.).r * 24.;
+    float perfil = smoothstep(1., 20., dv);
+    transformed += normal * kv * perfil * (uPulso * .011 - .002) * uEsc;
+  }
+#endif
+}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort;
-uniform float uPulso; uniform vec3 uRim; uniform float uRimFuerza; uniform vec3 uShort;`)
+uniform float uPulso; uniform vec3 uRim; uniform float uRimFuerza; uniform vec3 uShort;
+uniform float uT; varying vec3 vRest;
+#ifdef PREMIUM
+uniform sampler2D uDist; uniform vec3 uFibD[${N}]; uniform vec3 uCen[${N}]; uniform float uEsc;
+#endif
+#ifdef MASCARA
+uniform float uInt[${N}]; uniform vec3 uCol[${N}];
+#endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float enShort = smoothstep(-.004, .004, vShort);
 diffuseColor.rgb = mix(diffuseColor.rgb, uShort, enShort);`)
@@ -184,9 +243,72 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
   float arriba = clamp(normal.y * .5 + .55, 0., 1.);
   totalEmissiveRadiance += uRim * fr * uRimFuerza * (.25 + .75 * arriba) * (1. - .7 * enShort);
   totalEmissiveRadiance += vec3(.9, .92, .96) * pow(1. - ndv, 1.6) * .06 * (1. - enShort); // satinado
-  float k = vInt * (1. - .85 * enShort);
+  float k = vInt; vec3 c = vCol; int idF = 0;
+#ifdef MASCARA
+  {
+    vec2 ts = vec2(textureSize(normalMap, 0));
+    vec2 st = vNormalMapUv * ts - .5; vec2 f0 = fract(st); ivec2 b0 = ivec2(floor(st)); ivec2 mx = ivec2(ts) - 1;
+    k = 0.; c = vec3(0.); float wMax = -1.;
+    for (int j = 0; j < 4; j++) {
+      ivec2 o = ivec2(j & 1, j >> 1);
+      int id = clamp(int(texelFetch(normalMap, clamp(b0 + o, ivec2(0), mx), 0).a * 23.1818 + .5) - 1, 0, ${N - 1});
+      float w = (o.x == 1 ? f0.x : 1. - f0.x) * (o.y == 1 ? f0.y : 1. - f0.y) * uInt[id];
+      k += w; c += uCol[id] * w;
+      if (w > wMax) { wMax = w; idF = id; }
+    }
+    c /= max(k, 1e-4);
+  }
+#endif
+  k *= 1. - .85 * enShort;
+#if defined(PREMIUM) && defined(MASCARA)
+  {
+    // distancia (mm) al borde del músculo: textura gris sin pérdida que viene en el hueco emisivo del GLB
+    float d = texture2D(uDist, vNormalMapUv).r * 24.;
+    float fw = max(fwidth(d), .02);
+    float vis = clamp(1.6 / fw, 0., 1.);                       // de lejos la línea se desvanece en vez de engordar
+    float costura = (1. - smoothstep(.35, .35 + fw * 1.5, d)) * vis * (1. - enShort);
+    diffuseColor.rgb *= 1. - .16 * costura * (1. - k);         // costuras finas en todo el cuerpo
+    float kL = k; k *= smoothstep(0., max(.5, fw * 1.2), d);                 // borde suave (y costura oscura entre dos músculos activos)
+    if (kL > .002) {
+      float w = max(.8, fw * 1.6);                                 // filo del contorno: al menos ~1.5 px en pantalla
+      float linea = 1. - smoothstep(w * .45, w, d);
+      float halo = exp(-d / max(1.8, fw * 2.5));
+      float brillo = exp(-d / 6.);                                // resplandor interior desde el borde
+      // coordenada de la fibra en la pose de reposo: continua dentro de cada músculo (la de vértice salta en el borde)
+      vec3 fd = uFibD[idF]; fd.x *= vRest.x < 0. ? -1. : 1.;
+      vec3 pp = cross(fd, vec3(0., 0., 1.)); if (dot(pp, pp) < 1e-4) pp = cross(fd, vec3(1., 0., 0.));
+      float fc = dot(vRest, normalize(pp));
+      float g = fc * 6.2831 * 170.; float aa = clamp(fwidth(g) / 3.1416, 0., 1.);
+      float hebra = mix(smoothstep(.25, 1., .5 + .5 * sin(g)), .4, aa);
+      float ola = pow(.5 + .5 * sin(fc * 6.2831 * 6. - uT * 2.2), 10.) * (1. - aa);
+      float rim = pow(1. - ndv, 2.4);
+      // bandas a lo largo de la fibra: se juntan hacia el centro del músculo al contraer y se separan al estirar
+      vec3 pm = vRest; pm.x = abs(pm.x);
+      float fl = dot(pm - uCen[idF], normalize(uFibD[idF])) / uEsc;
+      float gb = fl * 6.2831 * 22. * (.8 + .5 * uPulso); float ab = clamp(fwidth(gb) / 3.1416, 0., 1.);
+      float banda = mix(.5 + .5 * sin(gb), .5, ab);
+      hebra *= .55 + .45 * uPulso;
+      float pul = .62 + .38 * uPulso;
+      vec3 cal = mix(c, vec3(1., .7, .55), .3);
+      diffuseColor.rgb = mix(diffuseColor.rgb, c * .12, k * .97);
+      roughnessFactor = mix(roughnessFactor, .38, k);
+      totalEmissiveRadiance += pul * (k * (c * (.08 + .42 * brillo) * (.7 + .6 * hebra) * (.8 + .45 * banda * (.4 + .6 * uPulso)) + c * halo * 1.5 + c * rim * 1.1 + c * ola * .45)
+        + kL * cal * linea * 3.6);
+    }
+  }
+#elif defined(FIBRA_ROJA)
   if (k > .002) {
-    vec3 c = vCol;
+    float rim = pow(1. - ndv, 2.2);
+    float g = vFib * 6.2831 * 150.; float aa = clamp(fwidth(g) / 3.1416, 0., 1.);
+    float s = mix(.5 + .5 * sin(g), .5, aa);
+    float hebra = smoothstep(.55, 1., s);
+    float pul = .7 + .3 * uPulso;
+    vec3 rojo = mix(vec3(.42, .02, .04), c, .35);
+    diffuseColor.rgb = mix(diffuseColor.rgb, rojo * (.62 + .55 * hebra), k * .94);
+    totalEmissiveRadiance += (c * (.16 + .34 * hebra) + vec3(1., .35, .3) * rim * .55) * k * pul;
+  }
+#else
+  if (k > .002) {
     float rim = pow(1. - ndv, 2.2);
     float f = .5 + .5 * sin(vFib * 6.2831 * 55.);
     f = smoothstep(.6, 1., f);
@@ -196,9 +318,10 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
     totalEmissiveRadiance += e * k * pul * 2.1;
     diffuseColor.rgb = mix(diffuseColor.rgb, c * .25, k * .8);
   }
+#endif
 }`);
   };
-  m.customProgramCacheKey = () => 'lode-piel-avatar-v1';
+  m.customProgramCacheKey = () => 'lode-piel-avatar-v2' + (mascara ? 'm' : '') + (fibra ? 'f' : '') + (premium ? 'p' : '');
   m.userData.u = u;
   return m;
 }

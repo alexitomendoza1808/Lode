@@ -2,7 +2,7 @@
 // elevaciones laterales y frontales, pájaros, pec deck inverso, face pull y remo al mentón. p = 0 abajo … 1 contraído.
 import * as THREE from 'three';
 import {
-  SPECS, V, n, lerp, suave, mano, pie, mir, enPecho, brazosP, centro, sentado, alturaBloqueo, anclasEn, colgando,
+  SPECS, V, n, lerp, suave, mano, pie, mir, enPecho, brazosP, centro, fueraDelTronco, sentado, alturaBloqueo, anclasEn, colgando,
   caja, smith, polea, columnaPolea, VISTAS, TEMPO, apoyo, respaldo, pechera, dePie, caderaRod, pelvisDe, manosLibres
 } from '../biblioteca.js';
 const RAD = Math.PI / 180;
@@ -301,7 +301,7 @@ function remoMenton(o = {}) {
     manos(p, A) {
       const q = suave(p);
       const dB = V(lerp(0.12, 0.85, q), lerp(-1, 0.2, q), lerp(0.15, 0.2, q)), dA = V(lerp(0.0, -0.6, q), lerp(-1, -0.55, q), lerp(0.25, 0.4, q));
-      return brazosP(this, A, dB, dA, V(0, 0, -1), { cierre: 1 });
+      return fueraDelTronco(A, this.M, brazosP(this, A, dB, dA, V(0, 0, -1), { cierre: 1 }), 0.0145, 0.008);
     },
     barra(p, A) { return { pos: centro(this.manos(p, A)), eje: V(1, 0, 0) }; },
     piernas() { return piernasPie(0.15); },

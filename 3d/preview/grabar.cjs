@@ -34,7 +34,7 @@ const FPS = +fpsArg;
     await pag.goto(URL + '/3d/preview/index.html');
     await pag.waitForFunction(() => window.preparar);
     const carga = cargaDemo(e);
-    await pag.evaluate((op) => window.preparar(op), { cfg: { clip: e.clip, focos: e.focos }, carga, avatar: '../../assets/3d/avatar.glb', vistas: [0, 1, 2, 3] });
+    await pag.evaluate((op) => window.preparar(op), { cfg: { clip: e.clip, focos: e.focos }, carga, avatar: process.env.AVATAR || '../../assets/3d/avatar.glb', vistas: [0, 1, 2, 3] });
     const dir = path.join(out, e.clip + '_cuadros'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
     const dur = await pag.evaluate(() => window.motor._dbg.act.T).then((T) => (T.con + T.arriba + T.exc + T.abajo) * (T.ciclo || 1)); // ciclo: varias repeticiones encadenadas (zancadas caminando)
     const n = Math.round(dur * FPS * +repArg);
