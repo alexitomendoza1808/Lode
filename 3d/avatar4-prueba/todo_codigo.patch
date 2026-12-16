@@ -1,0 +1,800 @@
+diff --git a/3d/avatar/avatar.config.json b/3d/avatar/avatar.config.json
+index 6fb2454..e0fc25f 100644
+--- a/3d/avatar/avatar.config.json
++++ b/3d/avatar/avatar.config.json
+@@ -9,18 +9,61 @@
+   "texturaMax": 1024,
+   "prefijoHuesos": "mixamorig:",
+   "huesos": {
+-    "Hips": "Hips", "Spine": "Spine", "Spine1": "Spine1", "Spine2": "Spine2", "Neck": "Neck", "Head": "Head",
+-    "LeftShoulder": "LeftShoulder", "LeftArm": "LeftArm", "LeftForeArm": "LeftForeArm", "LeftHand": "LeftHand",
+-    "RightShoulder": "RightShoulder", "RightArm": "RightArm", "RightForeArm": "RightForeArm", "RightHand": "RightHand",
+-    "LeftUpLeg": "LeftUpLeg", "LeftLeg": "LeftLeg", "LeftFoot": "LeftFoot", "LeftToeBase": "LeftToeBase",
+-    "RightUpLeg": "RightUpLeg", "RightLeg": "RightLeg", "RightFoot": "RightFoot", "RightToeBase": "RightToeBase",
+-    "dedos": ["HandIndex1", "HandIndex2", "HandIndex3"]
++    "Hips": "Hips",
++    "Spine": "Spine",
++    "Spine1": "Spine1",
++    "Spine2": "Spine2",
++    "Neck": "Neck",
++    "Head": "Head",
++    "LeftShoulder": "LeftShoulder",
++    "LeftArm": "LeftArm",
++    "LeftForeArm": "LeftForeArm",
++    "LeftHand": "LeftHand",
++    "RightShoulder": "RightShoulder",
++    "RightArm": "RightArm",
++    "RightForeArm": "RightForeArm",
++    "RightHand": "RightHand",
++    "LeftUpLeg": "LeftUpLeg",
++    "LeftLeg": "LeftLeg",
++    "LeftFoot": "LeftFoot",
++    "LeftToeBase": "LeftToeBase",
++    "RightUpLeg": "RightUpLeg",
++    "RightLeg": "RightLeg",
++    "RightFoot": "RightFoot",
++    "RightToeBase": "RightToeBase",
++    "dedos": [
++      "HandIndex1",
++      "HandIndex2",
++      "HandIndex3"
++    ]
+   },
+   "mano": {
+     "_ayuda": "Centro del puño respecto a la muñeca, en metros: «adelante» hacia los dedos y «palma» hacia afuera de la palma. «cierre» = flexión de cada falange al agarrar (radianes).",
+-    "adelante": 0.085, "palma": 0.03, "cierre": [1.05, 1.25, 0.95], "palmaReposo": [0, -1, 0],
+-    "radioAgarre": 0.0145, "_agarre": "radio del mango que abraza la mano (barra olímpica 28 mm). preparar.py crea la forma «mano cerrada» y guarda en el GLB dónde queda el centro del puño."
++    "adelante": 0.085,
++    "palma": 0.03,
++    "cierre": [
++      1.05,
++      1.25,
++      0.95
++    ],
++    "palmaReposo": [
++      0,
++      -1,
++      0
++    ],
++    "radioAgarre": 0.0145,
++    "_agarre": "radio del mango que abraza la mano (barra olímpica 28 mm). preparar.py crea la forma «mano cerrada» y guarda en el GLB dónde queda el centro del puño."
+   },
+-  "short": { "_ayuda": "Alturas relativas a la cadera (m): de la cintura a media pierna", "arriba": 0.035, "abajo": -0.26 },
+-  "piel": { "color": "#d3d5d8", "rugosidad": 0.45, "normal": 1.6 }
+-}
++  "short": {
++    "_ayuda": "Alturas relativas a la cadera (m): de la cintura a media pierna",
++    "arriba": 0.035,
++    "abajo": -0.26
++  },
++  "piel": {
++    "color": "#d3d5d8",
++    "rugosidad": 0.45,
++    "normal": 1.6,
++    "mascara": true,
++    "estilo": "premium"
++  }
++}
+\ No newline at end of file
+diff --git a/3d/preview/grabar.cjs b/3d/preview/grabar.cjs
+index 6a4955f..a71efcb 100644
+--- a/3d/preview/grabar.cjs
++++ b/3d/preview/grabar.cjs
+@@ -34,7 +34,7 @@ const FPS = +fpsArg;
+     await pag.goto(URL + '/3d/preview/index.html');
+     await pag.waitForFunction(() => window.preparar);
+     const carga = cargaDemo(e);
+-    await pag.evaluate((op) => window.preparar(op), { cfg: { clip: e.clip, focos: e.focos }, carga, avatar: '../../assets/3d/avatar.glb', vistas: [0, 1, 2, 3] });
++    await pag.evaluate((op) => window.preparar(op), { cfg: { clip: e.clip, focos: e.focos }, carga, avatar: process.env.AVATAR || '../../assets/3d/avatar.glb', vistas: [0, 1, 2, 3] });
+     const dir = path.join(out, e.clip + '_cuadros'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
+     const dur = await pag.evaluate(() => window.motor._dbg.act.T).then((T) => (T.con + T.arriba + T.exc + T.abajo) * (T.ciclo || 1)); // ciclo: varias repeticiones encadenadas (zancadas caminando)
+     const n = Math.round(dur * FPS * +repArg);
+diff --git a/3d/preview/revisar.cjs b/3d/preview/revisar.cjs
+index fb2ec40..5fc5d9e 100644
+--- a/3d/preview/revisar.cjs
++++ b/3d/preview/revisar.cjs
+@@ -79,6 +79,19 @@ function revisarEnPagina(op) {
+       const e = rig.puntoAgarre(k === 'L' ? 'Left' : 'Right').distanceTo(a.grip);
+       medidas['agarre' + k] = Math.max(medidas['agarre' + k] || 0, +e.toFixed(3));
+       if (e > 0.02) add({ tipo: 'agarre', que: 'mano ' + k, p, dist: +e.toFixed(3) });
++      // dedos de verdad: cada falange debe quedar pegada al mango (ni dentro ni flotando)
++      if (rig.manos && a.eje && (a.cierre == null || a.cierre >= 0.9)) { // con la mano entreabierta (rack, goblet) no se exige el cierre
++        const l = k === 'L' ? 'Left' : 'Right', eje = a.eje.clone().normalize(), r = rig.manos.ultimo[k];
++        const g0 = rig.puntoAgarre(l), dd = (b) => { const w = b.getWorldPosition(new T()).sub(g0); w.addScaledVector(eje, -w.dot(eje)); return w.length(); };
++        let dentro = 0, lejos = 0;
++        for (const d of ['Index', 'Middle', 'Ring', 'Pinky']) {
++          const c = rig.manos.cad[l][d];
++          for (const j of [1, 2, 3]) { const x = dd(c[j]) - r; if (x < 0.002) dentro = Math.max(dentro, +(0.002 - x).toFixed(3)); if (x > 0.03) lejos = Math.max(lejos, +x.toFixed(3)); }
++        }
++        medidas['dedos' + k] = Math.max(medidas['dedos' + k] || 0, lejos);
++        if (dentro) add({ tipo: 'dedos', que: 'falange dentro del mango ' + k, p, dist: dentro });
++        if (lejos) add({ tipo: 'dedos', que: 'dedos sin cerrar ' + k, p, dist: lejos });
++      }
+     }
+     // 2. colisiones
+     const eq = act.eq;
+@@ -230,6 +243,7 @@ function revisarEnPagina(op) {
+   let lista = reg.lista;
+   if (process.env.SOLO) { const s = process.env.SOLO.split(','); lista = lista.filter((e) => s.includes(e.clip)); }
+   if (process.env.GRUPO) lista = lista.filter((e) => e.grupo === process.env.GRUPO);
++  if (process.env.PARTE) { const [i, n] = process.env.PARTE.split('/').map(Number); lista = lista.filter((e, j) => j % n === i); } // PARTE=0/4: para correr en paralelo
+   const vistos = new Set(); lista = lista.filter((e) => (vistos.has(e.clip) ? false : vistos.add(e.clip)));
+   const res = [];
+   for (const e of lista) {
+@@ -237,7 +251,7 @@ function revisarEnPagina(op) {
+     if (carga.tipo === 'barra') carga.barra = e.e === 'B' ? 20 : 0;
+     await pag.goto(URL + '/3d/preview/index.html');
+     await pag.waitForFunction(() => window.preparar);
+-    await pag.evaluate((op) => { window.__carga = op.carga; return window.preparar(op); }, { cfg: { clip: e.clip, focos: [] }, carga, avatar: '../../assets/3d/avatar.glb', vistas: [0], ancho: 200, alto: 200 });
++    await pag.evaluate((op) => { window.__carga = op.carga; return window.preparar(op); }, { cfg: { clip: e.clip, focos: [] }, carga, avatar: process.env.AVATAR || '../../assets/3d/avatar.glb', vistas: [0], ancho: 200, alto: 200 });
+     // el equipo termina de colocar los discos (animación de carga)
+     await pag.evaluate(() => { for (let i = 0; i < 30; i++) window.motor.avanzar(0.05); });
+     const r = await pag.evaluate(revisarEnPagina);
+diff --git a/3d/src/biblioteca.js b/3d/src/biblioteca.js
+index a4fd1bc..ab1de0d 100644
+--- a/3d/src/biblioteca.js
++++ b/3d/src/biblioteca.js
+@@ -56,10 +56,17 @@ export const pie = (x, z, dir = n(0, 0, 1), y = 0.085, arriba = null) => ({ tobi
+ 
+ // tumbado boca arriba sobre un banco a altura «banco»: glúteos y parte alta de la espalda apoyados (sin hundirse)
+ export function tumbado(M, banco, z = 0.2) {
+-  const L = M.dyPecho, dz = M.dzPecho, quiere = M.espaldaZ(0) - M.atrasHips; // Spine2 sobre el banco lo que sobresale su espalda
+-  // y(Spine2) - y(Hips) = L·cos(θ) − dz·sin(θ) con θ ≈ −90°
++  const L = M.dyPecho, dz = M.dzPecho;
++  // cada punto de la espalda (dy sobre Spine2, «sale» por detrás) girado θ ≈ −90° queda a y = (L+dy)·cos θ − (dz−sale)·sin θ del
++  // hueso Hips; el más bajo de la espalda alta (no solo el de Spine2: con una espalda musculosa los omóplatos sobresalen 4 cm
++  // más) se apoya en el banco, a −atrasHips como los glúteos
++  const perfil = (M.espalda || [[0, M.espaldaZ(0)]]).filter(([dy]) => dy >= -0.05 && dy <= 0.25);
+   let mejor = -90, err = 9;
+-  for (let t = -100; t <= -70; t += 0.25) { const r = t * RAD, e = Math.abs(L * Math.cos(r) - dz * Math.sin(r) - quiere); if (e < err) { err = e; mejor = t; } }
++  for (let t = -100; t <= -70; t += 0.25) {
++    const r = t * RAD, c = Math.cos(r), s = Math.sin(r);
++    let bajo = 9; for (const [dy, sale] of perfil) bajo = Math.min(bajo, (L + dy) * c - (dz - sale) * s);
++    const e = Math.abs(bajo + M.atrasHips - 0.008); if (e < err) { err = e; mejor = t; } // 8 mm: la espalda alta se arquea al empujar
++  }
+   return { pelvis: V(0, banco + M.atrasHips + 0.004, z), pitch: mejor };
+ }
+ // altura del agarre (y) a la que el codo queda a «grados» con la mano orientada como «mn», agarre en (x, ?, z)
+@@ -504,7 +511,7 @@ SPECS.pressBanca = {
+   musculos: [['pecho_med', 'pecho_inf'], ['triceps'], ['delt_ant']],
+   tempo: { con: 1, arriba: 0.3, exc: 1.8, abajo: 0.25 },
+   banco: 0.44,
+-  cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3 - 2 * p, cabeza: 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
++  cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, giro: M.giroHombros, curva: -3 - 2 * p, cabeza: 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
+   ancho(A) { return Math.max(0.38, Math.abs(A.hombro.L.x) * 1.8); },
+   barra(p, A, M) {
+     const ancho = this.ancho(A), sh = A.hombroM, lat = ancho - Math.abs(A.hombro.L.x);
+diff --git a/3d/src/equipo.js b/3d/src/equipo.js
+index e1a6d28..3b74be4 100644
+--- a/3d/src/equipo.js
++++ b/3d/src/equipo.js
+@@ -348,6 +348,7 @@ export class Kettlebell {
+     this.kg = w;
+     for (const c of [...this.grupo.children]) { this.grupo.remove(c); c.geometry.dispose(); }
+     const d = 0.165 * Math.cbrt(w / 8), R = d / 2, hw = Math.max(0.12, 0.62 * d), hh = 0.05 + 0.25 * d, ra = 0.0165 + 0.004 * Math.cbrt(w / 8);
++    this.radio = ra; // los dedos del avatar se cierran con este radio
+     const m = this.mats.hierro || this.mats.marco;
+     const asa = new THREE.Mesh(new THREE.CylinderGeometry(ra, ra, hw, 14), m); asa.rotation.z = Math.PI / 2; this.grupo.add(asa);
+     for (const s of [1, -1]) {
+diff --git a/3d/src/familias/pecho.js b/3d/src/familias/pecho.js
+index cd51c86..57ace13 100644
+--- a/3d/src/familias/pecho.js
++++ b/3d/src/familias/pecho.js
+@@ -74,7 +74,7 @@ function press(o = {}) {
+     equipo: o.manc ? { tipo: 'mancuernas' } : { tipo: 'barra' },
+     musculos: ang > 0 ? [['pecho_sup'], ['delt_ant'], ['triceps']] : ang < 0 ? [['pecho_inf', 'pecho_med'], ['triceps']] : [['pecho_med', 'pecho_inf'], ['triceps'], ['delt_ant']],
+     tempo: { con: 1, arriba: 0.3, exc: 1.8, abajo: 0.25 },
+-    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3 - 2 * p, cabeza: ang > 0 ? 0 : 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
++    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: M.giroHombros, curva: -3 - 2 * p, cabeza: ang > 0 ? 0 : 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
+     // abajo (ronda 5): la barra toca el pecho (media-baja) o la mancuerna queda a la altura del pecho, al lado. El agarre es
+     // ~1,5× el ancho de hombros y la muñeca va algo extendida (la barra en la base de la palma, sobre el antebrazo), y el codo
+     // se resuelve con IK a «abd»° del tronco y algo por debajo del plano del pecho. Antes el antebrazo se forzaba vertical con la
+@@ -161,7 +161,7 @@ function aperturas(o = {}) {
+     equipo: { tipo: 'mancuernas' },
+     musculos: ang > 0 ? [['pecho_sup'], ['delt_ant']] : ang < 0 ? [['pecho_inf', 'pecho_med']] : [['pecho_med'], ['delt_ant']],
+     tempo: TEMPO.aislado,
+-    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3, cabeza: ang > 0 ? 0 : 4 }; },
++    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: M.giroHombros, curva: -3, cabeza: ang > 0 ? 0 : 4 }; },
+     manos(p, A) {
+       const q = suave(p);
+       // en el marco del pecho: z = fuera del pecho (hacia arriba tumbado), x = lado
+@@ -181,7 +181,7 @@ SPECS.aperturasDeclinadas = aperturas({ ang: -15 });
+ /* ---------- PULLOVER: una mancuerna con las dos manos, de encima del pecho a detrás de la cabeza ---------- */
+ SPECS.pullover = {
+   equipo: { tipo: 'mancuernas', manos: ['G'] }, musculos: [['pecho_med', 'dorsal'], ['triceps']], tempo: TEMPO.lento,
+-  cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3, cabeza: 4 }; },
++  cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, giro: M.giroHombros, curva: -3, cabeza: 4 }; },
+   manos(p, A) {
+     const q = suave(p);
+     // p = 0 brazos estirados detrás de la cabeza (casi en línea con el tronco), p = 1 sobre el pecho
+@@ -307,8 +307,15 @@ function flexiones(o = {}) {
+       // ronda 5: el tobillo sube para que la bola del pie apoye y los dedos se doblan sobre el apoyo (antes las puntas
+       // atravesaban el suelo 11 cm, o el cajón en las declinadas)
+       const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = yPie + 0.155;
+-      const yBot = M.frenteZ(M.hombro.y - M.dyPecho) + 0.13;
+-      const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + (o.diamante ? -0.09 : 0.02); // ronda 3 #192: en diamante las manos van bajo el esternón
++      // abajo apoya lo que más sobresale del pecho (no la altura del hombro: en un avatar con el hombro alto el pecho sobresale más abajo)
++      const hY = M.hombro.y - M.dyPecho; let fr = 0; for (let dy = hY - 0.2; dy <= hY + 1e-6; dy += 0.02) fr = Math.max(fr, M.frenteZ(dy));
++      const yBot = fr + 0.13;
++      // las manos bajan hacia los pies lo necesario para que abajo el codo quede a ~70° (con el brazo largo y el antebrazo corto
++      // quedaba a 33°, con el brazo arrugado); hasta 12 cm, a la altura de la parte baja del pecho
++      const yW0 = M.palma + 0.032, dx0 = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), a = M.brazo, b = M.antebrazo;
++      const dNec = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(70 * RAD)), dzNec = Math.sqrt(Math.max(0, dNec ** 2 - (yBot - yW0) ** 2 - dx0 ** 2));
++      const baja = o.diamante ? 0 : Math.min(0.12, Math.max(0, dzNec + 0.02));
++      const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + (o.diamante ? -0.09 : 0.02 - baja); // ronda 3 #192: en diamante las manos van bajo el esternón
+       // v208: arriba el hombro no puede pasar del alcance real del brazo (antes las manos se despegaban del suelo y daban un salto)
+       const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = (o.decl ? 0.99 : 0.998) * (M.brazo + M.antebrazo), yW = M.palma + 0.032; // muñeca con la mano plana en el suelo
+       let lo = yBot, hi = yBot + 1;
+@@ -321,7 +328,7 @@ function flexiones(o = {}) {
+       const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch));
+       // ronda 5: giro −2,4° como en el press: el tronco del avatar viene algo girado y el hombro derecho quedaba 2 cm más bajo
+       // (el brazo derecho no llegaba a estirarse arriba: codo a 138°)
+-      return { pelvis: V(0, g.y - off.y, g.zS - 0.5 - off.z), pitch, giro: -2.4, curva: 0, cabeza: -10 };
++      return { pelvis: V(0, g.y - off.y, g.zS - 0.5 - off.z), pitch, giro: M.giroHombros, curva: 0, cabeza: -10 };
+     },
+     manos(p, A, M) {
+       const g = this.geo(0, M), r = {}, x = o.diamante ? 0.07 : Math.abs(A.hombro.L.x) * 1.45;
+diff --git a/3d/src/main.js b/3d/src/main.js
+index b9d000e..6c03da5 100644
+--- a/3d/src/main.js
++++ b/3d/src/main.js
+@@ -101,7 +101,7 @@ export function crearMotor(cont, op = {}) {
+   if (op.avatar) {
+     cargarAvatar(op.avatar, CFG_AVATAR).then(({ raiz, mallas, rig }) => {
+       if (!vivo) return;
+-      const mat = materialPielAvatar(mallas[0].material.normalMap, CFG_AVATAR.piel);
++      const mat = materialPielAvatar(mallas[0].material.normalMap, Object.assign({ altura: rig.M.altura }, CFG_AVATAR.piel), mallas[0].material.emissiveMap, mallas[0].geometry);
+       mallas.forEach((o) => { o.material.dispose(); o.material = mat; });
+       avatarReal = { raiz, mallas, mat };
+       const previo = (act && act.cfg) || pedido;
+@@ -198,10 +198,11 @@ export function crearMotor(cont, op = {}) {
+     return eq;
+   }
+   const _qe = new THREE.Quaternion();
+-  function moverEquipoNuevo(def, eq, p, ag, dt) {
++  function moverEquipoNuevo(def, eq, p, ag, dt, corr) {
+     if (eq.tipo === 'barra' || eq.tipo === 'disco') {
+       const b = def.barra(p);
+       eq.obj.grupo.position.copy(b.pos);
++      if (corr && eq.tipo === 'barra') eq.obj.grupo.position.add(corr);
+       eq.obj.grupo.quaternion.setFromUnitVectors(V(1, 0, 0), b.eje.clone().normalize());
+       eq.obj.actualizar(dt); eq.obj.grupo.updateMatrixWorld(true);
+     } else if (eq.manc) {
+@@ -484,6 +485,12 @@ export function crearMotor(cont, op = {}) {
+     if (op.alCuadro) op.alCuadro();
+     seguir();
+   }
++  // radio del mango que agarra cada mano (mancuernas: según su peso; lo demás: el de la barra)
++  function radioMano(eq, k, def) {
++    if (eq.tipo === 'mancuerna' && eq.mundo && eq.obj.radio && k === (def.mano || 'R')) return eq.obj.radio;
++    if (eq.manc) { const m = eq.manc.find((x) => x.k === k); if (m && m.o.radio) return m.o.radio; }
++    return 0;
++  }
+   function paso(dt, ahora) {
+     const { def, T, accion } = act;
+     mixer.update(dt);
+@@ -502,10 +509,25 @@ export function crearMotor(cont, op = {}) {
+     cuerpo.raiz.updateMatrixWorld(true);
+     // manos al agarre (IK en vivo) y equipo siguiendo la fase
+     const ag = def.agarres(p);
+-    for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre);
++    for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre, ag[k].radio || radioMano(act.eq, k, def));
+     cuerpo.raiz.updateMatrixWorld(true);
++    // el equipo va donde de verdad quedó el puño: si el brazo no llega del todo (≤ 2 cm), la barra o el mango se acercan
++    // a la mano en vez de quedar los dedos hundidos o flotando (la revisión sigue avisando si pasa de 2 cm)
++    let corr = null;
++    if (cuerpo.rig && cuerpo.rig.manos) {
++      for (const k of ['L', 'R']) {
++        const a = ag[k];
++        if (!a || (a.cierre != null && a.cierre < 0.5)) continue;
++        const pa = cuerpo.rig.puntoAgarre(k === 'L' ? 'Left' : 'Right'), d = pa.clone().sub(a.grip);
++        const e = d.length();
++        if (e < 1e-5 || e > 0.06) continue;
++        d.multiplyScalar(e < 0.04 ? 1 : 1 - (e - 0.04) / 0.02); // hasta 4 cm del todo y luego se desvanece (sin saltos)
++        ag[k] = Object.assign({}, a, { grip: a.grip.clone().add(d) });
++        corr = corr ? corr.add(d).multiplyScalar(0.5) : d;
++      }
++    }
+     const eq = act.eq;
+-    if (eq.nuevo) moverEquipoNuevo(def, eq, p, ag, dt);
++    if (eq.nuevo) moverEquipoNuevo(def, eq, p, ag, dt, corr);
+     else if (eq.tipo === 'barra') { eq.obj.grupo.position.copy(def.barra(p).pos); eq.obj.actualizar(dt); eq.obj.grupo.updateMatrixWorld(true); }
+     else if (eq.tipo === 'mancuerna') {
+       if (eq.mundo) { // avatar real: la mancuerna va en el centro del puño, con el mango a lo largo del agarre
+@@ -644,7 +666,7 @@ export function crearMotor(cont, op = {}) {
+   }
+ 
+   return {
+-    _dbg: { escena, camara, renderer, get cuerpo() { return cuerpo; }, get defs() { return defs; }, composer, get act() { return act; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; } },
++    _dbg: { escena, camara, renderer, get cuerpo() { return cuerpo; }, get defs() { return defs; }, composer, get act() { return act; }, get piel() { return uPiel; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; } },
+     ejercicio,
+     carga(c) { carga = c; aplicarCarga(); },
+     estudio(b) { ESTUDIO.on = !!b; },
+diff --git a/3d/src/manos.js b/3d/src/manos.js
+new file mode 100644
+index 0000000..5a3388f
+--- /dev/null
++++ b/3d/src/manos.js
+@@ -0,0 +1,188 @@
++// LODE · manos con dedos de verdad: cada dedo se cierra alrededor del mango (barra, mancuerna, maneral)
++// hasta tocarlo, falange por falange, con el grosor real de la malla. Funciona con cualquier avatar que traiga
++// las 5 cadenas de Mixamo (HandThumb/Index/Middle/Ring/Pinky 1-4); si no las trae, devuelve null.
++// Todo se calcula en el marco «convencional» de la mano (x = de lado a lado, y = hacia los dedos, z = afuera de la palma)
++// y se guarda por radio de mango: en cada cuadro solo se componen unos pocos cuaterniones.
++import * as THREE from 'three';
++
++const V = (x, y, z) => new THREE.Vector3(x, y, z);
++const DEDOS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
++const X = V(1, 0, 0), Z = V(0, 0, 1);
++// flexión máxima de cada falange (grados) y cuánto se juntan los dedos al cerrar (0 = nada, 1 = paralelos)
++const MAX = [95, 110, 90], MAX_P = [60, 75, 80], JUNTAR = 0.9;
++
++export function crearManos(raiz, porNombre, pref, R, C, H, radio0) {
++  const lados = ['Left', 'Right'];
++  const cad = {};
++  for (const l of lados) {
++    cad[l] = {};
++    for (const d of DEDOS) {
++      const c = [1, 2, 3, 4].map((i) => porNombre[pref + l + 'Hand' + d + i]);
++      if (c.some((b) => !b)) return null;
++      cad[l][d] = c;
++    }
++  }
++  let malla = null;
++  raiz.traverse((o) => { if (!malla && o.isSkinnedMesh) malla = o; });
++  if (!malla) return null;
++
++  /* ---------- medidas del reposo, en el marco de cada mano ---------- */
++  const base = {};
++  for (const l of lados) {
++    const qi = C[l + 'Hand'].clone().invert(), p0 = R[l + 'Hand'].p;
++    const loc = (p) => p.clone().sub(p0).applyQuaternion(qi);
++    const b = { pts: {}, od: {}, grosor: {}, qi, loc };
++    for (const d of DEDOS) {
++      b.pts[d] = cad[l][d].map((h) => loc(h.getWorldPosition(V(0, 0, 0))));
++      b.od[d] = cad[l][d].slice(0, 3).map((h) => qi.clone().multiply(h.getWorldQuaternion(new THREE.Quaternion())));
++      b.grosor[d] = [[], [], []];
++    }
++    b.palma = [];
++    base[l] = b;
++  }
++  // grosor de cada falange y superficie de la palma, medidos en la malla (vértices de cada hueso)
++  {
++    const sk = malla.skeleton, si = malla.geometry.attributes.skinIndex, sw = malla.geometry.attributes.skinWeight;
++    const ref = new Map();
++    for (const l of lados) {
++      ref.set(sk.bones.indexOf(H[l + 'Hand']), { l, palma: true });
++      for (const d of DEDOS) cad[l][d].slice(0, 3).forEach((h, j) => ref.set(sk.bones.indexOf(h), { l, d, j }));
++    }
++    sk.update();
++    const v = V(0, 0, 0);
++    for (let i = 0; i < si.count; i++) {
++      let best = 0, bi = -1;
++      for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > best) { best = w; bi = si.getComponent(i, j); } }
++      const r = best > 0.6 && ref.get(bi);
++      if (!r) continue;
++      const b = base[r.l];
++      const q = b.loc(malla.getVertexPosition(i, v).applyMatrix4(malla.matrixWorld));
++      if (r.palma) { b.palma.push(q); continue; }
++      const P = b.pts[r.d], a = P[r.j], ab = P[r.j + 1].clone().sub(a), t = q.clone().sub(a).dot(ab) / ab.lengthSq();
++      if (t < 0.15 || t > 0.85) continue;
++      b.grosor[r.d][r.j].push(q.clone().sub(a).addScaledVector(ab, -t).length());
++    }
++  }
++  const mediana = (a, def) => { if (!a.length) return def; a.sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
++  for (const l of lados) {
++    const b = base[l];
++    for (const d of DEDOS) b.grosor[d] = b.grosor[d].map((a, j) => Math.min(0.0105, mediana(a, [0.009, 0.008, 0.007][j]))); // la base del pulgar incluye la eminencia tenar: tope de 1 cm
++    // nudillos (cabeza de la falange proximal de índice a meñique) y superficie de la palma bajo ellos
++    const nud = DEDOS.slice(1).map((d) => b.pts[d][0]);
++    const xs = nud.map((p) => p.x), yN = nud.reduce((s, p) => s + p.y, 0) / 4;
++    const x0 = Math.min(...xs), x1 = Math.max(...xs);
++    const yG = yN - 0.012;
++    const zs = b.palma.filter((p) => p.y > yG - 0.03 && p.y < yN && p.x > x0 && p.x < x1).map((p) => p.z).sort((u, w) => u - w);
++    const zPalma = zs.length ? zs[Math.floor(zs.length * 0.9)] : 0.02;
++    b.g0 = V((x0 + x1) / 2, yG, zPalma);
++  }
++  // puño simétrico: las dos manos con el mismo centro (espejo en x)
++  {
++    const gl = base.Left.g0, gr = base.Right.g0;
++    const m = V((gl.x - gr.x) / 2, (gl.y + gr.y) / 2, (gl.z + gr.z) / 2);
++    base.Left.g0 = m.clone(); base.Right.g0 = m.clone().setX(-m.x);
++  }
++  const centro = (k, r) => base[k === 'L' ? 'Left' : 'Right'].g0.clone().setZ(base[k === 'L' ? 'Left' : 'Right'].g0.z + (r || radio0));
++
++  /* ---------- cierre alrededor de un mango de radio r (se calcula una vez por radio) ---------- */
++  const _q = new THREE.Quaternion();
++  const girar = (pts, desde, piv, eje, ang) => { _q.setFromAxisAngle(eje, ang); for (let i = desde; i < pts.length; i++) pts[i].sub(piv).applyQuaternion(_q).add(piv); };
++  // cada falange gira hasta que su punta llega a la superficie del mango (sin hundirse más de 3 mm por el medio)
++  // distancia de un segmento al eje del mango (recta por g con dirección x)
++  const distEje = (a, b, g) => {
++    let m = 1e9;
++    for (let t = 0.3; t <= 1.0001; t += 0.1) { const y = a.y + (b.y - a.y) * t - g.y, z = a.z + (b.z - a.z) * t - g.z; m = Math.min(m, Math.hypot(y, z)); }
++    return m;
++  };
++  const distRecta = (a, b, g) => { // para el pulgar: misma recta, en 3D
++    let m = 1e9;
++    for (let t = 0.3; t <= 1.0001; t += 0.1) { const p = a.clone().lerp(b, t); m = Math.min(m, Math.hypot(p.y - g.y, p.z - g.z)); }
++    return m;
++  };
++  const cache = new Map();
++  function resolver(l, r) {
++    const key = l + Math.round(r * 2000);
++    if (cache.has(key)) return cache.get(key);
++    const b = base[l], g = b.g0.clone().setZ(b.g0.z + r), pasos = {}, curvo = {};
++    for (const d of [...DEDOS.slice(1), 'Thumb']) {
++      const P = b.pts[d].map((p) => p.clone()), lista = [];
++      if (d !== 'Thumb') {
++        // juntar los dedos: girar alrededor de la normal de la palma hacia la dirección de la mano
++        const d0 = P[1].clone().sub(P[0]);
++        const lat = Math.atan2(d0.x, d0.y), fi = lat * JUNTAR;
++        girar(P, 1, P[0].clone(), Z, fi);
++        lista.push({ eje: Z.clone(), ang: fi });
++        const eje = X.clone(); // todos los dedos se doblan en el mismo plano, perpendicular al mango
++        for (let j = 0; j < 3; j++) {
++          const R0 = r + b.grosor[d][j] * 0.92;
++          let ang = 0;
++          const paso = Math.PI / 180 * 1.5;
++          while (ang < MAX[j] * Math.PI / 180 && Math.hypot(P[j + 1].y - g.y, P[j + 1].z - g.z) > R0 && distEje(P[j], P[j + 1], g) > R0 - 0.003) { girar(P, j + 1, P[j].clone(), eje, paso); ang += paso; }
++          lista.push({ eje: eje.clone(), ang });
++        }
++      } else {
++        // pulgar: la base va por el lado de la palma (cerca del mango, del lado de la muñeca) y las falanges cruzan por
++        // encima de los dedos cerrados hasta descansar sobre las puntas de índice y medio (agarre envolvente)
++        const I = curvo.Index, Me = curvo.Middle;
++        const sobre = I[2].clone().add(I[3]).add(Me[2]).add(Me[3]).multiplyScalar(0.25);
++        const rad = V(0, sobre.y - g.y, sobre.z - g.z).normalize();
++        let extra = b.grosor.Index[2] + b.grosor[d][2] * 0.8, Q = null, P2 = null;
++        const lim = MAX_P.map((a) => a * Math.PI / 180);
++        const angQ = (q) => 2 * Math.acos(Math.min(1, Math.abs(q.w)));
++        for (let intento = 0; intento < 5; intento++) {
++          const meta = sobre.clone().addScaledVector(rad, extra);
++          const w = V(b.pts[d][1].x, g.y - 0.6 * (r + b.grosor[d][0] + 0.004), g.z + 0.8 * (r + b.grosor[d][0] + 0.004));
++          P2 = b.pts[d].map((p) => p.clone());
++          Q = [0, 1, 2].map(() => new THREE.Quaternion());
++          const tot = [0, 1, 2].map(() => new THREE.Quaternion());
++          const rotar = (k, hacia, ref) => {
++            const a = P2[ref].clone().sub(P2[k]).normalize(), t = hacia.clone().sub(P2[k]).normalize();
++            const q = new THREE.Quaternion().setFromUnitVectors(a, t);
++            const nuevo = q.clone().multiply(tot[k]);
++            if (angQ(nuevo) > lim[k]) { const lleva = angQ(tot[k]), f = Math.max(0, lim[k] - lleva) / Math.max(1e-6, angQ(q)); q.identity().slerp(new THREE.Quaternion().setFromUnitVectors(a, t), Math.min(1, f)); }
++            tot[k].premultiply(q);
++            for (let m = k + 1; m < 4; m++) P2[m].sub(P2[k]).applyQuaternion(q).add(P2[k]);
++            for (let m = k; m < 3; m++) Q[m].premultiply(q);
++          };
++          rotar(0, w, 1);
++          for (let it = 0; it < 16; it++) { rotar(2, meta, 3); rotar(1, meta, 3); }
++          let pen = 0;
++          for (let k = 1; k < 3; k++) pen = Math.max(pen, r + b.grosor[d][k] * 0.85 - distRecta(P2[k], P2[k + 1], g));
++          if (pen <= 0.001) break;
++          extra += pen;
++        }
++        P.splice(0, 4, ...P2);
++        lista.Q = Q; lista.P = P2.map((p) => p.toArray().map((x) => +x.toFixed(3))); lista.meta = sobre.clone().addScaledVector(rad, extra).toArray().map((x) => +x.toFixed(3)); lista.g = g.toArray().map((x) => +x.toFixed(3));
++      }
++      curvo[d] = P;
++      pasos[d] = lista;
++    }
++    cache.set(key, pasos);
++    return pasos;
++  }
++
++  /* ---------- poner los dedos (qM = rotación convencional de la mano, qH = rotación real del hueso de la mano) ---------- */
++  const ultimo = { L: radio0, R: radio0 };
++  const _a = new THREE.Quaternion(), _w = new THREE.Quaternion(), _p = new THREE.Quaternion();
++  function cerrar(l, k, qM, qH, r, kC) {
++    r = r || radio0;
++    ultimo[k] = r;
++    const b = base[l], pasos = resolver(l, r);
++    for (const d of DEDOS) {
++      const lista = pasos[d], c = cad[l][d];
++      const acum = new THREE.Quaternion(); // rotación acumulada en el marco de la mano
++      let i0 = 0;
++      if (d !== 'Thumb') { acum.setFromAxisAngle(lista[0].eje, lista[0].ang * kC); i0 = 1; }
++      _p.copy(qH);
++      for (let j = 0; j < 3; j++) {
++        if (lista.Q) acum.identity().slerp(lista.Q[j], kC);
++        else { const s = lista[i0 + j]; acum.premultiply(_a.setFromAxisAngle(s.eje, s.ang * kC)); }
++        _w.copy(qM).multiply(acum).multiply(b.od[d][j]);
++        c[j].quaternion.copy(_p.clone().invert().multiply(_w));
++        _p.copy(_w);
++      }
++    }
++    cad[l].Thumb[0].parent.updateMatrixWorld(true);
++  }
++  return { G: { L: centro("L"), R: centro("R") }, centro, cerrar, ultimo, cad, base, resolver };
++}
+diff --git a/3d/src/materiales.js b/3d/src/materiales.js
+index 93e69cc..8fa99ec 100644
+--- a/3d/src/materiales.js
++++ b/3d/src/materiales.js
+@@ -1,6 +1,19 @@
+ import * as THREE from 'three';
+ 
+ const N = 22; // 21 músculos + «ninguno»
++import MUSCULOS from '../avatar/musculos.config.json';
++// dirección de la fibra de cada músculo (lado izquierdo, +X; en el derecho se refleja), en ejes del cuerpo: x lateral, y arriba, z adelante
++const FIBRA_DIR = (() => {
++  const d = Array.from({ length: N }, () => new THREE.Vector3(0, 1, 0));
++  const extra = { pecho_sup: [1, 0.3, 0], pecho_med: [1, 0, 0], pecho_inf: [1, -0.3, 0], abs_sup: [0, 1, 0], abs_inf: [0, 1, 0] };
++  const vistos = new Set();
++  for (const r of MUSCULOS.reglas) {
++    const i = MUSCULOS.ids.indexOf(r.m);
++    if (i > 0 && r.fibra && !vistos.has(i)) { d[i].fromArray(r.fibra).normalize(); vistos.add(i); }
++  }
++  for (const k in extra) { const i = MUSCULOS.ids.indexOf(k); if (i > 0) d[i].fromArray(extra[k]).normalize(); }
++  return d;
++})();
+ 
+ // Piel satinada gris-blanca: un solo material y una sola pasada.
+ // Por músculo: intensidad y color (uniforms), emisivo rojo-naranja con núcleo rosado, estrías y borde fresnel brillante.
+@@ -143,7 +156,7 @@ export function liberarSombra() { if (texSombra) { texSombra.dispose(); texSombr
+ // La intensidad y el color de cada músculo se leen en el vertex shader y se interpolan: el borde del brillo queda suave
+ // aunque la máscara sea por vértice. _fibra = coordenada de las estrías. MeshStandard (no Physical): el sheen se imita
+ // con el fresnel, que en iPhone cuesta mucho menos.
+-export function materialPielAvatar(normalMap, cfg = {}) {
++export function materialPielAvatar(normalMap, cfg = {}, distMap = null, geo = null) {
+   const u = {
+     uInt: { value: new Float32Array(N) },
+     uCol: { value: Array.from({ length: N }, () => new THREE.Color(1, 0.3, 0.12)) },
+@@ -158,19 +171,65 @@ export function materialPielAvatar(normalMap, cfg = {}) {
+   });
+   const kN = cfg.normal != null ? cfg.normal : 1.6;
+   m.normalScale.set(kN, -kN); // el mapa viene en convención OpenGL (+Y) y GLTFLoader no trae tangentes
++  // avatar nuevo (prueba): «mascara» = el id del músculo va en el alfa del mapa normal (id·12) con borde nítido en el
++  // surco de la escultura; «estilo: fibra» = el músculo que trabaja se ve rojo con fibras finas (referencia de Alejandro)
++  const mascara = !!(cfg.mascara && normalMap), fibra = cfg.estilo === 'fibra', premium = cfg.estilo === 'premium';
++  u.uT = { value: 0 };
++  u.uFibD = { value: FIBRA_DIR };
++  if (distMap) { distMap.colorSpace = THREE.NoColorSpace; distMap.needsUpdate = true; }
++  u.uDist = { value: distMap };
++  // contracción: centro de cada músculo en reposo (lado derecho, x > 0) para que sus bandas se junten hacia el vientre
++  // del músculo al contraer y se separen al estirar; uEsc = unidades de la malla por metro
++  u.uCen = { value: Array.from({ length: N }, () => new THREE.Vector3()) };
++  u.uEsc = { value: 1 };
++  if (geo && geo.attributes._musculo) {
++    const pos = geo.attributes.position, mu = geo.attributes._musculo, n = new Float32Array(N);
++    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); if (x <= 0) continue; const id = Math.round(mu.getX(i)); if (id <= 0 || id >= N) continue; u.uCen.value[id].x += x; u.uCen.value[id].y += pos.getY(i); u.uCen.value[id].z += pos.getZ(i); n[id]++; }
++    for (let id = 1; id < N; id++) if (n[id]) u.uCen.value[id].multiplyScalar(1 / n[id]);
++    geo.computeBoundingBox(); u.uEsc.value = (geo.boundingBox.max.y - geo.boundingBox.min.y) / (cfg.altura || 1.8);
++  }
++  if (premium) m.onBeforeRender = () => { u.uT.value = performance.now() / 1000; };
++  if (mascara || fibra || premium) m.defines = Object.assign({}, m.defines, mascara ? { MASCARA: '' } : {}, fibra ? { FIBRA_ROJA: '' } : {}, premium && distMap ? { PREMIUM: '' } : {});
+   m.onBeforeCompile = (sh) => {
+     Object.assign(sh.uniforms, u);
+     sh.vertexShader = sh.vertexShader
+       .replace('#include <common>', `#include <common>
+ attribute float _musculo; attribute float _fibra; attribute float _short;
+ uniform float uInt[${N}]; uniform vec3 uCol[${N}];
+-varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort;`)
++varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort; varying vec3 vRest;
++#ifdef PREMIUM
++uniform sampler2D uDist; uniform float uPulso; uniform float uEsc;
++#ifdef MASCARA
++uniform sampler2D normalMap;
++#endif
++#endif`)
+       .replace('#include <begin_vertex>', `#include <begin_vertex>
+-{ int i = int(_musculo + .5); vInt = uInt[i]; vCol = uCol[i]; vFib = _fibra; vShort = _short; }`);
++vRest = position;
++{ int i = int(_musculo + .5); vInt = uInt[i]; vCol = uCol[i]; vFib = _fibra; vShort = _short;
++#ifdef PREMIUM
++  // el músculo que trabaja se abulta al contraer (hasta ~7 mm en el vientre) y se aplana un poco al estirar
++  float kv = vInt;
++#ifdef MASCARA
++  { ivec2 ts = textureSize(normalMap, 0); int id = clamp(int(texelFetch(normalMap, clamp(ivec2(vNormalMapUv * vec2(ts)), ivec2(0), ts - 1), 0).a * 23.1818 + .5) - 1, 0, ${N - 1}); kv = uInt[id]; }
++#endif
++  if (kv > .002) {
++    float dv = textureLod(uDist, vNormalMapUv, 0.).r * 24.;
++    float perfil = smoothstep(1., 20., dv);
++    transformed += normal * kv * perfil * (uPulso * .011 - .002) * uEsc;
++  }
++#endif
++}`);
+     sh.fragmentShader = sh.fragmentShader
+       .replace('#include <common>', `#include <common>
+ varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort;
+-uniform float uPulso; uniform vec3 uRim; uniform float uRimFuerza; uniform vec3 uShort;`)
++uniform float uPulso; uniform vec3 uRim; uniform float uRimFuerza; uniform vec3 uShort;
++uniform float uT; varying vec3 vRest;
++#ifdef PREMIUM
++uniform sampler2D uDist; uniform vec3 uFibD[${N}]; uniform vec3 uCen[${N}]; uniform float uEsc;
++#endif
++#ifdef MASCARA
++uniform float uInt[${N}]; uniform vec3 uCol[${N}];
++#endif`)
+       .replace('#include <color_fragment>', `#include <color_fragment>
+ float enShort = smoothstep(-.004, .004, vShort);
+ diffuseColor.rgb = mix(diffuseColor.rgb, uShort, enShort);`)
+@@ -184,9 +243,72 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
+   float arriba = clamp(normal.y * .5 + .55, 0., 1.);
+   totalEmissiveRadiance += uRim * fr * uRimFuerza * (.25 + .75 * arriba) * (1. - .7 * enShort);
+   totalEmissiveRadiance += vec3(.9, .92, .96) * pow(1. - ndv, 1.6) * .06 * (1. - enShort); // satinado
+-  float k = vInt * (1. - .85 * enShort);
++  float k = vInt; vec3 c = vCol; int idF = 0;
++#ifdef MASCARA
++  {
++    vec2 ts = vec2(textureSize(normalMap, 0));
++    vec2 st = vNormalMapUv * ts - .5; vec2 f0 = fract(st); ivec2 b0 = ivec2(floor(st)); ivec2 mx = ivec2(ts) - 1;
++    k = 0.; c = vec3(0.); float wMax = -1.;
++    for (int j = 0; j < 4; j++) {
++      ivec2 o = ivec2(j & 1, j >> 1);
++      int id = clamp(int(texelFetch(normalMap, clamp(b0 + o, ivec2(0), mx), 0).a * 23.1818 + .5) - 1, 0, ${N - 1});
++      float w = (o.x == 1 ? f0.x : 1. - f0.x) * (o.y == 1 ? f0.y : 1. - f0.y) * uInt[id];
++      k += w; c += uCol[id] * w;
++      if (w > wMax) { wMax = w; idF = id; }
++    }
++    c /= max(k, 1e-4);
++  }
++#endif
++  k *= 1. - .85 * enShort;
++#if defined(PREMIUM) && defined(MASCARA)
++  {
++    // distancia (mm) al borde del músculo: textura gris sin pérdida que viene en el hueco emisivo del GLB
++    float d = texture2D(uDist, vNormalMapUv).r * 24.;
++    float fw = max(fwidth(d), .02);
++    float vis = clamp(1.6 / fw, 0., 1.);                       // de lejos la línea se desvanece en vez de engordar
++    float costura = (1. - smoothstep(.35, .35 + fw * 1.5, d)) * vis * (1. - enShort);
++    diffuseColor.rgb *= 1. - .16 * costura * (1. - k);         // costuras finas en todo el cuerpo
++    float kL = k; k *= smoothstep(0., max(.5, fw * 1.2), d);                 // borde suave (y costura oscura entre dos músculos activos)
++    if (kL > .002) {
++      float w = max(.8, fw * 1.6);                                 // filo del contorno: al menos ~1.5 px en pantalla
++      float linea = 1. - smoothstep(w * .45, w, d);
++      float halo = exp(-d / max(1.8, fw * 2.5));
++      float brillo = exp(-d / 6.);                                // resplandor interior desde el borde
++      // coordenada de la fibra en la pose de reposo: continua dentro de cada músculo (la de vértice salta en el borde)
++      vec3 fd = uFibD[idF]; fd.x *= vRest.x < 0. ? -1. : 1.;
++      vec3 pp = cross(fd, vec3(0., 0., 1.)); if (dot(pp, pp) < 1e-4) pp = cross(fd, vec3(1., 0., 0.));
++      float fc = dot(vRest, normalize(pp));
++      float g = fc * 6.2831 * 170.; float aa = clamp(fwidth(g) / 3.1416, 0., 1.);
++      float hebra = mix(smoothstep(.25, 1., .5 + .5 * sin(g)), .4, aa);
++      float ola = pow(.5 + .5 * sin(fc * 6.2831 * 6. - uT * 2.2), 10.) * (1. - aa);
++      float rim = pow(1. - ndv, 2.4);
++      // bandas a lo largo de la fibra: se juntan hacia el centro del músculo al contraer y se separan al estirar
++      vec3 pm = vRest; pm.x = abs(pm.x);
++      float fl = dot(pm - uCen[idF], normalize(uFibD[idF])) / uEsc;
++      float gb = fl * 6.2831 * 22. * (.8 + .5 * uPulso); float ab = clamp(fwidth(gb) / 3.1416, 0., 1.);
++      float banda = mix(.5 + .5 * sin(gb), .5, ab);
++      hebra *= .55 + .45 * uPulso;
++      float pul = .62 + .38 * uPulso;
++      vec3 cal = mix(c, vec3(1., .7, .55), .3);
++      diffuseColor.rgb = mix(diffuseColor.rgb, c * .12, k * .97);
++      roughnessFactor = mix(roughnessFactor, .38, k);
++      totalEmissiveRadiance += pul * (k * (c * (.08 + .42 * brillo) * (.7 + .6 * hebra) * (.8 + .45 * banda * (.4 + .6 * uPulso)) + c * halo * 1.5 + c * rim * 1.1 + c * ola * .45)
++        + kL * cal * linea * 3.6);
++    }
++  }
++#elif defined(FIBRA_ROJA)
++  if (k > .002) {
++    float rim = pow(1. - ndv, 2.2);
++    float g = vFib * 6.2831 * 150.; float aa = clamp(fwidth(g) / 3.1416, 0., 1.);
++    float s = mix(.5 + .5 * sin(g), .5, aa);
++    float hebra = smoothstep(.55, 1., s);
++    float pul = .7 + .3 * uPulso;
++    vec3 rojo = mix(vec3(.42, .02, .04), c, .35);
++    diffuseColor.rgb = mix(diffuseColor.rgb, rojo * (.62 + .55 * hebra), k * .94);
++    totalEmissiveRadiance += (c * (.16 + .34 * hebra) + vec3(1., .35, .3) * rim * .55) * k * pul;
++  }
++#else
+   if (k > .002) {
+-    vec3 c = vCol;
+     float rim = pow(1. - ndv, 2.2);
+     float f = .5 + .5 * sin(vFib * 6.2831 * 55.);
+     f = smoothstep(.6, 1., f);
+@@ -196,9 +318,10 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
+     totalEmissiveRadiance += e * k * pul * 2.1;
+     diffuseColor.rgb = mix(diffuseColor.rgb, c * .25, k * .8);
+   }
++#endif
+ }`);
+   };
+-  m.customProgramCacheKey = () => 'lode-piel-avatar-v1';
++  m.customProgramCacheKey = () => 'lode-piel-avatar-v2' + (mascara ? 'm' : '') + (fibra ? 'f' : '') + (premium ? 'p' : '');
+   m.userData.u = u;
+   return m;
+ }
+diff --git a/3d/src/rig.js b/3d/src/rig.js
+index 90b5a50..75dbf55 100644
+--- a/3d/src/rig.js
++++ b/3d/src/rig.js
+@@ -7,6 +7,7 @@ import * as THREE from 'three';
+ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+ import { baseQ, baseQX, ik2, ejeEstable } from './cuerpo.js';
++import { crearManos } from './manos.js';
+ 
+ const V = (x, y, z) => new THREE.Vector3(x, y, z);
+ const Y = V(0, 1, 0), Z = V(0, 0, 1);
+@@ -66,7 +67,8 @@ export function crearRig(raiz, cfg) {
+     C[l + 'Arm'] = baseQ(dir(l + 'Arm', l + 'ForeArm'), Z);    // codo hacia atrás en la T
+     const df = dir(l + 'ForeArm', l + 'Hand');
+     C[l + 'ForeArm'] = baseQ(df, mezclaGiro(df, Z, palmaR));
+-    const dm = dedos[l].length ? dir(l + 'Hand', l + 'Dedo0') : df;
++    const med = porNombre[pref + l + 'HandMiddle1'];
++    const dm = med ? med.getWorldPosition(V(0, 0, 0)).sub(R[l + 'Hand'].p).normalize() : dedos[l].length ? dir(l + 'Hand', l + 'Dedo0') : df;
+     C[l + 'Hand'] = baseQ(dm, palmaR);
+     C[l + 'UpLeg'] = baseQ(dir(l + 'UpLeg', l + 'Leg'), Z);
+     C[l + 'Leg'] = baseQ(dir(l + 'Leg', l + 'Foot'), Z);
+@@ -90,10 +92,13 @@ export function crearRig(raiz, cfg) {
+     const m = V((G.L.x - G.R.x) / 2, (G.L.y + G.R.y) / 2, (G.L.z + G.R.z) / 2);
+     G.L.copy(m); G.R.copy(m).setX(-m.x);
+   }
++  // dedos de verdad (5 cadenas de 3 huesos + punta): se cierran alrededor del mango con su radio real
++  const manos = !conForma ? crearManos(raiz, porNombre, pref, R, C, H, mano.radioAgarre || 0.0145) : null;
++  if (manos) { G.L.copy(manos.G.L); G.R.copy(manos.G.R); }
+   const M = {
+     brazo: dist('LeftArm', 'LeftForeArm'), antebrazo: dist('LeftForeArm', 'LeftHand'),
+     muslo: dist('LeftUpLeg', 'LeftLeg'), tibia: dist('LeftLeg', 'LeftFoot'),
+-    mano: (G.L.y + G.R.y) / 2, palma: (G.L.z + G.R.z) / 2, radioAgarre: (agE && agE.radio) || 0.016,
++    mano: (G.L.y + G.R.y) / 2, palma: (G.L.z + G.R.z) / 2, radioAgarre: (agE && agE.radio) || mano.radioAgarre || 0.016,
+     tobillo: R.LeftFoot.p.y,
+     // del centro de la pelvis (hueso Hips) a cada articulación, en el marco del tronco erguido
+     hombro: R.LeftArm.p.clone().sub(R.Hips.p), cadera: R.LeftUpLeg.p.clone().sub(R.Hips.p),
+@@ -107,6 +112,9 @@ export function crearRig(raiz, cfg) {
+   // distancia hombro -> centro del puño con el codo a «grados» (180 = brazo recto); con la mano que menos alcanza
+   M.alc = (grados = 175) => Math.sqrt(M.brazo ** 2 + M.antebrazo ** 2 - 2 * M.brazo * M.antebrazo * Math.cos(grados * Math.PI / 180)) + Math.min(G.L.y, G.R.y);
+   M.dzPecho = R.Spine2.p.z - R.Hips.p.z; M.dyPecho = R.Spine2.p.y - R.Hips.p.y;
++  // giro del pecho que deja la línea de los hombros paralela al eje x (el avatar de leofinearts viene ~2,4° girado; otros, 0°):
++  // los ejercicios tumbados lo usan para nivelar los hombros sobre el banco
++  M.giroHombros = Math.atan2(R.LeftArm.p.z - R.RightArm.p.z, R.LeftArm.p.x - R.RightArm.p.x) * 180 / Math.PI;
+   /* ---------- v207: medidas de la malla en reposo (perfil del pecho, cabeza) para colocar el equipo respecto del cuerpo ---------- */
+   {
+     const mallas = [];
+@@ -115,6 +123,7 @@ export function crearRig(raiz, cfg) {
+     m.skeleton.update();
+     const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+     const iHead = m.skeleton.bones.indexOf(H.Head), iMuslo = m.skeleton.bones.indexOf(H.LeftUpLeg), iTibia = m.skeleton.bones.indexOf(H.LeftLeg);
++    // espalda: lo que más sobresale en el ancho del banco (±13 cm): con una espalda musculosa la columna queda en un surco
+     const v = V(0, 0, 0), cab = [], frente = new Map(), espalda = new Map(), muslo = { d: [], a: [] }, tibia = { d: [], a: [] };
+     // grosor de un segmento (muslo, tibia) delante y detrás de su hueso, en reposo (de pie: delante = +z)
+     const grosor = (out, a, b, q) => { const ab = b.clone().sub(a), t = q.clone().sub(a).dot(ab) / ab.lengthSq(); if (t < 0.15 || t > 0.85) return; const r = q.clone().sub(a).addScaledVector(ab, -t); if (Math.abs(r.x) > 0.05) return; (r.z > 0 ? out.d : out.a).push(Math.abs(r.z)); };
+@@ -126,7 +135,7 @@ export function crearRig(raiz, cfg) {
+       if (bi === iHead && best > 0.5) cab.push(v.clone());
+       if (bi === iMuslo && best > 0.5) grosor(muslo, R.LeftUpLeg.p, R.LeftLeg.p, v);
+       if (bi === iTibia && best > 0.5) grosor(tibia, R.LeftLeg.p, R.LeftFoot.p, v);
+-      if (Math.abs(v.x - R.Hips.p.x) < 0.05 && v.y > yH - 0.12 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); espalda.set(k, Math.min(espalda.has(k) ? espalda.get(k) : 9, v.z)); }
++      if (Math.abs(v.x - R.Hips.p.x) < 0.13 && v.y > yH - 0.12 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); espalda.set(k, Math.min(espalda.has(k) ? espalda.get(k) : 9, v.z)); }
+       if (Math.abs(v.x - R.Hips.p.x) < 0.035 && v.y > yH && v.y < yN + 0.05) { const k = Math.round(v.y * 100); frente.set(k, Math.max(frente.get(k) || -9, v.z)); }
+     }
+     const c = cab.reduce((a, b) => a.add(b), V(0, 0, 0)).multiplyScalar(1 / Math.max(1, cab.length));
+@@ -166,7 +175,7 @@ export function crearRig(raiz, cfg) {
+     const hombro = H[l + 'Arm'].getWorldPosition(V(0, 0, 0));
+     const ant = polo.clone().negate();
+     const qM = m.eje ? baseQX(m.dir, m.eje) : baseQ(m.dir, ant);
+-    const g = G[k];
++    const g = manos ? manos.centro(k, m.radio) : G[k];
+     const muneca = m.grip.clone().sub(g.clone().applyQuaternion(qM));
+     const zM = V(0, 0, 1).applyQuaternion(qM);
+     const lb = LARGO[l] || (LARGO[l] = [dist(l + 'Arm', l + 'ForeArm'), dist(l + 'ForeArm', l + 'Hand')]); // cada brazo con sus propios largos
+@@ -184,6 +193,7 @@ export function crearRig(raiz, cfg) {
+       for (const b of dedos[l]) { b.quaternion.copy(dedosReposo.get(b)); b.updateMatrixWorld(true); }
+       return;
+     }
++    if (manos) { manos.cerrar(l, k, qM, Wq[l + 'Hand'], m.radio, kC); return; }
+     let ang = 0;
+     dedos[l].forEach((b, i) => {
+       ang += (cierre[i] || 0) * kC;
+@@ -246,19 +256,19 @@ export function crearRig(raiz, cfg) {
+     };
+   }
+   // en vivo (después del mixer): la mano vuelve exacta a su agarre aunque el clip venga de otra fuente
+-  function agarrar(l, grip, dirM, eje, polo, cierreM) {
+-    brazo(l, l[0], { grip, dir: dirM, eje, cierre: cierreM }, polo);
++  function agarrar(l, grip, dirM, eje, polo, cierreM, radio) {
++    brazo(l, l[0], { grip, dir: dirM, eje, cierre: cierreM, radio }, polo);
+   }
+   // punto del agarre (centro del puño) de una mano en la pose actual
+   function puntoAgarre(l, out = V(0, 0, 0)) {
+     const h = H[l + 'Hand'];
+     h.getWorldPosition(out);
+     h.getWorldQuaternion(_q).multiply(_qp.copy(O[l + 'Hand']).invert());
+-    return out.add(_v.copy(G[l[0]]).applyQuaternion(_q));
++    return out.add(_v.copy(manos ? manos.centro(l[0], manos.ultimo[l[0]]) : G[l[0]]).applyQuaternion(_q));
+   }
+   const huesos = [];
+   raiz.traverse((o) => { if (o.isBone) huesos.push(o); });
+-  return { raiz, H, huesos, M, posar, tronco, agarrar, puntoAgarre, conForma, G, formas, dedos };
++  return { raiz, H, huesos, M, posar, tronco, agarrar, puntoAgarre, conForma, G, formas, dedos, manos };
+ }
+ 
+ function interp(f, x) {
