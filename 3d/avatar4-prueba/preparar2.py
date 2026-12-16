@@ -5,7 +5,7 @@
 # Uso: python preparar.py <avatar.config.json> <musculos.config.json> <fuente.glb|fbx (sin meshopt)> <salida_avatar.glb> <salida_clips.glb>
 # Hace: limpia la escena, pinta las zonas de músculo (_MUSCULO), la coordenada de las estrías (_FIBRA) y el borde del
 # short (_SHORT) por vértice según musculos.config.json, y exporta el avatar sin animaciones y los clips sin malla.
-import bpy, sys, json, math
+import bpy, sys, json, math, os
 import numpy as np
 from mathutils import Vector
 
@@ -73,6 +73,7 @@ if YA:
     me.data.attributes['_MUSCULO'].data.foreach_get('value', mus); me.data.attributes['_FIBRA'].data.foreach_get('value', fib)
     mus = mus.astype(float); fib = fib.astype(float)
 espejo = lambda p: np.array([abs(p[0]), p[1], p[2]])
+TOP = json.load(open('top.json')) if os.path.exists('top.json') else None
 for i, (p, d) in enumerate(zip(co, dom)):
     s = 1.0 if p[0] >= 0 else -1.0; pe = espejo(p); base = sinlado(d)
     a = abs(p[0]) / anchoH; h = (p[1] - hip) / (cue - hip)
@@ -105,6 +106,8 @@ for i, (p, d) in enumerate(zip(co, dom)):
         break
     if d in TORSO or base == 'UpLeg':
         sho[i] = min(p[1] - (hip + CFG['short']['abajo']), (hip + CFG['short']['arriba']) - p[1])
+    if TOP and (d in TORSO or base == 'Shoulder'):  # top deportivo (avatar mujer): otra banda en el torso, del bajo pecho a la axila
+        sho[i] = max(sho[i], min(p[1] - (hip + TOP['abajo']), (hip + TOP['arriba']) - p[1]))
 print('vértices por músculo', {IDS[k]: int((mus == k).sum()) for k in range(len(IDS)) if (mus == k).sum()})
 md = me.data
 def attr(nombre, arr):
@@ -126,7 +129,7 @@ R_AG = CFG['mano'].get('radioAgarre', 0.017)
 if not me.data.shape_keys: me.shape_key_add(name='Basis', from_mix=False)
 agarre = {}
 mwi = me.matrix_world.inverted()
-for lado, s in (('Left', 1), ('Right', -1)):
+for lado, s in (() if os.environ.get('SIN_FORMA') else (('Left', 1), ('Right', -1))):
     H = cab('Hand', lado); I1 = AW @ arm.data.bones[P + lado + HN['dedos'][0]].head_local
     # vértices de la mano (Blender: x a lo largo del brazo, -y adelante, z arriba)
     idx = [i for i, d in enumerate(dom) if d.startswith(lado + 'Hand')]
@@ -219,9 +222,13 @@ for lado, s in (('Left', 1), ('Right', -1)):
     ez = pr - pr.dot(ey) * ey; ez /= np.linalg.norm(ez); ex = np.cross(ey, ez)
     vv = Pc - H3
     agarre[lado] = [round(float(vv.dot(ex)), 4), round(float(vv.dot(ey)), 4), round(float(vv.dot(ez)), 4)]
-ag = {'L': agarre['Left'], 'R': agarre['Right'], 'radio': R_AG}
-print('agarre', ag)
-arm['lode'] = me['lode'] = json.dumps({'agarre': ag})  # en la malla también: la optimización aplana el nodo del esqueleto
+if agarre:
+    ag = {'L': agarre['Left'], 'R': agarre['Right'], 'radio': R_AG}
+    print('agarre', ag)
+    arm['lode'] = me['lode'] = json.dumps({'agarre': ag})
+else:
+    arm['lode'] = me['lode'] = json.dumps({'dedos': True})
+    if me.data.shape_keys and len(me.data.shape_keys.key_blocks) == 1: me.shape_key_clear()  # en la malla también: la optimización aplana el nodo del esqueleto
 acciones = [a for a in bpy.data.actions]
 # 1) avatar sin animaciones
 bpy.ops.export_scene.gltf(filepath=SAL_AV, export_format='GLB', export_animations=False, export_attributes=True, export_skins=True,

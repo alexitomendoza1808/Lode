@@ -155,10 +155,10 @@ index fb2ec40..cfc16c9 100644
      const r = await pag.evaluate(revisarEnPagina);
 diff --git a/3d/src/apoyo.js b/3d/src/apoyo.js
 new file mode 100644
-index 0000000..3618e5d
+index 0000000..1a27eb3
 --- /dev/null
 +++ b/3d/src/apoyo.js
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,93 @@
 +// LODE · la barra no atraviesa el cuerpo: mide la malla del avatar ya posada (piel real, no medidas del rig) y aparta la barra
 +// lo justo para que su superficie quede tocando la piel. Sirve para cualquier avatar: no hay distancias fijas de uno concreto.
 +//  · modo 'fuera': solo se aparta si se hunde (barra en las manos: remo al mentón, peso muerto…)
@@ -222,7 +222,7 @@ index 0000000..3618e5d
 +    const K = 6, zs = [], vs = []; let vmin = 9;
 +    for (let z = -libre; z <= libre + 1e-6; z += 0.004) { const y = altura(z); if (y < -8) continue; const v = y + K * z * z; zs.push(z); vs.push(v); if (v < vmin) vmin = v; }
 +    if (!zs.length) return null;
-+    let sw2 = 0, sz = 0; for (let j = 0; j < zs.length; j++) { const wj = Math.exp(-(vs[j] - vmin) / 0.003); sw2 += wj; sz += wj * zs[j]; }
++    let sw2 = 0, sz = 0; for (let j = 0; j < zs.length; j++) { const wj = Math.exp(-(vs[j] - vmin) / 0.005); sw2 += wj; sz += wj * zs[j]; }
 +    const zb = sz / sw2, yb = altura(zb);
 +    if (yb < -8) return null;
 +    return hd.multiplyScalar(zb).addScaledVector(upP, yb);
@@ -245,6 +245,9 @@ index 0000000..3618e5d
 +    if (f(hi) < 0) return modo === 'apoyo' ? n.multiplyScalar(hi) : null; // muy hundida: no se arregla apartándola
 +    if (f(lo) > 0) return n.multiplyScalar(lo);
 +    for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (f(mid) < 0) lo = mid; else hi = mid; }
++    // mancuernas: un roce casi tangente (pocos mm dentro) pedía apartarla varios cm en un solo tramo de la fase (salto de la
++    // mano); si el empuje es desproporcionado a lo que de verdad entra, se deja el roce
++    if (modo === 'lado' && hi > Math.max(0.01, 4 * (R - d0))) return null;
 +    return n.multiplyScalar(hi);
 +  }
 +  return empujeF;
