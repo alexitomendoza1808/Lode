@@ -53,3 +53,19 @@ Resultado: `avatar.glb` (≈325 KB, 26 756 triángulos, mapa normal WebP de 1024
    en iPhone, y medir el rendimiento con `lode.fps3d`.
 7. El giro del antebrazo (palmas abajo en T-pose contra palmas al frente en Z-Anatomy) no se corrige: solo afecta a
    los surcos del antebrazo, porque todo es «antebrazo» en la app.
+
+## Opción 1: músculos como piezas aparte (prueba del 16 dic, solo remo)
+Alejandro no quedó convencido con los músculos pintados sobre la piel y eligió probar piezas aparte, como su imagen
+de referencia (maniquí gris liso y músculos rojos con fibras finas encima).
+- `piezas.py`: cada músculo trabajado de Z-Anatomy (dorsal, redondos, infraespinoso, las 3 partes del trapecio y del
+  deltoides, 3 cabezas del tríceps) se vuelve una pieza: su huella sobre el cuerpo subdividido, abombada hasta
+  1,7 cm y con surco en los bordes. Lleva los pesos del cuerpo (mismo rig). Bordes suavizados por difusión, huecos de la
+  espalda rellenados con la pieza vecina y un anillo exterior que se funde con el gris. Atributos: `_FC` (estrías:
+  ángulo alrededor de la inserción de cada músculo, así las fibras convergen como en la anatomía), `_TEND`
+  (tendones blancos: rombo del trapecio, aponeurosis lumbar, tendón del tríceps), `_VALLE`, `_FUNDE`.
+- `render_piezas.py`: render en Cycles del remo inclinado con polea en vista trasera 3/4 (poses simplificadas).
+- Peso para la app: solo estas 20 piezas de espalda y brazos, a la calidad del render, son 32 000 triángulos y
+  463 KB (meshopt). Todo el cuerpo rondaría 1 MB y 80 000 triángulos; una versión ligera (subdivisión 1) unos
+  300 KB y 20 000 triángulos, con piezas menos redondas. Las fibras son del shader: sin textura extra.
+- Qué falta para parecerse a la referencia: volumen real de cada músculo (aquí es un abombado genérico), fibras con
+  haces y brillos, pose con los codos atrás, y probarlo en la app (no hay navegador en este entorno).

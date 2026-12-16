@@ -29,7 +29,7 @@ class Etiquetador:
             sel = np.nonzero(np.isin(self.L, ids))[0]
             self.pref.append((re.compile(a), _kd(self.Q, sel), self.L[sel], m))
 
-    def etiquetar(self, V, dom, hip, cue, xh, pezon=None):
+    def etiquetar(self, V, dom, hip, cue, xh, pezon=None, dmax=0.06):
         """V: puntos (Blender); dom: hueso dominante sin prefijo; hip/cue: altura de Hips/Neck; xh: |x| del hombro.
         Devuelve mus (id app), fino (músculo de Z-Anatomy o -1) y fibc (coordenada de estrías)."""
         N = len(V); mus = np.zeros(N); fino = np.full(N, -1); fibc = np.zeros(N)
@@ -38,7 +38,7 @@ class Etiquetador:
             dd = dom[i].replace('Left', '').replace('Right', '')
             if not dd or dd.startswith(FUERA): continue
             _, j, dist = self.kd.find(V[i])
-            if dist > 0.06: continue
+            if dist > dmax: continue
             k = self.L[j]
             for pat, t, lab, mg in self.pref:
                 if pat.search(self.nombres[k]):
