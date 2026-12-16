@@ -1125,3 +1125,71 @@ html body.estudio:not(#_) #estudio::before { content: ''; position: fixed; z-ind
   background: linear-gradient(180deg, #0d0e11 0%, rgba(13, 14, 17, .94) 62%, rgba(13, 14, 17, 0) 100%); opacity: 0; transition: opacity .25s; }
 html body.estudio:not(#_) #estudio.est-bajado::before { opacity: 1; }
 html body.estudio.tc-abierto:not(#_) #estudio::before { opacity: 0; }
+
+/* ======================================================================================================================
+   v244 · ENTRENO EN VIVO: escena a pantalla completa, lista de ejercicios sobre las series, kg/lb en horizontal y ajustes 3D a pantalla completa
+   ====================================================================================================================== */
+/* el lienzo 3D baja hasta el final de la pantalla: sin difuminado oscuro, el piso del ambiente sigue detrás de las series.
+   --ext = lo que baja por debajo de la escena; la etiqueta del peso, ⚙ y la técnica se quedan donde estaban */
+html body.estudio:not(#_) .est-escena { --ext: max(0px, calc(100vh - max(470px, calc(env(safe-area-inset-top, 0px) + 64svh)))); }
+@supports (height: 1lvh) { html body.estudio:not(#_) .est-escena { --ext: max(0px, calc(100lvh - max(470px, calc(env(safe-area-inset-top, 0px) + 64svh)))); } }
+html body.estudio.tc-abierto:not(#_) .est-escena { --ext: 0px; }
+html body.estudio:not(#_) .est-escena > .est-slot { bottom: calc(-1 * var(--ext)); }
+html body.estudio:not(#_) .est-escena .est-velo { display: none; }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .e3d-etiqueta { bottom: calc(14px + var(--ext, 0px)); }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .est-slot .e3d-aj-btn { bottom: calc(12px + var(--ext, 0px)); }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .e3d-tecnica { bottom: calc(64px + var(--ext, 0px)); }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .e3d-aviso { bottom: auto; }
+/* el fondo de la página continúa el color del ambiente 3D (#121316) */
+html body.estudio:not(#_) #vistaEntrenar { background: #121316 !important; }
+html body.estudio:not(#_) { background: #121316; }
+
+/* sin nombre ni flechas arriba: solo el contador «1 / 6» en la esquina; sin los botones de lista y reemplazar */
+html body.estudio:not(#_) .est-pie :is(#estAnt, #estSig), html body.estudio:not(#_) .est-nombre b, html body.estudio:not(#_) :is(#estLista, #estCambiar) { display: none !important; }
+html body.estudio:not(#_) .est-pie { right: auto; }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-nombre { padding: 0 4px; flex: none; }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-nombre small { display: inline-block; font: 700 .8rem var(--mono, ui-monospace, monospace); letter-spacing: .12em; }
+
+/* kg / lb en horizontal: una píldora azul que se desliza al cambiar */
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-lado .unidad-sel { position: relative; display: grid !important; grid-template-columns: 1fr 1fr; width: 96px; height: 36px; padding: 3px !important; gap: 0 !important; border-radius: 999px !important; overflow: hidden; }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-lado .unidad-sel::before { content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(var(--v-azul), .62), rgba(var(--v-azul), .3) 55%, rgba(var(--v-azul), .46));
+  box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .75), inset 0 -1px 0 rgba(255, 255, 255, .25), 0 0 14px rgba(var(--v-azul), .45);
+  transition: transform .42s cubic-bezier(.3, 1.45, .5, 1); }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-lado .unidad-sel:has(#uniLb[aria-pressed="true"])::before { transform: translateX(100%); }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-lado .unidad-sel button { position: relative; z-index: 1; width: auto !important; height: 100% !important; border-radius: 999px !important; font: 700 .7rem -apple-system, system-ui, sans-serif !important; letter-spacing: .08em;
+  background: transparent !important; box-shadow: none !important; color: #aeb4c0 !important; transition: color .3s; }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-lado .unidad-sel button[aria-pressed="true"] { color: #fff !important; background: transparent !important; box-shadow: none !important; text-shadow: 0 1px 6px rgba(0, 0, 0, .5) !important; }
+
+/* lista de ejercicios justo encima de las series: nombre completo, se desliza y el del centro es el actual */
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-registro #vivoChips { position: relative; display: flex; gap: 8px; margin: 0 calc(-1 * max(12px, calc(50vw - 50%))) 10px; padding: 6px max(12px, calc(50vw - 50%)) 8px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-registro #vivoChips::-webkit-scrollbar { display: none; }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-registro #vivoChips::before, html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-registro #vivoChips::after { content: ''; flex: 0 0 calc(50% - 90px); }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-registro #vivoChips button { flex: none; scroll-snap-align: center; max-width: 82vw; white-space: normal; text-align: center; line-height: 1.2; min-height: 40px; padding: 8px 16px !important; font: 600 .84rem -apple-system, system-ui, sans-serif !important; }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-registro #vivoChips button.activo { font-size: .92rem !important; }
+
+/* ajustes de la vista 3D a pantalla completa: recuadro flotante, se desliza por dentro, ✕ arriba a la izquierda */
+html.panel3d-abierto, html.panel3d-abierto body { overflow: hidden; }
+html body:not(#_):not(#__):not(#___) #e3dPanel.e3d-pleno { position: fixed; z-index: 1000; margin: 0; display: grid; align-content: start; gap: 16px;
+  top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); left: 10px; right: 10px; max-width: 620px; margin-inline: auto;
+  padding: 70px 18px 28px; border-radius: 30px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; color: #eef0f4;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .02) 30%, rgba(255, 255, 255, .03)), rgba(14, 15, 19, .86) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); border: 0 !important;
+  box-shadow: inset 0 1.4px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .15), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 0 0 100vmax rgba(0, 0, 0, .55), 0 30px 60px rgba(0, 0, 0, .6) !important;
+  animation: panel3dEntra .32s cubic-bezier(.2, .9, .3, 1.1) both; }
+@keyframes panel3dEntra { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html body #e3dPanel.e3d-pleno { animation: none; } }
+html body #e3dPanel.e3d-pleno h4 { font-size: 1.15rem; margin: 0; }
+html body #e3dPanel.e3d-pleno .fila { gap: 8px; }
+html body #e3dPanel.e3d-pleno .fila > span { font-size: .8rem; color: #aab1bf; margin-bottom: 2px; }
+html body #e3dPanel.e3d-pleno button { min-height: 36px; padding: 8px 14px; border-radius: 999px; font: 600 .8rem -apple-system, system-ui, sans-serif; color: #eef0f4; border: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .035) 45%, rgba(255, 255, 255, .08)), rgba(12, 13, 17, .3);
+  box-shadow: inset 0 1.4px 0 rgba(255, 255, 255, .75), inset 0 -1.2px 0 rgba(255, 255, 255, .24), inset 0 0 0 1px rgba(255, 255, 255, .14); }
+html body #e3dPanel.e3d-pleno button[aria-pressed="true"] { color: #fff; background: rgba(var(--v-azul), .32); box-shadow: inset 0 1.4px 0 rgba(255, 255, 255, .8), inset 0 0 0 1px rgba(var(--v-azul), .65), 0 0 14px rgba(var(--v-azul), .35); }
+html body #e3dPanel.e3d-pleno .e3d-quitar { color: var(--v-rojo-t); }
+html body #e3dPanel.e3d-pleno input { min-height: 36px; border-radius: 999px; padding: 0 12px; border: 0; color: #fff; background: rgba(255, 255, 255, .06); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 0 0 1px rgba(255, 255, 255, .16); }
+html body #e3dPanel .e3d-cerrar { display: none; }
+html body:not(#_) #e3dPanel.e3d-pleno .e3d-cerrar { display: grid; place-items: center; position: sticky; z-index: 2; top: -56px; margin: -56px 0 0 -4px; width: 42px; height: 42px; min-height: 0; padding: 0; border-radius: 50%; font-size: .95rem; justify-self: start; }
+html body:not(#_):not(#__) #e3dPanel.e3d-pleno .e3d-cerrar:focus, html body:not(#_):not(#__) #e3dPanel.e3d-pleno .e3d-cerrar:focus-visible { outline: 0 !important; }
+html body:not(#_):not(#__) #e3dPanel.e3d-pleno .e3d-cerrar:focus-visible { box-shadow: inset 0 1.4px 0 rgba(255, 255, 255, .75), inset 0 0 0 1.5px rgba(var(--v-azul), .9), 0 0 14px rgba(var(--v-azul), .5) !important; }
