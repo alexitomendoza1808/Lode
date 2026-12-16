@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v243'`);
-- `APP` en `sw.js` (`'lode-app-v243'`).
+- `VERSION_APP` en `index.html` (ahora `'v244'`);
+- `APP` en `sw.js` (`'lode-app-v244'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,20 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v243, 16 dic 2026)
+## 4. Estado actual (v244, 16 dic 2026)
+
+**v244 (PR `claude/juego-azul`): perfil público, entreno en vivo y juego**
+- Juego: el botón «Empezar» de la invitación es azul (`.jg-inv .jg-b.pri` en `juego.js`). Los demás botones principales del juego siguen verdes.
+- Perfil público (`.pl-media`, `.pl-velo`, `.pl-difu`): la foto o el video de fondo se ve completo en su franja 16:9 y se funde en negro por debajo de ella, en 66 px detrás de la foto de perfil y las cifras (que no se movieron). Debajo de la franja va un reflejo de la imagen (`-webkit-box-reflect`, sirve también para video) difuminado con `backdrop-filter`, así no se ve el corte. Los brillos de color del tema van en `.pl-velo::after`.
+- Entreno en vivo (bloque «v244» al final de `estilo-glass.css`):
+  - El lienzo 3D llega hasta el final de la pantalla (`--ext` = `100lvh` menos el alto de la escena; `.est-slot { bottom: -ext }`) y se quitó el difuminado oscuro (`.est-velo`): el piso sigue detrás de la lista y las series. La etiqueta del peso, ⚙ y la técnica suben `--ext` para quedarse en su sitio, y `margenes3d` mide el margen de abajo desde el final del lienzo, así el avatar queda igual. Con el teclado `--ext` es 0. Fondo de la página `#121316`, el mismo del ambiente 3D.
+  - Motor (`3d/src/main.js`): la niebla sigue a la cámara (`fog.near = max(5.5, r + 2.2)`, `far = max(12, r + 8.7)`); con el lienzo más alto la cámara se aleja y el avatar se oscurecía. `ejercicio3d.js` recompilado; import con sufijo `m244`.
+  - La lista de ejercicios (`#vivoChips`) va justo encima de las series (dentro de `#estRegistro`), con el nombre completo. Se desliza con imán al centro: al soltarla, el ejercicio que queda en el centro pasa a ser el actual (`chipsDeslizables`, solo si lo movió el dedo). Tocar uno también lo abre.
+  - Se quitaron arriba el nombre del ejercicio, las flechas (`#estAnt`, `#estSig`) y los botones de lista y reemplazar (`#estLista`, `#estCambiar`; reemplazar sigue en «Ajustes de ejercicio»). Solo queda el contador «1 / 6» en la esquina.
+  - kg / lb en horizontal: píldora azul (`.unidad-sel::before`) que se desliza con rebote (`:has(#uniLb[aria-pressed=true])`). Cuenta como margen de arriba en `margenes3d`, no de la derecha.
+  - ⚙ abre los ajustes de la vista 3D a pantalla completa (`abrirPanel3d`/`cerrarPanel3d`): el panel pasa a `<body>` mientras está abierto (fuera de las capas del estudio), recuadro flotante de cristal que se desliza por dentro, ✕ arriba a la izquierda (también Escape), y la página no se mueve detrás (`html.panel3d-abierto`).
+  - `margenes3d`: `ve()` usa `getClientRects()` porque la barra es `fixed` (no tiene `offsetParent`).
+
 
 **v243 (PR `claude/barra-vivo-v243`): barra del entreno en vivo y vistas del avatar** (captura de Alejandro; estilos al final de `estilo-glass.css`)
 - Sin la palabra «Entreno»: solo el tiempo total a la izquierda (`.crono-total`). «Descanso» va encima de su cronómetro, en rojo oscuro (`#c8202f`) mientras corre. Al terminar dice **«Descanso terminado»** (antes «¡Ya!») en rojo neón (`#ff1f3d`, brillo que late) y se oculta la etiqueta.

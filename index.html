@@ -2364,11 +2364,14 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-media video{opacity:0;transition:opacity .35s}
 .pl-media video.listo{opacity:1}
 .pl-media .borroso{filter:blur(28px) saturate(130%) brightness(.8);transform:scale(1.3)}
-.pl-difu{position:absolute;left:0;right:0;bottom:0;height:24%;z-index:-2;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 62%);mask-image:linear-gradient(180deg,transparent,#000 62%)}
-.pl-velo{position:absolute;inset:0;z-index:-1;pointer-events:none;background:
-  linear-gradient(180deg,#000 0,#000 env(safe-area-inset-top),rgba(0,0,0,.35) calc(env(safe-area-inset-top) + 1px),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 74%,rgba(0,0,0,.55) 88%,#000 100%),
-  radial-gradient(60% 40% at 88% 100%,rgba(var(--t2),.24),rgba(var(--t2),0) 72%),
-  radial-gradient(50% 34% at 0% 100%,rgba(var(--t1),.2),rgba(var(--t1),0) 70%)}
+.pl-difu{position:absolute;left:0;right:0;bottom:-66px;height:150px;z-index:-2;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 55%);mask-image:linear-gradient(180deg,transparent,#000 55%)}
+/* v244 · el difuminado empieza más abajo: la foto o el video se ve completo y se funde en negro por DEBAJO de su franja, detrás de la foto de perfil
+   y de las cifras (que no se mueven). Debajo de la franja sigue un reflejo de la imagen (-webkit-box-reflect, también para el video) difuminado,
+   así no se nota ningún corte. Los brillos de color van aparte (::after) para que un tema sin --t1/--t2 no anule el degradado */
+.pl-media{-webkit-box-reflect:below 0 linear-gradient(transparent calc(100% - 66px),rgba(0,0,0,.9))}
+.pl-velo{position:absolute;left:0;right:0;top:0;bottom:-66px;z-index:-1;pointer-events:none;background:
+  linear-gradient(180deg,#000 0,#000 env(safe-area-inset-top,0px),rgba(0,0,0,.35) calc(env(safe-area-inset-top,0px) + 1px),rgba(0,0,0,0) 24%,rgba(0,0,0,0) calc(100% - 112px),rgba(0,0,0,.18) calc(100% - 84px),rgba(0,0,0,.5) calc(100% - 52px),rgba(0,0,0,.85) calc(100% - 20px),#000 100%)}
+.pl-velo::after{content:'';position:absolute;inset:0;background:radial-gradient(60% 40% at 88% 100%,rgba(var(--t2),.24),rgba(var(--t2),0) 72%),radial-gradient(50% 34% at 0% 100%,rgba(var(--t1),.2),rgba(var(--t1),0) 70%)}
 .pl-media.vacio{background:radial-gradient(60% 45% at 72% 42%,rgba(var(--t1),.32),rgba(var(--t1),0) 70%),radial-gradient(50% 35% at 15% 85%,rgba(var(--t2),.16),rgba(var(--t2),0) 70%),#0a0a0b}
 .pl-media.vacio::after{content:'';position:absolute;inset:0;background-image:linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:25% 100%,100% 20%;background-position:-1px 0,0 -1px}
 .pl-media.vacio span{position:absolute;right:-6%;top:6%;font:800 min(78vw,420px)/1 'Unbounded Lode','Arial Black',sans-serif;color:rgba(var(--t1),.09);text-shadow:0 0 60px rgba(var(--t1),.25);text-transform:uppercase}
@@ -7158,7 +7161,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
        así guardar, editar, borrar, temporizador, historial y kg/lb funcionan igual.
      - Teclado numérico propio: el del sistema no se abre, así el iPhone no empuja la página y el avatar no se pierde.
      ==================================================================== */
-  let estudioMontado = false, estudioFila = null;
+  let estudioMontado = false, estudioFila = null, panel3dHueco = null;
   const estHuecos = [], estClases = [];
   function estudioActivo() { return true; } // v236: el estudio del entreno en vivo es para todos (antes, solo el creador con su interruptor). El 3D nuevo sigue aparte: avatarNuevo()
   function estMover(nodo, destino) { if (!nodo) return; const h = document.createComment('estudio'); nodo.before(h); estHuecos.push([h, nodo]); destino.append(nodo); }
@@ -7169,14 +7172,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     estMover(panel.querySelector('.como-fila'), $('estSlotEscena'));
     estMover(panel.querySelector('.vista-previa'), $('estSlotEscena'));
     estMover(panel.querySelector('.unidad-sel'), $('estLado'));
-    $('estLado').append($('estLista'), $('estCambiar'));
     estMover($('e3dAviso'), $('estRegistro'));
+    estMover($('vivoChips'), $('estRegistro')); // v244: la lista de ejercicios va justo encima de las series
     estMover(panel.querySelector('.serie-cab'), $('estRegistro'));
     estMover($('vivoFilas'), $('estRegistro'));
     estMover($('btnVivoAdd').parentNode, $('estRegistro'));
     estMover($('errorVivo'), $('estRegistro'));
     const info = $('estInfo');
-    estMover($('vivoChips'), info);
     info.append($('estSiguiente'));
     estMover($('e3dPanel'), info);
     info.append($('estHistorial'));
@@ -7197,6 +7199,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function desmontarEstudio() {
     cerrarTeclado();
+    if (panel3dHueco) cerrarPanel3d();
     while (estClases.length) { const [b, c] = estClases.pop(); b.className = c; }
     while (estHuecos.length) { const [h, n] = estHuecos.pop(); h.replaceWith(n); }
     $('estudio').hidden = true;
@@ -7613,8 +7616,29 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     add.addEventListener('click', abrirAgregarVivo);
     c.append(add);
     const act = c.querySelector('.activo');
-    if (act) c.scrollLeft = Math.max(0, act.offsetLeft - 16);
+    if (act) { chipsAuto = true; c.scrollLeft = Math.max(0, act.offsetLeft - (c.clientWidth - act.offsetWidth) / 2); setTimeout(() => { chipsAuto = false; }, 120); }
   }
+  /* v244 · en el estudio la barra de ejercicios se desliza: al soltarla, el ejercicio que queda en el centro es el actual */
+  let chipsAuto = false, chipsToque = false, chipsT = 0;
+  (function chipsDeslizables() {
+    const c = $('vivoChips');
+    let tocando = false;
+    const empezar = () => { tocando = true; chipsToque = true; }, soltar = () => { tocando = false; };
+    c.addEventListener('touchstart', empezar, { passive: true }); c.addEventListener('pointerdown', empezar);
+    c.addEventListener('touchend', soltar, { passive: true }); c.addEventListener('touchcancel', soltar, { passive: true }); c.addEventListener('pointerup', soltar);
+    c.addEventListener('scroll', () => {
+      if (chipsAuto || !estudioMontado || !vivo || !chipsToque) return;
+      clearTimeout(chipsT);
+      chipsT = setTimeout(function revisar() {
+        if (tocando) { chipsT = setTimeout(revisar, 150); return; }
+        chipsToque = false;
+        const centro = c.getBoundingClientRect().left + c.clientWidth / 2;
+        let mejor = null, d = Infinity;
+        c.querySelectorAll('button').forEach((b, i) => { if (i >= vivo.ejercicios.length) return; const r = b.getBoundingClientRect(), dd = Math.abs(r.left + r.width / 2 - centro); if (dd < d) { d = dd; mejor = i; } });
+        if (mejor != null && mejor !== vivo.idx) { vivo.idx = mejor; guardarActiva(); pintarEjercicioVivo(); }
+      }, 220);
+    }, { passive: true });
+  })();
 
   function pintarEjercicioVivo() {
     $('vivoTitulo').textContent = vivo.nombre + ' · ' + fechaCorta(vivo.inicio);
@@ -7958,7 +7982,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   let motor3d = null, promesa3d = null, fallo3d = false;
   function cargarModulo3d() {
-    if (!promesa3d) promesa3d = import('./ejercicio3d.js?v=' + VERSION_3D + 'm242').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
+    if (!promesa3d) promesa3d = import('./ejercicio3d.js?v=' + VERSION_3D + 'm244').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
     return promesa3d;
   }
   // Técnica resumida (tecnica.js): al lado de la animación 3D o de la figura
@@ -7976,12 +8000,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (!esc || $('estudio').hidden || !esc.contains($('e3dEscenario'))) { motor3d.margenes(0, 0, 0); return; }
     const r0 = esc.getBoundingClientRect();
     if (!r0.height) return;
-    const ve = (n) => n && !n.hidden && n.offsetParent !== null && getComputedStyle(n).opacity !== '0';
+    const ve = (n) => n && !n.hidden && n.getClientRects().length > 0 && getComputedStyle(n).opacity !== '0'; // v244: la barra es fixed (sin offsetParent); visibility no cuenta (al bajar se ocultan y el avatar no debe reencuadrarse)
     let arr = 0, ab = 0, der = 0;
-    [$('estArriba'), esc.querySelector('.e3d-tira'), $('estPie')].forEach((n) => { if (ve(n)) arr = Math.max(arr, n.getBoundingClientRect().bottom - r0.top); });
-    [esc.querySelector('.e3d-etiqueta'), esc.querySelector('.e3d-aj-btn')].forEach((n) => { if (ve(n)) ab = Math.max(ab, r0.bottom - n.getBoundingClientRect().top); });
-    if (ve($('estLado'))) der = r0.right - $('estLado').getBoundingClientRect().left;
-    const tcl = $('teclado'); if (tcl && !tcl.hidden && !tcl.classList.contains('oculto')) ab = Math.max(ab, r0.bottom - tcl.getBoundingClientRect().top + 4); // lo que tape el teclado
+    // v244: kg/lb va en horizontal en la fila del contador: cuenta como margen de arriba, no de la derecha
+    [$('estArriba'), esc.querySelector('.e3d-tira'), $('estPie'), $('estLado')].forEach((n) => { if (ve(n)) arr = Math.max(arr, n.getBoundingClientRect().bottom - r0.top); });
+    // v244: el lienzo baja hasta el final de la pantalla (el piso sigue detrás de las series): el margen de abajo se mide desde el final del lienzo
+    const fondo = Math.max(r0.bottom, ($('estSlotEscena').getBoundingClientRect().bottom) || 0);
+    ab = fondo - r0.bottom;
+    [esc.querySelector('.e3d-etiqueta'), esc.querySelector('.e3d-aj-btn')].forEach((n) => { if (ve(n)) ab = Math.max(ab, fondo - n.getBoundingClientRect().top); });
+    const tcl = $('teclado'); if (tcl && !tcl.hidden && !tcl.classList.contains('oculto')) ab = Math.max(ab, fondo - tcl.getBoundingClientRect().top + 4); // lo que tape el teclado
     motor3d.margenes(Math.round(arr + 6), Math.round(ab + 4), Math.round(der));
   }
   function reservar3d(n) { if (!motor3d) return; motor3d.reservar(n); margenes3d(); }
@@ -8090,7 +8117,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function destruir3d() {
     if (motor3d) { motor3d.destruir(); motor3d = null; window.__escena3d = null; }
     $('e3dEscenario').classList.remove('listo');
-    $('e3dPanel').hidden = true;
+    if (panel3dHueco) cerrarPanel3d(); else $('e3dPanel').hidden = true;
   }
   function pintarPanel3d() {
     const c3 = ajustes3d(), u = vivo && vivo.ej ? unidadDe(vivo.ej.nombre) : 'kg';
@@ -8144,12 +8171,32 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       pasos.append(b);
     });
   }
-  $('e3dAjBtn').addEventListener('click', () => {
+  /* v244 · los ajustes de la vista 3D se abren a pantalla completa: recuadro flotante que ocupa toda la pantalla,
+     se desliza por dentro y se cierra con la ✕ de arriba a la izquierda. Mientras está abierto vive en <body>
+     (fuera de las capas del estudio) y vuelve a su sitio al cerrarse */
+  function abrirPanel3d() {
     const p = $('e3dPanel');
-    p.hidden = !p.hidden;
-    $('e3dAjBtn').setAttribute('aria-expanded', String(!p.hidden));
-    if (!p.hidden) pintarPanel3d();
-  });
+    if (!p.querySelector('.e3d-cerrar')) {
+      const x = el('button', '✕', 'e3d-cerrar'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar ajustes');
+      x.addEventListener('click', cerrarPanel3d); p.prepend(x);
+    }
+    if (!panel3dHueco) { panel3dHueco = document.createComment('panel3d'); p.before(panel3dHueco); document.body.append(p); }
+    p.hidden = false; p.classList.add('e3d-pleno'); p.scrollTop = 0;
+    p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-label', 'Ajustes de la vista 3D');
+    document.documentElement.classList.add('panel3d-abierto');
+    $('e3dAjBtn').setAttribute('aria-expanded', 'true');
+    pintarPanel3d();
+    requestAnimationFrame(() => p.querySelector('.e3d-cerrar').focus({ preventScroll: true }));
+  }
+  function cerrarPanel3d() {
+    const p = $('e3dPanel');
+    p.hidden = true; p.classList.remove('e3d-pleno'); p.removeAttribute('role'); p.removeAttribute('aria-modal');
+    document.documentElement.classList.remove('panel3d-abierto');
+    if (panel3dHueco) { panel3dHueco.replaceWith(p); panel3dHueco = null; }
+    $('e3dAjBtn').setAttribute('aria-expanded', 'false');
+  }
+  $('e3dAjBtn').addEventListener('click', () => { if ($('e3dPanel').hidden) abrirPanel3d(); else cerrarPanel3d(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel3dHueco) cerrarPanel3d(); });
   $('e3dEstilo').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     ajustes.v3d = Object.assign({}, ajustes.v3d, { estilo: b.dataset.v }); guardarAjustes(); pintarPanel3d();
@@ -11512,7 +11559,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v243'; // igual que APP en sw.js
+  const VERSION_APP = 'v244'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {

@@ -374,6 +374,9 @@ export function crearMotor(cont, op = {}) {
     const ajuste = tomas[iToma].auto ? 1 : Math.max(1, Math.pow(0.98 / aspecto, 0.85)) * (H / altoLibre());
     const dolly = reducido ? 1 : 1 - 0.035 * p;
     const r = cam.dist * ajuste * dolly;
+    // v244: con el lienzo a pantalla completa la cámara se aleja para encuadrar en el hueco libre; la niebla la sigue
+    // para que el avatar no se oscurezca (el piso sigue fundiéndose a lo lejos igual que antes)
+    escena.fog.near = Math.max(5.5, r + 2.2); escena.fog.far = Math.max(12, r + 8.7);
     const a = THREE.MathUtils.degToRad(cam.az), e = THREE.MathUtils.degToRad(cam.el);
     camara.position.set(cam.obj.x + r * Math.cos(e) * Math.sin(a), cam.obj.y + r * Math.sin(e), cam.obj.z + r * Math.cos(e) * Math.cos(a));
     camara.lookAt(cam.obj);
