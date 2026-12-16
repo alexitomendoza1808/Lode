@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v241'`);
-- `APP` en `sw.js` (`'lode-app-v241'`).
+- `VERSION_APP` en `index.html` (ahora `'v242'`);
+- `APP` en `sw.js` (`'lode-app-v242'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,14 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v241, 16 dic 2026)
+## 4. Estado actual (v242, 16 dic 2026)
+
+**v242 (PR `claude/estudio-avatar-completo`): en el entreno en vivo el avatar se ve siempre completo** (Alejandro: cabeza bajo la barra en los ejercicios de pie, banca recortada)
+- Motor 3D (`3d/src/main.js`): `margenes(arriba, abajo, der)` en px. El encuadre automático usa solo el rectángulo libre (`altoLibre`, `aspectoLibre`; `encuadre(v, aspecto, out, fh)` con margen 0,9) y `setViewOffset` centra la escena en ese hueco (izquierda: técnica con `reservar`; derecha: botones). `ejercicio3d.js` recompilado; import con sufijo `m242`.
+- `index.html`: `margenes3d()` mide lo que tapa la interfaz dentro de `#estEscena`: barra, vistas y nombre arriba; etiqueta del peso y ⚙ abajo; `#estLado` a la derecha; el teclado si está abierto. Se llama con `reservar3d()` (sustituye a `motor3d.reservar`), con un ResizeObserver de la escena y al cambiar el tamaño de la ventana.
+- Orden nuevo: la escena empieza en el borde de arriba de la pantalla (`margin-top: -env(safe-area-inset-top)`, `body.estudio .wrap { padding-top: 0 }`), alto `env + 64svh` (mín. 470 px). Barra en `env + 4px`, las 4 vistas (`.e3d-tira`) en `env + 62px`, nombre y botones en `env + 130px`, técnica desde `env + 178px`. Con el teclado abierto (`tc-abierto`): se ocultan vistas, nombre y ⚙, y la escena mide `min(env + 44svh, 100svh − 400px)`.
+- Barra (`estilo-glass.css`, al final): cristal líquido transparente como el nombre «Lode» de la bienvenida. Degradado casi transparente, `backdrop-filter: brightness(1.45) contrast(1.12) saturate(1.3)` sin desenfoque, canto superior iluminado (1,6 px) y canto inferior tenue (1,3 px), píldora completa. «Fin» con el mismo cristal.
+
 
 **v241 (PR `claude/logo-con-o`): el logo dice «Lode» con O** (las letras tenían forma de «u»: «Lude»)
 - `logo-letras-o.webp` (máscara del título de Inicio en `inicio-hero.js` y del nombre de cristal de la bienvenida en `estilo-glass.css`) y `logo-lode-o.webp` (logo con el puño: cabecera e `instalar.html`): la «u» se cambió por una «O» circular de 153 × 153 px (mismo alto que la «e», trazo de 19,5 px); para que quepa redonda, «d» y «e» (y el puño) se corrieron 24 px a la derecha con el mismo hueco entre letras: las imágenes miden 605 × 202 y 984 × 237 (`aspect-ratio: 605 / 202` en `.bv-nombre`, `width="984"` en los `<img>`). Nombres nuevos para que la caché de medios (`lode-medios-v1`, no se renueva por versión) no siga sirviendo la imagen vieja; las viejas se dejan en el repo para versiones guardadas.
