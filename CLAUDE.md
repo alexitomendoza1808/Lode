@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v245'`);
-- `APP` en `sw.js` (`'lode-app-v245'`).
+- `VERSION_APP` en `index.html` (ahora `'v246'`);
+- `APP` en `sw.js` (`'lode-app-v246'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,12 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v245, 16 dic 2026)
+## 4. Estado actual (v246, 16 dic 2026)
+
+**v246 (mismo PR que v245, `claude/ajustes-bajo-series`): final del estudio y kg / lb**
+- Orden bajo las series: Ajustes de ejercicio → Coach en vivo → Historial → la nota «Toca el número de una serie…» (Alejandro lo eligió así). En `montarEstudio`, `estHistorial` se añade a `#estInfo` después del coach.
+- Se ocultan «Siguiente →» y la flecha ← (`#estInfo .vivo-nav`): se cambia de ejercicio con la lista de arriba y se termina con «Fin». Los botones siguen en el DOM.
+- kg / lb: cada texto centrado en su mitad (estaban pegados a la derecha): botones `flex` centrados, `padding: 0`, `text-indent: .08em` para compensar el `letter-spacing`.
 
 **v245 (PR `claude/ajustes-bajo-series`): «Ajustes de ejercicio» bajo las series**
 - En `montarEstudio`, `#vivoAjustes` (el botón que despliega Reemplazar, Superserie, Quitar ejercicio y Descartar entreno) se mueve a `#estRegistro`, justo debajo de las series y de «+ Serie / − Serie / + Ejercicio» (antes iba en `#estInfo`).

@@ -7181,8 +7181,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     estMover($('errorVivo'), $('estRegistro'));
     const info = $('estInfo');
     estMover($('e3dPanel'), info);
-    info.append($('estHistorial'));
     estMover($('vivoEjercicioBox').querySelector('.coach'), info);
+    info.append($('estHistorial')); // v246: el historial va debajo del coach en vivo
     estMover(panel.querySelector('.vivo-nav'), info);
     estMover(panel.querySelector('.pista'), info);
     // fuera el estilo «cristal» general dentro del estudio; se devuelve tal cual al salir
@@ -11558,7 +11558,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v245'; // igual que APP en sw.js
+  const VERSION_APP = 'v246'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {

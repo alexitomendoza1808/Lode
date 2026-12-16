@@ -1199,3 +1199,7 @@ html body.estudio:not(#_) #estSiguiente { display: none !important; }
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-registro #vivoAjustes { margin: 10px 0 4px; }
 /* con la animación 3D no se ve la ficha antigua (dibujo y músculos), que asomaba detrás de las series */
 html body:not(#_):not(#__):not(#___) .est-slot > .escena3d:not([hidden]) ~ :is(.como-fila, .vista-previa) { display: none !important; }
+/* v246 · kg / lb: cada texto centrado en su mitad (estaban pegados a la derecha); text-indent compensa el espacio final de letter-spacing */
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-lado .unidad-sel button { display: flex !important; align-items: center !important; justify-content: center !important; text-align: center !important; padding: 0 !important; margin: 0 !important; min-width: 0 !important; text-indent: .08em; line-height: 1 !important; }
+/* sin «Siguiente →» ni la flecha ← al final del estudio: se cambia de ejercicio desde la lista de arriba */
+html body.estudio:not(#_) #estInfo .vivo-nav { display: none !important; }
