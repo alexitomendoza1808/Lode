@@ -4022,6 +4022,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
      (historial, rutinas, entreno en curso y unidades por ejercicio) se renombran al abrir la app, al llegar datos de la
      nube, al restaurar una copia y al importar, sin perder ningún dato. */
   const FUSIONADOS = {
+    'Curl invertido con polea': 'Curl inverso con polea', // v239: el mismo ejercicio; así tiene su animación 3D
     'Zancada búlgara con mancuernas': 'Sentadilla búlgara con mancuernas',
     'Búlgaras con mancuernas': 'Sentadilla búlgara con mancuernas',
     'Prensa inclinada': 'Prensa de piernas',
@@ -7785,7 +7786,53 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function reg3dDe(nombre, eq) {
     { const c = equivalenteCatalogo(nombre, eq); if (c) nombre = c.n0 || c.n; } // v216 (v220: con nombre cambiado, la del código): el mismo ejercicio con otro nombre usa su animación
     registroModulo();
-    return REG_MOD ? REG_MOD.get(normalizar(nombre) + '|' + normEq(eq)) || null : null; // mientras carga el módulo 3D no hay registro; al llegar se repinta
+    if (!REG_MOD) return null; // mientras carga el módulo 3D no hay registro; al llegar se repinta
+    return REG_MOD.get(normalizar(nombre) + '|' + normEq(eq)) || regParecido(nombre, eq);
+  }
+  /* v239 · Ningún ejercicio sin animación: si el nombre no está tal cual en el registro 3D (nombres antiguos o escritos a mano,
+     ejercicios quitados del catálogo, ejercicios propios, otro tipo de polea…), se usa la animación del ejercicio más parecido.
+     Palabras sin acentos ni plurales, con sinónimos; las palabras raras pesan más (IDF). Debe coincidir la primera palabra
+     (el movimiento: curl, press, remo…) o una sinónima, y a igualdad gana el mismo equipo. */
+  const PAL_VACIAS = new Set(['con', 'en', 'de', 'la', 'el', 'los', 'las', 'a', 'al', 'del', 'y', 'por', 'para', 'sobre', 'un', 'una', 'tu']);
+  const PAL_SINON = { inverso: 'invertido', inversa: 'invertido', invertida: 'invertido', reverse: 'invertido', mancuerna: 'mancuerna', dumbbell: 'mancuerna', pesa: 'mancuerna',
+    cable: 'polea', poleas: 'polea', jalon: 'jalon', jalones: 'jalon', encogimiento: 'encogimiento', encogimientos: 'encogimiento', shrug: 'encogimiento',
+    extension: 'extension', extensiones: 'extension', elevacion: 'elevacion', elevaciones: 'elevacion', apertura: 'apertura', aperturas: 'apertura', fly: 'apertura',
+    sentadillas: 'sentadilla', squat: 'sentadilla', zancada: 'zancada', zancadas: 'zancada', estocada: 'zancada', estocadas: 'zancada', lunge: 'zancada',
+    dominada: 'dominada', dominadas: 'dominada', fondos: 'fondo', fondo: 'fondo', flexion: 'flexion', flexiones: 'flexion', lagartija: 'flexion', lagartijas: 'flexion',
+    plano: 'banca', banca: 'banca', bench: 'banca', pecho: 'banca', abdominal: 'crunch', abdominales: 'crunch', abdomen: 'crunch', militar: 'militar', hombro: 'hombro', hombros: 'hombro', biceps: 'biceps', triceps: 'triceps', cuerda: 'cuerda',
+    pantorrilla: 'pantorrilla', pantorrillas: 'pantorrilla', gemelo: 'pantorrilla', gemelos: 'pantorrilla', femoral: 'femoral', femorales: 'femoral', cuadriceps: 'cuadriceps', pierna: 'pierna', piernas: 'pierna' };
+  const raizPal = (w) => PAL_SINON[w] || (w.length > 5 && w.endsWith('es') ? w.slice(0, -2) : w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w);
+  const palabrasEj = (n) => normalizar(n).replace(/[^a-z0-9ñ]+/g, ' ').split(' ').filter((w) => w && !PAL_VACIAS.has(w)).map(raizPal);
+  const familiaEq = (e) => (/^polea/.test(e) ? 'polea' : e === 'smith' ? 'barra' : e);
+  let REG_IDX = null; const REG_PARECIDO = new Map();
+  function regParecido(nombre, eq) {
+    const clave = normalizar(nombre) + '|' + normEq(eq);
+    if (REG_PARECIDO.has(clave)) return REG_PARECIDO.get(clave);
+    if (!REG_IDX) {
+      const df = new Map(), lista = [];
+      REG_MOD.forEach((e) => { const t = new Set(palabrasEj(e.n)); lista.push({ e, t, f: familiaEq(normEq(COD_EQ[e.e] || e.e)) }); t.forEach((w) => df.set(w, (df.get(w) || 0) + 1)); });
+      const N = lista.length; REG_IDX = { lista, idf: (w) => Math.log(1 + N / (df.get(w) || 0.5)) };
+    }
+    const q = palabrasEj(nombre), qs = new Set(q), fq = familiaEq(normEq(eq));
+    let mejor = null, nota = 0;
+    if (q.length) for (const c of REG_IDX.lista) {
+      if (!c.t.has(q[0])) continue; // mismo movimiento
+      let com = 0, uni = 0;
+      new Set([...qs, ...c.t]).forEach((w) => { const v = REG_IDX.idf(w); uni += v; if (qs.has(w) && c.t.has(w)) com += v; });
+      const n = com / uni + (c.f === fq ? 0.2 : 0);
+      if (n > nota) { nota = n; mejor = c.e; }
+    }
+    if (!mejor || nota < 0.3) { // nada parecido (p. ej. un ejercicio propio con nombre libre): una animación de su músculo principal, mejor con el mismo equipo
+      const m = buscarCatalogo(nombre), pm = m && m.p;
+      if (pm) {
+        const delMusculo = REG_IDX.lista.filter((c) => { const k = buscarCatalogo(c.e.n); return k && k.p === pm; });
+        const x = delMusculo.find((c) => c.f === fq) || delMusculo[0];
+        if (x) { mejor = x.e; nota = 1; }
+      }
+    }
+    const r = mejor && nota >= 0.3 ? Object.assign({}, mejor, { otroEq: familiaEq(normEq(COD_EQ[mejor.e] || mejor.e)) !== fq ? (COD_EQ[mejor.e] || mejor.e) : null }) : null;
+    REG_PARECIDO.set(clave, r);
+    return r;
   }
   function reg3dActual() { return vivo && vivo.ej ? reg3dDe(vivo.ej.nombre, vivo.eq) : null; }
   // Calculador de carga: el dato de la app es el TOTAL (barra incluida; mancuernas = las dos; pila = lo que marca).
@@ -7823,7 +7870,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   let motor3d = null, promesa3d = null, fallo3d = false;
   function cargarModulo3d() {
-    if (!promesa3d) promesa3d = import('./ejercicio3d.js?v=' + VERSION_3D).then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
+    if (!promesa3d) promesa3d = import('./ejercicio3d.js?v=' + VERSION_3D + 'm239').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
     return promesa3d;
   }
   // Técnica resumida (tecnica.js): al lado de la animación 3D o de la figura
@@ -7898,7 +7945,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (diferir && estudioMontado) { cargar3d.t = setTimeout(() => { if (vivo && vivo.ej) cargar3d(mostrado, u, false); }, 420); return; }
     const r3 = reg3dActual();
     // v208: máquinas cargadas con discos (prensa): el número son los discos (el carro no cuenta), repartidos en los dos cuernos
-    const c = calcularCarga(r3 && r3.carga === 'discos' ? 'smith' : vivo.eq, mostrado, u, (r3 && r3.una) || false);
+    const c = calcularCarga(r3 && r3.carga === 'discos' ? 'smith' : (r3 && r3.otroEq) || vivo.eq, mostrado, u, (r3 && r3.una) || false); // v239: animación de otro equipo → su carga
     $('e3dRespaldoPeso').textContent = c.etiqueta;
     const av = $('e3dAviso');
     av.textContent = c.aviso; av.hidden = !c.aviso;
@@ -11287,7 +11334,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v238'; // igual que APP en sw.js
+  const VERSION_APP = 'v239'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
