@@ -1,0 +1,67 @@
+{
+ "_ayuda": "PRUEBA (no publicada): avatar masculino libre. Se rehace con 3d/avatar2-prueba/rehacer2.sh; ver NOTAS.md.",
+ "nombre": "LODE Masculino (prueba)",
+ "credito": "Cuerpo: MakeHuman / MPFB2 (CC0). Zonas y relieve muscular derivados de Z-Anatomy (CC BY-SA 4.0, https://www.z-anatomy.com)",
+ "fuente": "(se genera: humano_n.blend en la carpeta de trabajo)",
+ "salida": "3d/avatar2-prueba/avatar.glb",
+ "triangulosMax": 40000,
+ "texturaMax": 1024,
+ "prefijoHuesos": "mixamorig:",
+ "huesos": {
+  "Hips": "Hips",
+  "Spine": "Spine",
+  "Spine1": "Spine1",
+  "Spine2": "Spine2",
+  "Neck": "Neck",
+  "Head": "Head",
+  "LeftShoulder": "LeftShoulder",
+  "LeftArm": "LeftArm",
+  "LeftForeArm": "LeftForeArm",
+  "LeftHand": "LeftHand",
+  "RightShoulder": "RightShoulder",
+  "RightArm": "RightArm",
+  "RightForeArm": "RightForeArm",
+  "RightHand": "RightHand",
+  "LeftUpLeg": "LeftUpLeg",
+  "LeftLeg": "LeftLeg",
+  "LeftFoot": "LeftFoot",
+  "LeftToeBase": "LeftToeBase",
+  "RightUpLeg": "RightUpLeg",
+  "RightLeg": "RightLeg",
+  "RightFoot": "RightFoot",
+  "RightToeBase": "RightToeBase",
+  "dedos": [
+   "HandIndex1",
+   "HandIndex2",
+   "HandIndex3"
+  ]
+ },
+ "mano": {
+  "_ayuda": "Centro del puño respecto a la muñeca, en metros: «adelante» hacia los dedos y «palma» hacia afuera de la palma. «cierre» = flexión de cada falange al agarrar (radianes).",
+  "adelante": 0.085,
+  "palma": 0.03,
+  "cierre": [
+   1.05,
+   1.25,
+   0.95
+  ],
+  "palmaReposo": [
+   0,
+   -1,
+   0
+  ],
+  "radioAgarre": 0.0145,
+  "_agarre": "radio del mango que abraza la mano (barra olímpica 28 mm). preparar.py crea la forma «mano cerrada» y guarda en el GLB dónde queda el centro del puño."
+ },
+ "short": {
+  "_ayuda": "Alturas relativas a la cadera (m): de la cintura a media pierna",
+  "arriba": 0.035,
+  "abajo": -0.26
+ },
+ "piel": {
+  "color": "#d3d5d8",
+  "rugosidad": 0.45,
+  "normal": 1.6,
+  "fibraRoja": true
+ }
+}

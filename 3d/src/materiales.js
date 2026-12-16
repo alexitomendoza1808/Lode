@@ -188,17 +188,26 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
   if (k > .002) {
     vec3 c = vCol;
     float rim = pow(1. - ndv, 2.2);
+    float pul = .58 + .42 * uPulso;
+#ifdef FIBRA_ROJA
+    // prueba avatar 2: estrías rojas más finas sobre un rojo oscuro, sin halo rosado (ver 3d/avatar2-prueba/NOTAS.md)
+    float f = .5 + .5 * sin(vFib * 6.2831 * 120.);
+    f = smoothstep(.72, 1., f); f *= f;
+    vec3 e = vec3(.35, .03, .02) + vec3(1., .16, .06) * f + vec3(1., .25, .12) * rim * .9;
+    totalEmissiveRadiance += e * k * pul * 2.4;
+#else
     float f = .5 + .5 * sin(vFib * 6.2831 * 55.);
     f = smoothstep(.6, 1., f);
-    float pul = .58 + .42 * uPulso;
     vec3 nucleo = mix(c, vec3(1., .5, .78), .5);
     vec3 e = c * .95 + nucleo * f * 1.0 + vec3(1., .72, .92) * rim * 2.2;
     totalEmissiveRadiance += e * k * pul * 2.1;
+#endif
     diffuseColor.rgb = mix(diffuseColor.rgb, c * .25, k * .8);
   }
 }`);
   };
-  m.customProgramCacheKey = () => 'lode-piel-avatar-v1';
+  if (cfg.fibraRoja) m.defines = { FIBRA_ROJA: '' }; // solo la prueba del avatar 2 lo activa (avatar2.config.json → piel.fibraRoja)
+  m.customProgramCacheKey = () => 'lode-piel-avatar-v1' + (cfg.fibraRoja ? '-roja' : '');
   m.userData.u = u;
   return m;
 }
