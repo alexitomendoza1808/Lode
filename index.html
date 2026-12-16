@@ -7177,14 +7177,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     estMover(panel.querySelector('.serie-cab'), $('estRegistro'));
     estMover($('vivoFilas'), $('estRegistro'));
     estMover($('btnVivoAdd').parentNode, $('estRegistro'));
+    estMover($('vivoAjustes'), $('estRegistro')); // v245: «Ajustes de ejercicio» justo debajo de las series y de + Serie / − Serie / + Ejercicio
     estMover($('errorVivo'), $('estRegistro'));
     const info = $('estInfo');
-    info.append($('estSiguiente'));
     estMover($('e3dPanel'), info);
     info.append($('estHistorial'));
     estMover($('vivoEjercicioBox').querySelector('.coach'), info);
     estMover(panel.querySelector('.vivo-nav'), info);
-    estMover($('vivoAjustes'), info);
     estMover(panel.querySelector('.pista'), info);
     // fuera el estilo «cristal» general dentro del estudio; se devuelve tal cual al salir
     $('estudio').querySelectorAll('.btn-sec, .btn-borrar, .btn-anotar, .mini').forEach((b) => {
@@ -11559,7 +11558,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v244'; // igual que APP en sw.js
+  const VERSION_APP = 'v245'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {

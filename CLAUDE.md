@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v244'`);
-- `APP` en `sw.js` (`'lode-app-v244'`).
+- `VERSION_APP` en `index.html` (ahora `'v245'`);
+- `APP` en `sw.js` (`'lode-app-v245'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,13 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v244, 16 dic 2026)
+## 4. Estado actual (v245, 16 dic 2026)
+
+**v245 (PR `claude/ajustes-bajo-series`): «Ajustes de ejercicio» bajo las series**
+- En `montarEstudio`, `#vivoAjustes` (el botón que despliega Reemplazar, Superserie, Quitar ejercicio y Descartar entreno) se mueve a `#estRegistro`, justo debajo de las series y de «+ Serie / − Serie / + Ejercicio» (antes iba en `#estInfo`).
+- Se quitó el recuadro «Siguiente» (`#estSiguiente`) del estudio: ya no se mueve a `#estInfo` y en CSS va `display: none`.
+- Con la animación 3D visible se ocultan `.como-fila` / `.vista-previa` del slot (ficha antigua que podía asomar).
+- Ojo en pruebas: si el servidor local muere, el 3D no carga y se ve la ficha antigua; no es un fallo de la app.
 
 **v244 (PR `claude/juego-azul`): perfil público, entreno en vivo y juego**
 - Juego: el botón «Empezar» de la invitación es azul (`.jg-inv .jg-b.pri` en `juego.js`). Los demás botones principales del juego siguen verdes.

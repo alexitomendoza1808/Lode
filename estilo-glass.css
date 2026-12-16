@@ -1193,3 +1193,9 @@ html body #e3dPanel .e3d-cerrar { display: none; }
 html body:not(#_) #e3dPanel.e3d-pleno .e3d-cerrar { display: grid; place-items: center; position: sticky; z-index: 2; top: -56px; margin: -56px 0 0 -4px; width: 42px; height: 42px; min-height: 0; padding: 0; border-radius: 50%; font-size: .95rem; justify-self: start; }
 html body:not(#_):not(#__) #e3dPanel.e3d-pleno .e3d-cerrar:focus, html body:not(#_):not(#__) #e3dPanel.e3d-pleno .e3d-cerrar:focus-visible { outline: 0 !important; }
 html body:not(#_):not(#__) #e3dPanel.e3d-pleno .e3d-cerrar:focus-visible { box-shadow: inset 0 1.4px 0 rgba(255, 255, 255, .75), inset 0 0 0 1.5px rgba(var(--v-azul), .9), 0 0 14px rgba(var(--v-azul), .5) !important; }
+
+/* v245 · «Ajustes de ejercicio» va justo debajo de las series y de sus botones; sin el recuadro «Siguiente» */
+html body.estudio:not(#_) #estSiguiente { display: none !important; }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-registro #vivoAjustes { margin: 10px 0 4px; }
+/* con la animación 3D no se ve la ficha antigua (dibujo y músculos), que asomaba detrás de las series */
+html body:not(#_):not(#__):not(#___) .est-slot > .escena3d:not([hidden]) ~ :is(.como-fila, .vista-previa) { display: none !important; }
