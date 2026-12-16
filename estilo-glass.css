@@ -1203,3 +1203,5 @@ html body:not(#_):not(#__):not(#___) .est-slot > .escena3d:not([hidden]) ~ :is(.
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-lado .unidad-sel button { display: flex !important; align-items: center !important; justify-content: center !important; text-align: center !important; padding: 0 !important; margin: 0 !important; min-width: 0 !important; text-indent: .08em; line-height: 1 !important; }
 /* sin «Siguiente →» ni la flecha ← al final del estudio: se cambia de ejercicio desde la lista de arriba */
 html body.estudio:not(#_) #estInfo .vivo-nav { display: none !important; }
+/* v246 · «Cargar la rutina recomendada» solo sin rutinas guardadas (el hidden lo pone textoBtnEjemplos) */
+#btnEjemplos[hidden] { display: none !important; }

@@ -160,6 +160,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 **v246 (mismo PR que v245, `claude/ajustes-bajo-series`): final del estudio y kg / lb**
 - Orden bajo las series: Ajustes de ejercicio → Coach en vivo → Historial → la nota «Toca el número de una serie…» (Alejandro lo eligió así). En `montarEstudio`, `estHistorial` se añade a `#estInfo` después del coach.
 - Se ocultan «Siguiente →» y la flecha ← (`#estInfo .vivo-nav`): se cambia de ejercicio con la lista de arriba y se termina con «Fin». Los botones siguen en el DOM.
+- «Cargar la rutina recomendada…» solo sale sin rutinas guardadas: `textoBtnEjemplos()` (llamada en cada `renderRutinas`) pone `hidden` con `rutinas.length > 0`; si las borra todas, vuelve. Se quitó del aviso «Si cambias de objetivo… puedes cargar la de ese objetivo».
 - kg / lb: cada texto centrado en su mitad (estaban pegados a la derecha): botones `flex` centrados, `padding: 0`, `text-indent: .08em` para compensar el `letter-spacing`.
 
 **v245 (PR `claude/ajustes-bajo-series`): «Ajustes de ejercicio» bajo las series**

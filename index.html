@@ -6854,7 +6854,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   const ejemplosObj = () => EJEMPLOS[RANGOS[ajustes.objetivo] ? ajustes.objetivo : 'hipertrofia'];
   function textoBtnEjemplos() {
-    const b = $('btnEjemplos'); if (b) b.textContent = 'Cargar la rutina recomendada de ' + NOMBRE_OBJ[ajustes.objetivo] + ' (' + ejemplosObj().length + ' días)';
+    const b = $('btnEjemplos'); if (!b) return;
+    b.textContent = 'Cargar la rutina recomendada de ' + NOMBRE_OBJ[ajustes.objetivo] + ' (' + ejemplosObj().length + ' días)';
+    b.hidden = rutinas.length > 0; // v246: con una o más rutinas guardadas ya no se ofrece la recomendada
   }
   const idNuevo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -7108,7 +7110,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
     guardarRutinas();
     renderRutinas();
-    estado('estadoRutinas', nuevas ? 'Se añadieron ' + nuevas + ' rutinas recomendadas para ' + NOMBRE_OBJ[ajustes.objetivo] + ' (' + lista.map((x) => x[0].split(' · ')[0].toLowerCase()).join(', ') + '). Edítalas o bórralas cuando quieras. Si cambias de objetivo en Ajustes, puedes cargar la de ese objetivo.' : 'La rutina recomendada de ' + NOMBRE_OBJ[ajustes.objetivo] + ' ya estaba cargada.', nuevas ? 'bien' : '');
+    estado('estadoRutinas', nuevas ? 'Se añadieron ' + nuevas + ' rutinas recomendadas para ' + NOMBRE_OBJ[ajustes.objetivo] + ' (' + lista.map((x) => x[0].split(' · ')[0].toLowerCase()).join(', ') + '). Edítalas o bórralas cuando quieras.' : 'La rutina recomendada de ' + NOMBRE_OBJ[ajustes.objetivo] + ' ya estaba cargada.', nuevas ? 'bien' : '');
   });
 
   /* ====================================================================
