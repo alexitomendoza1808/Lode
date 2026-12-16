@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v239'`);
-- `APP` en `sw.js` (`'lode-app-v239'`).
+- `VERSION_APP` en `index.html` (ahora `'v240'`);
+- `APP` en `sw.js` (`'lode-app-v240'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,13 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v239, 16 dic 2026)
+## 4. Estado actual (v240, 16 dic 2026)
+
+**v240 (PR `claude/inicio-entreno-curso`): Inicio con un entreno en curso** (captura de Alejandro: «Ver mis rutinas» tapaba el título)
+- Con entreno en curso se oculta «Ver mis rutinas» (`btnInicioRutinas.hidden = !!a` en la pintura de Inicio; «Comenzar rutina de hoy» ya se ocultaba) y el título «Lude» se ve completo.
+- Recuadro `.v-activa` más compacto (padding 14 px, texto «nombre · N series guardadas» en 2 líneas como máximo).
+- El botón «CONTINUAR ENTRENO» se cambió por **«Desliza para continuar»** (`#deslizaReanudar`, CSS en `estilo-glass.css`): perilla roja que empuja sola cada 2,6 s, brillo que recorre el texto, flechas que se encienden en secuencia y rastro rojo que sigue a la perilla. Se abre al soltar pasado el 82 %; antes vuelve con rebote. VoiceOver o teclado (clic sin puntero) abren directo. La acción sigue en el botón oculto `#btnInicioReanudar`.
+
 
 **v239 (PR `claude/sin-animacion-antigua`): el maniquí antiguo no se ve nunca y todo ejercicio tiene animación 3D** (Alejandro: «la animación antigua no debe de aparecer en ningún momento»)
 - `3d/src/main.js`: con `op.avatar` el maniquí no se añade a la escena; mientras baja el avatar no se monta nada (el ejercicio queda `pedido` y se monta al llegar). `ejercicio3d.js` recompilado; su import lleva el sufijo propio `?v=' + VERSION_3D + 'm239'` (`VERSION_3D` sigue en `'215'` para no invalidar avatar ni vistas previas).
