@@ -3033,10 +3033,16 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
       <div id="inicioActiva" class="vidrio v-activa" hidden>
         <p class="activa-kicker"><span class="punto-vivo"></span>ENTRENO EN CURSO</p>
         <p class="activa-txt" id="inicioActivaTxt"></p>
-        <button type="button" class="g-btn rojo g-inline" id="btnInicioReanudar">
-          <span class="g-txt">CONTINUAR ENTRENO</span>
-          <span class="g-circ"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f2f2f2" d="M8.5 5.3c0-.9 1-1.4 1.7-.9l8.6 6.1c.6.4.6 1.3 0 1.8l-8.6 6.1c-.7.5-1.7 0-1.7-.9z"/></svg></span>
-        </button>
+        <!-- v240: deslizar para volver al entreno (el botón oculto conserva la acción) -->
+        <div class="desliza" id="deslizaReanudar">
+          <span class="desliza-rastro" aria-hidden="true"></span>
+          <span class="desliza-txt" aria-hidden="true">Desliza para continuar</span>
+          <span class="desliza-flechas" aria-hidden="true"><i></i><i></i><i></i></span>
+          <button type="button" class="desliza-perilla" id="deslizaPerilla" aria-label="Continuar entreno">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M8.5 5.3c0-.9 1-1.4 1.7-.9l8.6 6.1c.6.4.6 1.3 0 1.8l-8.6 6.1c-.7.5-1.7 0-1.7-.9z"/></svg>
+          </button>
+        </div>
+        <button type="button" id="btnInicioReanudar" hidden>Continuar entreno</button>
       </div>
 
       <div class="v-frase">
@@ -10657,9 +10663,10 @@ void main(){
     // el entreno en curso se ofrece siempre en Inicio: tanto si la sesión sigue abierta en memoria (la app volvió del segundo plano) como si solo está guardada
     const a = (vivo && $('vivoResumen').hidden ? { sesion: vivo.sesion, nombre: vivo.nombre } : null) || leerActiva();
     $('inicioActiva').hidden = !a;
+    $('btnInicioRutinas').hidden = !!a; // v240: con un entreno en curso solo queda «Desliza para continuar» y se ve el título completo
     if (a) {
       const n = registros.filter((r) => r.sesion === a.sesion).length;
-      $('inicioActivaTxt').textContent = 'Tienes un entreno en curso: «' + a.nombre + '», con ' + n + (n === 1 ? ' serie guardada.' : ' series guardadas.');
+      $('inicioActivaTxt').textContent = '«' + a.nombre + '» · ' + n + (n === 1 ? ' serie guardada' : ' series guardadas');
     }
 
     const dia = new Date().getDay();
@@ -10708,6 +10715,42 @@ void main(){
     if (vivo && $('vivoResumen').hidden) { setTimeout(() => { $('entrenoVivo').hidden = false; $('inicioEntreno').hidden = true; mostrarTab('entrenar'); }, 260); return; }
     const a = leerActiva(); if (a) setTimeout(() => { mostrarTab('entrenar'); abrirSesion(a); }, 260);
   });
+  /* v240 · «Desliza para continuar»: la perilla sigue al dedo; al llegar casi al final se abre el entreno, si se suelta antes vuelve.
+     Con VoiceOver o teclado (clic sin puntero) se abre directamente. */
+  (() => {
+    const pista = $('deslizaReanudar'), per = $('deslizaPerilla');
+    let x0 = 0, dx = 0, max = 1, arrastre = false, hecho = false;
+    const pintar = (d, anim) => {
+      const p = Math.max(0, Math.min(1, d / max));
+      per.style.transition = anim ? 'transform .45s cubic-bezier(.3, 1.5, .5, 1)' : 'none';
+      per.style.transform = 'translateX(' + (p * max) + 'px)';
+      pista.style.setProperty('--p', p.toFixed(3));
+      pista.classList.toggle('desliza-anim', !!anim);
+    };
+    const abrir = () => {
+      if (hecho) return; hecho = true;
+      pista.classList.add('desliza-ok'); pintar(max, true);
+      if (window.LODE_SONIDO) try { LODE_SONIDO.efecto('entrada'); } catch (e) { /* nada */ }
+      $('btnInicioReanudar').click();
+      setTimeout(() => { hecho = false; pista.classList.remove('desliza-ok'); pintar(0, false); }, 900);
+    };
+    per.addEventListener('pointerdown', (e) => {
+      if (hecho || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      arrastre = true; x0 = e.clientX; dx = 0;
+      max = Math.max(1, pista.clientWidth - per.offsetWidth - 2 * per.offsetLeft);
+      pista.classList.add('arrastrando');
+      try { per.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
+    });
+    per.addEventListener('pointermove', (e) => { if (!arrastre) return; dx = e.clientX - x0; pintar(dx, false); });
+    const soltar = () => {
+      if (!arrastre) return; arrastre = false; pista.classList.remove('arrastrando');
+      if (dx >= max * .82) abrir(); else pintar(0, true);
+    };
+    per.addEventListener('pointerup', soltar);
+    per.addEventListener('pointercancel', soltar);
+    per.addEventListener('lostpointercapture', soltar);
+    per.addEventListener('click', (e) => { if (e.detail === 0) abrir(); }); // VoiceOver / teclado
+  })();
   // al cerrar o mandar la app al segundo plano se guarda el punto exacto del entreno
   const guardarAlSalir = () => { if (vivo && $('vivoResumen').hidden) guardarActiva(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAlSalir(); });
@@ -11410,7 +11453,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v239'; // igual que APP en sw.js
+  const VERSION_APP = 'v240'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
