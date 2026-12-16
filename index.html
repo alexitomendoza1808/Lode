@@ -3264,10 +3264,10 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
       <!-- v210 · ESTUDIO (solo el creador con «Ver animaciones 3D (solo yo)»): la pestaña entera es la escena del avatar.
            Los nodos de siempre se MUEVEN aquí (mismos ids y mismos eventos) y vuelven a su sitio al salir. -->
       <div id="estudio" class="estudio-raiz" hidden>
+        <div class="est-arriba" id="estArriba"></div>
         <div class="est-escena" id="estEscena">
           <div class="est-slot" id="estSlotEscena"></div>
           <div class="est-velo" aria-hidden="true"></div>
-          <div class="est-arriba" id="estArriba"></div>
           <div class="est-lado" id="estLado">
             <button type="button" class="est-ico" id="estLista" aria-label="Ver los ejercicios del entreno"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
             <button type="button" class="est-ico" id="estCambiar" aria-label="Reemplazar este ejercicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></button>
@@ -7191,7 +7191,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       b.className = 'est-boton' + (/\bacid\b|btn-anotar/.test(b.className) ? ' acid' : '') + (/btn-borrar/.test(b.className) ? ' peligro' : '');
     });
     $('estudio').hidden = false;
-    estudioMontado = true;
+    estudioMontado = true; requestAnimationFrame(() => estScroll());
     if (motor3d) motor3d.estudio(true);
     filasEstudio();
   }
@@ -7987,6 +7987,35 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function reservar3d(n) { if (!motor3d) return; motor3d.reservar(n); margenes3d(); }
   if (window.ResizeObserver) new ResizeObserver(() => margenes3d()).observe($('estEscena'));
   window.addEventListener('resize', () => requestAnimationFrame(margenes3d));
+  /* v243 · la escena 3D se queda fija detrás (sticky) y las series pasan por encima como cristal: al bajar se atenúa
+     y se desvanecen técnica, vistas, nombre y botones de la escena (--k de 0 a 1). Con filter: opacity() para que
+     margenes3d no los dé por ocultos y el avatar no se reencuadre al deslizar */
+  let estK = -1, estKPend = false;
+  function estScroll() {
+    estKPend = false;
+    const e = $('estEscena');
+    if (!e || $('estudio').hidden) return;
+    const k = Math.min(1, Math.max(0, (window.scrollY || 0) / Math.max(1, e.offsetHeight * .5)));
+    if (Math.abs(k - estK) < .008 && !(k === 0 && estK !== 0) && !(k === 1 && estK !== 1)) { $('estudio').classList.toggle('est-bajado', (window.scrollY || 0) > 8); return; }
+    estK = k;
+    e.style.setProperty('--k', k.toFixed(3));
+    e.classList.toggle('est-cubierta', k > .35);
+    $('estudio').classList.toggle('est-bajado', (window.scrollY || 0) > 8);
+  }
+  window.addEventListener('scroll', () => { if (!estKPend) { estKPend = true; requestAnimationFrame(estScroll); } }, { passive: true });
+  /* v243 · máscara de las 4 vistas: rectángulo muy redondeado con todo el contorno difuminado (sombra de canvas,
+     funciona en cualquier Safari), en una variable CSS */
+  (function mascaraVistas() {
+    try {
+      const W = 200, H = 180, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const c = cv.getContext('2d'), m = 16, r = 54, dx = W * 2;
+      c.shadowColor = '#000'; c.shadowBlur = 22; c.shadowOffsetX = dx; c.fillStyle = '#000';
+      c.beginPath();
+      const x = m - dx, y = m, w = W - 2 * m, h = H - 2 * m;
+      c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fill();
+      document.documentElement.style.setProperty('--mask-vista', 'url(' + cv.toDataURL('image/png') + ')');
+    } catch (e) { /* sin máscara: se queda el redondeado de CSS */ }
+  })();
   function pintarTecnica(nombre) {
     const t = tecnicaDe(nombre);
     [$('vivoTecnica'), $('e3dTecnica')].forEach((c) => {
