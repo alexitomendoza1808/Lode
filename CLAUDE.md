@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v242'`);
-- `APP` en `sw.js` (`'lode-app-v242'`).
+- `VERSION_APP` en `index.html` (ahora `'v243'`);
+- `APP` en `sw.js` (`'lode-app-v243'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,13 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v242, 16 dic 2026)
+## 4. Estado actual (v243, 16 dic 2026)
+
+**v243 (PR `claude/barra-vivo-v243`): barra del entreno en vivo y vistas del avatar** (captura de Alejandro; estilos al final de `estilo-glass.css`)
+- Sin la palabra «Entreno»: solo el tiempo total a la izquierda (`.crono-total`). «Descanso» va encima de su cronómetro, en rojo oscuro (`#c8202f`) mientras corre. Al terminar dice **«Descanso terminado»** (antes «¡Ya!») en rojo neón (`#ff1f3d`, brillo que late) y se oculta la etiqueta.
+- −15 / +15 cuadrados de bordes redondeados (40 × 36, radio 11); ✕ redonda de 28 px; «Fin» píldora pequeña de 28 px con el mismo rojo.
+- Las 4 vistas (`.e3d-mini`): 80 × 72, cuadradas con radio 16, difuminado solo en el borde (máscara lineal 10 %); la elegida brilla en blanco. La tira mide 78 px: nombre y botones bajan a `env + 148px`, técnica a `env + 196px`.
+
 
 **v242 (PR `claude/estudio-avatar-completo`): en el entreno en vivo el avatar se ve siempre completo** (Alejandro: cabeza bajo la barra en los ejercicios de pie, banca recortada)
 - Motor 3D (`3d/src/main.js`): `margenes(arriba, abajo, der)` en px. El encuadre automático usa solo el rectángulo libre (`altoLibre`, `aspectoLibre`; `encuadre(v, aspecto, out, fh)` con margen 0,9) y `setViewOffset` centra la escena en ese hueco (izquierda: técnica con `reservar`; derecha: botones). `ejercicio3d.js` recompilado; import con sufijo `m242`.
