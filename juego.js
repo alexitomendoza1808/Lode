@@ -74,6 +74,7 @@
     'transition:transform .18s cubic-bezier(.3,1.6,.5,1),box-shadow .3s,background .3s;-webkit-tap-highlight-color:transparent}',
     '.jg-b:active{transform:scale(.95)}',
     '.jg-b.pri{background:linear-gradient(180deg,rgba(90,255,165,.55),rgba(30,200,110,.45));box-shadow:0 0 0 1px rgba(170,255,210,.7) inset,0 1px 0 rgba(255,255,255,.6) inset,0 8px 24px rgba(57,255,136,.35);text-shadow:0 1px 6px rgba(0,60,30,.5)}',
+    '.jg-inv .jg-b.pri{background:linear-gradient(180deg,rgba(110,160,255,.6),rgba(40,95,255,.45));box-shadow:0 0 0 1px rgba(180,205,255,.7) inset,0 1px 0 rgba(255,255,255,.6) inset,0 8px 24px rgba(77,140,255,.4);text-shadow:0 1px 6px rgba(0,20,70,.5)}',
     '.jg-b.sec{background:rgba(255,255,255,.1);box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 1px 0 rgba(255,255,255,.3) inset;color:rgba(255,255,255,.88)}',
     /* juego a pantalla completa */
     '.jg-juego{position:fixed;inset:0;z-index:8800;color:#fff;overflow:hidden;isolation:isolate;-webkit-user-select:none;user-select:none;touch-action:manipulation;',

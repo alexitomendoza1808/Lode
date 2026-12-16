@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v243'`);
-- `APP` en `sw.js` (`'lode-app-v243'`).
+- `VERSION_APP` en `index.html` (ahora `'v244'`);
+- `APP` en `sw.js` (`'lode-app-v244'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,10 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v243, 16 dic 2026)
+## 4. Estado actual (v244, 16 dic 2026)
+
+**v244 (PR `claude/juego-azul`): el botón «Empezar» de la invitación al juego es azul** (`.jg-inv .jg-b.pri` en `juego.js`). Los demás botones principales del juego (Siguiente, Seguir jugando, Volver a entrenar) siguen verdes.
+
 
 **v243 (PR `claude/barra-vivo-v243`): barra del entreno en vivo y vistas del avatar** (captura de Alejandro; estilos al final de `estilo-glass.css`)
 - Sin la palabra «Entreno»: solo el tiempo total a la izquierda (`.crono-total`). «Descanso» va encima de su cronómetro, en rojo oscuro (`#c8202f`) mientras corre. Al terminar dice **«Descanso terminado»** (antes «¡Ya!») en rojo neón (`#ff1f3d`, brillo que late) y se oculta la etiqueta.
