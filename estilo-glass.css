@@ -596,7 +596,7 @@ html body .lat-asa svg { position: relative; z-index: 1; color: #fff; opacity: 1
 
 /* ---------- v147 · Bienvenida: nombre en cristal transparente (sin color ni esmerilado) arriba del ADN ---------- */
 .bv-nombre { --w: min(46vw, 232px); position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 5.5vh); width: var(--w); margin-left: calc(var(--w) / -2);
-  aspect-ratio: 581 / 202; pointer-events: none; animation: bvAdnEntra 1.8s cubic-bezier(.25, .7, .3, 1) .35s both; }
+  aspect-ratio: 605 / 202; pointer-events: none; animation: bvAdnEntra 1.8s cubic-bezier(.25, .7, .3, 1) .35s both; }
 .bv-nombre i { position: absolute; inset: 0; -webkit-mask: url(logo-letras-o.webp) 0 0 / 100% 100% no-repeat; mask: url(logo-letras-o.webp) 0 0 / 100% 100% no-repeat; }
 /* cuerpo: casi transparente; aclara y aviva lo que hay detrás como un vidrio limpio (sin desenfoque) */
 .bv-nombre .bv-n-relleno { background: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .04) 42%, rgba(255, 255, 255, .015) 62%, rgba(255, 255, 255, .1) 100%);

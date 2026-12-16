@@ -158,7 +158,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 ## 4. Estado actual (v241, 16 dic 2026)
 
 **v241 (PR `claude/logo-con-o`): el logo dice «Lode» con O** (las letras tenían forma de «u»: «Lude»)
-- `logo-letras-o.webp` (máscara del título de Inicio en `inicio-hero.js` y del nombre de cristal de la bienvenida en `estilo-glass.css`) y `logo-lode-o.webp` (logo con el puño: cabecera e `instalar.html`): la «u» se cambió por una «O» redonda del mismo grosor (19,5 px), la misma altura que la «e» y el mismo hueco entre letras. Nombres nuevos para que la caché de medios (`lode-medios-v1`, no se renueva por versión) no siga sirviendo la imagen vieja; las viejas se dejan en el repo para versiones guardadas.
+- `logo-letras-o.webp` (máscara del título de Inicio en `inicio-hero.js` y del nombre de cristal de la bienvenida en `estilo-glass.css`) y `logo-lode-o.webp` (logo con el puño: cabecera e `instalar.html`): la «u» se cambió por una «O» circular de 153 × 153 px (mismo alto que la «e», trazo de 19,5 px); para que quepa redonda, «d» y «e» (y el puño) se corrieron 24 px a la derecha con el mismo hueco entre letras: las imágenes miden 605 × 202 y 984 × 237 (`aspect-ratio: 605 / 202` en `.bv-nombre`, `width="984"` en los `<img>`). Nombres nuevos para que la caché de medios (`lode-medios-v1`, no se renueva por versión) no siga sirviendo la imagen vieja; las viejas se dejan en el repo para versiones guardadas.
 
 
 **v240 (PR `claude/inicio-entreno-curso`): Inicio con un entreno en curso** (captura de Alejandro: «Ver mis rutinas» tapaba el título)
