@@ -10770,7 +10770,9 @@ void main(){
     $('inicioFrase').textContent = fraseDelDia(rt);
     requestAnimationFrame(() => { if (typeof ajustarHero === 'function') ajustarHero(); });
     const bh = $('btnInicioHoy');
-    bh.hidden = !rt || !!a;
+    // v246: si hoy ya entrenó (alguna serie guardada con fecha de hoy), ya no se ofrece «Comenzar rutina de hoy»
+    const hoy = diaClave(ahora), yaEntreno = registros.some((r) => r.fecha && diaClave(r.fecha) === hoy);
+    bh.hidden = !rt || !!a || yaEntreno;
     bh.dataset.rutina = rt ? rt.id : '';
     bh.setAttribute('aria-label', rt ? 'Comenzar rutina de hoy: ' + rt.nombre : 'Comenzar rutina de hoy');
     requestAnimationFrame(() => { if (typeof ajustarTextosCristal === 'function') ajustarTextosCristal(); });

@@ -164,6 +164,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - Inicio: se eliminó la sección «Planes personalizados» (contacto de Alejandro: WhatsApp, Llamar, Guardar contacto). `alejandro-mendoza.vcf` sigue en el repo sin enlace.
 - Nuevo `.pers` (estilos al final de `estilo-glass.css`, lógica junto a los botones `.cp-btn`): botón chico y discreto (píldora con borde punteado) «Crear rutina personalizada» bajo «Mis rutinas» (`#persRutina`, donde estaba la rutina recomendada) y «Crear plan de nutrición personalizado» en Nutrición (`#persNutri`, al final de `.nutri-layout`). Al tocarlo aparece debajo «Contactar» en verde WhatsApp con el mismo enlace `wa.me/526591028510` y el mensaje de siempre («vengo de la app LODE…»).
 - Perfil público: el fondo (foto o video) se funde de verdad a negro: `-webkit-mask-image` en `.pl-media` sobre sus últimos 64 px (curva de 6 paradas, sin escalón) y fondo transparente sobre el negro de `.pl`. Se quitaron el reflejo (`-webkit-box-reflect`), el desenfoque `.pl-difu` y el oscurecido de abajo de `.pl-velo` de v244: en el iPhone se notaba el corte.
+- Inicio: «Comenzar rutina de hoy» (`#btnInicioHoy`) se oculta si hoy ya hay alguna serie guardada (`registros` con `diaClave(fecha)` de hoy, la misma regla que las frases «hecho» de `frasePara`).
 - kg / lb: cada texto centrado en su mitad (estaban pegados a la derecha): botones `flex` centrados, `padding: 0`, `text-indent: .08em` para compensar el `letter-spacing`.
 
 **v245 (PR `claude/ajustes-bajo-series`): «Ajustes de ejercicio» bajo las series**
