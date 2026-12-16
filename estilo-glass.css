@@ -939,3 +939,19 @@ html body:not(#_):not(#__) .wrap > header.top { display: none !important; }
 .rc-cancelar { color: #fff; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 .rc-usar { color: #050507; background: linear-gradient(180deg, #fff, #dfe3ea); box-shadow: 0 10px 30px -8px rgba(255, 255, 255, .35), inset 0 -2px 0 rgba(0, 0, 0, .08); }
 .rc-usar:disabled { opacity: .4; }
+
+/* ---------- v242 · Barra del entreno en vivo: cristal líquido transparente, igual que el nombre «Lode» de la bienvenida ----------
+   cuerpo casi transparente que aclara y aviva lo que hay detrás (sin esmerilar), canto superior iluminado y canto inferior tenue */
+html body:not(#_):not(#__) #vistaEntrenar .est-arriba .barra-sesion {
+  position: relative !important; padding: 6px 6px 6px 16px !important; border: 0 !important; border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .04) 42%, rgba(255, 255, 255, .015) 62%, rgba(255, 255, 255, .1) 100%) !important;
+  -webkit-backdrop-filter: brightness(1.45) contrast(1.12) saturate(1.3) !important; backdrop-filter: brightness(1.45) contrast(1.12) saturate(1.3) !important;
+  box-shadow: inset 0 1.6px 0 rgba(255, 255, 255, .9), inset 0 -1.3px 0 rgba(255, 255, 255, .32), inset 1.2px 0 0 rgba(255, 255, 255, .38), inset -1.2px 0 0 rgba(255, 255, 255, .38) !important;
+}
+/* el brillo del canto de arriba baja un poco por los lados, como en las letras */
+html body:not(#_):not(#__) #vistaEntrenar .est-arriba .barra-sesion::before { content: '' !important; display: block !important; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 38%); padding: 1.6px; opacity: .8;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+html body:not(#_):not(#__) #vistaEntrenar .est-arriba .barra-sesion :is(.etiqueta, strong) { text-shadow: 0 1px 6px rgba(0, 0, 0, .75); }
+html body:not(#_):not(#__) #vistaEntrenar .est-arriba #btnVivoTerminar { background: rgba(255, 255, 255, .06) !important; border: 0 !important; color: #ffb3b3 !important;
+  box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .7), inset 0 -1px 0 rgba(255, 255, 255, .25), inset 0 0 0 1px rgba(255, 110, 110, .35) !important; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); }

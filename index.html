@@ -1748,7 +1748,7 @@
   .est-slot .escena3d:not([hidden]) ~ :is(.como-fila, .vista-previa) { display: none; }
   /* v236 · sin animación 3D para el ejercicio: la figura, la técnica y la carga van en columna debajo del nombre (antes se encimaban) */
   .est-escena:has(> .est-slot > .escena3d[hidden]) { height: auto; min-height: 0; }
-  .est-escena:has(> .est-slot > .escena3d[hidden]) > .est-slot { position: relative; inset: auto; padding: calc(env(safe-area-inset-top, 0px) + 122px) 0 18px; }
+  .est-escena:has(> .est-slot > .escena3d[hidden]) > .est-slot { position: relative; inset: auto; padding: calc(env(safe-area-inset-top, 0px) + 178px) 0 18px; }
   .est-escena:has(> .est-slot > .escena3d[hidden]) .est-slot :is(.como-fila, .vista-previa) { padding: 0 60px 0 14px; }
   .est-escena:has(> .est-slot > .escena3d[hidden]) .est-slot .vista-previa { margin-top: 14px; padding-right: 14px; }
   body.estudio.tc-abierto .est-escena:has(> .est-slot > .escena3d[hidden]) { height: auto; min-height: 0; }
@@ -1769,6 +1769,17 @@
   /* botones flotantes */
   .est-lado { position: absolute; z-index: 4; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 58px); display: grid; gap: 8px; justify-items: end; }
   .est-pie { position: absolute; z-index: 4; left: 10px; right: 74px; top: calc(env(safe-area-inset-top, 0px) + 58px); display: flex; align-items: center; gap: 6px; }
+  /* v242 · el avatar manda: la escena empieza en el borde de arriba de la pantalla (detrás de la hora); arriba la barra,
+     debajo las 4 vistas y luego el nombre. El motor 3D encuadra el avatar ENTERO en el hueco libre (margenes3d) */
+  body.estudio .wrap { padding-top: 0; }
+  .est-escena { margin-top: calc(-1 * env(safe-area-inset-top, 0px)); height: calc(env(safe-area-inset-top, 0px) + 64svh); min-height: 470px; }
+  @supports not (height: 1svh) { .est-escena { height: calc(env(safe-area-inset-top, 0px) + 64vh); } }
+  .est-arriba { top: calc(env(safe-area-inset-top, 0px) + 4px); }
+  .est-slot .e3d-tira { top: calc(env(safe-area-inset-top, 0px) + 62px); height: 64px; }
+  .est-pie, .est-lado { top: calc(env(safe-area-inset-top, 0px) + 130px); }
+  .est-escena .e3d-tecnica { top: calc(env(safe-area-inset-top, 0px) + 178px); bottom: 64px; }
+  body.estudio.tc-abierto .est-slot .e3d-tira { opacity: 0; pointer-events: none; }
+  body.estudio.tc-abierto :is(.est-pie, .est-slot .e3d-aj-btn) { opacity: 0; pointer-events: none; }
   #vistaEntrenar .est-ico, #vistaEntrenar .est-slot .e3d-aj-btn { width: 38px; height: 38px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; flex: none;
     background: rgba(12,13,16,.55); border: 1px solid rgba(255,255,255,.14); color: #e8eaee; box-shadow: 0 0 0 0 rgba(57,255,136,0); transition: box-shadow .2s, border-color .2s; }
   #vistaEntrenar .est-ico:active, #vistaEntrenar .est-slot .e3d-aj-btn:active { border-color: rgba(57,255,136,.8); box-shadow: 0 0 14px rgba(57,255,136,.45); }
@@ -1830,7 +1841,7 @@
   .est-hist b { color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
   #vistaEntrenar .est-info :is(.caja, .vivo-ajustes) { background: rgba(255,255,255,.035); border-color: rgba(255,255,255,.08); }
   /* mientras se escribe: el avatar se queda arriba en versión compacta; nada se mueve solo */
-  body.estudio.tc-abierto .est-escena { position: sticky; top: 0; height: 36svh; min-height: 220px; }
+  body.estudio.tc-abierto .est-escena { position: sticky; top: 0; height: min(calc(env(safe-area-inset-top, 0px) + 44svh), calc(100svh - 400px)); min-height: 220px; }
   body.estudio.tc-abierto .est-lado, body.estudio.tc-abierto .est-escena .e3d-tecnica { opacity: 0; pointer-events: none; }
   body.estudio.tc-abierto .est-info { padding-bottom: 360px; }
   body.estudio.tc-abierto .tabs, body.estudio.tc-abierto #miniVivo { visibility: hidden; }
@@ -7273,7 +7284,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const t = $('teclado');
     if (t.hidden) { t.hidden = false; t.classList.add('oculto'); requestAnimationFrame(() => t.classList.remove('oculto')); }
     document.body.classList.add('tc-abierto');
-    if (motor3d) motor3d.reservar(null); // vista compacta: el texto de técnica se oculta y el avatar con su barra se centran
+    if (motor3d) { reservar3d(null); setTimeout(margenes3d, 360); } // vista compacta: el texto de técnica se oculta y el avatar con su barra se centran
     if (tc.k === 'peso') actualizarSvgVivo(); // la barra muestra la serie que estás editando
     // que la serie quede a la vista entre el avatar (fijo arriba) y el teclado, sin que el sistema mueva nada
     requestAnimationFrame(() => setTimeout(() => {
@@ -7287,7 +7298,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     tc.inp = null; estudioFila = null;
     const t = $('teclado');
     if (!t.hidden) { t.classList.add('oculto'); setTimeout(() => { if (!tc.inp) t.hidden = true; }, 260); }
-    if (document.body.classList.contains('tc-abierto') && motor3d) setTimeout(() => motor3d && motor3d.reservar($('e3dTecnica')), 340);
+    if (document.body.classList.contains('tc-abierto') && motor3d) setTimeout(() => motor3d && reservar3d($('e3dTecnica')), 340);
     document.body.classList.remove('tc-abierto');
   }
   function pintarValorTc() { $('tcValor').textContent = tc.txt === '' ? '0' : tc.txt.replace('.', ','); }
@@ -7947,7 +7958,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   let motor3d = null, promesa3d = null, fallo3d = false;
   function cargarModulo3d() {
-    if (!promesa3d) promesa3d = import('./ejercicio3d.js?v=' + VERSION_3D + 'm239').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
+    if (!promesa3d) promesa3d = import('./ejercicio3d.js?v=' + VERSION_3D + 'm242').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
     return promesa3d;
   }
   // Técnica resumida (tecnica.js): al lado de la animación 3D o de la figura
@@ -7957,6 +7968,25 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const c = equivalenteCatalogo(nombre);
     return mapaTecnica.get(normalizar(nombre)) || (c && mapaTecnica.get(normalizar(c.n0 || c.n))) || null;
   }
+  /* v242 · franjas tapadas por la interfaz del estudio (barra, vistas, nombre arriba; etiqueta del peso abajo; botones a la derecha):
+     el motor encuadra el avatar entero en lo que queda libre */
+  function margenes3d() {
+    if (!motor3d || !motor3d.margenes) return;
+    const esc = $('estEscena');
+    if (!esc || $('estudio').hidden || !esc.contains($('e3dEscenario'))) { motor3d.margenes(0, 0, 0); return; }
+    const r0 = esc.getBoundingClientRect();
+    if (!r0.height) return;
+    const ve = (n) => n && !n.hidden && n.offsetParent !== null && getComputedStyle(n).opacity !== '0';
+    let arr = 0, ab = 0, der = 0;
+    [$('estArriba'), esc.querySelector('.e3d-tira'), $('estPie')].forEach((n) => { if (ve(n)) arr = Math.max(arr, n.getBoundingClientRect().bottom - r0.top); });
+    [esc.querySelector('.e3d-etiqueta'), esc.querySelector('.e3d-aj-btn')].forEach((n) => { if (ve(n)) ab = Math.max(ab, r0.bottom - n.getBoundingClientRect().top); });
+    if (ve($('estLado'))) der = r0.right - $('estLado').getBoundingClientRect().left;
+    const tcl = $('teclado'); if (tcl && !tcl.hidden && !tcl.classList.contains('oculto')) ab = Math.max(ab, r0.bottom - tcl.getBoundingClientRect().top + 4); // lo que tape el teclado
+    motor3d.margenes(Math.round(arr + 6), Math.round(ab + 4), Math.round(der));
+  }
+  function reservar3d(n) { if (!motor3d) return; motor3d.reservar(n); margenes3d(); }
+  if (window.ResizeObserver) new ResizeObserver(() => margenes3d()).observe($('estEscena'));
+  window.addEventListener('resize', () => requestAnimationFrame(margenes3d));
   function pintarTecnica(nombre) {
     const t = tecnicaDe(nombre);
     [$('vivoTecnica'), $('e3dTecnica')].forEach((c) => {
@@ -7965,7 +7995,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       (t || []).forEach((v) => ul.append(el('li', v)));
       c.hidden = !t;
     });
-    if (motor3d) motor3d.reservar($('e3dTecnica'));
+    if (motor3d) reservar3d($('e3dTecnica'));
   }
   // Juego «Juega y aprende entre descansos» (juego.js): se ofrece al empezar cada descanso
   function invitarJuego() {
@@ -8005,7 +8035,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const c3 = ajustes3d();
       motor3d.estilo({ discos: c3.estilo, etiqueta: c3.etiqueta });
       motor3d.ejercicio({ clip: ahora.clip, focos: ahora.focos.map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: ahora.tempo, camaras: ahora.camaras });
-      motor3d.reservar($('e3dTecnica'));
+      reservar3d($('e3dTecnica'));
       motor3d.pausar(false);
       actualizarSvgVivo();
       $('e3dEscenario').classList.add('listo');
@@ -11453,7 +11483,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v241'; // igual que APP en sw.js
+  const VERSION_APP = 'v242'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {

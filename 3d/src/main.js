@@ -358,7 +358,7 @@ export function crearMotor(cont, op = {}) {
   function actualizarCamara(dt, p) {
     if (!tomas.length) return;
     let tm = tomas[iToma];
-    if (tm.auto) tm = encuadre(tm, Math.max(0.3, (W - reserva) / H), { az: tm.az, el: tm.el });
+    if (tm.auto) tm = encuadre(tm, aspectoLibre(), { az: tm.az, el: tm.el }, altoLibre() / H);
     tToma += dt;
     const TR = reducido ? 0.01 : 1.1;
     const k = desde ? easeIO(Math.min(1, tToma / TR)) : 1;
@@ -371,7 +371,7 @@ export function crearMotor(cont, op = {}) {
     cam.obj.lerpVectors(desde ? desde.obj : objT, objT, k);
     if (k >= 1) desde = null;
     const aspecto = Math.max(0.3, (W - reserva) / H);
-    const ajuste = tomas[iToma].auto ? 1 : Math.max(1, Math.pow(0.98 / aspecto, 0.85));
+    const ajuste = tomas[iToma].auto ? 1 : Math.max(1, Math.pow(0.98 / aspecto, 0.85)) * (H / altoLibre());
     const dolly = reducido ? 1 : 1 - 0.035 * p;
     const r = cam.dist * ajuste * dolly;
     const a = THREE.MathUtils.degToRad(cam.az), e = THREE.MathUtils.degToRad(cam.el);
@@ -426,9 +426,15 @@ export function crearMotor(cont, op = {}) {
 
   /* ---------- espacio reservado a la izquierda (técnica): la escena se centra en el hueco que queda ---------- */
   let reserva = 0, elReserva = null;
+  // v242: franjas de arriba y de abajo tapadas por la interfaz (barra, vistas, nombre / etiqueta del peso): el avatar se encuadra
+  // entero en el rectángulo libre que queda en medio, aunque salga más chico
+  let mArr = 0, mAb = 0, mDer = 0;
+  const altoLibre = () => Math.max(60, H - mArr - mAb);
+  const aspectoLibre = () => Math.max(0.3, (W - reserva - mDer) / altoLibre());
   function medirReserva() {
     reserva = elReserva && !elReserva.hidden && elReserva.offsetWidth ? Math.min(W * 0.5, elReserva.offsetLeft + elReserva.offsetWidth) : 0;
-    if (reserva > 0) camara.setViewOffset(W, H, -reserva / 2, 0, W, H); else camara.clearViewOffset();
+    const dx = (reserva - mDer) / 2, dy = (mArr - mAb) / 2;
+    if (dx || dy) camara.setViewOffset(W, H, -dx, -dy, W, H); else camara.clearViewOffset();
   }
   /* ---------- tamaño ---------- */
   function redimensionar() {
@@ -574,7 +580,8 @@ export function crearMotor(cont, op = {}) {
     for (const x of def.encuadre || []) puntos.push(V(...x));
   }
   const _r = V(0, 0, 0), _u = V(0, 0, 0), _f = V(0, 0, 0);
-  function encuadre(v, aspecto, out) {
+  function encuadre(v, aspecto, out, fh) {
+    fh = fh || 1; // fracción del alto del lienzo que queda libre
     const a = THREE.MathUtils.degToRad(v.az), e = THREE.MathUtils.degToRad(v.el);
     _f.set(-Math.cos(e) * Math.sin(a), -Math.sin(e), -Math.cos(e) * Math.cos(a));
     _r.crossVectors(_f, V(0, 1, 0)).normalize(); _u.crossVectors(_r, _f);
@@ -582,7 +589,8 @@ export function crearMotor(cont, op = {}) {
     for (const p of puntos) { const x = p.dot(_r), y = p.dot(_u); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); zf += p.dot(_f); }
     zf /= puntos.length || 1;
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const tv = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * 0.8, th = tv * aspecto * 0.9 / 0.8; // margen: tira de vistas arriba y botones abajo
+    // con franjas medidas (fh < 1) el margen es pequeño: ya no hay nada encima del rectángulo libre
+    const k = fh < 1 ? 0.9 : 0.8, tv = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * fh * k, th = tv * aspecto * (fh < 1 ? 1 : 0.9 / 0.8);
     let d = 0;
     for (const p of puntos) { const dx = Math.abs(p.dot(_r) - cx), dy = Math.abs(p.dot(_u) - cy), dz = p.dot(_f) - zf; d = Math.max(d, dx / th - dz, dy / tv - dz); }
     out.obj = _r.clone().multiplyScalar(cx).addScaledVector(_u, cy + 0.03 * d).addScaledVector(_f, zf);
@@ -614,7 +622,7 @@ export function crearMotor(cont, op = {}) {
       if (cuerpo.real) medirPuntos(def);
       vistas = ['lado', 'frente', 'atras', 'arriba'].filter((k) => def.vistas[k]).map((k) => ({ k, t: NOMBRES_VISTA[k], ...def.vistas[k], auto: cuerpo.real }));
       tomas = vistas;
-      const t = tomas[0].auto ? encuadre(tomas[0], Math.max(0.3, (W - reserva) / H), { az: tomas[0].az, el: tomas[0].el }) : tomas[0];
+      const t = tomas[0].auto ? encuadre(tomas[0], aspectoLibre(), { az: tomas[0].az, el: tomas[0].el }, altoLibre() / H) : tomas[0];
       cam.az = t.az; cam.el = t.el; cam.dist = t.dist; cam.obj.copy(t.obj.isVector3 ? t.obj : V(...t.obj));
       iToma = 0; iVista = 0; tToma = 0; desde = null;
       pendientes.length = 0; pendientes.push(...vistas);
@@ -641,6 +649,7 @@ export function crearMotor(cont, op = {}) {
     pausar(b) { pausado = !!b; seguir(); },
     vista(i) { if (vistas[i]) ponerVista(i); },
     reservar(el) { elReserva = el || null; medirReserva(); camara.updateProjectionMatrix(); },
+    margenes(arriba, abajo, der) { mArr = Math.max(0, arriba || 0); mAb = Math.max(0, abajo || 0); mDer = Math.max(0, Math.min(W * 0.3, der || 0)); medirReserva(); camara.updateProjectionMatrix(); },
     estado() {
       if (!act) return null;
       const eq = act.eq, r = { avatar: cuerpo.real ? 'real' : 'maniqui', equipo: eq.tipo, clip: act.cfg.clip, foco: focos[iFoco] && focos[iFoco].t, vista: vistas[iVista] && vistas[iVista].k, fotos: vistas.filter((v) => v.img).length, etiqueta: etiqueta.textContent };
