@@ -154,6 +154,8 @@ export function crearRig(raiz, cfg) {
     // espalda bajo los glúteos respecto del hueso Hips (para tumbarse) y altura del hueso Hips sentado en un asiento
     M.atrasHips = R.Hips.p.z - Math.min(...[...espalda.entries()].filter(([k]) => Math.abs(k / 100 - R.Hips.p.y) < 0.06).map(([, z]) => z));
     M.sentado = cfg.sentado != null ? cfg.sentado : (M.musloAtras * 0.85 - (R.LeftUpLeg.p.y - R.Hips.p.y));
+    // v247: cada avatar puede ajustar sus medidas desde su GLB (extras «lode».medidas): p. ej. glúteos más llenos al sentarse
+    if (extra && extra.medidas) for (const [k, d] of Object.entries(extra.medidas)) if (typeof M[k] === 'number') M[k] += d;
     M.cuelloDy = R.Neck.p.y - R.Spine2.p.y;
     M.caderaDy = R.Hips.p.y - R.Spine2.p.y;
   }
@@ -268,7 +270,7 @@ export function crearRig(raiz, cfg) {
   }
   const huesos = [];
   raiz.traverse((o) => { if (o.isBone) huesos.push(o); });
-  return { raiz, H, huesos, M, posar, tronco, agarrar, puntoAgarre, conForma, G, formas, dedos, manos };
+  return { raiz, H, huesos, M, posar, tronco, agarrar, puntoAgarre, conForma, G, formas, dedos, manos, extra };
 }
 
 function interp(f, x) {

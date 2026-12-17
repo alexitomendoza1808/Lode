@@ -282,7 +282,8 @@ export function noAtravesarMuslos(sp, p, A, M, r) {
   for (const k of ['L', 'R']) {
     const ax = ejePierna(sp, p, A, M, k, y); if (!ax) continue;
     const fr = frentePierna(sp, p, A, M, k, y) + 0.0145 + 0.006, cl = (v) => Math.max(0, Math.min(1, v));
-    w = Math.max(w, Math.min(cl((z - (ax.z - 0.07)) / 0.05), cl((fr + 0.05 - z) / 0.05)));
+    // v247: se apaga en los 5 cm bajo la cadera (por encima no hay muslo: antes la barra saltaba 8 cm al cruzar esa altura)
+    w = Math.max(w, Math.min(cl((z - (ax.z - 0.07)) / 0.05), cl((fr + 0.05 - z) / 0.05), cl((A.cadera[k].y - y) / 0.05)));
   }
   w *= wc;
   if (w <= 0) return r;
@@ -686,12 +687,37 @@ export function anclasEn(spec, p) {
   return c.get(p);
 }
 
+/* ---------- v247 · movimiento natural: el tronco ya no es un bloque rígido ----------
+   Capa común a todos los ejercicios (la usan la pose y las anclas, así barra, banco y manos siguen coincidiendo):
+   · respiración: exhala al subir el peso (p → 1) e inhala al bajarlo: el pecho se abre y los hombros suben un poco;
+   · de pie, el tronco acompaña el esfuerzo (se echa un poco atrás al contraer, como al equilibrar el peso);
+   · la cabeza compensa parte de la inclinación del tronco (la mirada se queda al frente, no clavada al pecho).
+   Se apaga sola tumbado o boca abajo; una spec con «quieto: true» la evita. */
+const c01 = (x) => Math.min(1, Math.max(0, x)), sv = (x) => { x = c01(x); return x * x * (3 - 2 * x); };
+export function vivo(o, p, sp) {
+  if (!o || !o.pelvis || (sp && sp.quieto)) return o;
+  const r = Object.assign({}, o), pit = o.pitch || 0;
+  const vertical = 1 - sv((Math.abs(pit) - 45) / 30);       // 1 de pie o sentado, 0 tumbado
+  const dePie = sv((o.pelvis.y - 0.6) / 0.2) * (1 - sv((Math.abs(pit) - 2) / 4)); // de pie y erguido (no en bisagra: peso muerto, remo…)
+  const ciclo = sp && sp.tempo && sp.tempo.ciclo;
+  const b = ciclo ? 0.5 + 0.5 * Math.cos(2 * Math.PI * p * ciclo) : 1 - p; // aire en los pulmones (periódico en los ciclos)
+  const e = ciclo ? 0.5 - 0.5 * Math.cos(2 * Math.PI * p * ciclo) : p;     // esfuerzo
+  // de pie, el pecho se echa un poco atrás al contraer: lo hace la columna (la pelvis no gira y no empuja la barra)
+  r.curva = (o.curva || 0) - 1.6 * b * vertical - 3 * e * dePie * vertical;
+  const esc = o.esc || {};
+  r.esc = { L: [(esc.L ? esc.L[0] : 0) + 0.0025 * b * vertical, esc.L ? esc.L[1] : 0], R: [(esc.R ? esc.R[0] : 0) + 0.0025 * b * vertical, esc.R ? esc.R[1] : 0] };
+  // de pie, al hacer fuerza las rodillas ceden un poco (la cadera no se adelanta: la barra o las mancuernas rozarían los muslos)
+  r.pelvis = o.pelvis.clone(); r.pelvis.y -= 0.004 * e * dePie * vertical;
+  r.cabeza = (o.cabeza || 0) - 0.35 * Math.min(Math.max(pit - 15, 0), 45) * vertical; // solo en bisagra (> 15°): con poca inclinación se mira abajo
+  return r;
+}
+
 /* ---------- registro de clips del avatar: se construyen al pedirlos (no al cargar) ---------- */
 export function crearDefs(rig) {
   const out = {};
   for (const [k, s] of Object.entries(SPECS)) {
     let d = null;
-    Object.defineProperty(out, k, { enumerable: true, get() { if (!d) { const sp = Object.assign(Object.create(s), { _rig: rig, M: rig.M }); if (s.manos) sp.manos = function (p, A, M) { return noAtravesarMuslos(this, p, A, M || this.M, s.manos.call(this, p, A, M)); }; d = definir(rig, sp); } return d; } });
+    Object.defineProperty(out, k, { enumerable: true, get() { if (!d) { const sp = Object.assign(Object.create(s), { _rig: rig, M: rig.M }); if (s.manos) sp.manos = function (p, A, M) { return noAtravesarMuslos(this, p, A, M || this.M, s.manos.call(this, p, A, M)); }; if (s.cuerpo) sp.cuerpo = function (p, M) { return vivo(s.cuerpo.call(this, p, M), p, this); }; d = definir(rig, sp); } return d; } });
   }
   return out;
 }

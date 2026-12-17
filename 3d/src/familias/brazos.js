@@ -372,23 +372,23 @@ function empuje(o = {}) {
     cuerpo(p, M) { return { pelvis: dePie(M, 14, 14), pitch: 14, curva: 2, cabeza: 6 }; }, // ronda 4: algo más inclinado: la barra acaba delante de los muslos sin chocar
     manos(p, A) {
       // ronda 4: codos FIJOS pegados al costado (antes el brazo iba de 0,18 a 0,06 hacia atrás: el codo se desplazaba) y
-      // extensión completa abajo (antes ~165° medidos en el avatar, ahora ~175°)
-      const q = suave(p), t = lerp(96, 3, q) * RAD;
-      const dB = V(0.06, -1, 0.06), dA = V(cu ? lerp(-0.12, 0.32, q) : lerp(-0.14, -0.04, q), -Math.cos(t), Math.sin(t));
+      // extensión casi completa abajo (~170°). v247: los codos 12 cm por delante (antes 6) y el antebrazo acaba a 10° (antes 3°): la barra termina delante de la cadera de los avatares nuevos
+      const q = suave(p), t = lerp(96, 10, q) * RAD;
+      const dB = V(0.06, -1, 0.12), dA = V(cu ? lerp(-0.12, 0.24, q) : lerp(-0.14, -0.04, q), -Math.cos(t), Math.sin(t));
       const palma = cu ? V(-1, 0, 0) : V(0, -Math.sin(t), -Math.cos(t));
       return brazosP(this, A, dB, dA, palma, { cierre: 1 });
     },
-    enganche(p, A) { const m = this.manos(p, A); return cu ? centro(m).add(V(0, 0.13, 0.02)) : centro(m); },
+    enganche(p, A) { const m = this.manos(p, A); return cu ? centro(m).add(V(0, 0.12, 0.1)) : centro(m); }, // v247: nudo de la cuerda 10 cm por delante de las manos (antes 2 cm: abajo quedaba dentro del cuerpo)
     puntoCable(p, A) { return this.enganche(p, A); },
     partes(mats) { return cu ? [cuerda(mats, (p, A) => this.enganche(p, A))] : [barraCorta(mats, 0.4)]; },
     piernas() { return piernasPie(0.15); },
     pies: PIES, vistas: { lado: { az: 80, el: 10 }, frente: { az: 25, el: 14 }, atras: { az: 200, el: 18 }, arriba: { az: 60, el: 55 } },
     rom: codosROM([70, 110], [155, 180])
   };
-  return conPila(sp, 0, 0.72, V(0, 2.05, 0.62)); // ronda 4: polea más adelantada: el cable baja por delante del pecho sin tocarlo
+  return conPila(sp, 0, 0.9, V(0, 2.05, 0.9)); // v247: la persona un paso más atrás (polea y columna a 0,9 m): con la inclinación de 14°, el esternón de los avatares nuevos queda a ~0,24 m y el cable lo rozaba
 }
-SPECS.tricepsCuerda = empuje({ cuerda: true });
-SPECS.tricepsPolea = empuje();
+SPECS.tricepsCuerda = Object.assign(empuje({ cuerda: true }), { quieto: true }); // v247: sin la capa «vivo» (la cuerda tiene un quiebre en el tirón que el balanceo volvía un salto)
+SPECS.tricepsPolea = Object.assign(empuje(), { quieto: true }); // v247: sin «vivo»: el cable pasa a centímetros del abdomen
 
 // extensión por encima de la cabeza: el brazo apunta arriba y el antebrazo baja por detrás de la cabeza
 function nuca(o = {}) {

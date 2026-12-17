@@ -102,7 +102,7 @@ export function crearMotor(cont, op = {}) {
   if (op.avatar) {
     cargarAvatar(op.avatar, CFG_AVATAR).then(({ raiz, mallas, rig }) => {
       if (!vivo) return;
-      const mat = materialPielAvatar(mallas[0].material.normalMap, Object.assign({ altura: rig.M.altura }, CFG_AVATAR.piel), mallas[0].material.emissiveMap, mallas[0].geometry);
+      const mat = materialPielAvatar(mallas[0].material.normalMap, Object.assign({ altura: rig.M.altura }, CFG_AVATAR.piel, (rig.extra && rig.extra.piel) || {}), mallas[0].material.emissiveMap, mallas[0].geometry);
       mallas.forEach((o) => { o.material.dispose(); o.material = mat; });
       avatarReal = { raiz, mallas, mat, empuje: crearApoyo(mallas[0]) };
       const previo = (act && act.cfg) || pedido;

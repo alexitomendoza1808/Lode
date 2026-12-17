@@ -1005,6 +1005,7 @@ SPECS.thruster = {
 
 // cargada de potencia: del suelo a los hombros (posición de rack) con una extensión explosiva y recepción en media sentadilla
 SPECS.cargadaPotencia = {
+  quieto: true, // v247: movimiento explosivo propio; la capa «vivo» movía la barra entre tramos del apoyo (pico del antebrazo)
   equipo: { tipo: 'barra' }, musculos: [['gluteos', 'isquios'], ['trap_sup'], ['cuadriceps']], tempo: { con: 1.7, arriba: 0.5, exc: 1.6, abajo: 0.5 }, lineas: ['L', 'R', 'PL', 'PR'], // ronda 4b: más lento, la barra superaba 8 m/s en la recepción
   K(M) {
     return this._K || (this._K = [

@@ -175,6 +175,7 @@ export function materialPielAvatar(normalMap, cfg = {}, distMap = null, geo = nu
   // surco de la escultura; «estilo: fibra» = el músculo que trabaja se ve rojo con fibras finas (referencia de Alejandro)
   const mascara = !!(cfg.mascara && normalMap), fibra = cfg.estilo === 'fibra', premium = cfg.estilo === 'premium';
   u.uT = { value: 0 };
+  u.uCostura = { value: cfg.costura != null ? cfg.costura : 0.16 };
   u.uFibD = { value: FIBRA_DIR };
   if (distMap) { distMap.colorSpace = THREE.NoColorSpace; distMap.needsUpdate = true; }
   u.uDist = { value: distMap };
@@ -225,7 +226,7 @@ varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort;
 uniform float uPulso; uniform vec3 uRim; uniform float uRimFuerza; uniform vec3 uShort;
 uniform float uT; varying vec3 vRest;
 #ifdef PREMIUM
-uniform sampler2D uDist; uniform vec3 uFibD[${N}]; uniform vec3 uCen[${N}]; uniform float uEsc;
+uniform sampler2D uDist; uniform vec3 uFibD[${N}]; uniform vec3 uCen[${N}]; uniform float uEsc; uniform float uCostura;
 #endif
 #ifdef MASCARA
 uniform float uInt[${N}]; uniform vec3 uCol[${N}];
@@ -259,7 +260,6 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
     c /= max(k, 1e-4);
   }
 #endif
-  k *= 1. - .85 * enShort;
 #if defined(PREMIUM) && defined(MASCARA)
   {
     // distancia (mm) al borde del músculo: textura gris sin pérdida que viene en el hueco emisivo del GLB
@@ -267,7 +267,7 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
     float fw = max(fwidth(d), .02);
     float vis = clamp(1.6 / fw, 0., 1.);                       // de lejos la línea se desvanece en vez de engordar
     float costura = (1. - smoothstep(.35, .35 + fw * 1.5, d)) * vis * (1. - enShort);
-    diffuseColor.rgb *= 1. - .16 * costura * (1. - k);         // costuras finas en todo el cuerpo
+    diffuseColor.rgb *= 1. - uCostura * costura * (1. - k);         // costuras finas en todo el cuerpo
     float kL = k; k *= smoothstep(0., max(.5, fw * 1.2), d);                 // borde suave (y costura oscura entre dos músculos activos)
     if (kL > .002) {
       float w = max(.8, fw * 1.6);                                 // filo del contorno: al menos ~1.5 px en pantalla
@@ -290,10 +290,14 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
       hebra *= .55 + .45 * uPulso;
       float pul = .62 + .38 * uPulso;
       vec3 cal = mix(c, vec3(1., .7, .55), .3);
-      diffuseColor.rgb = mix(diffuseColor.rgb, c * .12, k * .97);
-      roughnessFactor = mix(roughnessFactor, .38, k);
-      totalEmissiveRadiance += pul * (k * (c * (.08 + .42 * brillo) * (.7 + .6 * hebra) * (.8 + .45 * banda * (.4 + .6 * uPulso)) + c * halo * 1.5 + c * rim * 1.1 + c * ola * .45)
-        + kL * cal * linea * 3.6);
+      // v247: el músculo es MATE (sin brillo propio ni reflejo); solo la orilla brilla. Las fibras y las bandas de
+      // contracción se ven como relieve de color, no como luz.
+      vec3 mate = c * .2 * (.72 + .4 * hebra) * (.86 + .22 * banda * (.4 + .6 * uPulso));
+      diffuseColor.rgb = mix(diffuseColor.rgb, mate, k);
+      roughnessFactor = mix(roughnessFactor, .95, k);
+      metalnessFactor = 0.;
+      totalEmissiveRadiance *= 1. - k;                            // fuera el satinado y el contorno azul encima del músculo
+      totalEmissiveRadiance += pul * (k * c * .035 + k * c * halo * 1.5 + kL * cal * linea * 3.6);
     }
   }
 #elif defined(FIBRA_ROJA)
@@ -321,7 +325,7 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
 #endif
 }`);
   };
-  m.customProgramCacheKey = () => 'lode-piel-avatar-v2' + (mascara ? 'm' : '') + (fibra ? 'f' : '') + (premium ? 'p' : '');
+  m.customProgramCacheKey = () => 'lode-piel-avatar-v3' + (mascara ? 'm' : '') + (fibra ? 'f' : '') + (premium ? 'p' : '');
   m.userData.u = u;
   return m;
 }
