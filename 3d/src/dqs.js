@@ -77,7 +77,7 @@ export const CLIPS_LBS = new Set([
   'sentadillaHack', 'sentadillaPendular', 'prensa', 'pantorrillaPrensa', 'pantorrillaSentado', 'pantorrillaDePie', 'pantorrillaSmith',
   'extensionCuadriceps', 'extensionUnaPierna', 'curlFemoralSentado', 'curlFemoralTumbado', 'curlFemoralMancuerna', 'curlFemoralDePie',
   'curlNordico', 'hipThrust', 'hipThrustMaquina', 'hipThrustSmith', 'abduccionMaquina', 'aduccionMaquina', 'pullThrough',
-  'kettlebellSwing', 'sentadillaGoblet', 'stepUp', 'pesoMuertoSumo', 'rumanoSmith',
+  'kettlebellSwing', 'sentadillaGoblet', 'sentadillaSumoMancuerna', 'stepUp', 'pesoMuertoSumo', 'rumanoSmith', 'lateralPolea',
 ]);
 
 /* ---------- la misma deformación en la CPU (getVertexPosition), para que la revisión mida lo que se ve ---------- */

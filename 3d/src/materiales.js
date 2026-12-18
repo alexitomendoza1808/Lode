@@ -235,7 +235,7 @@ uniform float uInt[${N}]; uniform vec3 uCol[${N}];
 #endif`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 #ifndef ROPA
-  if (vRopa > .035) discard;                                    // v248: bajo la tela la piel no se pinta (nunca asoma)
+  if (vRopa > .015) discard;                                     // v248: bajo la tela la piel no se pinta (nunca asoma)
 #endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 #ifdef ROPA

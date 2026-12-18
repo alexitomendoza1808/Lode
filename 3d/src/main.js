@@ -691,8 +691,6 @@ export function crearMotor(cont, op = {}) {
     pedido = cfg;
     const def = defs[cfg.clip];
     if (!def) return false;
-    // DQS (volumen) en los ejercicios libres; skinning lineal donde el cuerpo se apoya en un mueble (la piel se comprime)
-    if (avatarReal && avatarReal.mat.userData.dqs) avatarReal.mat.userData.dqs.uDQS.value = def.dqs != null ? def.dqs : CLIPS_LBS.has(cfg.clip) ? 0 : avatarReal.kDQS;
     const T = Object.assign({}, def.tempo, cfg.tempo || {});
     if (reducido) for (const k in T) T[k] *= 1.5;
     const clip = hornear(cfg.clip, def, T);
@@ -710,6 +708,14 @@ export function crearMotor(cont, op = {}) {
       escena.add(props);
       const sombras = (def.sombrasFijas || []).map(([x, , z, rx, rz, o]) => { const s = crearSombra(rx, rz, o); s.position.set(x, 0.015, z); escena.add(s); return s; });
       act = { cfg, def, T, accion, props, eq: crearEquipo(def), sombras };
+      // DQS (volumen) en los ejercicios libres; skinning lineal donde el cuerpo se apoya en algo acolchado (asiento, banco,
+      // almohadilla: material «tapiz») o en CLIPS_LBS: ahí la piel se comprime y con DQS el glúteo o el hombro se meten en él
+      if (avatarReal && avatarReal.mat.userData.dqs) {
+        let tapiz = false;
+        const ver = (o) => o && o.traverse((x) => { if (x.isMesh && x.material === mats.tapiz) tapiz = true; });
+        ver(props); for (const x of act.eq.partes || []) ver(x.obj);
+        avatarReal.mat.userData.dqs.uDQS.value = def.dqs != null ? def.dqs : tapiz || CLIPS_LBS.has(cfg.clip) ? 0 : avatarReal.kDQS;
+      }
       if (cuerpo.real) medirPuntos(def);
       vistas = ['lado', 'frente', 'atras', 'arriba'].filter((k) => def.vistas[k]).map((k) => ({ k, t: NOMBRES_VISTA[k], ...def.vistas[k], auto: cuerpo.real }));
       tomas = vistas;

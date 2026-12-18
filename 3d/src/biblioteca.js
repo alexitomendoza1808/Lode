@@ -214,13 +214,14 @@ export function frentePierna(sp, p, A, M, k, y) {
   const ca = Math.max(-1, Math.min(1, (a * a + x * x - b * b) / (2 * a * x))), u = d.clone().normalize();
   const w = pol.clone().sub(u.clone().multiplyScalar(pol.dot(u))).normalize();
   const rod = h.clone().addScaledVector(u, a * ca).addScaledVector(w, a * Math.sqrt(1 - ca * ca));
-  let z = -Infinity;
+  let z = -Infinity, zTop = -Infinity;
   // cada segmento es un cilindro de radio «off» (lo que sobresale por delante): el punto más adelantado de su superficie a la altura y
   for (const [p0, p1, off] of [[h, rod, M.musloDelante], [rod, t, M.tibiaDelante]]) {
     const sg = p1.clone().sub(p0), L = sg.length(), u0 = sg.clone().normalize();
     const e1 = Math.abs(u0.x) < 0.9 ? V(1, 0, 0).cross(u0).normalize() : V(0, 1, 0).cross(u0).normalize(), e2 = u0.clone().cross(e1);
     for (let i = 0; i < 32; i++) {
       const a = (i / 32) * Math.PI * 2, uu = e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2, Math.sin(a));
+      if (p0 === h) zTop = Math.max(zTop, h.z + uu.z * off);
       let tt;
       if (Math.abs(u0.y) > 1e-4) tt = (y - p0.y - off * uu.y) / u0.y; else { if (Math.abs(y - p0.y - off * uu.y) > 0.01) continue; tt = L; }
       tt = Math.max(0, Math.min(L, tt));
@@ -228,6 +229,9 @@ export function frentePierna(sp, p, A, M, k, y) {
       if (Math.abs(pt.y - y) < 0.012) z = Math.max(z, pt.z);
     }
   }
+  // v248: por encima del muslo (brazos cortos: la barra arriba queda a la altura de la ingle) vale el frente del muslo
+  // en su raíz; antes devolvía −∞ y la barra se metía en la pelvis y saltaba al cruzar esa altura
+  if (z === -Infinity && y > h.y - 0.03) z = zTop;
   return z;
 }
 // ronda 3: punto del EJE de la pierna k (muslo o tibia) a la altura y; null si esa altura no cruza la pierna
@@ -347,7 +351,8 @@ export function pies(sep = 0.12, z = 0, abre = 8, polo = null) {
 // inclinación del tronco para que un punto a «alto» metros sobre la cadera quede encima de zObj (equilibrio sobre el pie)
 export function pitchEquilibrio(zCadera, zObj, alto) { const s = (zObj - zCadera) / alto; return Math.asin(Math.max(-0.95, Math.min(0.95, s))) / RAD; }
 // mano colgando con mancuerna (brazo casi recto junto al cuerpo)
-export const colgando = (sp, A, k, palma, o = {}) => { const s = k === 'L' ? 1 : -1; const d = enPecho(A, V(s * (o.abre || 0.08), -1, o.adelante || 0)); return brazoFK(sp, A, k, d, d, palma || enPecho(A, V(-s, 0, 0)), o); };
+// v248: abreBrazos (medidas del GLB) separa los brazos colgando con caderas anchas
+export const colgando = (sp, A, k, palma, o = {}) => { const s = k === 'L' ? 1 : -1; const d = enPecho(A, V(s * ((o.abre || 0.08) + ((A.M && A.M.abreBrazos) || 0)), -1, o.adelante || 0)); return brazoFK(sp, A, k, d, d, palma || enPecho(A, V(-s, 0, 0)), o); };
 
 // los dos brazos por cinemática directa con vectores en el marco del pecho dados para el lado IZQUIERDO (el derecho en espejo)
 export function brazosP(sp, A, dB, dA, palma, o = {}) {

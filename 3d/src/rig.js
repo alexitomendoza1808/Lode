@@ -117,7 +117,7 @@ export function crearRig(raiz, cfg) {
   // los ejercicios tumbados lo usan para nivelar los hombros sobre el banco
   M.giroHombros = Math.atan2(R.LeftArm.p.z - R.RightArm.p.z, R.LeftArm.p.x - R.RightArm.p.x) * 180 / Math.PI;
   // v248: altura de la barra en la espalda sobre Spine2 (trapecio alto); cada avatar la ajusta con extras «lode».medidas
-  M.barraEspalda = 0.12; M.barraFuera = 0;
+  M.barraEspalda = 0.12; M.barraFuera = 0; M.abreBrazos = 0;
   /* ---------- v207: medidas de la malla en reposo (perfil del pecho, cabeza) para colocar el equipo respecto del cuerpo ---------- */
   {
     const mallas = [];

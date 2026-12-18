@@ -16,6 +16,8 @@ const rodROM = (a, b, c = [160, 180]) => [{ art: 'rodilla', lado: 'L', p0: [a, b
 const mancuernasColgando = (sp, A, o = {}) => ({ L: colgando(sp, A, 'L', o.palma && enPecho(A, o.palma), o), R: colgando(sp, A, 'R', o.palma && enPecho(A, mir(o.palma)), o) });
 // v208: barra en la espalda (sentadilla, Smith, búlgara, zancadas, buenos días, gemelos): manos algo más abiertas y los codos
 // separados del tronco, hacia fuera y abajo (antes quedaban pegados a las costillas)
+// v248: asas de los asientos más altas para brazos cortos (alcance < 0,6 m: la mujer); 0 con el avatar de referencia
+const altoAsa = (M) => Math.max(0, 0.6 - ((M && M.alcance) || 0.6)) * 1.05;
 function manosEspalda(A, b) {
   // v248: el agarre se cierra con brazos más cortos (mujer): con 0,46 m el brazo quedaba casi horizontal y el deltoides
   // posterior tocaba la barra; con el avatar de referencia (alcance 0,608 m) no cambia
@@ -443,7 +445,7 @@ function extension(o = {}) {
     rodilla(A, M, k) { const h = A.cadera[k]; return V(h.x + (k === 'L' ? 0.03 : -0.03), h.y + 0.01, h.z + M.muslo); },
     ang(p, k) { return o.una && k === 'R' ? 0 : lerp(0, 80, suave(p)); }, // 0 = tibia vertical, 80 = casi recta
     tob(p, A, M, k) { const a = this.ang(p, k) * RAD, kn = this.rodilla(A, M, k); return kn.clone().add(V(0, -Math.cos(a) * M.tibia, Math.sin(a) * M.tibia)); },
-    manos(p, A) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r[k] = mano(h.clone().add(V(s * 0.19, -0.02, 0.06)), n(0, -0.2, 1), V(-s, 0, 0), V(s * 0.4, 0.2, -1)); } return r; },
+    manos(p, A) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r[k] = mano(h.clone().add(V(s * 0.19, -0.02 + altoAsa(A.M), 0.06)), n(0, -0.2, 1), V(-s, 0, 0), V(s * 0.4, 0.2, -1)); } return r; },
     piernas(p, A, M) {
       const res = { pie: {}, rodilla: { L: n(0, 1, 0.3), R: n(0, 1, 0.3) } };
       for (const k of ['L', 'R']) { const a = this.ang(p, k) * RAD, s = V(0, -Math.cos(a), Math.sin(a)), ant = V(0, Math.sin(a), Math.cos(a)); res.pie[k] = pieA(this.tob(p, A, M, k), ant.clone().addScaledVector(s, 0.4), s.clone().negate().addScaledVector(ant, 0.3)); }
@@ -461,7 +463,7 @@ function extension(o = {}) {
       g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.07, M.muslo * 0.8, 0, this.asiento - 0.035, h.z + M.muslo * 0.4 - 0.08, 0.025)));
       g.add(respaldo(mats, A0, M));
       g.add(caja(mats, 'marco', 0.25, this.asiento - 0.07, 0.4, 0, (this.asiento - 0.07) / 2, h.z + 0.1));
-      for (const s of [1, -1]) g.add(caja(mats, 'marco', 0.04, 0.04, 0.2, s * 0.27, this.asiento - 0.02, h.z + 0.06));
+      for (const s of [1, -1]) { const ya = altoAsa(M); g.add(caja(mats, 'marco', 0.04, 0.04, 0.2, s * 0.27, this.asiento - 0.02 + ya, h.z + 0.06)); if (ya > 0.01) g.add(caja(mats, 'marco', 0.03, ya, 0.03, s * 0.27, this.asiento - 0.02 + ya / 2, h.z + 0.06)); }
       g.add(caja(mats, 'marco', 0.06, 0.4, 0.06, 0.27, this.asiento - 0.2, h.z + M.muslo));
       return g;
     },
@@ -482,7 +484,8 @@ function bisagra(o = {}) {
   const sp = {
     equipo: { tipo: o.manc ? 'mancuernas' : 'barra' },
     musculos: o.musculos || [['isquios'], ['gluteos'], ['dorsal']], tempo: { con: 1.2, arriba: 0.4, exc: 2.6, abajo: 0.3 }, lineas: LP, // v208: bajada de 2,6 s
-    cad(p, M) { const q = suave(p); return caderaRod(M, 0, lerp(rodA, 175, q), lerp(-atras, -0.02, q), 0.13 - M.cadera.x); },
+    // v248: brazos cortos (alcance < 0,6 m) → algo más de rodilla abajo: el peso llega a la espinilla sin que la mano salte
+    cad(p, M) { const q = suave(p), kR = Math.max(0, 0.6 - (M.alcance || 0.6)) * 100; return caderaRod(M, 0, lerp(rodA - kR, 175, q), lerp(-atras, -0.02, q), 0.13 - M.cadera.x); },
     cuerpo(p, M) {
       const c = this.cad(p, M), L = largoTronco(M);
       // v208: el tronco gira de forma continua (antes el arcoseno saturaba abajo y el tronco daba un tirón al empezar a subir)
@@ -495,7 +498,7 @@ function bisagra(o = {}) {
       const M2 = M || this.M;
       if (o.manc) {
         const r = {};
-        for (const [k, s] of [['L', 1], ['R', -1]]) { const d = V(s * 0.05, -1, 0.1).normalize(); r[k] = brazoFK(this, A, k, d, d, V(0, 0, -1)); }
+        for (const [k, s] of [['L', 1], ['R', -1]]) { const d = V(s * (0.05 + (M2.abreBrazos || 0) * 0.6), -1, 0.1).normalize(); r[k] = brazoFK(this, A, k, d, d, V(0, 0, -1)); } // v248: más abiertas con caderas anchas
         return pegarAPiernas(this, p, A, M2, r, 0.085); // v208: las mancuernas bajan por delante de los muslos
       }
       const w = o.ancho || 0.24;
@@ -507,11 +510,12 @@ function bisagra(o = {}) {
       const m = this.manos(p, A, this.M); return { pos: centro(m), eje: V(1, 0, 0) };
     },
     piernas() { return { pie: { L: pie(0.13, 0, dirAng(8, -6)), R: pie(-0.13, 0, dirAng(-8, -6)) }, rodilla: { L: dirAng(10, 0), R: dirAng(-10, 0) } }; },
-    props(mats) { const g = new THREE.Group(); if (o.smith) g.add(smith(mats, zBar)); return g; },
+    props(mats, A0) { const g = new THREE.Group(); if (o.smith) { this.barra(0, A0); g.add(smith(mats, this._zS)); } return g; },
     pies: PIES, vistas: o.manc ? VISTAS.pie : VB,
     rom: [{ art: 'cadera', lado: 'L', p0: [70, 125], p1: [160, 180] }]
   };
-  if (o.smith) { const b0 = sp.barra; sp.barra = function (p, A) { const r = b0.call(this, p, A); r.pos.z = zBar; return r; }; }
+  // Smith: guía recta en z; v248: por delante del punto más adelantado que pide la barra libre (muslos gruesos)
+  if (o.smith) { const b0 = sp.barra; sp.barra = function (p, A) { if (this._zS == null || this._zSM !== this.M) { this._zSM = this.M; this._zS = Math.max(zBar, ...[0, 0.25, 0.5, 0.75, 1].map((q) => b0.call(this, q, anclasEn(this, q)).pos.z)); } const r = b0.call(this, p, A); r.pos.z = this._zS; return r; }; }
   if (o.espalda) sp.barraFija = true; // apoyada en la espalda
   return sp;
 }
@@ -660,7 +664,7 @@ function curlSentado() {
     rod(A, M, k) { const h = A.cadera[k]; return V(h.x * 0.95, h.y + 0.01, h.z + M.muslo); },
     th(p) { return lerp(12, 105, suave(p)); }, // 0 = tibia horizontal hacia delante, 90 = vertical abajo
     tob(p, A, M, k) { const t = this.th(p) * RAD, kn = this.rod(A, M, k); return kn.clone().add(V(0, -Math.sin(t) * M.tibia, Math.cos(t) * M.tibia)); },
-    manos(p, A) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r[k] = mano(h.clone().add(V(s * 0.19, 0.0, 0.1)), n(0, -0.2, 1), V(-s, 0, 0), V(s * 0.4, 0.2, -1)); } return r; },
+    manos(p, A) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r[k] = mano(h.clone().add(V(s * 0.19, altoAsa(A.M), 0.1)), n(0, -0.2, 1), V(-s, 0, 0), V(s * 0.4, 0.2, -1)); } return r; },
     piernas(p, A, M) {
       const t = this.th(p) * RAD, s = V(0, -Math.sin(t), Math.cos(t)), ant = V(0, Math.cos(t), Math.sin(t));
       const r = { pie: {}, rodilla: { L: V(0, 1, 0.2), R: V(0, 1, 0.2) } };
@@ -847,7 +851,7 @@ function abduccion(o = {}) {
     cuerpo(p, M) { return { pelvis: V(0, this.asiento + M.sentado + 0.012, 0), pitch: -10, curva: 0, cabeza: 6 }; },
     abre(p) { return o.aduccion ? lerp(38, 6, suave(p)) : lerp(6, 38, suave(p)); },
     rod(p, A, M, k) { const s = k === 'L' ? 1 : -1, a = this.abre(p) * RAD, h = A.cadera[k]; return V(h.x + s * Math.sin(a) * M.muslo, h.y + 0.01, h.z + Math.cos(a) * M.muslo); },
-    manos(p, A) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r[k] = mano(h.clone().add(V(s * 0.2, 0.0, -0.02)), n(0, -0.3, 1), V(-s, 0, 0), V(s * 0.4, 0.2, -1)); } return r; },
+    manos(p, A) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r[k] = mano(h.clone().add(V(s * 0.2, altoAsa(A.M), -0.02)), n(0, -0.3, 1), V(-s, 0, 0), V(s * 0.4, 0.2, -1)); } return r; },
     piernas(p, A, M) {
       const r = { pie: {}, rodilla: {} };
       for (const [k, s] of [['L', 1], ['R', -1]]) { const kn = this.rod(p, A, M, k); r.pie[k] = pieA(kn.clone().add(V(s * 0.02, -M.tibia * 0.99, 0.06)), dirAng(s * this.abre(p) * 0.6, -10), V(0, 1, 0)); r.rodilla[k] = n(s * Math.sin(this.abre(p) * RAD), 0.3, Math.cos(this.abre(p) * RAD)); }
@@ -859,8 +863,8 @@ function abduccion(o = {}) {
       for (const [k, s] of [['L', 1], ['R', -1]]) {
         const g = new THREE.Group(); const h = A0.cadera[k]; g.position.set(h.x, h.y - 0.06, h.z + 0.02);
         const pad = apoyo(caja(mats, 'tapiz', 0.06, 0.2, 0.26, 0, 0, 0, 0.025)); g.add(pad);
-        g.add(caja(mats, 'marco', 0.04, 0.04, M.muslo * 0.9, 0, -0.06, M.muslo * 0.45));
-        r.push({ obj: g, upd: (p, A) => { const a = this.abre(p) * RAD; g.rotation.y = s * a; const lado = o.aduccion ? -1 : 1; pad.position.set(s * lado * (o.aduccion ? 0.095 : 0.118), 0.02, M.muslo * 0.85); } }); // ronda 5: en la abducción el cojín va por fuera del muslo, más separado (se hundía en la parte de fuera)
+        g.add(caja(mats, 'marco', 0.04, 0.04, M.muslo * 0.8, 0, -0.06, M.muslo * 0.4)); // v248: el brazo acaba antes de la rodilla (con gemelos gruesos rozaba)
+        r.push({ obj: g, upd: (p, A) => { const a = this.abre(p) * RAD; g.rotation.y = s * a; const lado = o.aduccion ? -1 : 1; pad.position.set(s * lado * (o.aduccion ? 0.095 : 0.118), 0.02, M.muslo * 0.8); } }); // ronda 5: en la abducción el cojín va por fuera del muslo, más separado (se hundía en la parte de fuera)
       }
       return r;
     },
@@ -869,7 +873,7 @@ function abduccion(o = {}) {
       g.add(apoyo(caja(mats, 'tapiz', 0.44, 0.07, 0.4, 0, this.asiento - 0.035, h.z + 0.08, 0.025)));
       g.add(respaldo(mats, A0, M, { ancho: 0.44 }));
       g.add(caja(mats, 'marco', 0.3, this.asiento - 0.07, 0.4, 0, (this.asiento - 0.07) / 2, h.z));
-      for (const s of [1, -1]) g.add(caja(mats, 'marco', 0.04, 0.04, 0.2, s * 0.24, this.asiento - 0.04, h.z - 0.02));
+      for (const s of [1, -1]) { const ya = altoAsa(M); g.add(caja(mats, 'marco', 0.04, 0.04, 0.2, s * 0.24, this.asiento - 0.04 + ya, h.z - 0.02)); if (ya > 0.01) g.add(caja(mats, 'marco', 0.03, ya, 0.03, s * 0.24, this.asiento - 0.04 + ya / 2, h.z - 0.02)); }
       return g;
     },
     pies: [], vistas: { lado: { az: 35, el: 14 }, frente: { az: 0, el: 20 }, atras: { az: 200, el: 25 }, arriba: { az: 0, el: 70 } },

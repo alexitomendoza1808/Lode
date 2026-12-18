@@ -73,14 +73,24 @@ print('ropa: vértices short', int((prenda == 1).sum()), 'top', int((prenda == 2
 MWo = np.array([v.co[:] for v in me.data.vertices])
 ln = np.linalg.norm(MWo[ed[:, 0]] - MWo[ed[:, 1]], axis=1) * (MW.to_scale()[0])
 G = csr_matrix((np.r_[ln, ln], (np.r_[ed[:, 0], ed[:, 1]], np.r_[ed[:, 1], ed[:, 0]])), shape=(nv, nv))
-borde = np.zeros(nv, bool)
-fuera = ~mask
-borde[ed[:, 0][mask[ed[:, 1]] & fuera[ed[:, 0]]]] = True
-borde[ed[:, 1][mask[ed[:, 0]] & fuera[ed[:, 1]]]] = True
+# distancia con signo medida desde el CORTE real (nivel 0,5 en cada arista), no desde el vértice:
+# así el cuerpo se descarta exactamente hasta el borde de la tela, sin dientes ni huecos
+A0, B0 = ed[:, 0], ed[:, 1]
+cruz = mask[A0] != mask[B0]
+ia = np.where(mask[A0], A0, B0)[cruz]; io = np.where(mask[A0], B0, A0)[cruz]
+mi, mo = msm[ia], msm[io]; L = ln[cruz]
+t = (mi - 0.5) / np.maximum(mi - mo, 1e-9)          # fracción de la arista entre el vértice de dentro y el corte
+d_in = L * t; d_out = L * (1 - t)
 dist = np.zeros(nv)
-if borde.any():
-    dd = dijkstra(G, indices=np.nonzero(borde)[0], min_only=True, limit=0.2)
+if cruz.any():
+    src0 = np.full(nv, np.inf); np.minimum.at(src0, ia, d_in)
+    neg = np.full(nv, np.inf); np.minimum.at(neg, io, d_out)
+    S = np.nonzero(np.isfinite(src0))[0]
+    # fuente virtual (nodo nv) unida a cada vértice del borde interior con su distancia al corte
+    G2 = csr_matrix((np.r_[G.data, src0[S], src0[S]], (np.r_[G.tocoo().row, np.full(len(S), nv), S], np.r_[G.tocoo().col, S, np.full(len(S), nv)])), shape=(nv + 1, nv + 1))
+    dd = dijkstra(G2, indices=nv, limit=0.2)[:nv]
     dist = np.where(mask, np.minimum(np.nan_to_num(dd, posinf=0.2), 0.2), 0)
+    dist = np.where(np.isfinite(neg) & ~mask, -neg, dist)
 attr('_ROPA', dist)
 attr('_SHORT', np.full(nv, -1.0))   # sin ropa pintada: ahora es tela de verdad
 
@@ -156,7 +166,7 @@ for _ in range(3):                                # nunca por dentro de la piel:
     d = ((Pc - P0) * N0).sum(1); falta = np.maximum(0, 0.66 * of + 0.0015 * esc - d)
     Pc += N0 * falta[:, None]
     Pc = Pc + 0.3 * (Wn @ Pc - Pc)
-d = ((Pc - P0) * N0).sum(1); Pc += N0 * np.maximum(0, 0.5 * of - d)[:, None]
+d = ((Pc - P0) * N0).sum(1); Pc += N0 * np.maximum(0, 0.85 * of + 0.001 * esc - d)[:, None]   # v248: casi toda la holgura (el pecho asomaba)
 # bordes limpios: la selección por vértices deja el borde en escalera; se alisa a lo largo del propio borde
 bm.edges.ensure_lookup_table()
 eb = np.array([[e.verts[0].index, e.verts[1].index] for e in bm.edges if e.is_boundary])
