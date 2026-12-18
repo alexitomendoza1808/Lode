@@ -193,8 +193,9 @@ SPECS.pullover = {
     // el recorrido y el disco de abajo tocaba la cara (con los brazos del avatar la cabeza queda a 34 cm del hombro).
     // avatar 4: ya no se desliza entre las manos (el disco de abajo atravesaba los antebrazos a mitad del recorrido): cuelga
     // siempre bajo las palmas, como en el pullover real; detrás de la cabeza su eje se inclina hacia el suelo (lejos de la cara)
-    const m = centro(r), ax = enPecho(A, da.clone().setX(0).normalize().lerp(V(0, 0, 1), (this._rig.manos ? Math.min(1, 1.35 * (1 - q)) : 0)).normalize());
-    const t = this._rig.manos ? 1 : Math.min(1, Math.max(0, (q - 0.6) / 0.4)), off = lerp(0.075, -0.07, t * t * (3 - 2 * t));
+    const corto = this.M && this.M.alcance < 0.56; // v248: brazos cortos: detrás de la cabeza la mancuerna se coge por dentro (hacia fuera, lejos de la cara)
+    const m = centro(r), ax = enPecho(A, da.clone().setX(0).normalize().lerp(V(0, 0, 1), (this._rig.manos ? Math.min(1, (corto ? 0.9 : 1.35) * (1 - q)) : 0)).normalize());
+    const t = this._rig.manos && !corto ? 1 : Math.min(1, Math.max(0, (q - 0.6) / 0.4)), off = lerp(corto ? 0.1 : 0.075, -0.07, t * t * (3 - 2 * t));
     r.G = { grip: m.addScaledVector(ax, off), dir: enPecho(A, V(0, -1, 0)), eje: ax, polo: enPecho(A, V(0, 0, -1)) };
     return r;
   },

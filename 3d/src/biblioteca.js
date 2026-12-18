@@ -30,6 +30,11 @@ const qEje = (eje, grados) => new THREE.Quaternion().setFromAxisAngle(eje, grado
    pelvis: V      pitch: inclinación (0 erguido, + hacia delante, 90 boca abajo, -90 boca arriba)   yaw: hacia dónde mira (0 = +Z)
    roll: inclinación lateral   curva: flexión de la columna (+ se encorva, - se arquea)   giro: rotación del pecho
    cabeza: flexión del cuello (+ mira abajo)   esc: { L: [elevación, protracción], R: [...] } (m, escápulas) */
+function suavPerfil(P) {
+  const ks = [...P.keys()], k0 = Math.min(...ks), k1 = Math.max(...ks), v = [];
+  for (let k = k0; k <= k1; k++) { let m = -9; for (let i = k - 2; i <= k + 2; i++) if (P.has(i)) m = Math.max(m, P.get(i)); v.push(m); }
+  return { k0, k1, v };
+}
 export function tronco(o, M) {
   // v248: tumbado boca arriba, cada avatar puede flexionar algo más el cuello (cabeza más atrás que la espalda: no toca el banco)
   if (M && M.cabezaTumbado && (o.pitch || 0) < -60) o = Object.assign({}, o, { cabeza: (o.cabeza || 0) + M.cabezaTumbado * Math.min(1, (-(o.pitch) - 60) / 15) });
@@ -94,7 +99,15 @@ function anclas(rig, T) {
   r.cabezaC = r.cabeza.clone().add(M.cabeza.c.clone().applyQuaternion(r.qCabeza));
   r.cabezaR = M.cabeza.r;
   // v248: cuánto sale la cabeza por delante (+1) o por detrás (−1) a la altura dy sobre su centro (perfil real ±1,5 cm: barbilla, nuca)
-  r.cabezaSale = (dy, lado = 1) => { const P = lado > 0 ? M.cabeza.pf : M.cabeza.pb; if (!P) return -9; const k = Math.round(dy * 100); let m = -9; for (let i = k - 2; i <= k + 2; i++) if (P.has(i)) m = Math.max(m, P.get(i)); return m; };
+  r.cabezaSale = (dy, lado = 1) => {
+    // perfil continuo: máximo en ±2 cm de cada centímetro, interpolado; fuera de la cabeza cae deprisa pero sin escalón
+    const P = lado > 0 ? M.cabeza.pf : M.cabeza.pb; if (!P || !P.size) return -9;
+    const cache = lado > 0 ? (M.cabeza._sf || (M.cabeza._sf = suavPerfil(P))) : (M.cabeza._sb || (M.cabeza._sb = suavPerfil(P)));
+    const x = dy * 100, k0 = cache.k0, k1 = cache.k1;
+    if (x <= k0) return cache.v[0] - (k0 - x) * 0.03;
+    if (x >= k1) return cache.v[cache.v.length - 1] - (x - k1) * 0.03;
+    const i = Math.floor(x - k0), t = x - k0 - i; return cache.v[i] * (1 - t) + cache.v[Math.min(i + 1, cache.v.length - 1)] * t;
+  };
   r.nPecho = nP; r.uPecho = uP; r.M = M;
   // punto de la superficie delantera del tronco a la altura dy (respecto del hueso Spine2), separado «fuera» metros
   r.frente = (dy, fuera = 0) => r.pecho.clone().addScaledVector(uP, dy).addScaledVector(nP, M.frenteZ(dy) + fuera);
@@ -299,6 +312,30 @@ export function noAtravesarMuslos(sp, p, A, M, r) {
   pegarAPiernas(sp, p, A, M, c);
   if (w >= 1) return c;
   for (const k of ['L', 'R']) { r[k].grip = r[k].grip.clone().lerp(c[k].grip, w); if (c[k].polo && r[k].polo) r[k].polo = r[k].polo.clone().lerp(c[k].polo, w).normalize(); }
+  return r;
+}
+
+// v248 (regla general, como la de los muslos): de pie, ningún agarre atraviesa la pelvis por delante (vientre bajo, pubis,
+// caderas anchas). El frente se mide en todo el ancho del tronco (M.frenteAncho); el agarre se adelanta con peso continuo
+// según su altura y su x (por fuera de las caderas cuelga libre).
+export function noAtravesarCadera(sp, p, A, M, r) {
+  if (!r || !M.frenteAncho || !A.pelvis || !A.qPelvis || sp.libreMuslos) return r;
+  const tipo = sp.equipo && sp.equipo.tipo; if (tipo === 'corporal') return r;
+  const up = EY.clone().applyQuaternion(A.qPelvis).y; if (up < 0.9) return r;
+  const wUp = Math.min(1, (up - 0.9) / 0.05), ancho = Math.abs(A.cadera.L.x - A.pelvis.x) + 0.07;
+  // las dos manos en la misma barra (o cuerda / maneral): la barra cruza por delante del centro aunque las manos vayan abiertas
+  const barra = tipo !== 'mancuernas' && r.L && r.R && r.L.grip && r.R.grip && Math.abs(r.L.grip.y - r.R.grip.y) < 0.06 && Math.abs(r.L.grip.z - r.R.grip.z) < 0.06;
+  for (const k of ['L', 'R']) {
+    const m = r[k]; if (!m || !m.grip || (m.cierre != null && m.cierre < 0.5)) continue;
+    const dyH = m.grip.y - A.pelvis.y; if (Math.abs(dyH) > 0.16) continue;
+    const dy = dyH - M.dyPecho, F = M.frenteAncho.filter(([q]) => Math.abs(q - dy) <= 0.025); if (!F.length) continue;
+    const fr = A.pelvis.z + Math.max(...F.map(([, f]) => f)) + M.dzPecho + 0.035;
+    const wx = barra ? 1 : Math.max(0, Math.min(1, (ancho - Math.abs(m.grip.x - A.pelvis.x)) / 0.05));
+    const wy = Math.max(0, Math.min(1, (0.16 - Math.abs(dyH)) / 0.05));
+    const wz = Math.max(0, Math.min(1, (m.grip.z - (A.pelvis.z - 0.02)) / 0.06));   // solo lo que va por delante
+    const w = wUp * wx * wy * wz; if (w <= 0 || m.grip.z >= fr) continue;
+    m.grip = m.grip.clone(); m.grip.z += (fr - m.grip.z) * w;
+  }
   return r;
 }
 // v208: desplaza el agarre (barra o mancuernas colgando) para que nunca atraviese las piernas: se desliza por delante de
@@ -731,7 +768,7 @@ export function crearDefs(rig) {
   const out = {};
   for (const [k, s] of Object.entries(SPECS)) {
     let d = null;
-    Object.defineProperty(out, k, { enumerable: true, get() { if (!d) { const sp = Object.assign(Object.create(s), { _rig: rig, M: rig.M }); if (s.manos) sp.manos = function (p, A, M) { return noAtravesarMuslos(this, p, A, M || this.M, s.manos.call(this, p, A, M)); }; if (s.cuerpo) sp.cuerpo = function (p, M) { return vivo(s.cuerpo.call(this, p, M), p, this); }; d = definir(rig, sp); } return d; } });
+    Object.defineProperty(out, k, { enumerable: true, get() { if (!d) { const sp = Object.assign(Object.create(s), { _rig: rig, M: rig.M }); if (s.manos) sp.manos = function (p, A, M) { return noAtravesarCadera(this, p, A, M || this.M, noAtravesarMuslos(this, p, A, M || this.M, s.manos.call(this, p, A, M))); }; if (s.cuerpo) sp.cuerpo = function (p, M) { return vivo(s.cuerpo.call(this, p, M), p, this); }; d = definir(rig, sp); } return d; } });
   }
   return out;
 }

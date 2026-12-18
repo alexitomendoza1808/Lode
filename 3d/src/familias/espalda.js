@@ -154,7 +154,9 @@ SPECS.jalonTrasNuca = jalon({
     const pos = V(0, lerp(top.y, bajo.y, p), lerp(top.z, bajo.z, suave(p)));
     // por detrás de la cabeza (la cabeza va algo adelantada)
     const c = A.cabezaC, rr = A.cabezaR * 0.9 + 0.04, dy = pos.y - c.y;
-    if (Math.abs(dy) < rr) { const zMax = c.z - Math.sqrt(rr * rr - dy * dy); if (pos.z > zMax) pos.z = zMax; }
+    let d = Math.abs(dy) < rr ? Math.sqrt(rr * rr - dy * dy) : -9;
+    if (A.cabezaSale) d = Math.max(d, A.cabezaSale(dy, -1) + 0.04);   // v248: la nuca real (cabeza alargada)
+    if (d > -9) { const zMax = c.z - d; if (pos.z > zMax) pos.z = zMax; }
     return { pos, eje: V(1, 0, 0) };
   }
 });

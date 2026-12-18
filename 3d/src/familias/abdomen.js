@@ -339,7 +339,8 @@ SPECS.lenador = conPila({
   P(p) { const q = suave(p); return V(lerp(-0.3, 0.2, q), lerp(1.52, 1.1, q), lerp(0.36, 0.4, q) + 0.08 * Math.sin(q * Math.PI)); },
   cuerpo(p, M) { const q = suave(p); return { pelvis: dePie(M, lerp(4, 20, q), lerp(10, 28, q)), pitch: lerp(4, 20, q), giro: lerp(-34, 38, q), roll: lerp(-6, 5, q), curva: lerp(0, 8, q), cabeza: 0 }; },
   manos(p, A) {
-    const P = this.P(p), r = {};
+    // v248: con brazos cortos el recorrido se acerca a los hombros en proporción (las manos no llegaban arriba)
+    const kk = 1 - (1 - Math.min(1, this.M.alcance / 0.608 + 0.03)) * (1 - suave(p)), P = A.hombroM.clone().lerp(this.P(p), kk), r = {};
     for (const [k, s] of [['L', 1], ['R', -1]]) {
       const g = P.clone().add(V(s * 0.035, -s * 0.03, 0)), d = g.clone().sub(A.hombroM).normalize();
       r[k] = mano(g, d, V(0, -1, -0.4).addScaledVector(d, 0.3), V(s * 0.6, -0.6, 0.3));

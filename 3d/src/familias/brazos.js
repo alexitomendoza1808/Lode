@@ -394,7 +394,7 @@ SPECS.tricepsPolea = Object.assign(empuje(), { quieto: true }); // v247: sin «v
 
 // extensión por encima de la cabeza: el brazo apunta arriba y el antebrazo baja por detrás de la cabeza
 function nuca(o = {}) {
-  const cu = !!o.cuerda, una = !!o.una, B = 14;
+  const cu = !!o.cuerda, una = !!o.una, B0 = 14;
   const sp = {
     musculos: [['triceps']], tempo: TEMPO.aislado,
     cuerpo(p, M) {
@@ -402,6 +402,8 @@ function nuca(o = {}) {
       return { pelvis: dePie(M, 22, 12), pitch: 22, curva: -3, cabeza: -6 };
     },
     manos(p, A) {
+      // v248: brazo corto: el brazo se adelanta algo más (si no, la cuerda y el cable pasaban por la cabeza)
+      const B = B0 + (o.polea && this.M ? Math.max(0, 0.298 - this.M.brazo) * 300 : 0);
       // con la mancuerna, abajo el codo se cierra a 62° (con 48° el disco se metía en el brazo de un avatar musculoso)
       const q = suave(p), g = (B - (180 - lerp(una ? 62 : 48, 179, q))) * RAD; // ronda 4: extensión completa arriba (antes ~166° medidos)
       // ronda 3 #183: con la mancuerna, las DOS manos la sujetan juntas (brazos cerrados, codos al frente)
@@ -425,7 +427,7 @@ function nuca(o = {}) {
     sp.puntoCable = function (p, A) { return this.enganche(p, A); };
     sp.partes = function (mats) { return cu ? [cuerda(mats, (p, A) => this.enganche(p, A))] : [barraCorta(mats, 0.4)]; };
     // ronda 3 #178–#180: polea ALTA detrás (por encima de la cabeza): el cable va de la polea a las manos sin tocar la espalda
-    return conPila(sp, 0, -0.85, V(0, 2.2, -0.7)); // ronda 4: polea más alta: con los brazos estirados el cable pasa por encima de la cabeza
+    return conPila(sp, 0, -0.85, V(0, 2.2, -0.55)); // v248: algo más cerca (cable más empinado, pasa sobre una cabeza más alta respecto de las manos) · ronda 4: polea más alta: con los brazos estirados el cable pasa por encima de la cabeza
   }
   return sp;
 }

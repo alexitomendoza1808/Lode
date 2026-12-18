@@ -160,7 +160,7 @@ export function crearRig(raiz, cfg) {
     M.espalda = ye.map((k) => [k / 100 - R.Spine2.p.y, R.Spine2.p.z - espalda.get(k)]); // cuánto sobresale la espalda por detrás
     M.espaldaZ = (dy) => interp(M.espalda, dy);
     const pc = (a, q) => { a.sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0.06; };
-    M.musloDelante = pc(muslo.d, 0.95); M.musloAtras = pc(muslo.a, 0.95);
+    M.musloDelante = pc(muslo.d, 0.98); // v248: 0,98 (muslos gruesos: la barra los rozaba) M.musloAtras = pc(muslo.a, 0.95);
     M.tibiaDelante = pc(tibia.d, 0.95); M.tibiaAtras = pc(tibia.a, 0.95);
     // espalda bajo los glúteos respecto del hueso Hips (para tumbarse) y altura del hueso Hips sentado en un asiento
     // v248: ventana más baja (−14 cm): unos glúteos grandes sobresalen más abajo del hueso Hips
