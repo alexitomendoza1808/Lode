@@ -130,7 +130,8 @@ export function crearRig(raiz, cfg) {
     const v = V(0, 0, 0), cab = [], frente = new Map(), frenteA = new Map(), espalda = new Map(), muslo = { d: [], a: [] }, tibia = { d: [], a: [] };
     // grosor de un segmento (muslo, tibia) delante y detrás de su hueso, en reposo (de pie: delante = +z)
     const grosor = (out, a, b, q) => { const ab = b.clone().sub(a), t = q.clone().sub(a).dot(ab) / ab.lengthSq(); if (t < 0.15 || t > 0.85) return; const r = q.clone().sub(a).addScaledVector(ab, -t); if (Math.abs(r.x) > 0.05) return; (r.z > 0 ? out.d : out.a).push(Math.abs(r.z)); };
-    const yN = R.Neck.p.y, yH = R.Hips.p.y;
+    const yN = R.Neck.p.y, yH = R.Hips.p.y; const ladoX = new Map();
+    const brazoB = new Set(m.skeleton.bones.map((b, j) => /Arm|Hand|Shoulder|Index|Middle|Ring|Pinky|Thumb/.test(b.name) ? j : -1).filter((j) => j >= 0));
     for (let i = 0; i < pos.count; i++) {
       m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); // con el skin aplicado (reposo)
       let best = 0, bi = -1;
@@ -138,6 +139,8 @@ export function crearRig(raiz, cfg) {
       if (bi === iHead && best > 0.5) cab.push(v.clone());
       if (bi === iMuslo && best > 0.5) grosor(muslo, R.LeftUpLeg.p, R.LeftLeg.p, v);
       if (bi === iTibia && best > 0.5) grosor(tibia, R.LeftLeg.p, R.LeftFoot.p, v);
+      // v248: ancho lateral de cadera y muslos por cm de altura (sin brazos): mancuernas colgando por fuera de unas caderas anchas
+      if (!brazoB.has(bi) && v.y > yH - 0.4 && v.y < yH + 0.2) { const k = Math.round((v.y - yH) * 100); ladoX.set(k, Math.max(ladoX.get(k) || 0, Math.abs(v.x - R.Hips.p.x))); }
       if (Math.abs(v.x - R.Hips.p.x) < 0.13 && v.y > yH - 0.2 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); espalda.set(k, Math.min(espalda.has(k) ? espalda.get(k) : 9, v.z)); }
       // v248: frente en todo el ancho del tronco (pecho de mujer fuera de la línea media; muslos al tumbarse boca abajo)
       if (Math.abs(v.x - R.Hips.p.x) < 0.13 && v.y > yH - 0.16 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); frenteA.set(k, Math.max(frenteA.get(k) || -9, v.z)); }
@@ -151,6 +154,8 @@ export function crearRig(raiz, cfg) {
     let fz = 0, bz = 0; for (const q of cab) { fz = Math.max(fz, q.z - c.z); bz = Math.max(bz, c.z - q.z); }
     const pf = new Map(), pb = new Map();   // perfil por alturas (cm respecto del centro): lo más adelantado y lo más atrasado
     for (const q of cab) { const k = Math.round((q.y - c.y) * 100); pf.set(k, Math.max(pf.has(k) ? pf.get(k) : -9, q.z - c.z)); pb.set(k, Math.max(pb.has(k) ? pb.get(k) : -9, c.z - q.z)); }
+    { const f = (k) => Math.max(ladoX.get(k - 1) || 0, ladoX.get(k) || 0, ladoX.get(k + 1) || 0);   // interpolado: sin escalones al subir la mano
+      M.ladoX = (dy) => { const x = dy * 100, k = Math.floor(x); return f(k) + (f(k + 1) - f(k)) * (x - k); }; }
     M.cabeza = { c: c.sub(R.Head.p), r: rc, f: fz, b: bz, pf, pb };       // centro respecto del hueso Head (marco convencional = mundo en reposo)
     const ys = [...frente.keys()].sort((a, b) => a - b);
     // superficie delantera del tronco a cada altura, respecto del hueso Spine2 (en el marco del pecho)
@@ -160,7 +165,8 @@ export function crearRig(raiz, cfg) {
     M.espalda = ye.map((k) => [k / 100 - R.Spine2.p.y, R.Spine2.p.z - espalda.get(k)]); // cuánto sobresale la espalda por detrás
     M.espaldaZ = (dy) => interp(M.espalda, dy);
     const pc = (a, q) => { a.sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0.06; };
-    M.musloDelante = pc(muslo.d, 0.98); // v248: 0,98 (muslos gruesos: la barra los rozaba) M.musloAtras = pc(muslo.a, 0.95);
+    // v248: 0,98 (muslos gruesos: la barra los rozaba)
+    M.musloDelante = pc(muslo.d, 0.98); M.musloAtras = pc(muslo.a, 0.95);
     M.tibiaDelante = pc(tibia.d, 0.95); M.tibiaAtras = pc(tibia.a, 0.95);
     // espalda bajo los glúteos respecto del hueso Hips (para tumbarse) y altura del hueso Hips sentado en un asiento
     // v248: ventana más baja (−14 cm): unos glúteos grandes sobresalen más abajo del hueso Hips

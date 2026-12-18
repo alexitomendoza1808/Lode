@@ -2,7 +2,7 @@
 // elevaciones laterales y frontales, pájaros, pec deck inverso, face pull y remo al mentón. p = 0 abajo … 1 contraído.
 import * as THREE from 'three';
 import {
-  SPECS, V, n, lerp, suave, mano, pie, mir, enPecho, brazosP, centro, fueraDelTronco, sentado, alturaBloqueo, anclasEn, colgando,
+  SPECS, V, n, lerp, suave, mano, pie, mir, enPecho, brazosP, manosFueraMuslos, centro, fueraDelTronco, sentado, alturaBloqueo, anclasEn, colgando,
   caja, smith, polea, columnaPolea, VISTAS, TEMPO, apoyo, respaldo, pechera, dePie, caderaRod, pelvisDe, manosLibres
 } from '../biblioteca.js';
 const RAD = Math.PI / 180;
@@ -143,7 +143,7 @@ function laterales(o = {}) {
     manos(p, A) {
       const q = suave(p);
       const dB = V(lerp(0.2, 1, q), lerp(-1, 0.02, q), lerp(0.1, 0.12, q)), dA = V(lerp(0.15, 0.95, q), lerp(-1, -0.05, q), lerp(0.25, 0.3, q));
-      return brazosP(this, A, dB, dA, V(lerp(-1, 0, q), lerp(0, -1, q), 0), { cierre: 1 });
+      return manosFueraMuslos(A, this.M, brazosP(this, A, dB, dA, V(lerp(-1, 0, q), lerp(0, -1, q), 0), { cierre: 1 }), 0.08, 0.078); // v248
     },
     piernas(p, A, M) { return o.sentado ? piernasSentado(A, M) : piernasPie(0.13); },
     pies: PIES, vistas: { lado: { az: 30, el: 10 }, frente: { az: 0, el: 14 }, atras: { az: 180, el: 18 }, arriba: { az: 40, el: 60 } },

@@ -772,3 +772,18 @@ export function crearDefs(rig) {
   }
   return out;
 }
+// v248: mancuernas colgando junto a la cadera y los muslos: la mano se aparta lo que pida el ancho medido del cuerpo
+// (M.ladoX, por cm de altura) en la franja que ocupa el disco (±R en vertical) más «medial» (lo que el disco o el mango
+// sobresalen hacia dentro desde el centro del puño) → el empuje en vivo, que medía por tramos y daba saltos, ya no actúa
+export function manosFueraMuslos(A, M, r, R = 0.08, medial = 0.03) {
+  if (!r || !M || !M.ladoX || !A.pelvis) return r;
+  for (const [k, s] of [['L', 1], ['R', -1]]) {
+    const m = r[k]; if (!m || !m.grip) continue;
+    const dy = m.grip.y - A.pelvis.y; let need = 0;
+    for (let j = -R; j <= R + 1e-6; j += 0.01) need = Math.max(need, M.ladoX(dy + j));
+    need += medial;
+    const dx = s * (m.grip.x - A.pelvis.x), falta = Math.max(0, need - dx);
+    if (falta > 0) r[k] = Object.assign({}, m, { grip: m.grip.clone().add(V(s * falta, 0, 0)) });
+  }
+  return r;
+}

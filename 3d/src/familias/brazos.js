@@ -3,7 +3,7 @@
 // extensiones tras nuca, patadas, máquina, fondos en banco y en máquina). p = 0 estirado … 1 contraído.
 import * as THREE from 'three';
 import {
-  SPECS, V, n, lerp, suave, mano, pie, pieA, brazoFK, brazosP, centro, sentado, tumbado, anclasEn, colgando, manosLibres,
+  SPECS, V, n, lerp, suave, mano, pie, pieA, brazoFK, brazosP, manosFueraMuslos, centro, sentado, tumbado, anclasEn, colgando, manosLibres,
   banco, caja, polea, columnaPolea, VISTAS, TEMPO, apoyo, respaldo, pechera, dePie, caderaRod, pelvisDe
 } from '../biblioteca.js';
 const RAD = Math.PI / 180;
@@ -85,7 +85,8 @@ function curl(o = {}) {
       else if (ag === 'prono') palma = palma.negate();
       else if (ag === 'semi') palma = palma.clone().lerp(V(-1, 0, 0), 0.35).normalize();
       // ronda 3 #154: las mancuernas mantienen SIEMPRE la misma orientación (agarre supino de principio a fin, sin girar al bajar)
-      return brazosP(this, A, dB, dA, palma, { cierre: 1 });
+      const r = brazosP(this, A, dB, dA, palma, { cierre: 1 });
+      return manc ? manosFueraMuslos(A, this.M, r, 0.08, ag === 'martillo' ? 0.078 : 0.03) : r; // v248: por fuera de muslos gruesos
     },
     piernas() { return piernasPie(0.15); },
     pies: PIES, vistas: { lado: { az: 80, el: 10 }, frente: { az: 25, el: 12 }, atras: { az: 200, el: 18 }, arriba: { az: 60, el: 55 } },

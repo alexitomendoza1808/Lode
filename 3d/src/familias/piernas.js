@@ -1032,6 +1032,11 @@ SPECS.cargadaPotencia = {
       // tirón: brazos rectos colgando (al final, codos altos por fuera)
       const t = Math.max(0, (k.bar - 0.5) / 0.5), dL = V(0.27 - A.hombro.L.x, -0.62, 0.02).normalize();
       const L = brazoFK(this, A, 'L', dL.clone().lerp(V(0.7, -0.1, -0.2), t * 0.9), dL.clone().lerp(V(-0.4, 0.6, 0.6), t * 0.85), V(0, lerp(0, 1, t), -1), {});
+      { // v248: brazo casi recto al empezar el tirón: el codo de la cinemática directa es ruido (en la mujer, que llega justa,
+        // el codo giraba 2 cm en un cuadro) → mezcla continua con un codo fijo atrás y afuera
+        const fijo = enPecho(A, V(0.35, -0.2, -1)).normalize(), h = A.hombro.L, u = L.muneca.clone().sub(h).normalize(), e = L.codoP.clone().sub(h);
+        const perp = e.addScaledVector(u, -e.dot(u)), lp = perp.length(), f = Math.min(1, lp / 0.05);
+        L.polo = fijo.multiplyScalar(1 - f).add(lp > 1e-6 ? perp.normalize().multiplyScalar(f) : V(0, 0, 0)).normalize(); }
       if (k.bar > 0.68) { const rk = this.rack(A); const w = suave((k.bar - 0.68) / 0.32); L.grip.lerp(rk.L.grip, w); L.dir.lerp(rk.L.dir, w).normalize(); L.eje.lerp(rk.L.eje, w).normalize(); L.polo.lerp(rk.L.polo, w).normalize(); } // ronda 4b: antes desde 0.75 y lineal (la barra subía 37 cm en 0.07 s)
       if (k.bar > 0.5 && this._rig.manos) {
         // avatar con dedos (4 y mujer): la mano no suelta el eje de la barra; la muñeca gira alrededor de ella de colgando (dedos abajo) a rack
@@ -1052,6 +1057,15 @@ SPECS.cargadaPotencia = {
       // empuje en un solo tramo de la fase: 4 cm de golpe)
       { const zMin = 0.105, kz = 0.008, c01 = (x) => Math.min(1, Math.max(0, x)), w = suave(c01((k.bar - 0.55) / 0.1)) * (1 - suave(c01((k.bar - 0.9) / 0.1))); // máximo suave: no vuelve hacia la cadera
         L.grip.z = lerp(L.grip.z, L.grip.z + kz * Math.log(1 + Math.exp((zMin - L.grip.z) / kz)), w); }
+      // v248: la barra rodea el frente medido del tronco (pecho, vientre) en todo el ancho: con más volumen delante ya no lo
+      // atraviesa para que el empuje en vivo la saque de golpe (máximo suave; se apaga al llegar al rack)
+      if (M || this.M) { const MM = M || this.M, c = V(0, L.grip.y, L.grip.z).sub(A.pecho), dy = c.dot(A.uPecho);
+        let fz = -9; for (let j = -4; j <= 4; j++) fz = Math.max(fz, MM.frenteAnchoZ(dy + j * 0.01));
+        const falta = fz + 0.0145 + 0.012 - c.dot(A.nPecho), kz = 0.006, wf = 1 - suave(Math.min(1, Math.max(0, (k.bar - 0.96) / 0.04)));
+        L.grip.addScaledVector(A.nPecho, wf * kz * Math.log(1 + Math.exp(falta / kz))); }
+      // v248: brazos cortos: adelantada la barra, el brazo recto ya no llega → sube lo justo para quedar a su alcance
+      { const S = A.hombro.L, Rr = (M || this.M).alc(176), dx = L.grip.x - S.x, dz = L.grip.z - S.z;
+        const yMin = S.y - Math.sqrt(Math.max(0, Rr * Rr - dx * dx - dz * dz)), ky = 0.01; L.grip.y += ky * Math.log(1 + Math.exp((yMin - L.grip.y) / ky)); } // máximo suave
       return { L, R: espejo(L) };
     }
     return this.rack(A);

@@ -186,14 +186,14 @@ SPECS.pullover = {
   manos(p, A) {
     const q = suave(p);
     // p = 0 brazos estirados detrás de la cabeza (casi en línea con el tronco), p = 1 sobre el pecho
-    const d = V(-0.12, lerp(0.95, 0.05, q), lerp(0.25, 1, q)), da = V(-0.36, lerp(1, 0.1, q), lerp(0.15, 1, q)); // v208: antebrazos convergen, las dos manos juntas bajo el disco de arriba
+    const corto = this.M && this.M.alcance < 0.56; // v248: brazos cortos: detrás de la cabeza la mancuerna se coge por dentro (hacia fuera, lejos de la cara)
+    const d = V(-0.12, lerp(0.95, 0.05, q), lerp(0.25, 1, q)), da = V(corto ? -0.12 : -0.36, lerp(1, 0.1, q), lerp(0.15, 1, q)); // v248: brazos cortos: antebrazos casi paralelos (si convergen, el disco de abajo los atraviesa). v208: antebrazos convergen, las dos manos juntas bajo el disco de arriba
     const r = brazosP(this, A, d, da, V(-1, 0, 0), { cierre: 0.75 });
     // ronda 5: mientras la mancuerna pasa por encima de la cara, las manos la cogen por la parte de DENTRO y la mancuerna sigue
     // la línea de los brazos hacia fuera; ya sobre el pecho cuelga hacia abajo como siempre. Antes colgaba hacia la cabeza todo
     // el recorrido y el disco de abajo tocaba la cara (con los brazos del avatar la cabeza queda a 34 cm del hombro).
     // avatar 4: ya no se desliza entre las manos (el disco de abajo atravesaba los antebrazos a mitad del recorrido): cuelga
     // siempre bajo las palmas, como en el pullover real; detrás de la cabeza su eje se inclina hacia el suelo (lejos de la cara)
-    const corto = this.M && this.M.alcance < 0.56; // v248: brazos cortos: detrás de la cabeza la mancuerna se coge por dentro (hacia fuera, lejos de la cara)
     const m = centro(r), ax = enPecho(A, da.clone().setX(0).normalize().lerp(V(0, 0, 1), (this._rig.manos ? Math.min(1, (corto ? 0.9 : 1.35) * (1 - q)) : 0)).normalize());
     const t = this._rig.manos && !corto ? 1 : Math.min(1, Math.max(0, (q - 0.6) / 0.4)), off = lerp(corto ? 0.1 : 0.075, -0.07, t * t * (3 - 2 * t));
     r.G = { grip: m.addScaledVector(ax, off), dir: enPecho(A, V(0, -1, 0)), eje: ax, polo: enPecho(A, V(0, 0, -1)) };

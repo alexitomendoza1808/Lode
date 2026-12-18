@@ -85,8 +85,9 @@ export function crearApoyo(malla) {
     if (f(lo) > 0) return n.multiplyScalar(lo);
     for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (f(mid) < 0) lo = mid; else hi = mid; }
     // mancuernas: un roce casi tangente (pocos mm dentro) pedía apartarla varios cm en un solo tramo de la fase (salto de la
-    // mano); si el empuje es desproporcionado a lo que de verdad entra, se deja el roce
-    if (modo === 'lado' && hi > Math.max(0.01, 4 * (R - d0))) return null;
+    // mano); v248: en vez de anularlo (un tramo con empuje y el siguiente sin él hacía saltar el codo), se acota de forma
+    // continua a 4× lo que de verdad entra: con un roce mínimo el empuje es mínimo
+    if (modo === 'lado') return n.multiplyScalar(Math.min(hi, Math.max(0.01, 4 * (R - d0)) * Math.min(1, (R - d0) / 0.0025)));
     return n.multiplyScalar(hi);
   }
   return empujeF;
