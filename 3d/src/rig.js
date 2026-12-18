@@ -117,7 +117,7 @@ export function crearRig(raiz, cfg) {
   // los ejercicios tumbados lo usan para nivelar los hombros sobre el banco
   M.giroHombros = Math.atan2(R.LeftArm.p.z - R.RightArm.p.z, R.LeftArm.p.x - R.RightArm.p.x) * 180 / Math.PI;
   // v248: altura de la barra en la espalda sobre Spine2 (trapecio alto); cada avatar la ajusta con extras «lode».medidas
-  M.barraEspalda = 0.12; M.barraFuera = 0; M.abreBrazos = 0;
+  M.cabezaTumbado = 12; M.barraEspalda = 0.12; M.barraFuera = 0; M.abreBrazos = 0;
   /* ---------- v207: medidas de la malla en reposo (perfil del pecho, cabeza) para colocar el equipo respecto del cuerpo ---------- */
   {
     const mallas = [];
@@ -127,7 +127,7 @@ export function crearRig(raiz, cfg) {
     const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
     const iHead = m.skeleton.bones.indexOf(H.Head), iMuslo = m.skeleton.bones.indexOf(H.LeftUpLeg), iTibia = m.skeleton.bones.indexOf(H.LeftLeg);
     // espalda: lo que más sobresale en el ancho del banco (±13 cm): con una espalda musculosa la columna queda en un surco
-    const v = V(0, 0, 0), cab = [], frente = new Map(), espalda = new Map(), muslo = { d: [], a: [] }, tibia = { d: [], a: [] };
+    const v = V(0, 0, 0), cab = [], frente = new Map(), frenteA = new Map(), espalda = new Map(), muslo = { d: [], a: [] }, tibia = { d: [], a: [] };
     // grosor de un segmento (muslo, tibia) delante y detrás de su hueso, en reposo (de pie: delante = +z)
     const grosor = (out, a, b, q) => { const ab = b.clone().sub(a), t = q.clone().sub(a).dot(ab) / ab.lengthSq(); if (t < 0.15 || t > 0.85) return; const r = q.clone().sub(a).addScaledVector(ab, -t); if (Math.abs(r.x) > 0.05) return; (r.z > 0 ? out.d : out.a).push(Math.abs(r.z)); };
     const yN = R.Neck.p.y, yH = R.Hips.p.y;
@@ -138,12 +138,20 @@ export function crearRig(raiz, cfg) {
       if (bi === iHead && best > 0.5) cab.push(v.clone());
       if (bi === iMuslo && best > 0.5) grosor(muslo, R.LeftUpLeg.p, R.LeftLeg.p, v);
       if (bi === iTibia && best > 0.5) grosor(tibia, R.LeftLeg.p, R.LeftFoot.p, v);
-      if (Math.abs(v.x - R.Hips.p.x) < 0.13 && v.y > yH - 0.12 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); espalda.set(k, Math.min(espalda.has(k) ? espalda.get(k) : 9, v.z)); }
+      if (Math.abs(v.x - R.Hips.p.x) < 0.13 && v.y > yH - 0.2 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); espalda.set(k, Math.min(espalda.has(k) ? espalda.get(k) : 9, v.z)); }
+      // v248: frente en todo el ancho del tronco (pecho de mujer fuera de la línea media; muslos al tumbarse boca abajo)
+      if (Math.abs(v.x - R.Hips.p.x) < 0.13 && v.y > yH - 0.16 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); frenteA.set(k, Math.max(frenteA.get(k) || -9, v.z)); }
       if (Math.abs(v.x - R.Hips.p.x) < 0.035 && v.y > yH && v.y < yN + 0.05) { const k = Math.round(v.y * 100); frente.set(k, Math.max(frente.get(k) || -9, v.z)); }
     }
     const c = cab.reduce((a, b) => a.add(b), V(0, 0, 0)).multiplyScalar(1 / Math.max(1, cab.length));
     let rc = 0; for (const q of cab) rc += q.distanceTo(c); rc = rc / Math.max(1, cab.length) * 1.18;
-    M.cabeza = { c: c.sub(R.Head.p), r: rc };       // centro respecto del hueso Head (marco convencional = mundo en reposo)
+    // v248: una cabeza alargada (moño, nuca saliente) sobresale de la esfera media: al menos el 95 % de sus vértices dentro
+    { const ds = cab.map((q) => q.distanceTo(c)).sort((a, b) => a - b); if (ds.length) M.cabezaR95 = ds[Math.floor(ds.length * 0.95)]; rc = Math.max(rc, (M.cabezaR95 || 0) * 0.9); }
+    // v248: cuánto sale la cara (barbilla, nariz) por delante del centro y la nuca por detrás: la barra que rodea la cabeza los respeta
+    let fz = 0, bz = 0; for (const q of cab) { fz = Math.max(fz, q.z - c.z); bz = Math.max(bz, c.z - q.z); }
+    const pf = new Map(), pb = new Map();   // perfil por alturas (cm respecto del centro): lo más adelantado y lo más atrasado
+    for (const q of cab) { const k = Math.round((q.y - c.y) * 100); pf.set(k, Math.max(pf.has(k) ? pf.get(k) : -9, q.z - c.z)); pb.set(k, Math.max(pb.has(k) ? pb.get(k) : -9, c.z - q.z)); }
+    M.cabeza = { c: c.sub(R.Head.p), r: rc, f: fz, b: bz, pf, pb };       // centro respecto del hueso Head (marco convencional = mundo en reposo)
     const ys = [...frente.keys()].sort((a, b) => a - b);
     // superficie delantera del tronco a cada altura, respecto del hueso Spine2 (en el marco del pecho)
     M.frente = ys.map((k) => [k / 100 - R.Spine2.p.y, frente.get(k) - R.Spine2.p.z]);
@@ -155,7 +163,11 @@ export function crearRig(raiz, cfg) {
     M.musloDelante = pc(muslo.d, 0.95); M.musloAtras = pc(muslo.a, 0.95);
     M.tibiaDelante = pc(tibia.d, 0.95); M.tibiaAtras = pc(tibia.a, 0.95);
     // espalda bajo los glúteos respecto del hueso Hips (para tumbarse) y altura del hueso Hips sentado en un asiento
-    M.atrasHips = R.Hips.p.z - Math.min(...[...espalda.entries()].filter(([k]) => Math.abs(k / 100 - R.Hips.p.y) < 0.06).map(([, z]) => z));
+    // v248: ventana más baja (−14 cm): unos glúteos grandes sobresalen más abajo del hueso Hips
+    M.atrasHips = R.Hips.p.z - Math.min(...[...espalda.entries()].filter(([k]) => k / 100 - R.Hips.p.y > -0.14 && k / 100 - R.Hips.p.y < 0.06).map(([, z]) => z));
+    const yf = [...frenteA.keys()].sort((a, b) => a - b);
+    M.frenteAncho = yf.map((k) => [k / 100 - R.Spine2.p.y, frenteA.get(k) - R.Spine2.p.z]);
+    M.frenteAnchoZ = (dy) => interp(M.frenteAncho, dy);
     M.sentado = cfg.sentado != null ? cfg.sentado : (M.musloAtras * 0.85 - (R.LeftUpLeg.p.y - R.Hips.p.y));
     // v247: cada avatar puede ajustar sus medidas desde su GLB (extras «lode».medidas): p. ej. glúteos más llenos al sentarse
     if (extra && extra.medidas) for (const [k, d] of Object.entries(extra.medidas)) if (typeof M[k] === 'number') M[k] += d;

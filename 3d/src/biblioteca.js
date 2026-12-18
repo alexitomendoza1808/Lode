@@ -30,7 +30,9 @@ const qEje = (eje, grados) => new THREE.Quaternion().setFromAxisAngle(eje, grado
    pelvis: V      pitch: inclinación (0 erguido, + hacia delante, 90 boca abajo, -90 boca arriba)   yaw: hacia dónde mira (0 = +Z)
    roll: inclinación lateral   curva: flexión de la columna (+ se encorva, - se arquea)   giro: rotación del pecho
    cabeza: flexión del cuello (+ mira abajo)   esc: { L: [elevación, protracción], R: [...] } (m, escápulas) */
-export function tronco(o) {
+export function tronco(o, M) {
+  // v248: tumbado boca arriba, cada avatar puede flexionar algo más el cuello (cabeza más atrás que la espalda: no toca el banco)
+  if (M && M.cabezaTumbado && (o.pitch || 0) < -60) o = Object.assign({}, o, { cabeza: (o.cabeza || 0) + M.cabezaTumbado * Math.min(1, (-(o.pitch) - 60) / 15) });
   const qB = qEje(EY, o.yaw || 0).multiply(qEje(EX, o.pitch || 0)).multiply(qEje(EZ, o.roll || 0));
   const c = o.curva || 0, g = o.giro || 0;
   const qS = qB.clone().multiply(qEje(EX, c * 0.45)).multiply(qEje(EY, g * 0.5));
@@ -91,6 +93,8 @@ function anclas(rig, T) {
   const uP = EY.clone().applyQuaternion(qP);   // a lo largo del tronco hacia la cabeza
   r.cabezaC = r.cabeza.clone().add(M.cabeza.c.clone().applyQuaternion(r.qCabeza));
   r.cabezaR = M.cabeza.r;
+  // v248: cuánto sale la cabeza por delante (+1) o por detrás (−1) a la altura dy sobre su centro (perfil real ±1,5 cm: barbilla, nuca)
+  r.cabezaSale = (dy, lado = 1) => { const P = lado > 0 ? M.cabeza.pf : M.cabeza.pb; if (!P) return -9; const k = Math.round(dy * 100); let m = -9; for (let i = k - 2; i <= k + 2; i++) if (P.has(i)) m = Math.max(m, P.get(i)); return m; };
   r.nPecho = nP; r.uPecho = uP; r.M = M;
   // punto de la superficie delantera del tronco a la altura dy (respecto del hueso Spine2), separado «fuera» metros
   r.frente = (dy, fuera = 0) => r.pecho.clone().addScaledVector(uP, dy).addScaledVector(nP, M.frenteZ(dy) + fuera);
@@ -107,7 +111,7 @@ function anclas(rig, T) {
 export function definir(rig, spec) {
   const M = rig.M;
   let ultP = NaN, ultA = null;
-  const A = (p) => { if (p !== ultP || !ultA) { ultA = anclas(rig, tronco(spec.cuerpo(p, M))); ultP = p; } return ultA; };
+  const A = (p) => { if (p !== ultP || !ultA) { ultA = anclas(rig, tronco(spec.cuerpo(p, M), M)); ultP = p; } return ultA; };
   const def = Object.assign(Object.create(spec), {
     nuevo: true, M, A,
     equipo: spec.equipo.tipo, eq: spec.equipo,
@@ -115,7 +119,7 @@ export function definir(rig, spec) {
     tempo: spec.tempo || { con: 1, arriba: 0.3, exc: 1.6, abajo: 0.3 },
     agarres(p) { const a = A(p); return spec.manos(p, a, M); },
     pose(p) {
-      const T = tronco(spec.cuerpo(p, M));
+      const T = tronco(spec.cuerpo(p, M), M);
       const a = A(p);
       const m = spec.manos(p, a, M), pi = spec.piernas(p, a, M);
       return Object.assign(T, { mano: m, codo: { L: m.L.polo, R: m.R.polo }, pie: pi.pie, rodilla: pi.rodilla });
@@ -436,7 +440,9 @@ export function pechera(mats, A0, M, o = {}) {
 }
 // cuerpo boca abajo sobre un banco: pecho y cadera apoyados (inclinación que deja los dos tocando)
 export function bocaAbajo(M, banco, z = 0) {
-  const fH = M.frenteZ(-M.dyPecho) + M.dzPecho, fP = M.frenteZ(-0.02);
+  // v248: lo que más sobresale por delante en todo el ancho (muslos y vientre abajo, pecho arriba), no solo la línea media
+  const mx = (a, b, f) => { const L = (M.frenteAncho || []).filter(([dy]) => dy >= a && dy <= b); return L.length ? Math.max(f, ...L.map(([, z]) => z)) : f; };
+  const fH = mx(-M.dyPecho - 0.14, -M.dyPecho + 0.06, M.frenteZ(-M.dyPecho)) + M.dzPecho, fP = mx(-0.1, 0.06, M.frenteZ(-0.02));
   let mejor = 90, err = 9;
   for (let t = 75; t <= 105; t += 0.25) {
     const r = t * RAD, yP = banco + fH * Math.sin(r);
@@ -684,11 +690,11 @@ SPECS.jalonPecho = {
   rom: [{ art: 'codo', lado: 'L', p0: [150, 180], p1: [50, 100] }, { art: 'barraCabeza', min: 0.02 }]
 };
 // puntos del cuerpo en p = 0 sin depender del orden de las llamadas (se recalcula con el rig guardado en la spec)
-function definirA0(spec, M) { return spec._rig ? anclas(spec._rig, tronco(spec.cuerpo(0, M))) : null; }
+function definirA0(spec, M) { return spec._rig ? anclas(spec._rig, tronco(spec.cuerpo(0, M), M)) : null; }
 // puntos del cuerpo en otra fase (memorizado por spec): p. ej. la barra del Smith sigue la vertical de la fase 1
 export function anclasEn(spec, p) {
   const c = spec.__ac || (spec.__ac = new Map());
-  if (!c.has(p)) c.set(p, anclas(spec._rig, tronco(spec.cuerpo(p, spec.M))));
+  if (!c.has(p)) c.set(p, anclas(spec._rig, tronco(spec.cuerpo(p, spec.M), spec.M)));
   return c.get(p);
 }
 

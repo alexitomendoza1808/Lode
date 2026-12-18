@@ -40,12 +40,13 @@ function bancoPostura(mats, A0, M, ang) {
   }
   if (ang < 0) {
     // banco declinado: el tablero sigue la espalda, rodillo para los tobillos en el extremo alto
-    const r = respaldo(mats, A0, M, { ancho: 0.29, desde: -M.dyPecho - 0.16, hasta: 0.3, extra: 0.12, hueco: 0.004 });
+    const r = respaldo(mats, A0, M, { ancho: 0.29, desde: -M.dyPecho - 0.19, hasta: 0.3, extra: 0.12, hueco: 0.004 });
     g.add(r);
     const pz = A0.caderaM.z + M.muslo * 0.9;
     const rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 16), mats.tapiz)); rod.rotation.z = Math.PI / 2;
     rod.position.set(0, A0.caderaM.y + Math.sin(-ang * RAD) * M.muslo * 0.9 - M.tibia * 0.97 + 0.06, pz + 0.21); rod.userData.rodillo = true; g.add(rod);
-    g.add(caja(mats, 'marco', 0.07, A0.caderaM.y - 0.1, 0.07, 0, (A0.caderaM.y - 0.1) / 2, A0.caderaM.z - 0.05));
+    const hP = A0.caderaM.y - Math.max(0.1, M.atrasHips + 0.03);   // v248: el poste no entra en unos glúteos grandes
+    g.add(caja(mats, 'marco', 0.07, hP, 0.07, 0, hP / 2, A0.caderaM.z - 0.05));
     g.add(caja(mats, 'marco', 0.07, 0.4, 0.07, 0, 0.2, A0.caderaM.z - 0.75));
     g.add(caja(mats, 'marco', 0.42, 0.04, 1.4, 0, 0.02, A0.caderaM.z - 0.3));
     return g;
@@ -147,7 +148,7 @@ SPECS.pressDeclinadoMancuernas = press({ manc: true, ang: -15 });
 function cerrado(o = {}) {
   const P = press(o);
   return Object.assign(P, {
-    musculos: [['triceps'], ['pecho_med'], ['delt_ant']], ancho(A) { return Math.abs(A.hombro.L.x) * 1.05; },
+    musculos: [['triceps'], ['pecho_med'], ['delt_ant']], rom: codosROM([45, 120]), ancho(A) { return Math.abs(A.hombro.L.x) * 1.05; },
     puntos(A, M) { const r = press(o).puntos.call(this, A, M); r.abajo = A.frente(-0.15, 0.0205); if (o.smith) { r.arriba.z = r.abajo.z; r.arriba.y -= 0.035; } return r; }
   });
 }

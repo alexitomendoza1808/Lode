@@ -2,7 +2,8 @@
 // El skinning lineal de three.js (LBS) mezcla MATRICES: en un giro grande (hombro con la barra en la espalda, cadera en
 // la sentadilla profunda) la media de dos rotaciones se encoge y la zona se aplasta («efecto caramelo»). Con DQS se mezclan
 // rotaciones rígidas: hombros, glúteos y caderas mantienen su forma en los extremos del recorrido.
-// Los huesos del rig no escalan, así que cada matriz de hueso es rígida. «uDQS» mezcla DQS con LBS (1 = solo DQS).
+// Cada matriz de hueso es rígida salvo una escala uniforme (la del armazón al exportar, p. ej. 0,875): se mezcla aparte
+// y se aplica antes de girar (sin ella el cuerpo con DQS salía ~10 % más grande que las manos y la cabeza más alta). «uDQS» mezcla DQS con LBS (1 = solo DQS).
 import * as THREE from 'three';
 
 const GLSL_FN = /* glsl */`
@@ -34,7 +35,7 @@ export function conDQS(mat, mezcla = 1) {
 #endif
 #include <skinnormal_vertex>
 #ifdef USE_SKINNING
-  vec4 dqR, dqD;
+  vec4 dqR, dqD; float dqS;
   {
     vec4 qx = dqQuat(boneMatX), qy = dqQuat(boneMatY), qz = dqQuat(boneMatZ), qw = dqQuat(boneMatW);
     // el signo se alinea con el hueso de MÁS peso (con el primero a secas, un peso 0 en x volteaba los demás: picos)
@@ -45,6 +46,7 @@ export function conDQS(mat, mezcla = 1) {
     dqD = skinWeight.x * dqDual(qx, boneMatX[3].xyz) + skinWeight.y * dqDual(qy, boneMatY[3].xyz)
         + skinWeight.z * dqDual(qz, boneMatZ[3].xyz) + skinWeight.w * dqDual(qw, boneMatW[3].xyz);
     float ln = max(length(dqR), 1e-6); dqR /= ln; dqD /= ln;
+    dqS = skinWeight.x * length(boneMatX[0].xyz) + skinWeight.y * length(boneMatY[0].xyz) + skinWeight.z * length(boneMatZ[0].xyz) + skinWeight.w * length(boneMatW[0].xyz);
   }
   {
     vec3 nB = mat3(bindMatrix) * vec3(beginNormalDQ);
@@ -59,7 +61,7 @@ export function conDQS(mat, mezcla = 1) {
 #ifdef USE_SKINNING
   {
     vec3 pB = (bindMatrix * vec4(dqAntes, 1.)).xyz;
-    vec3 pD = (bindMatrixInverse * vec4(dqRot(dqR, pB) + dqTras(dqR, dqD), 1.)).xyz;
+    vec3 pD = (bindMatrixInverse * vec4(dqRot(dqR, pB * dqS) + dqTras(dqR, dqD), 1.)).xyz;
     transformed = mix(transformed, pD, uDQS * dqsk);
   }
 #endif`);
@@ -103,13 +105,13 @@ export function dqsCPU(malla, mezcla = 1) {
     lbs.copy(v); base(i, lbs);
     const sk = this.skeleton, g = this.geometry;
     _si.fromBufferAttribute(g.attributes.skinIndex, i); _sw.fromBufferAttribute(g.attributes.skinWeight, i);
-    r.fill(0); d.fill(0); let hay = false;
+    r.fill(0); d.fill(0); let hay = false, esc = 0;
     let kMax = 0; for (let k = 1; k < 4; k++) if (_sw.getComponent(k) > _sw.getComponent(kMax)) kMax = k;
     _m.multiplyMatrices(sk.bones[_si.getComponent(kMax)].matrixWorld, sk.boneInverses[_si.getComponent(kMax)]); _m.decompose(_p, q0, _s); hay = true;
     for (let k = 0; k < 4; k++) {
       const w = _sw.getComponent(k); if (!w) continue;
       _m.multiplyMatrices(sk.bones[_si.getComponent(k)].matrixWorld, sk.boneInverses[_si.getComponent(k)]);
-      _m.decompose(_p, _q, _s);
+      _m.decompose(_p, _q, _s); esc += w * _s.x;
       if (!hay) { q0.copy(_q); hay = true; } else if (_q.dot(q0) < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w);
       const t = _p; // parte dual = ½ (t, 0) ⊗ q
       const dx = 0.5 * (_q.w * t.x + (t.y * _q.z - t.z * _q.y)), dy = 0.5 * (_q.w * t.y + (t.z * _q.x - t.x * _q.z));
@@ -119,7 +121,7 @@ export function dqsCPU(malla, mezcla = 1) {
     }
     const ln = Math.hypot(r[0], r[1], r[2], r[3]) || 1;
     for (let k = 0; k < 4; k++) { r[k] /= ln; d[k] /= ln; }
-    _p.copy(v).applyMatrix4(this.bindMatrix);
+    _p.copy(v).applyMatrix4(this.bindMatrix).multiplyScalar(esc);
     const qv = new THREE.Vector3(r[0], r[1], r[2]), c1 = qv.clone().cross(_p).addScaledVector(_p, r[3]);
     _p.add(qv.clone().cross(c1).multiplyScalar(2));
     const dv = new THREE.Vector3(d[0], d[1], d[2]);

@@ -76,7 +76,9 @@ function press(o = {}) {
         // ronda 3: holgura continua (círculo alrededor de la cabeza prolongado por su tangente) → sin saltos de la barra al pasar la frente
         const c = A.cabezaC, rr = A.cabezaR + 0.035, dy = pos.y - c.y, a0 = 0.7 * rr, z0 = Math.sqrt(rr * rr - a0 * a0), m = a0 / z0;
         const ad = Math.abs(dy), d = ad <= a0 ? Math.sqrt(rr * rr - dy * dy) : z0 - m * (ad - a0);
-        { if (o.trasNuca) pos.z = Math.min(pos.z, c.z - d); else pos.z = Math.max(pos.z, c.z + d); }
+        const dp = A.cabezaSale ? A.cabezaSale(dy, o.trasNuca ? -1 : 1) + 0.035 : -9;   // v248: barbilla y nuca reales
+        const dd = Math.max(d, dp);
+        { if (o.trasNuca) pos.z = Math.min(pos.z, c.z - dd); else pos.z = Math.max(pos.z, c.z + dd); }
       }
       return { pos, eje: V(1, 0, 0) };
     },
