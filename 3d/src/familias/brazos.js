@@ -153,7 +153,7 @@ SPECS.curlConcentrado = {
   piernas(p, A, M) { const z = A.caderaM.z + M.muslo * 0.95; return { pie: { L: pie(0.3, z, n(0.3, 0, 1)), R: pie(-0.34, z, n(-0.3, 0, 1)) }, rodilla: { L: n(0.3, 1, 0.5), R: n(-0.3, 1, 0.5) } }; },
   props(mats, A0) { return asiento(mats, A0, 0.45, 0.36); },
   pies: PIES, vistas: { lado: { az: 60, el: 14 }, frente: { az: 15, el: 18 }, atras: { az: 200, el: 22 }, arriba: { az: 60, el: 60 } },
-  rom: [{ art: 'codo', lado: 'R', p0: [150, 180], p1: [35, 75] }]
+  rom: [{ art: 'codo', lado: 'R', p0: [120, 180], p1: [35, 75] }] // v248: con brazos cortos el codo arranca a ~127° (estirarlo más mete la mancuerna en la pierna)
 };
 
 /* ---------- curl predicador: sentado, los brazos apoyados en un atril a 45° ---------- */
@@ -222,7 +222,9 @@ SPECS.curlArana = {
     g.add(pad);
     const b = pad.position;
     g.add(caja(mats, 'marco', 0.07, b.y - 0.1, 0.07, 0, (b.y - 0.1) / 2, b.z - 0.12));
-    g.add(caja(mats, 'marco', 0.42, 0.04, 0.6, 0, 0.02, b.z - 0.12));
+    // v248: la base termina delante de las puntas de los pies (con los pies más largos que el banco las pisaban)
+    const z0 = Math.max(b.z - 0.42, -0.3 + M.pieLargo + 0.09), z1 = b.z + 0.18;
+    g.add(caja(mats, 'marco', 0.42, 0.04, z1 - z0, 0, 0.02, (z0 + z1) / 2));
     return g;
   },
   pies: PIES, vistas: { lado: { az: 90, el: 10 }, frente: { az: 30, el: 15 }, atras: { az: 200, el: 25 }, arriba: { az: 60, el: 60 } },
@@ -433,12 +435,13 @@ SPECS.tricepsNucaMancuerna = nuca({ una: true, sentado: true });
 
 // press francés: tumbado, los brazos casi verticales; la barra baja hacia la frente doblando solo los codos
 function frances(o = {}) {
-  const B = 22; // ronda 3 #181/#182: brazos algo inclinados hacia la cabeza
+  const B0 = 22; // ronda 3 #181/#182: brazos algo inclinados hacia la cabeza
   const sp = {
     equipo: o.manc ? { tipo: 'mancuernas' } : { tipo: 'barra' }, musculos: [['triceps']], tempo: TEMPO.aislado,
     cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, curva: -2, cabeza: 0 }; },
     manos(p, A) {
-      const q = suave(p), g = (B + (180 - lerp(80, 179, q))) * RAD; // ronda 4: extensión completa (antes ~167° medidos) // abajo la barra (o las mancuernas) baja DETRÁS de la cabeza, a la altura de la coronilla
+      const B = B0;
+      const q = suave(p), g = (B + (180 - lerp(80 + Math.max(0, 0.298 - this.M.brazo) * 200, 179, q))) * RAD; // v248: brazo corto: el codo baja algo menos (la barra tocaba la frente) // ronda 4: extensión completa (antes ~167° medidos) // abajo la barra (o las mancuernas) baja DETRÁS de la cabeza, a la altura de la coronilla
       const dB = V(o.manc ? 0.12 : 0.07, Math.sin(B * RAD), Math.cos(B * RAD)), dA = V(o.manc ? 0.02 : -0.05, Math.sin(g), Math.cos(g));
       const palma = o.manc ? V(-1, 0, 0) : V(0, -Math.cos(g), Math.sin(g));
       return brazosP(this, A, dB, dA, palma, { cierre: 1 });

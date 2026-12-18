@@ -214,7 +214,10 @@ function conPilaPecho(sp, xPila, zPila, polea1) {
 }
 function asientoErguido(mats, A0, M, alto = 0.48) {
   const g = new THREE.Group();
-  g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.07, 0.36, 0, alto - 0.035, A0.caderaM.z + 0.08, 0.025)));
+  // v248: el borde delantero del asiento no pasa de media pierna: con la tibia corta la rodilla queda más baja que la cadera
+  // y el muslo baja hacia delante (el canto del asiento se le clavaba)
+  const zf = Math.min(0.26, M.muslo * 0.5 + Math.max(0, M.tibia + M.tobillo - alto) * 1.5);
+  g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.07, 0.1 + zf, 0, alto - 0.035, A0.caderaM.z + (zf - 0.1) / 2, 0.025)));
   g.add(respaldo(mats, A0, M, { hasta: 0.26 }));
   g.add(caja(mats, 'marco', 0.25, alto - 0.07, 0.3, 0, (alto - 0.07) / 2, A0.caderaM.z));
   return g;
@@ -238,7 +241,7 @@ SPECS.pecDeck = conPilaPecho({
     }
     return r;
   },
-  props(mats, A0, M) { const g = asientoErguido(mats, A0, M); g.add(caja(mats, 'marco', 0.9, 0.06, 0.06, 0, A0.hombroM.y + 0.25, A0.hombroM.z - 0.05)); return g; },
+  props(mats, A0, M) { const g = asientoErguido(mats, A0, M); g.add(caja(mats, 'marco', 0.9, 0.06, 0.06, 0, Math.max(A0.hombroM.y + 0.25, A0.cabezaC.y + A0.cabezaR + 0.07), A0.hombroM.z - 0.05)); return g; }, // v248: por encima de la cabeza
   pies: [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]], vistas: VISTAS.sentado, rom: codosROM([120, 175], [110, 175])
 }, 0, -0.75, V(0, 2.2, -0.35));
 

@@ -87,12 +87,13 @@ function press(o = {}) {
       for (const [k, s] of [['L', 1], ['R', -1]]) {
         if (o.arnold) {
           // Arnold: abajo las palmas miran a la cara con las manos juntas delante; giran hasta mirar al frente arriba
-          const xx = s * lerp(0.15, x * 0.75, q), zz = lerp(A.hombroM.z + 0.24, b.z, q);
+          const xx = s * lerp(0.15, Math.max(x * 0.75, 0.19), Math.sqrt(q)), zz = lerp(A.hombroM.z + 0.24, b.z, q * q * q); // v248: delante de la cara hasta que ya pasaron su altura
           const palma = n(-s * Math.sin(q * Math.PI), 0.1, -Math.cos(q * Math.PI));
           r[k] = mano(V(xx, b.y, zz), n(0, 1, -0.05), palma, n(s * lerp(0.2, 0.8, q), -1, lerp(0.8, 0.2, q)));
           continue;
         }
-        const xx = o.manc ? s * lerp(Math.abs(A.hombro.L.x) + this.M.brazo * 0.85, x * 0.75, q) : s * x;
+        // v248: arriba las mancuernas nunca más juntas que ~19 cm del centro (hombros estrechos: los discos tocaban la cabeza)
+        const xx = o.manc ? s * lerp(Math.abs(A.hombro.L.x) + this.M.brazo * 0.85, Math.max(x * 0.75, 0.19), q) : s * x;
         // ronda 3: codos debajo de las muñecas (antebrazo vertical): con mancuernas el codo sale hacia fuera; con barra, abajo y algo adelantado
         r[k] = mano(V(xx, b.y, b.z), n(0, 1, -0.05), n(0, 0.1, 1), o.manc ? n(s * 1, -0.45, 0.25) : n(s * 0.6, -1, o.trasNuca ? -0.3 : 0.45));
       }
@@ -254,7 +255,7 @@ SPECS.pecDeckInverso = conPila({
   props(mats, A0, M) {
     const g = new THREE.Group(), h = A0.caderaM;
     g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.07, 0.36, 0, 0.48 - 0.035, h.z + 0.04, 0.025)));
-    g.add(pechera(mats, A0, M, { dy: -0.05, largo: 0.5 }));
+    g.add(pechera(mats, A0, M, { dy: -0.05, largo: 0.5, ancho: 0.26 })); // v248: más estrecho: los antebrazos pasan a sus lados
     const f = A0.frente(-0.05, 0.1); g.add(caja(mats, 'marco', 0.06, f.y, 0.06, 0, f.y / 2, f.z + 0.04));
     g.add(caja(mats, 'marco', 0.25, 0.41, 0.3, 0, 0.205, h.z));
     const pL = this.pivote(A0, 'L'), pR = this.pivote(A0, 'R'), zc = pL.z + 0.08, yT = pL.y + 0.05;

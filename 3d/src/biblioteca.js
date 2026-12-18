@@ -435,7 +435,10 @@ export function colocarRespaldo(g, A, M, o = {}) {
 export function pechera(mats, A0, M, o = {}) {
   const dy = o.dy != null ? o.dy : -0.02;
   const g = apoyo(caja(mats, 'tapiz', o.ancho || 0.36, o.largo || 0.42, 0.07, 0, 0, 0, 0.025));
-  g.position.copy(A0.frente(dy, 0.035 + 0.008)); g.quaternion.copy(A0.qPecho);
+  // v248: el acolchado es plano: se apoya en lo que más sale en todo su largo y ancho (pecho de mujer fuera de la línea media)
+  const L = o.largo || 0.42, F = (M.frenteAncho || []).filter(([y]) => Math.abs(y - dy) <= L / 2);
+  const extra = F.length ? Math.max(0, Math.max(...F.map(([, z]) => z)) - M.frenteZ(dy)) : 0;
+  g.position.copy(A0.frente(dy, 0.035 + 0.008 + extra)); g.quaternion.copy(A0.qPecho);
   return g;
 }
 // cuerpo boca abajo sobre un banco: pecho y cadera apoyados (inclinación que deja los dos tocando)
