@@ -770,7 +770,8 @@ function hipThrust(o = {}) {
     // abajo la barra rueda al pliegue de la cadera; arriba (cadera extendida, una cúpula) se queda donde la pone la spec
     barraRueda(p) { return 0.08 * (1 - suave(Math.min(1, p / 0.7))); },
     // arriba los hombros se adelantan (protracción) para que los brazos estirados lleguen a la barra sobre la cadera
-    cuerpo(p, M) { const pr = o.suelo ? 0 : (o.smith ? 0.022 : 0.014) * suave(p); return { pelvis: this.pelvisP(p, M), pitch: this.pitch(p, M), curva: o.suelo ? 0 : -2, cabeza: o.suelo ? -20 : lerp(40, 70, p), esc: { L: [0, pr], R: [0, pr] } }; },
+    // v248: con brazos cortos además bajan (depresión) y se adelantan algo más, en todo el recorrido
+    cuerpo(p, M) { const pr = o.suelo ? 0 : (o.smith ? 0.022 : 0.014) * suave(p), dc = o.suelo ? 0 : Math.max(0, 0.608 - M.alcance), de = -dc * 0.95, pr2 = pr + dc * 0.6; return { pelvis: this.pelvisP(p, M), pitch: this.pitch(p, M), curva: o.suelo ? 0 : -2, cabeza: o.suelo ? -20 : lerp(40, 70, p), esc: { L: [de, pr2], R: [de, pr2] } }; },
     zTob(M) { const pe = this.pelvisP(1, M); return pe.z + M.muslo * 0.92 + 0.04; },
     // v208: la barra (o el cojín) APOYA en el pliegue de la cadera en todo el recorrido: medido con la malla, la piel se aleja al
     // extender la cadera (arriba sobraban 5 cm y abajo se hundía 1 cm)
@@ -808,7 +809,7 @@ function hipThrust(o = {}) {
     delete sp.barra;
     sp.puntoCable = function (p, A) { return A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), 0.15); };
     sp.partes = function (mats, A0, M) { /* revisión: cojín cilíndrico (rodillo) que se asienta en el pliegue de la cadera como la barra; ronda 5: rodillo de 4,4 cm
-      (con 6,4 cm no cabía en el pliegue de la cadera flexionada y se hundía en los muslos) */ const pad = new THREE.Group(), rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.40, 20), mats.tapiz)); rod.rotation.z = Math.PI / 2; pad.add(rod); return [{ obj: pad, upd: (p, A) => { pad.position.copy(A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), M.frenteZ(-M.dyPecho) + M.dzPecho + 0.05 + 0.022 - 0.0145 + lerp(0.012, 0, suave(p)) + this.apoyoCadera(p)).addScaledVector(enPelvis(A, V(0, 1, 0)), this.apoyoArriba(p) + lerp(0.025, 0, suave(p)))); pad.quaternion.copy(A.qPelvis); } }]; };
+      (con 6,4 cm no cabía en el pliegue de la cadera flexionada y se hundía en los muslos) */ const pad = new THREE.Group(), rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.40, 20), mats.tapiz)); rod.rotation.z = Math.PI / 2; pad.add(rod); const F = (M.frenteAncho || []).filter(([q]) => Math.abs(q + M.dyPecho) <= 0.04), extra = F.length ? Math.max(0, Math.max(...F.map(([, z]) => z)) - M.frenteZ(-M.dyPecho)) : 0; /* v248: caderas anchas */ return [{ obj: pad, upd: (p, A) => { pad.position.copy(A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), M.frenteZ(-M.dyPecho) + M.dzPecho + 0.05 + 0.022 - 0.0145 + extra * suave(p) + lerp(0.012, 0, suave(p)) + this.apoyoCadera(p)).addScaledVector(enPelvis(A, V(0, 1, 0)), this.apoyoArriba(p) + lerp(0.025, 0, suave(p)))); pad.quaternion.copy(A.qPelvis); } }]; };
     return conPila(sp, -0.9, 0.3, V(-0.9, 0.6, 0.3));
   }
   return sp;
