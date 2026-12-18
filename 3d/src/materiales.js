@@ -174,6 +174,8 @@ export function materialPielAvatar(normalMap, cfg = {}, distMap = null, geo = nu
   // avatar nuevo (prueba): «mascara» = el id del músculo va en el alfa del mapa normal (id·12) con borde nítido en el
   // surco de la escultura; «estilo: fibra» = el músculo que trabaja se ve rojo con fibras finas (referencia de Alejandro)
   const mascara = !!(cfg.mascara && normalMap), fibra = cfg.estilo === 'fibra', premium = cfg.estilo === 'premium';
+  const ropa = !!cfg.ropa;
+  if (ropa) { m.side = THREE.DoubleSide; u.uShort.value.set(cfg.colorTela || '#121316'); }
   u.uT = { value: 0 };
   u.uCostura = { value: cfg.costura != null ? cfg.costura : 0.16 };
   u.uFibD = { value: FIBRA_DIR };
@@ -190,12 +192,12 @@ export function materialPielAvatar(normalMap, cfg = {}, distMap = null, geo = nu
     geo.computeBoundingBox(); u.uEsc.value = (geo.boundingBox.max.y - geo.boundingBox.min.y) / (cfg.altura || 1.8);
   }
   if (premium) m.onBeforeRender = () => { u.uT.value = performance.now() / 1000; };
-  if (mascara || fibra || premium) m.defines = Object.assign({}, m.defines, mascara ? { MASCARA: '' } : {}, fibra ? { FIBRA_ROJA: '' } : {}, premium && distMap ? { PREMIUM: '' } : {});
+  if (mascara || fibra || premium) m.defines = Object.assign({}, m.defines, mascara ? { MASCARA: '' } : {}, fibra ? { FIBRA_ROJA: '' } : {}, premium && distMap ? { PREMIUM: '' } : {}, ropa ? { ROPA: '' } : {});
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-attribute float _musculo; attribute float _fibra; attribute float _short;
+attribute float _musculo; attribute float _fibra; attribute float _short; attribute float _ropa; varying float vRopa;
 uniform float uInt[${N}]; uniform vec3 uCol[${N}];
 varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort; varying vec3 vRest;
 #ifdef PREMIUM
@@ -206,7 +208,7 @@ uniform sampler2D normalMap;
 #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vRest = position;
-{ int i = int(_musculo + .5); vInt = uInt[i]; vCol = uCol[i]; vFib = _fibra; vShort = _short;
+{ int i = int(_musculo + .5); vInt = uInt[i]; vCol = uCol[i]; vFib = _fibra; vShort = _short; vRopa = _ropa;
 #ifdef PREMIUM
   // el músculo que trabaja se abulta al contraer (hasta ~7 mm en el vientre) y se aplana un poco al estirar
   float kv = vInt;
@@ -222,7 +224,7 @@ vRest = position;
 }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort;
+varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort; varying float vRopa;
 uniform float uPulso; uniform vec3 uRim; uniform float uRimFuerza; uniform vec3 uShort;
 uniform float uT; varying vec3 vRest;
 #ifdef PREMIUM
@@ -231,11 +233,22 @@ uniform sampler2D uDist; uniform vec3 uFibD[${N}]; uniform vec3 uCen[${N}]; unif
 #ifdef MASCARA
 uniform float uInt[${N}]; uniform vec3 uCol[${N}];
 #endif`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+#ifndef ROPA
+  if (vRopa > .035) discard;                                    // v248: bajo la tela la piel no se pinta (nunca asoma)
+#endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+#ifdef ROPA
+float enShort = 1.;
+#else
 float enShort = smoothstep(-.004, .004, vShort);
+#endif
 diffuseColor.rgb = mix(diffuseColor.rgb, uShort, enShort);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = mix(roughnessFactor, .86, enShort);`)
+roughnessFactor = mix(roughnessFactor, .86, enShort);
+#ifdef ROPA
+roughnessFactor = .78;
+#endif`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
   vec3 Vv = normalize(vViewPosition);
@@ -278,7 +291,7 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
       vec3 fd = uFibD[idF]; fd.x *= vRest.x < 0. ? -1. : 1.;
       vec3 pp = cross(fd, vec3(0., 0., 1.)); if (dot(pp, pp) < 1e-4) pp = cross(fd, vec3(1., 0., 0.));
       float fc = dot(vRest, normalize(pp));
-      float g = fc * 6.2831 * 170.; float aa = clamp(fwidth(g) / 3.1416, 0., 1.);
+      float g = fc * 6.2831 * 230.; float aa = clamp(fwidth(g) / 3.1416, 0., 1.);
       float hebra = mix(smoothstep(.25, 1., .5 + .5 * sin(g)), .4, aa);
       float ola = pow(.5 + .5 * sin(fc * 6.2831 * 6. - uT * 2.2), 10.) * (1. - aa);
       float rim = pow(1. - ndv, 2.4);
@@ -290,14 +303,38 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
       hebra *= .55 + .45 * uPulso;
       float pul = .62 + .38 * uPulso;
       vec3 cal = mix(c, vec3(1., .7, .55), .3);
-      // v247: el músculo es MATE (sin brillo propio ni reflejo); solo la orilla brilla. Las fibras y las bandas de
-      // contracción se ven como relieve de color, no como luz.
-      vec3 mate = c * .2 * (.72 + .4 * hebra) * (.86 + .22 * banda * (.4 + .6 * uPulso));
-      diffuseColor.rgb = mix(diffuseColor.rgb, mate, k);
-      roughnessFactor = mix(roughnessFactor, .95, k);
+      // v248 (referencias «DESPUÉS» de Alejandro): músculo encendido. Relleno rojo-naranja con fibras, más caliente y
+      // brillante hacia el borde (degradado centro → orilla), filo dorado que pasa el umbral del bloom (halo) y un
+      // resplandor de silueta para que se lea con la cámara lejos. El resto del cuerpo queda blanco/gris.
+      float tC = smoothstep(0., 16., d);                           // 0 en la orilla → 1 en el vientre del músculo
+      vec3 oro = mix(c, vec3(1., .66, .32), .55);
+      vec3 tono = mix(oro, c, tC);
+      float fib = .72 + .4 * hebra;                                // estrías visibles (de lejos se promedian)
+      float band = .96 + .08 * banda * uPulso;                   // contracción muy sutil (más se veía como anillos)
+#ifdef ROPA
+      diffuseColor.rgb = mix(diffuseColor.rgb, c * .06 * fib, k * .3);
+#else
+      diffuseColor.rgb = mix(diffuseColor.rgb, c * .18 * fib, k);
+#endif
+      roughnessFactor = mix(roughnessFactor, .55, k);
       metalnessFactor = 0.;
-      totalEmissiveRadiance *= 1. - k;                            // fuera el satinado y el contorno azul encima del músculo
-      totalEmissiveRadiance += pul * (k * c * .035 + k * c * halo * 1.5 + kL * cal * linea * 3.6);
+      totalEmissiveRadiance *= 1. - k;
+      float lejos = smoothstep(1.2, 6., fw);
+      // separaciones entre cabezas del músculo (como el recto y los vastos): líneas claras a lo largo de la fibra, ~5 cm
+      float gc = fc * 6.2831 * 19.; float ac = clamp(fwidth(gc) / 3.1416, 0., 1.);
+      float cabezas = pow(.5 + .5 * cos(gc), 28.) * (1. - ac) * smoothstep(3., 9., d);                       // de lejos: más relleno para que se lea
+      vec3 emi = k * tono * fib * band * (.5 + .55 * (1. - tC) + .35 * lejos)
+               + k * oro * halo * 2.2
+               + kL * oro * linea * 4.2
+               + k * oro * rim * (.9 + .8 * lejos)
+               + k * vec3(1., .8, .55) * ola * .25
+               + k * oro * cabezas * 1.6;
+#ifdef ROPA
+      // a través de la tela: el músculo se transparenta suave (sin filo ni silueta), con algo de fibra
+      totalEmissiveRadiance += pul * k * smoothstep(0., 12., d) * c * (.07 + .05 * fib + .13 * lejos);   // tinte tenue: la tela sigue negra
+#else
+      totalEmissiveRadiance += pul * emi;
+#endif
     }
   }
 #elif defined(FIBRA_ROJA)
@@ -325,7 +362,7 @@ roughnessFactor = mix(roughnessFactor, .86, enShort);`)
 #endif
 }`);
   };
-  m.customProgramCacheKey = () => 'lode-piel-avatar-v3' + (mascara ? 'm' : '') + (fibra ? 'f' : '') + (premium ? 'p' : '');
+  m.customProgramCacheKey = () => 'lode-piel-avatar-v4' + (mascara ? 'm' : '') + (fibra ? 'f' : '') + (premium ? 'p' : '') + (ropa ? 'r' : '');
   m.userData.u = u;
   return m;
 }

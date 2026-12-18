@@ -8,6 +8,7 @@ import { cargarAvatar } from './rig.js';
 import { crearApoyo } from './apoyo.js';
 import { crearDefs } from './biblioteca.js';
 import CFG_AVATAR from '../avatar/avatar.config.json';
+import { conDQS, dqsCPU, CLIPS_LBS } from './dqs.js';
 import { materialPiel, materialShort, materialPielAvatar, crearLinea, crearSombra, liberarSombra } from './materiales.js';
 import { crearMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, medidasDisco, liberarGeos, liberar, ESTUDIO } from './equipo.js';
 import { CLIPS, fase, duracion } from './ejercicios.js';
@@ -100,11 +101,22 @@ export function crearMotor(cont, op = {}) {
   let uPiel = matPiel.userData.u;
   let defs = op.avatar ? {} : CLIPS, avatarReal = null;
   if (op.avatar) {
-    cargarAvatar(op.avatar, CFG_AVATAR).then(({ raiz, mallas, rig }) => {
+    cargarAvatar(op.avatar, CFG_AVATAR).then(({ raiz, mallas, ropa, rig }) => {
       if (!vivo) return;
       const mat = materialPielAvatar(mallas[0].material.normalMap, Object.assign({ altura: rig.M.altura }, CFG_AVATAR.piel, (rig.extra && rig.extra.piel) || {}), mallas[0].material.emissiveMap, mallas[0].geometry);
-      mallas.forEach((o) => { o.material.dispose(); o.material = mat; });
-      avatarReal = { raiz, mallas, mat, empuje: crearApoyo(mallas[0]) };
+      // v248: skinning con cuaterniones duales (conserva el volumen de hombros, cadera y glúteos); la CPU deforma igual
+      const kDQS = CFG_AVATAR.dqs != null ? CFG_AVATAR.dqs : 0.75; // 0,75: conserva el volumen sin que el hombro redondo empuje la barra de la espalda
+      conDQS(mat, kDQS);
+      mallas.forEach((o) => { o.material.dispose(); o.material = mat; dqsCPU(o, mat.userData.dqs); });
+      // v248: tela (short, top): mismo mapa de músculos (las UV son las de la piel de debajo) y los mismos uniformes
+      if (ropa.length) {
+        const cfgR = Object.assign({ altura: rig.M.altura }, CFG_AVATAR.piel, (rig.extra && rig.extra.piel) || {}, { ropa: true, normal: 0.12 }, (rig.extra && rig.extra.tela) || {});
+        const matR = materialPielAvatar(ropa[0].material.normalMap, cfgR, ropa[0].material.emissiveMap, ropa[0].geometry);
+        for (const k of ['uInt', 'uCol', 'uPulso', 'uT', 'uCen', 'uEsc']) matR.userData.u[k] = mat.userData.u[k];
+        conDQS(matR, kDQS);
+        matR.userData.dqs.uDQS = mat.userData.dqs.uDQS; ropa.forEach((o) => { o.material.dispose(); o.material = matR; dqsCPU(o, mat.userData.dqs); });
+      }
+      avatarReal = { raiz, mallas, mat, kDQS, empuje: crearApoyo(mallas[0]) };
       const previo = (act && act.cfg) || pedido;
       if (act) desmontar();
       mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz);
@@ -679,6 +691,8 @@ export function crearMotor(cont, op = {}) {
     pedido = cfg;
     const def = defs[cfg.clip];
     if (!def) return false;
+    // DQS (volumen) en los ejercicios libres; skinning lineal donde el cuerpo se apoya en un mueble (la piel se comprime)
+    if (avatarReal && avatarReal.mat.userData.dqs) avatarReal.mat.userData.dqs.uDQS.value = def.dqs != null ? def.dqs : CLIPS_LBS.has(cfg.clip) ? 0 : avatarReal.kDQS;
     const T = Object.assign({}, def.tempo, cfg.tempo || {});
     if (reducido) for (const k in T) T[k] *= 1.5;
     const clip = hornear(cfg.clip, def, T);

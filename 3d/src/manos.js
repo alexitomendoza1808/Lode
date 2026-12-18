@@ -23,7 +23,7 @@ export function crearManos(raiz, porNombre, pref, R, C, H, radio0) {
     }
   }
   let malla = null;
-  raiz.traverse((o) => { if (!malla && o.isSkinnedMesh) malla = o; });
+  raiz.traverse((o) => { if (o.isSkinnedMesh && !/^Ropa/.test(o.name) && !(o.parent && /^Ropa/.test(o.parent.name)) && (!malla || o.geometry.attributes.position.count > malla.geometry.attributes.position.count)) malla = o; });
   if (!malla) return null;
 
   /* ---------- medidas del reposo, en el marco de cada mano ---------- */

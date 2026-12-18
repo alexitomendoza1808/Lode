@@ -16,9 +16,10 @@ const LADOS = [['Left', 1, 'L'], ['Right', -1, 'R']];
 export async function cargarAvatar(url, cfg) {
   const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
   const raiz = g.scene;
-  const mallas = [];
-  raiz.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; mallas.push(o); } });
-  return { raiz, mallas, rig: crearRig(raiz, cfg) };
+  const mallas = [], ropa = [];
+  // v248: la tela (nodo «Ropa») es otra malla con skin; el cuerpo es lo demás
+  raiz.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; (/^Ropa/.test(o.name) || (o.parent && /^Ropa/.test(o.parent.name)) ? ropa : mallas).push(o); } });
+  return { raiz, mallas, ropa, rig: crearRig(raiz, cfg) };
 }
 
 export function crearRig(raiz, cfg) {
@@ -115,10 +116,12 @@ export function crearRig(raiz, cfg) {
   // giro del pecho que deja la línea de los hombros paralela al eje x (el avatar de leofinearts viene ~2,4° girado; otros, 0°):
   // los ejercicios tumbados lo usan para nivelar los hombros sobre el banco
   M.giroHombros = Math.atan2(R.LeftArm.p.z - R.RightArm.p.z, R.LeftArm.p.x - R.RightArm.p.x) * 180 / Math.PI;
+  // v248: altura de la barra en la espalda sobre Spine2 (trapecio alto); cada avatar la ajusta con extras «lode».medidas
+  M.barraEspalda = 0.12; M.barraFuera = 0;
   /* ---------- v207: medidas de la malla en reposo (perfil del pecho, cabeza) para colocar el equipo respecto del cuerpo ---------- */
   {
     const mallas = [];
-    raiz.traverse((o) => { if (o.isSkinnedMesh) mallas.push(o); });
+    raiz.traverse((o) => { if (o.isSkinnedMesh && !/^Ropa/.test(o.name) && !(o.parent && /^Ropa/.test(o.parent.name))) mallas.push(o); });
     const m = mallas[0], pos = m.geometry.attributes.position;
     m.skeleton.update();
     const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;

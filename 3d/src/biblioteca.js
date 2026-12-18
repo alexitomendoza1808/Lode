@@ -91,7 +91,7 @@ function anclas(rig, T) {
   const uP = EY.clone().applyQuaternion(qP);   // a lo largo del tronco hacia la cabeza
   r.cabezaC = r.cabeza.clone().add(M.cabeza.c.clone().applyQuaternion(r.qCabeza));
   r.cabezaR = M.cabeza.r;
-  r.nPecho = nP; r.uPecho = uP;
+  r.nPecho = nP; r.uPecho = uP; r.M = M;
   // punto de la superficie delantera del tronco a la altura dy (respecto del hueso Spine2), separado «fuera» metros
   r.frente = (dy, fuera = 0) => r.pecho.clone().addScaledVector(uP, dy).addScaledVector(nP, M.frenteZ(dy) + fuera);
   // punto de la superficie de la espalda a la altura dy (respecto de Spine2), separado «fuera» metros

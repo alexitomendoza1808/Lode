@@ -19,7 +19,7 @@ const out = process.argv[2] || 'revision.json';
 
 function revisarEnPagina(op) {
   const m = window.motor, d = m._dbg, act = d.act, def = act.def, rig = d.cuerpo.rig, H = rig.H;
-  const malla = rig.formas[0] || (() => { let o; d.cuerpo.raiz.traverse((x) => { if (x.isSkinnedMesh) o = x; }); return o; })();
+  const malla = rig.formas[0] || (() => { let o; d.cuerpo.raiz.traverse((x) => { if (x.isSkinnedMesh && !/^Ropa/.test(x.name) && !o) o = x; }); return o; })();
   const T = malla.position.constructor, Q = malla.quaternion.constructor;
   const v = new T(), w = new T();
   const g = malla.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, huesos = malla.skeleton.bones;
@@ -250,9 +250,10 @@ function revisarEnPagina(op) {
   for (const e of lista) {
     const carga = cargaDemo(e);
     if (carga.tipo === 'barra') carga.barra = e.e === 'B' ? 20 : 0;
-    await pag.goto(URL + '/3d/preview/index.html');
-    await pag.waitForFunction(() => window.preparar);
+    await pag.goto(URL + '/3d/preview/index.html', { timeout: 240000 });
+    await pag.waitForFunction(() => window.preparar, null, { timeout: 240000 });
     await pag.evaluate((op) => { window.__carga = op.carga; window.__fases = op.fases; return window.preparar(op); }, { cfg: { clip: e.clip, focos: [] }, carga, avatar: process.env.AVATAR || '../../assets/3d/avatar.glb', vistas: [0], ancho: 200, alto: 200, fases: process.env.FASES ? process.env.FASES.split(',').map(Number) : null });
+    if (process.env.DQS != null) await pag.evaluate((k) => { const a = window.motor._dbg.avatar; if (a && a.mat.userData.dqs) a.mat.userData.dqs.uDQS.value = k; }, +process.env.DQS);
     // el equipo termina de colocar los discos (animación de carga)
     await pag.evaluate(() => { for (let i = 0; i < 30; i++) window.motor.avanzar(0.05); });
     const r = await pag.evaluate(revisarEnPagina);

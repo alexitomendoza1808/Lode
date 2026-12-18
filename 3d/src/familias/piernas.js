@@ -17,8 +17,10 @@ const mancuernasColgando = (sp, A, o = {}) => ({ L: colgando(sp, A, 'L', o.palma
 // v208: barra en la espalda (sentadilla, Smith, búlgara, zancadas, buenos días, gemelos): manos algo más abiertas y los codos
 // separados del tronco, hacia fuera y abajo (antes quedaban pegados a las costillas)
 function manosEspalda(A, b) {
-  const r = {};
-  for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.46, b.y, b.z), enPecho(A, V(-s * 0.05, 1, -0.2)), enPecho(A, V(0, 0, 1)), enPecho(A, V(s * 0.95, -1, -0.15)));
+  // v248: el agarre se cierra con brazos más cortos (mujer): con 0,46 m el brazo quedaba casi horizontal y el deltoides
+  // posterior tocaba la barra; con el avatar de referencia (alcance 0,608 m) no cambia
+  const r = {}, kA = A.M && A.M.alcance ? Math.min(1, 0.5 + 0.5 * A.M.alcance / 0.608) : 1;
+  for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.46 * kA, b.y, b.z), enPecho(A, V(-s * 0.05, 1, -0.2)), enPecho(A, V(0, 0, 1)), enPecho(A, V(s * 0.95, -1, -0.15)));
   return r;
 }
 // v208: rack frontal (sentadilla frontal, cargada, thruster): la barra descansa en los deltoides y en los dedos, codos altos y
@@ -77,7 +79,7 @@ function sentadilla(o = {}) {
       return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: -4, cabeza: -pitch * 0.55 };
     },
     barra(p, A) {
-      const b = o.frontal ? A.rack() : A.detras(0.12, 0.022);
+      const b = o.frontal ? A.rack() : A.detras(A.M.barraEspalda, 0.022 + A.M.barraFuera);
       return { pos: b, eje: V(1, 0, 0) };
     },
     manos(p, A, M) {
@@ -93,7 +95,7 @@ function sentadilla(o = {}) {
     pies: PIES, sombrasFijas: [[0, 0, 0, 0.5, 0.4, 0.5]], vistas: VB,
     rom: rodROM(62, 100)
   };
-  return o.smith ? conSmith(sp, (A) => A.detras(0.12, 0.022)) : sp;
+  return o.smith ? conSmith(sp, (A) => A.detras(A.M.barraEspalda, 0.022 + A.M.barraFuera)) : sp;
 }
 SPECS.sentadilla = sentadilla();
 SPECS.sentadillaSmith = sentadilla({ smith: true, atras: 0.12 });
@@ -187,7 +189,7 @@ function bulgara(o = {}) {
     pies: PIES, sombrasFijas: [[-0.1, 0, -0.62, 0.3, 0.35, 0.5]], vistas: { lado: { az: 90, el: 10 }, frente: { az: 30, el: 12 }, atras: { az: 210, el: 18 }, arriba: { az: 70, el: 55 } },
     rom: [{ art: 'rodilla', lado: 'L', p0: [75, 105], p1: [155, 180] }]
   };
-  return o.smith ? conSmith(sp, (A) => A.detras(0.12, 0.032)) : sp;
+  return o.smith ? conSmith(sp, (A) => A.detras(A.M.barraEspalda, 0.032 + A.M.barraFuera)) : sp;
 }
 SPECS.bulgara = bulgara();
 SPECS.bulgaraSmith = bulgara({ smith: true });
@@ -214,8 +216,8 @@ function zancada(o = {}) {
     pies: PIES, vistas: { lado: { az: 90, el: 10 }, frente: { az: 28, el: 12 }, atras: { az: 205, el: 18 }, arriba: { az: 70, el: 55 } },
     rom: [{ art: 'rodilla', lado: 'L', p0: [80, 108], p1: [150, 180] }, { art: 'rodilla', lado: 'R', p0: [80, 125] }]
   };
-  if (o.smith) return conSmith(sp, (A) => A.detras(0.12, 0.032));
-  if (o.barra) { sp.barraFija = true; sp.barra = function (p, A) { return { pos: A.detras(0.12, 0.022), eje: V(1, 0, 0) }; }; }
+  if (o.smith) return conSmith(sp, (A) => A.detras(A.M.barraEspalda, 0.032 + A.M.barraFuera));
+  if (o.barra) { sp.barraFija = true; sp.barra = function (p, A) { return { pos: A.detras(A.M.barraEspalda, 0.022 + A.M.barraFuera), eje: V(1, 0, 0) }; }; }
   return sp;
 }
 SPECS.zancadaMancuernas = zancada();
@@ -501,7 +503,7 @@ function bisagra(o = {}) {
       return pegarAPiernas(this, p, A, M2, parFK(this, A, dL, dL, V(0, 0, -1))); // v208: la barra se desliza por las piernas
     },
     barra(p, A) {
-      if (o.espalda) return { pos: A.detras(0.12, 0.022), eje: V(1, 0, 0) };
+      if (o.espalda) return { pos: A.detras(A.M.barraEspalda, 0.022 + A.M.barraFuera), eje: V(1, 0, 0) };
       const m = this.manos(p, A, this.M); return { pos: centro(m), eje: V(1, 0, 0) };
     },
     piernas() { return { pie: { L: pie(0.13, 0, dirAng(8, -6)), R: pie(-0.13, 0, dirAng(-8, -6)) }, rodilla: { L: dirAng(10, 0), R: dirAng(-10, 0) } }; },
@@ -923,12 +925,12 @@ function pantorrilla(o = {}) {
       return { pelvis: pelvisDe(M, hy, t.z - 0.02, pitch), pitch, curva: -2, cabeza: -4 };
     },
     manos(p, A, M) {
-      if (o.smith) { const b = A.detras(0.12, 0.022), r = {}; Object.assign(r, manosEspalda(A, b)); return r; }
+      if (o.smith) { const b = A.detras(A.M.barraEspalda, 0.022 + A.M.barraFuera), r = {}; Object.assign(r, manosEspalda(A, b)); return r; }
       if (o.manc) return mancuernasColgando(this, A, { palma: V(-1, 0, 0) });
       if (o.sentado) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r[k] = mano(h.clone().add(V(s * 0.16, M.musloDelante + 0.12, M.muslo * 0.7)), n(0, 0, 1), V(-s, 0, 0), V(s * 0.4, -0.3, -1)); } return r; }
       const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.hombro[k]; r[k] = mano(h.clone().add(V(s * 0.12, 0.08, 0.16)), n(0, 1, 0.3), V(-s, 0, 0), V(s * 0.6, -1, 0.2)); } return r;
     },
-    barra(p, A) { return { pos: A.detras(0.12, 0.022), eje: V(1, 0, 0) }; },
+    barra(p, A) { return { pos: A.detras(A.M.barraEspalda, 0.022 + A.M.barraFuera), eje: V(1, 0, 0) }; },
     piernas(p, A, M) {
       const a = this.a(p), d = V(0, -Math.sin(a), Math.cos(a)), up = V(0, Math.cos(a), Math.sin(a));
       const r = { pie: {}, rodilla: o.sentado ? { L: n(0.08, 1, 0.45), R: n(-0.08, 1, 0.45) } : { L: V(0.05, 0, 1), R: V(-0.05, 0, 1) } }; // v212: sentado, la rodilla mira arriba (con +z el muslo horizontal quedaba indeterminado y daba un salto)
@@ -939,7 +941,7 @@ function pantorrilla(o = {}) {
     props(mats, A0, M) {
       const g = new THREE.Group();
       g.add(caja(mats, 'marco', 0.7, hS, 0.22, 0, hS / 2, 0.16, 0.01));
-      if (o.smith) g.add(smith(mats, A0.detras(0.12, 0.022).z));
+      if (o.smith) g.add(smith(mats, A0.detras(A0.M.barraEspalda, 0.022 + A0.M.barraFuera).z));
       g.children[0].userData.apoyo = true;
       if (o.sentado) {
         const h = A0.caderaM; g.add(apoyo(caja(mats, 'tapiz', 0.4, 0.07, 0.3, 0, 0.5 - 0.035, h.z, 0.025)));
