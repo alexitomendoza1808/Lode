@@ -14,7 +14,8 @@ const Y = V(0, 1, 0), Z = V(0, 0, 1);
 const LADOS = [['Left', 1, 'L'], ['Right', -1, 'R']];
 
 export async function cargarAvatar(url, cfg) {
-  const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  // v248: también acepta el GLB ya en memoria (ArrayBuffer): la página de prueba no puede servir archivos .glb
+  const ld = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), g = url instanceof ArrayBuffer ? await ld.parseAsync(url, '') : await ld.loadAsync(url);
   const raiz = g.scene;
   const mallas = [], ropa = [];
   // v248: la tela (nodo «Ropa») es otra malla con skin; el cuerpo es lo demás
