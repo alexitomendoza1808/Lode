@@ -782,7 +782,9 @@ export function manosFueraMuslos(A, M, r, R = 0.08, medial = 0.03) {
     const dy = m.grip.y - A.pelvis.y; let need = 0;
     for (let j = -R; j <= R + 1e-6; j += 0.01) need = Math.max(need, M.ladoX(dy + j));
     need += medial;
-    const dx = s * (m.grip.x - A.pelvis.x), falta = Math.max(0, need - dx);
+    // se apaga de forma suave al subir la mano (el perfil solo cubre cadera y muslos: sin esto la mano saltaba al salir de él)
+    const u = Math.min(1, Math.max(0, (dy - 0.06) / 0.14)), w = 1 - u * u * (3 - 2 * u);
+    const dx = s * (m.grip.x - A.pelvis.x), falta = Math.max(0, need - dx) * w;
     if (falta > 0) r[k] = Object.assign({}, m, { grip: m.grip.clone().add(V(s * falta, 0, 0)) });
   }
   return r;

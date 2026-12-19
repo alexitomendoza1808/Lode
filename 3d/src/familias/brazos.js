@@ -119,7 +119,8 @@ SPECS.curlInclinado = {
   cuerpo(p, M) { return { pelvis: sentado(M, 0.44, 0.15), pitch: -30, curva: -2, cabeza: 8 }; },
   manos(p, A) {
     const q = suave(p), t = lerp(4, 122, q) * RAD;
-    return brazosW(this, A, V(0.3, -1, -0.12), V(0.16, -Math.cos(t), Math.sin(t)), V(-0.5, 0, 0.2).lerp(supina(t), Math.min(1, 0.4 + q)), { cierre: 1 });
+    const r = brazosW(this, A, V(0.3, -1, -0.12), V(0.16, -Math.cos(t), Math.sin(t)), V(-0.5, 0, 0.2).lerp(supina(t), Math.min(1, 0.4 + q)), { cierre: 1 });
+    return manosFueraMuslos(A, this.M, r, 0.08, 0.14); // v248: abajo, las mancuernas por fuera de unas caderas anchas
   },
   piernas(p, A, M) { return piernasSentado(A, M, 0.17); },
   props(mats, A0, M) {
