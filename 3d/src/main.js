@@ -612,7 +612,7 @@ export function crearMotor(cont, op = {}) {
     cuerpo.H.Spine1.getWorldPosition(centro);
     for (const k of ['L', 'R', 'PL', 'PR']) {
       const ln = lineas[k];
-      ln.visible = def.lineas.includes(k) && alfa > 0.01;
+      ln.visible = !cuerpo.real && def.lineas.includes(k) && alfa > 0.01; // v248: con el avatar real, sin líneas neón (referencias DESPUÉS)
       if (!ln.visible) continue;
       const lado = k.endsWith('L') ? 'Left' : 'Right';
       const u = ln.material.uniforms;

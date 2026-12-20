@@ -311,28 +311,28 @@ roughnessFactor = .78;
       vec3 tono = mix(oro, c, tC);
       float fib = .72 + .4 * hebra;                                // estrías visibles (de lejos se promedian)
       float band = .96 + .08 * banda * uPulso;                   // contracción muy sutil (más se veía como anillos)
+      // separaciones entre cabezas del músculo (como el recto y los vastos): surcos oscuros a lo largo de la fibra, ~5 cm
+      float gc = fc * 6.2831 * 19.; float ac = clamp(fwidth(gc) / 3.1416, 0., 1.);
+      float cabezas = pow(.5 + .5 * cos(gc), 10.) * (1. - ac) * smoothstep(3., 9., d);                       // de lejos: más relleno para que se lea
 #ifdef ROPA
-      diffuseColor.rgb = mix(diffuseColor.rgb, c * .06 * fib, k * .3);
+      k = 0.; kL = 0.;                                             // v248: la tela nunca se tiñe ni brilla (DESPUÉS)
 #else
-      diffuseColor.rgb = mix(diffuseColor.rgb, c * .18 * fib, k);
+      // v248 (DESPUÉS): el músculo es un color cálido que RECIBE la luz: el mapa de normales dibuja sus cabezas y surcos
+      vec3 alb = mix(c, vec3(.8, .2, .04), .7);                    // naranja-rojo saturado (no pastel)
+      diffuseColor.rgb = mix(diffuseColor.rgb, alb * (.7 + .3 * fib) * (1. - .45 * cabezas), k);
 #endif
-      roughnessFactor = mix(roughnessFactor, .55, k);
+      roughnessFactor = mix(roughnessFactor, .5, k);
       metalnessFactor = 0.;
       totalEmissiveRadiance *= 1. - k;
       float lejos = smoothstep(1.2, 6., fw);
-      // separaciones entre cabezas del músculo (como el recto y los vastos): líneas claras a lo largo de la fibra, ~5 cm
-      float gc = fc * 6.2831 * 19.; float ac = clamp(fwidth(gc) / 3.1416, 0., 1.);
-      float cabezas = pow(.5 + .5 * cos(gc), 28.) * (1. - ac) * smoothstep(3., 9., d);                       // de lejos: más relleno para que se lea
-      vec3 emi = k * tono * fib * band * (.5 + .55 * (1. - tC) + .35 * lejos)
-               + k * oro * halo * 2.2
-               + kL * oro * linea * 4.2
-               + k * oro * rim * (.9 + .8 * lejos)
-               + k * vec3(1., .8, .55) * ola * .25
-               + k * oro * cabezas * 1.6;
-#ifdef ROPA
-      // a través de la tela: el músculo se transparenta suave (sin filo ni silueta), con algo de fibra
-      totalEmissiveRadiance += pul * k * smoothstep(0., 12., d) * c * (.07 + .05 * fib + .13 * lejos);   // tinte tenue: la tela sigue negra
-#else
+      // brillo propio moderado (centro → borde) + halo suave en la orilla y en la silueta; sin rayas ni filo duro
+      float surco = 1. - .55 * cabezas;                            // surcos oscuros entre cabezas (vasto, recto…)
+      vec3 emi = k * mix(oro, c, .5) * band * (.07 + .05 * tC + .3 * lejos) * fib * surco
+               + k * mix(oro, c, .4) * halo * .8
+               + kL * oro * linea * .9
+               + k * mix(oro, c, .3) * rim * (.6 + .8 * lejos)
+               + k * vec3(1., .8, .55) * ola * .12;
+#ifndef ROPA
       totalEmissiveRadiance += pul * emi;
 #endif
     }
