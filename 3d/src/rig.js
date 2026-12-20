@@ -125,7 +125,7 @@ export function crearRig(raiz, cfg) {
     raiz.traverse((o) => { if (o.isSkinnedMesh && !/^Ropa/.test(o.name) && !(o.parent && /^Ropa/.test(o.parent.name))) mallas.push(o); });
     const m = mallas[0], pos = m.geometry.attributes.position;
     m.skeleton.update();
-    const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+    const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; const cara = m.geometry.attributes._cara;
     const iHead = m.skeleton.bones.indexOf(H.Head), iMuslo = m.skeleton.bones.indexOf(H.LeftUpLeg), iTibia = m.skeleton.bones.indexOf(H.LeftLeg);
     // espalda: lo que más sobresale en el ancho del banco (±13 cm): con una espalda musculosa la columna queda en un surco
     const v = V(0, 0, 0), cab = [], frente = new Map(), frenteA = new Map(), espalda = new Map(), muslo = { d: [], a: [] }, tibia = { d: [], a: [] };
@@ -133,19 +133,20 @@ export function crearRig(raiz, cfg) {
     const grosor = (out, a, b, q) => { const ab = b.clone().sub(a), t = q.clone().sub(a).dot(ab) / ab.lengthSq(); if (t < 0.15 || t > 0.85) return; const r = q.clone().sub(a).addScaledVector(ab, -t); if (Math.abs(r.x) > 0.05) return; (r.z > 0 ? out.d : out.a).push(Math.abs(r.z)); };
     const yN = R.Neck.p.y, yH = R.Hips.p.y; const ladoX = new Map();
     const brazoB = new Set(m.skeleton.bones.map((b, j) => /Arm|Hand|Shoulder|Index|Middle|Ring|Pinky|Thumb/.test(b.name) ? j : -1).filter((j) => j >= 0));
+    // v249: los perfiles del tronco (frente, espalda) no cuentan la cabeza: la barbilla no es pecho (y cambiar la cara no mueve el equipo)
     for (let i = 0; i < pos.count; i++) {
       m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); // con el skin aplicado (reposo)
       let best = 0, bi = -1;
       for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > best) { best = w; bi = si.getComponent(i, j); } }
-      if (bi === iHead && best > 0.5) cab.push(v.clone());
+      if (bi === iHead && best > 0.5 && !(cara && cara.getX(i) > 0.5)) cab.push(v.clone());   // v249: sin la máscara de la cara lisa
       if (bi === iMuslo && best > 0.5) grosor(muslo, R.LeftUpLeg.p, R.LeftLeg.p, v);
       if (bi === iTibia && best > 0.5) grosor(tibia, R.LeftLeg.p, R.LeftFoot.p, v);
       // v248: ancho lateral de cadera y muslos por cm de altura (sin brazos): mancuernas colgando por fuera de unas caderas anchas
       if (!brazoB.has(bi) && v.y > yH - 0.4 && v.y < yH + 0.2) { const k = Math.round((v.y - yH) * 100); ladoX.set(k, Math.max(ladoX.get(k) || 0, Math.abs(v.x - R.Hips.p.x))); }
-      if (Math.abs(v.x - R.Hips.p.x) < 0.13 && v.y > yH - 0.2 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); espalda.set(k, Math.min(espalda.has(k) ? espalda.get(k) : 9, v.z)); }
+      if (bi !== iHead && Math.abs(v.x - R.Hips.p.x) < 0.13 && v.y > yH - 0.2 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); espalda.set(k, Math.min(espalda.has(k) ? espalda.get(k) : 9, v.z)); }
       // v248: frente en todo el ancho del tronco (pecho de mujer fuera de la línea media; muslos al tumbarse boca abajo)
-      if (Math.abs(v.x - R.Hips.p.x) < 0.13 && v.y > yH - 0.16 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); frenteA.set(k, Math.max(frenteA.get(k) || -9, v.z)); }
-      if (Math.abs(v.x - R.Hips.p.x) < 0.035 && v.y > yH && v.y < yN + 0.05) { const k = Math.round(v.y * 100); frente.set(k, Math.max(frente.get(k) || -9, v.z)); }
+      if (bi !== iHead && Math.abs(v.x - R.Hips.p.x) < 0.13 && v.y > yH - 0.16 && v.y < yN + 0.05) { const k = Math.round(v.y * 100); frenteA.set(k, Math.max(frenteA.get(k) || -9, v.z)); }
+      if (bi !== iHead && Math.abs(v.x - R.Hips.p.x) < 0.035 && v.y > yH && v.y < yN + 0.05) { const k = Math.round(v.y * 100); frente.set(k, Math.max(frente.get(k) || -9, v.z)); }
     }
     const c = cab.reduce((a, b) => a.add(b), V(0, 0, 0)).multiplyScalar(1 / Math.max(1, cab.length));
     let rc = 0; for (const q of cab) rc += q.distanceTo(c); rc = rc / Math.max(1, cab.length) * 1.18;

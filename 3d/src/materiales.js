@@ -175,7 +175,7 @@ export function materialPielAvatar(normalMap, cfg = {}, distMap = null, geo = nu
   // surco de la escultura; «estilo: fibra» = el músculo que trabaja se ve rojo con fibras finas (referencia de Alejandro)
   const mascara = !!(cfg.mascara && normalMap), fibra = cfg.estilo === 'fibra', premium = cfg.estilo === 'premium';
   const ropa = !!cfg.ropa;
-  if (ropa) { m.side = THREE.DoubleSide; u.uShort.value.set(cfg.colorTela || '#121316'); }
+  if (ropa) { m.side = THREE.DoubleSide; u.uShort.value.set(cfg.colorTela || '#2a2c32'); } // v249: negro algo levantado: se leen pliegues y cinturilla
   u.uT = { value: 0 };
   u.uCostura = { value: cfg.costura != null ? cfg.costura : 0.16 };
   u.uFibD = { value: FIBRA_DIR };
@@ -243,11 +243,21 @@ float enShort = 1.;
 #else
 float enShort = smoothstep(-.004, .004, vShort);
 #endif
-diffuseColor.rgb = mix(diffuseColor.rgb, uShort, enShort);`)
+diffuseColor.rgb = mix(diffuseColor.rgb, uShort, enShort);
+#ifdef ROPA
+float banda = 0.;
+if (vShort >= 0.) {                                               // v249: cinturilla elástica (vShort = m bajo la cintura)
+  float fwS = max(fwidth(vShort), 2e-4);
+  banda = 1. - smoothstep(.034 - fwS, .034 + fwS, vShort);
+  float costura = 1. - smoothstep(0., 1.5 * fwS, abs(vShort - .036));
+  float pespunte = 1. - smoothstep(0., 1.2 * fwS, abs(vShort - .007));
+  diffuseColor.rgb *= (1. + .35 * banda) * (1. - .65 * costura) * (1. - .35 * pespunte * banda);
+}
+#endif`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = mix(roughnessFactor, .86, enShort);
 #ifdef ROPA
-roughnessFactor = .78;
+roughnessFactor = mix(.6, .45, banda);
 #endif`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
@@ -257,6 +267,9 @@ roughnessFactor = .78;
   float arriba = clamp(normal.y * .5 + .55, 0., 1.);
   totalEmissiveRadiance += uRim * fr * uRimFuerza * (.25 + .75 * arriba) * (1. - .7 * enShort);
   totalEmissiveRadiance += vec3(.9, .92, .96) * pow(1. - ndv, 1.6) * .06 * (1. - enShort); // satinado
+#ifdef ROPA
+  totalEmissiveRadiance += vec3(.5, .53, .6) * pow(1. - ndv, 2.) * .12 * arriba;          // brillo de tejido en los pliegues
+#endif
   float k = vInt; vec3 c = vCol; int idF = 0;
 #ifdef MASCARA
   {
