@@ -51,22 +51,52 @@ export function crearMotor(cont, op = {}) {
   const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
   escena.environment = env;
-  escena.environmentIntensity = 0.32;
+  escena.environmentIntensity = 0.24; // v248: menos luz plana → se lee el relieve
   const luces = () => {
     const g = new THREE.Group();
-    const key = new THREE.DirectionalLight(0xfff3e8, 1.65); key.position.set(1.4, 4.2, 2.6); g.add(key);
-    const rim = new THREE.DirectionalLight(0x7da6ff, 2.2); rim.position.set(-1.6, 3.2, -3.2); g.add(rim);
-    const rim2 = new THREE.DirectionalLight(0x9cc0ff, 0.9); rim2.position.set(2.4, 2.4, -2.2); g.add(rim2);
-    g.add(new THREE.HemisphereLight(0xa8bcd8, 0x0c0d0f, 0.42));
+    // v248 (DESPUÉS): principal cálida arriba-lateral (marca relieve), relleno frío suave del otro lado y contraluces
+    // neutros que recortan la silueta sin teñir de azul la espalda
+    const key = new THREE.DirectionalLight(0xfff1e4, 2.1); key.position.set(2.8, 4.2, 1.9); g.add(key);
+    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.45); fill.position.set(-2.6, 1.6, 2.4); g.add(fill);
+    const rim = new THREE.DirectionalLight(0xc8d8ff, 1.5); rim.position.set(-1.6, 3.2, -3.2); g.add(rim);
+    const rim2 = new THREE.DirectionalLight(0xdde6ff, 0.8); rim2.position.set(2.4, 2.4, -2.2); g.add(rim2);
+    g.add(new THREE.HemisphereLight(0xb8c4d6, 0x0c0d0f, 0.26));
     return g;
   };
   escena.add(luces());
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.96, metalness: 0 }));
   suelo.rotation.x = -Math.PI / 2;
   escena.add(suelo);
-  const tapete = new THREE.Mesh(new RoundedBoxGeometry(1.9, 0.014, 2.8, 2, 0.006), new THREE.MeshStandardMaterial({ color: 0x2b2d32, roughness: 0.88, metalness: 0 }));
-  tapete.position.y = 0.007;
+  // v248 (DESPUÉS): sin tapete con bordes: un charco de luz redondo que se funde con el suelo (sin borde visible)
+  // y una sombra de contacto suave bajo el cuerpo (textura de degradado: casi gratis en iPhone, sin mapas de sombra)
+  const degradado = (stops) => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const x = cv.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [o, c] of stops) gr.addColorStop(o, c);
+    x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  const tapete = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({
+    map: degradado([[0, 'rgba(58,61,68,1)'], [0.45, 'rgba(40,42,47,.75)'], [1, 'rgba(24,25,28,0)']]), transparent: true, depthWrite: false, fog: false }));
+  tapete.rotation.x = -Math.PI / 2; tapete.position.y = 0.002; tapete.renderOrder = -2;
   escena.add(tapete);
+  const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+    map: degradado([[0, 'rgba(0,0,0,.7)'], [0.5, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, fog: false }));
+  sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.004; sombra.renderOrder = -1;
+  escena.add(sombra);
+  const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3();
+  sombra.onBeforeRender = () => {
+    const H = cuerpo && cuerpo.H; if (!H || !H.Hips) return;
+    H.Hips.getWorldPosition(_pc);
+    if (H.LeftFoot && H.RightFoot) {
+      H.LeftFoot.getWorldPosition(_pa); H.RightFoot.getWorldPosition(_pb);
+      const ab = Math.hypot(_pa.x - _pb.x, _pa.z - _pb.z);
+      sombra.position.x = (_pa.x + _pb.x + _pc.x) / 3; sombra.position.z = (_pa.z + _pb.z + _pc.z) / 3;
+      sombra.scale.set(0.55 + ab, 1, 0.6 + 0.5 * Math.abs(_pa.z - _pb.z) + 0.3 * Math.abs(_pc.z - (_pa.z + _pb.z) / 2));
+    } else { sombra.position.x = _pc.x; sombra.position.z = _pc.z; sombra.scale.set(0.8, 1, 0.7); }
+    // se aclara si la cadera sube mucho (saltos) y se marca más pegada al suelo
+    sombra.material.opacity = Math.min(1, Math.max(0.35, 1.4 - _pc.y * 0.5));
+  };
 
   const camara = new THREE.PerspectiveCamera(34, 1, 0.05, 40);
 

@@ -61,8 +61,9 @@
   },
   "piel": {
     "color": "#d3d5d8",
-    "rugosidad": 0.45,
-    "normal": 1.6,
+    "rugosidad": 0.55,
+    "normal": 1.05,
+    "costura": 0,
     "mascara": true,
     "estilo": "premium"
   }
