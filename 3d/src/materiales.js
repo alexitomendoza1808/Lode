@@ -197,7 +197,7 @@ export function materialPielAvatar(normalMap, cfg = {}, distMap = null, geo = nu
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-attribute float _musculo; attribute float _fibra; attribute float _short; attribute float _ropa; varying float vRopa;
+attribute float _musculo; attribute float _fibra; attribute float _short; attribute float _ropa; attribute float _cara; varying float vRopa;
 uniform float uInt[${N}]; uniform vec3 uCol[${N}];
 varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort; varying vec3 vRest;
 #ifdef PREMIUM
@@ -208,7 +208,7 @@ uniform sampler2D normalMap;
 #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vRest = position;
-{ int i = int(_musculo + .5); vInt = uInt[i]; vCol = uCol[i]; vFib = _fibra; vShort = _short; vRopa = _ropa;
+{ int i = int(_musculo + .5); vInt = uInt[i]; vCol = uCol[i]; vFib = _fibra; vShort = _short; vRopa = _ropa + step(1.5, _cara); // v249: _cara 2 = cara original bajo la máscara lisa (no se pinta)
 #ifdef PREMIUM
   // el músculo que trabaja se abulta al contraer (hasta ~7 mm en el vientre) y se aplana un poco al estirar
   float kv = vInt;
@@ -251,13 +251,13 @@ if (vShort >= 0.) {                                               // v249: cintu
   banda = 1. - smoothstep(.034 - fwS, .034 + fwS, vShort);
   float costura = 1. - smoothstep(0., 1.5 * fwS, abs(vShort - .036));
   float pespunte = 1. - smoothstep(0., 1.2 * fwS, abs(vShort - .007));
-  diffuseColor.rgb *= (1. + .35 * banda) * (1. - .65 * costura) * (1. - .35 * pespunte * banda);
+  diffuseColor.rgb *= (1. + .12 * banda) * (1. - .55 * costura) * (1. - .35 * pespunte * banda);
 }
 #endif`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = mix(roughnessFactor, .86, enShort);
 #ifdef ROPA
-roughnessFactor = mix(.6, .45, banda);
+roughnessFactor = mix(.74, .62, banda);
 #endif`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
@@ -326,24 +326,28 @@ roughnessFactor = mix(.6, .45, banda);
       float band = .96 + .08 * banda * uPulso;                   // contracción muy sutil (más se veía como anillos)
       // separaciones entre cabezas del músculo (como el recto y los vastos): surcos oscuros a lo largo de la fibra, ~5 cm
       float gc = fc * 6.2831 * 19.; float ac = clamp(fwidth(gc) / 3.1416, 0., 1.);
-      float cabezas = pow(.5 + .5 * cos(gc), 10.) * (1. - ac) * smoothstep(3., 9., d);                       // de lejos: más relleno para que se lea
+      float cabezas = pow(.5 + .5 * cos(gc), 4.) * (1. - ac * .5) * smoothstep(3., 9., d);                       // de lejos: más relleno para que se lea
 #ifdef ROPA
       k = 0.; kL = 0.;                                             // v248: la tela nunca se tiñe ni brilla (DESPUÉS)
 #else
       // v248 (DESPUÉS): el músculo es un color cálido que RECIBE la luz: el mapa de normales dibuja sus cabezas y surcos
-      vec3 alb = mix(c, vec3(.8, .2, .04), .7);                    // naranja-rojo saturado (no pastel)
-      diffuseColor.rgb = mix(diffuseColor.rgb, alb * (.7 + .3 * fib) * (1. - .45 * cabezas), k);
+      // v250 (referencias de Alejandro): cuádriceps encendido como en la imagen: rojo-naranja saturado con estrías,
+      // cabezas separadas por surcos oscuros, orilla ancha amarillo-dorada que pasa el umbral del bloom (resplandor
+      // por fuera) y silueta encendida (se ve desde la espalda por los lados del muslo)
+      vec3 alb = vec3(.55, .065, .015);
+      diffuseColor.rgb = mix(diffuseColor.rgb, alb * (.7 + .35 * fib) * (1. - .75 * cabezas), k);
 #endif
-      roughnessFactor = mix(roughnessFactor, .5, k);
+      roughnessFactor = mix(roughnessFactor, .45, k);
       metalnessFactor = 0.;
       totalEmissiveRadiance *= 1. - k;
       float lejos = smoothstep(1.2, 6., fw);
-      // brillo propio moderado (centro → borde) + halo suave en la orilla y en la silueta; sin rayas ni filo duro
-      float surco = 1. - .55 * cabezas;                            // surcos oscuros entre cabezas (vasto, recto…)
-      vec3 emi = k * mix(oro, c, .5) * band * (.07 + .05 * tC + .3 * lejos) * fib * surco
-               + k * mix(oro, c, .4) * halo * .8
-               + kL * oro * linea * .9
-               + k * mix(oro, c, .3) * rim * (.6 + .8 * lejos)
+      float surco = 1. - .85 * cabezas;
+      float orilla = exp(-d / max(5., fw * 3.));                   // banda dorada ~1 cm hacia dentro del borde
+      vec3 naranja = vec3(1., .15, .03), dorado = vec3(1., .42, .12);
+      vec3 emi = k * naranja * (.2 + .14 * lejos) * band * fib * surco
+               + k * dorado * orilla * (2.6 + 1. * lejos)
+               + kL * vec3(1., .6, .3) * linea * 2.
+               + k * mix(dorado, naranja, .4) * rim * (2.4 + 1.2 * lejos)
                + k * vec3(1., .8, .55) * ola * .12;
 #ifndef ROPA
       totalEmissiveRadiance += pul * emi;

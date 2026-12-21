@@ -138,7 +138,7 @@ export function crearRig(raiz, cfg) {
       m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); // con el skin aplicado (reposo)
       let best = 0, bi = -1;
       for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > best) { best = w; bi = si.getComponent(i, j); } }
-      if (bi === iHead && best > 0.5 && !(cara && cara.getX(i) > 0.5)) cab.push(v.clone());   // v249: sin la máscara de la cara lisa
+      if (bi === iHead && best > 0.5 && !(cara && cara.getX(i) > 0.5 && cara.getX(i) < 1.5)) cab.push(v.clone());   // v249: sin la máscara de la cara lisa
       if (bi === iMuslo && best > 0.5) grosor(muslo, R.LeftUpLeg.p, R.LeftLeg.p, v);
       if (bi === iTibia && best > 0.5) grosor(tibia, R.LeftLeg.p, R.LeftFoot.p, v);
       // v248: ancho lateral de cadera y muslos por cm de altura (sin brazos): mancuernas colgando por fuera de unas caderas anchas
