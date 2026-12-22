@@ -166,6 +166,15 @@ async function mediosTabla(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS medios (usuario TEXT NOT NULL, tipo TEXT NOT NULL, mime TEXT NOT NULL, datos BLOB NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (usuario, tipo))').run();
   mediosListo = true;
 }
+/* ---------- Cuenta en varios dispositivos (v253): un bloque por usuario, cifrado en el dispositivo (aquí no se puede leer) ---------- */
+const CUENTA_MAX = 1500000; // caracteres (una fila de D1 admite 2 MB)
+let cuentasListo = false;
+async function cuentasTabla(env) {
+  if (cuentasListo) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS cuentas (usuario TEXT PRIMARY KEY, v INTEGER NOT NULL, datos TEXT NOT NULL, ts INTEGER NOT NULL)').run();
+  cuentasListo = true;
+}
+const cuentaLeer = async (env, u) => (await env.DB.prepare('SELECT v, datos FROM cuentas WHERE usuario = ?').bind(u).first()) || { v: 0, datos: '' };
 async function mediosDe(env, usuarios) { // { usuario: { video: ts, tarjeta: ts } }
   const o = {};
   if (!usuarios.length) return o;
@@ -335,6 +344,17 @@ async function rutaPerfil(req, env, ruta) {
     return resp(req, { ok: true, usuario: p.usuario, seguidores: await contarSeguidores(env, p.usuario), siguiendo: await contarSiguiendo(env, p.usuario), likes: lk ? lk.n : 0,
       actividad: results.map((x) => ({ tipo: x.tipo, de: x.de, item: x.item, ts: x.ts, mini: x.mini || '', nombre: x.nombre || '' })) });
   }
+  if (req.method === 'GET' && ruta === '/perfil/datos') {
+    // cuenta en varios dispositivos: el bloque cifrado y su versión; si el teléfono ya tiene esa versión no se manda
+    if (!await limite(env, 'dl|' + await ipHash(req), 240, 600000)) return resp(req, { error: 'demasiados intentos, espera unos minutos' }, 429);
+    const p = await dueño(req, env);
+    if (!p) return resp(req, { error: 'código no válido' }, 401);
+    await cuentasTabla(env);
+    const c = await env.DB.prepare('SELECT v FROM cuentas WHERE usuario = ?').bind(p.usuario).first();
+    if (!c) return resp(req, { ok: true, usuario: p.usuario, v: 0, datos: '' });
+    if (+url.searchParams.get('v') === c.v) return resp(req, { ok: true, usuario: p.usuario, v: c.v, igual: true });
+    return resp(req, Object.assign({ ok: true, usuario: p.usuario }, await cuentaLeer(env, p.usuario)));
+  }
   if (req.method === 'POST' && ruta === '/perfil/medio') {
     // cuerpo binario: el clip (video) o la foto de la tarjeta; cuerpo vacío = borrar
     const tipo = new URL(req.url).searchParams.get('tipo'), cfg = MEDIO[tipo];
@@ -366,7 +386,7 @@ async function rutaPerfil(req, env, ruta) {
     }) });
   }
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
-  if ((+req.headers.get('Content-Length') || 0) > 360000) return resp(req, { error: 'demasiado grande' }, 413);
+  if ((+req.headers.get('Content-Length') || 0) > (ruta === '/perfil/datos' ? CUENTA_MAX + 200 : 360000)) return resp(req, { error: 'demasiado grande' }, 413);
   let d;
   try { d = await req.json(); } catch (e) { return resp(req, { error: 'json' }, 400); }
   d = d || {};
@@ -414,6 +434,17 @@ async function rutaPerfil(req, env, ruta) {
       .bind(nombre, d.foto || '', d.mini || '', JSON.stringify(datos), datos.puntos, d.publico === false ? 0 : 1, Date.now(), d.portada === undefined ? null : (d.portada || ''), p.usuario).run();
     await enlazarPush(env, p.usuario, d.push);
     return resp(req, { ok: true, usuario: p.usuario, oculto: !!p.oculto });
+  }
+  if (ruta === '/perfil/datos') {
+    // solo se guarda si nadie guardó antes (base = versión de la que parte); si no, se devuelve lo actual para combinarlo
+    if (typeof d.datos !== 'string' || !d.datos || d.datos.length > CUENTA_MAX || !/^[A-Za-z0-9+/]+=*$/.test(d.datos) || !Number.isInteger(d.base) || d.base < 0) return resp(req, { error: 'datos' }, 400);
+    if (!await limite(env, 'dg|' + p.usuario, 240, 3600000)) return resp(req, { error: 'espera un poco antes de volver a guardar' }, 429);
+    await cuentasTabla(env);
+    const st = d.base === 0
+      ? env.DB.prepare('INSERT INTO cuentas (usuario, v, datos, ts) VALUES (?, 1, ?, ?) ON CONFLICT(usuario) DO NOTHING').bind(p.usuario, d.datos, Date.now())
+      : env.DB.prepare('UPDATE cuentas SET v = v + 1, datos = ?, ts = ? WHERE usuario = ? AND v = ?').bind(d.datos, Date.now(), p.usuario, d.base);
+    if ((await st.run()).meta.changes) return resp(req, { ok: true, v: d.base + 1 });
+    return resp(req, Object.assign({ error: 'Hay cambios más nuevos en tu cuenta.', choque: true, usuario: p.usuario }, await cuentaLeer(env, p.usuario)), 409);
   }
   if (ruta === '/perfil/push') {
     if (!await limite(env, 'p|' + p.usuario, 30, 3600000)) return resp(req, { error: 'espera un poco' }, 429);
@@ -478,6 +509,8 @@ async function rutaPerfil(req, env, ruta) {
     ]);
     await mediosTabla(env);
     await env.DB.prepare('UPDATE OR REPLACE medios SET usuario = ? WHERE usuario = ?').bind(u, v).run();
+    await cuentasTabla(env);
+    await env.DB.prepare('UPDATE OR REPLACE cuentas SET usuario = ? WHERE usuario = ?').bind(u, v).run();
     return resp(req, { ok: true, usuario: u });
   }
   if (ruta === '/perfil/borrar') {
@@ -492,6 +525,8 @@ async function rutaPerfil(req, env, ruta) {
     ]);
     await mediosTabla(env);
     await env.DB.prepare('DELETE FROM medios WHERE usuario = ?').bind(v).run();
+    await cuentasTabla(env);
+    await env.DB.prepare('DELETE FROM cuentas WHERE usuario = ?').bind(v).run();
     return resp(req, { ok: true });
   }
   return resp(req, { error: 'ruta' }, 404);

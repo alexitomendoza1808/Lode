@@ -45,8 +45,15 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v246'`);
-- `APP` en `sw.js` (`'lode-app-v246'`).
+- v259 (rama `claude/segundo-almacen`): lo que no cabe en localStorage va a IndexedDB (`RESP`, base `lode-respaldo`) y se recupera al abrir, antes de sincronizar.
+- v258 (rama `claude/proteger-entrenos`): freno en la sincronización (`ctaPerdidos`): si a un dispositivo le faltan de golpe todos los datos de un tipo, o más del 30 % (10 o más), no se propaga como borrado; se recupera del otro lado.
+- v257: los tres recuadros de Inicio vuelven a ser iguales y alineados en teléfono y computadora (se conserva el título legible).
+- v256 (rama `claude/pc-vistas`): en computadora las 4 vistas previas (`.e3d-tira`) van centradas bajo la píldora del descanso; `margenes3d()` baja el avatar.
+- v255 (rama `claude/telefono-1`): diseño de teléfono aprobado por Alejandro (`telefono.css`, condición contraria a la de `escritorio.css`): menos cajas, un solo estilo de título, azul y plata en Gráficas. `pulido.js`: el conteo de cifras lee números en español.
+- v254 (rama `claude/peso-3d`): el peso del entreno en vivo se cambia tocando el equipo en la animación («EL PESO SE CAMBIA EN LA ANIMACIÓN» en `index.html`: `abrirPeso`, `cerrarPeso`, `cambiarPeso`, `px`; capa `#pesoVivo`; clase `body.peso3d`). La cámara y la pila numerada están en `3d/src/pesos.js` (API `motor3d.peso`). Barra, mancuernas y discos: recuadro flotante con el teclado propio; polea y máquinas: se elige la placa. Las filas ya no tienen campo de peso (`.serie-peso` es texto). Al fusionar la rama del avatar hay que recompilar `ejercicio3d.js` con `pesos.js` incluido.
+- v253 (rama `claude/escritorio-2`): computadora por escenas (`escritorio.css`), `escritorio.js` nuevo (en `<head>`: mantiene las animaciones aunque Windows pida «reducir movimiento», con botón para quitarlas al pie de Perfil; barras de píldoras que se deslizan con rueda, arrastre y flechas) e inicio de sesión con usuario y código de recuperación. La cuenta se sincroniza entre dispositivos (sección «CUENTA EN VARIOS DISPOSITIVOS» de `index.html`): bloque cifrado en el dispositivo con una llave derivada del código, combinación de tres vías y ruta `/perfil/datos` (tabla `cuentas`) en el worker. Worker desplegado el 22 dic 2026. Se enciende en el teléfono en Editar perfil → «Usar mi cuenta en otros dispositivos».
+- `VERSION_APP` en `index.html` (ahora `'v259'`);
+- `APP` en `sw.js` (`'lode-app-v252'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +162,16 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v246, 16 dic 2026)
+## 4. Estado actual (v252, 22 dic 2026)
+
+**v252 (`claude/escritorio`): diseño de computadora.** (v247–v251 son números usados por la rama del avatar, `claude/avatar4-prueba`.)
+- `escritorio.css` se carga solo con `(min-width: 960px) and (hover: hover) and (pointer: fine)`; la misma condición es `PC` en `index.html`. El celular no cambia.
+- Sin `color-mix`, anidado ni `:has` en esa hoja: Windows 7 se queda en Chrome 109. Al final hay un `@supports not` con los colores de rango sin mezclar; si cambian en `index.html` o `estilo-glass.css`, hay que actualizarlo ahí.
+- Entreno en vivo: escena a pantalla completa y las series pasan por encima al bajar (`--k`, como en el celular); teclado numérico a la derecha y también teclado físico.
+- Entreno, Gráficas y Nutrición: el líquido va delante del título y las píldoras a todo el ancho, una por fila.
+- `inter-pc.woff2`: letra Inter para Windows, que no tiene SF Pro.
+- Corregido también en el celular: «Crear rutina» y «Crear ejercicio» se abrían aplastadas (`.desliza` del botón pisaba a `.hoja-caja.desliza`).
+
 
 **v246 (mismo PR que v245, `claude/ajustes-bajo-series`): final del estudio y kg / lb**
 - Orden bajo las series: Ajustes de ejercicio → Coach en vivo → Historial → la nota «Toca el número de una serie…» (Alejandro lo eligió así). En `montarEstudio`, `estHistorial` se añade a `#estInfo` después del coach.
@@ -325,7 +341,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 **Interruptor de administrador**: ya no hay. Desde v234–v237 el perfil, la búsqueda, el estudio y el 3D son para todos (`luxActivo()`, `estudioActivo()` y `avatarNuevo()` devuelven `true`). El worker sigue aceptando `publico3d` en `/config`, pero la app ya no lo usa.
 
 **Servidor**
-- El worker está al día con el repo (v230): lo desplegó Claude el 12 dic 2026 con permiso de Alejandro, por la API de Cloudflare (entorno «lode», que tiene el token como secreto de red), conservando los bindings (`DB`, `CLAVE_CREADOR`, `VAPID_*`). Incluye `renombrar` (v220), índices y caché de la búsqueda (v222), el medio `foto` (v226) y `tema` (v230).
+- El worker está al día con el repo (v253, desplegado el 22 dic 2026 con `/perfil/datos`). El anterior (v230) lo desplegó Claude el 12 dic 2026 con permiso de Alejandro, por la API de Cloudflare (entorno «lode», que tiene el token como secreto de red), conservando los bindings (`DB`, `CLAVE_CREADOR`, `VAPID_*`). Incluye `renombrar` (v220), índices y caché de la búsqueda (v222), el medio `foto` (v226) y `tema` (v230).
 - Cómo redesplegar sin Wrangler: `PUT /accounts/<cuenta>/workers/scripts/lode-avisos` en multipart con `worker.js` (`application/javascript+module`) y `metadata` `{"main_module":"worker.js","compatibility_date":"2026-11-01","keep_bindings":["secret_text","d1","plain_text"]}`. Antes, descarga el script actual como respaldo.
 - El panel de estadísticas necesita el secreto `CLAVE_CREADOR` (16 caracteres o más) en el worker; sin él no abre.
 
