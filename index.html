@@ -3966,6 +3966,34 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
   const NUBE = { col: null, docs: {}, ultimo: {}, colas: {}, timers: {}, error: false, pendiente: false };
   const CTA = { alEscribir: null, aplicando: false, error: '' }; // v253 (ver «CUENTA EN VARIOS DISPOSITIVOS»)
   const SOLO_LOCAL = new Set([PREFIJO + 'ia.v1', PREFIJO + 'catalogoGlobal.v1']); // v219: los cambios del catálogo publicados llegan del servidor, no de tu cuenta
+  /* v259 · Segundo almacén (IndexedDB, con mucho más espacio): lo que no cabe en localStorage se guarda aquí y se recupera al abrir.
+     Antes, con la memoria llena, los entrenos vivían solo en la cuenta: la app abría en cero hasta que se sincronizaba. */
+  const RESP = { fallidas: new Set(), listo: null, cargado: false, sirve: true, cola: Promise.resolve() };
+  const respBase = () => RESP.db || (RESP.db = new Promise((ok, mal) => {
+    const r = indexedDB.open('lode-respaldo', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('datos');
+    r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => mal(r.error || new Error('bloqueada'));
+  }));
+  function respPoner(clave, valor) { // valor null = quitar
+    const copia = valor == null ? null : JSON.stringify(valor);
+    RESP.cola = RESP.cola.then(respBase).then((db) => new Promise((ok, mal) => {
+      const tx = db.transaction('datos', 'readwrite'), s = tx.objectStore('datos');
+      if (copia == null) s.delete(clave); else s.put(copia, clave);
+      tx.oncomplete = ok; tx.onerror = tx.onabort = () => mal(tx.error);
+    })).then(() => { RESP.sirve = true; }, () => { if (copia != null) { RESP.sirve = false; $('avisoStorage').hidden = !!NUBE.col; } });
+  }
+  function respCargar(claves, alTener) { // al abrir: lo guardado aquí es más nuevo que lo que quedó en localStorage
+    RESP.listo = respBase().then((db) => new Promise((ok, mal) => {
+      const s = db.transaction('datos').objectStore('datos'), k = s.getAllKeys(), v = s.getAll();
+      v.onsuccess = () => ok(k.result.map((c, i) => [c, v.result[i]])); v.onerror = () => mal(v.error);
+    })).then((l) => {
+      const mias = l.filter(([c]) => claves.has(c));
+      mias.forEach(([c, x]) => { CACHE[c] = JSON.parse(x); RESP.fallidas.add(c); });
+      RESP.cargado = true;
+      if (mias.length) alTener();
+    }).catch(() => { RESP.cargado = true; });
+    return RESP.listo;
+  }
   const idDoc = (clave) => clave.replace(PREFIJO, '').replace(/\.v\d+$/, '');
   function canon(v) { // JSON con claves ordenadas, para comparar sin falsos cambios
     if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
@@ -3986,9 +4014,12 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
       if (valor == null) localStorage.removeItem(clave);
       else localStorage.setItem(clave, JSON.stringify(valor));
     } catch (e) { ok = false; }
+    if (!ok) { RESP.fallidas.add(clave); respPoner(clave, valor); }
+    else if (RESP.cargado && RESP.fallidas.delete(clave)) respPoner(clave, null);
     if (NUBE.col && !SOLO_LOCAL.has(clave)) programarSubida(clave);
     if (CTA.alEscribir) CTA.alEscribir(clave); // v253: cuenta en varios dispositivos
-    $('avisoStorage').hidden = ok || !!NUBE.col;
+    ok = ok || (RESP.sirve && !!window.indexedDB);
+    $('avisoStorage').hidden = ok && RESP.sirve || !!NUBE.col;
     return ok || !!NUBE.col;
   }
   function avisoNube(msg) { const a = $('avisoNube'); a.textContent = msg || ''; a.hidden = !msg; }
@@ -11837,7 +11868,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v258'; // igual que APP en sw.js
+  const VERSION_APP = 'v259'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -14516,6 +14547,8 @@ void main(){
     if (ctaEnCurso) return ctaEnCurso;
     if (!pp || !pp.multi || !window.crypto || !crypto.subtle) return Promise.resolve(false);
     ctaEnCurso = (async () => {
+      await RESP.listo; // primero, lo que hubiera en el segundo almacén
+      if (!pp || !pp.multi) { ctaEnCurso = null; return false; }
       const cod = pp.codigo, mia = () => pp && pp.multi && pp.codigo === cod;
       try {
         let base = leer(K_CTA, null); if (!base || base.u !== huella(cod)) base = null;
@@ -14580,6 +14613,7 @@ void main(){
     const conDatos = !pp.espera;
     pp = null; guardarPP(); escribir(K_CTA, null);
     if (conDatos) [CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_SES, K_EJ, K_FUS_PROPIAS, 'lode.academia.v1'].forEach((k) => escribir(k, null));
+    await RESP.cola;
     location.reload();
   }
 
@@ -14646,6 +14680,7 @@ void main(){
   $('ingresoCerrar').addEventListener('click', cerrarIngreso);
   $('ingreso').addEventListener('click', (e) => { if (e.target === $('ingreso')) cerrarIngreso(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ingreso').hidden && $('dialogo').hidden) cerrarIngreso(); });
+  respCargar(new Set([CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_AJ, K_SES, K_EJ, K_FUS_PROPIAS, 'lode.academia.v1', K_CTA]), () => { CTA.aplicando = true; try { FUS_PROP = null; aplicarDatos(); } finally { CTA.aplicando = false; } });
   pintarCuenta();
   if (pp && pp.multi) ctaPronto(1500);
 
