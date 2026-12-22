@@ -139,6 +139,32 @@ html body:not(#_):not(#__):not(#___):not(#____) .ep-cuerpo { max-width: 1080px; 
 html body:not(#_):not(#__):not(#___):not(#____) .ep-cuerpo > .panel { grid-column: 1; grid-row: 1 / 6; }
 html body:not(#_):not(#__):not(#___):not(#____) .ep-cuerpo > :not(.panel) { grid-column: 2; }
 html body:not(#_):not(#__):not(#___):not(#____) .lode-toast { left: calc(var(--lado) + (100vw - var(--lado)) / 2); bottom: 32px; }
+@media (max-width: 1199px) { html body:not(#_):not(#__):not(#___):not(#____).estudio .est-slot .e3d-tira { transform: scale(.78); transform-origin: 0 0; } }
+/* repaso final */
+html body:not(#_):not(#__):not(#___):not(#____) .lx-modal { padding-left: calc(var(--lado) + 24px); padding-right: 24px; }
+html body:not(#_):not(#__):not(#___):not(#____) .lx-modal-caja { width: min(100%, 760px); max-height: min(88vh, 820px); }
+html body:not(#_):not(#__):not(#___):not(#____) .lx-modal-x { top: 14px; right: 14px; }
+html body:not(#_):not(#__):not(#___):not(#____) .lx-modal .lx-stats { padding: 62px 20px 20px; }
+html body:not(#_):not(#__):not(#___):not(#____) #hojaNotif .hoja-caja { height: auto; min-height: 0; max-height: 88vh; }
+html body:not(#_):not(#__):not(#___):not(#____) #e3dPanel.e3d-pleno { top: 50%; bottom: auto; max-height: calc(100vh - 40px); translate: 0 -50%; }
+html body:not(#_):not(#__):not(#___):not(#____) .adm-cat-buscar { width: min(calc(100% - 96px), 1208px); margin-left: auto; margin-right: auto; }
+html body:not(#_):not(#__):not(#___):not(#____) #hojaEj .chips-ej { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-libre h2.pf-titulo { position: absolute; }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .com-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; align-content: start; }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .com-lista > :not(.lx-card) { grid-column: 1 / -1; justify-self: start; }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux .lx-card { margin: 0; }
+/* perfil público de otra persona: portada ancha y secciones en dos columnas */
+html body:not(#_):not(#__):not(#___):not(#____) .pl { --pl: min(calc(100vw - 96px), 1180px); --pl-x: calc((100vw - var(--pl)) / 2); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-hero { height: clamp(300px, 44vh, 460px); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-media { left: var(--pl-x); width: var(--pl); margin-left: 0; border-radius: 0 0 34px 34px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-velo { left: var(--pl-x); right: var(--pl-x); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-av { left: calc(var(--pl-x) + 28px); width: 148px; height: 148px; bottom: -64px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-cifras { left: calc(var(--pl-x) + 210px); right: auto; width: 470px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-cuerpo { max-width: none; width: var(--pl); padding: 92px 28px 60px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; align-items: start; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-cuerpo > :not(.pl-ed) { grid-column: 1 / -1; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-fila { justify-content: flex-start; gap: 28px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-fila .pl-nomreal { max-width: none; font-size: 1.7rem; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-fila .pl-pild { position: static; transform: none; }
 
 /* ---------- Navegadores sin color-mix (Chrome 109, el último de Windows 7): el mismo color sin mezclar ---------- */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
