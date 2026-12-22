@@ -45,7 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v252'`);
+- v253 (rama `claude/escritorio-2`): computadora por escenas (`escritorio.css`), `escritorio.js` nuevo (en `<head>`: mantiene las animaciones aunque Windows pida «reducir movimiento», con botón para quitarlas al pie de Perfil; barras de píldoras que se deslizan con rueda, arrastre y flechas) e inicio de sesión con usuario y código de recuperación. La cuenta se sincroniza entre dispositivos (sección «CUENTA EN VARIOS DISPOSITIVOS» de `index.html`): bloque cifrado en el dispositivo con una llave derivada del código, combinación de tres vías y ruta `/perfil/datos` (tabla `cuentas`) en el worker. Worker desplegado el 22 dic 2026. Se enciende en el teléfono en Editar perfil → «Usar mi cuenta en otros dispositivos».
+- `VERSION_APP` en `index.html` (ahora `'v253'`);
 - `APP` en `sw.js` (`'lode-app-v252'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
@@ -334,7 +335,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 **Interruptor de administrador**: ya no hay. Desde v234–v237 el perfil, la búsqueda, el estudio y el 3D son para todos (`luxActivo()`, `estudioActivo()` y `avatarNuevo()` devuelven `true`). El worker sigue aceptando `publico3d` en `/config`, pero la app ya no lo usa.
 
 **Servidor**
-- El worker está al día con el repo (v230): lo desplegó Claude el 12 dic 2026 con permiso de Alejandro, por la API de Cloudflare (entorno «lode», que tiene el token como secreto de red), conservando los bindings (`DB`, `CLAVE_CREADOR`, `VAPID_*`). Incluye `renombrar` (v220), índices y caché de la búsqueda (v222), el medio `foto` (v226) y `tema` (v230).
+- El worker está al día con el repo (v253, desplegado el 22 dic 2026 con `/perfil/datos`). El anterior (v230) lo desplegó Claude el 12 dic 2026 con permiso de Alejandro, por la API de Cloudflare (entorno «lode», que tiene el token como secreto de red), conservando los bindings (`DB`, `CLAVE_CREADOR`, `VAPID_*`). Incluye `renombrar` (v220), índices y caché de la búsqueda (v222), el medio `foto` (v226) y `tema` (v230).
 - Cómo redesplegar sin Wrangler: `PUT /accounts/<cuenta>/workers/scripts/lode-avisos` en multipart con `worker.js` (`application/javascript+module`) y `metadata` `{"main_module":"worker.js","compatibility_date":"2026-11-01","keep_bindings":["secret_text","d1","plain_text"]}`. Antes, descarga el script actual como respaldo.
 - El panel de estadísticas necesita el secreto `CLAVE_CREADOR` (16 caracteres o más) en el worker; sin él no abre.
 

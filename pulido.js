@@ -25,7 +25,14 @@
     });
   }
 
+  // computadora: entradas más amplias, cada bloque con su propio gesto (en el teléfono, la de siempre)
+  var GESTOS = [{ translate: '0 70px' }, { translate: '-90px 0' }, { translate: '90px 0' }, { translate: '0 40px', scale: '.94' }];
   function aparecer(el, retraso) {
+    if (window.LODE_PC) {
+      var g = GESTOS[[].indexOf.call(el.parentElement.children, el) % GESTOS.length];
+      el.animate([Object.assign({ opacity: 0 }, g), { opacity: 1, translate: '0 0', scale: '1' }], { duration: 1000, delay: retraso * 1.6, easing: SUAVE, fill: 'backwards' });
+      return;
+    }
     el.animate([
       { opacity: 0, translate: '0 18px' },
       { opacity: 1, translate: '0 0' }

@@ -61,12 +61,7 @@ html body:not(#_):not(#__):not(#___):not(#____) { position: relative; min-height
 html body:not(#_):not(#__):not(#___):not(#____) .wrap > [id^="vista"]:not(#vistaInicio) { position: relative; z-index: 1; }
 
 /* ---------- Inicio ---------- */
-html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-hero { width: calc(100vw - var(--lado)); height: clamp(270px, 42vh, 470px); aspect-ratio: auto; margin: -28px calc(-1 * var(--margen)) 6px; background: none; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-hero .lx-video { top: 0; height: 100%; width: min(100%, 1100px); aspect-ratio: auto; object-fit: cover;
   -webkit-mask: radial-gradient(closest-side, #000 45%, transparent); mask: radial-gradient(closest-side, #000 45%, transparent); }
-html body:not(#_):not(#__):not(#___):not(#____) .hero-acc { flex-direction: row; justify-content: center; top: auto; bottom: 26px; gap: 14px; }
-html body:not(#_):not(#__):not(#___):not(#____) .inicio-cuerpo { max-width: none; margin: 0; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-html body:not(#_):not(#__):not(#___):not(#____) .inicio-cuerpo > .v-activa { grid-column: 1 / -1; }
 
 /* ---------- Encabezado de Entrenar, Progreso y Nutrición: como en el teléfono, a todo el ancho: píldoras, título y el agua por delante ---------- */
 html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2, html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2.lx-solo { width: calc(100vw - var(--lado)); margin: -28px calc(-1 * var(--margen)) 22px; border-radius: 0; padding: 14px var(--margen) 0; height: auto; display: flex; flex-direction: column; }
@@ -77,20 +72,12 @@ html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2 .lx-obj.lx-liq { width
 html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2 .lx-liq + .lx-frase2.lx-hueco { width: 100%; margin: -74px 0 0 !important; }
 
 /* ---------- Entrenar ---------- */
-html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 html body:not(#_):not(#__):not(#___):not(#____) #btnNuevaRutina, html body:not(#_):not(#__):not(#___):not(#____) #btnNuevaRutina ~ button { width: 100%; }
-html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas > * { margin: 0; }
 html body:not(#_):not(#__):not(#___):not(#____) #panelRutina { max-width: 980px; margin-left: auto; margin-right: auto; }
 
 /* ---------- Progreso ---------- */
-html body:not(#_):not(#__):not(#___):not(#____) .seis-fondo { max-width: none; aspect-ratio: 1069 / 390; border-radius: 0; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador { padding: 6% 7%; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador > span { font-size: .72rem; }
 
 /* ---------- Perfil y Nutrición ---------- */
-html body:not(#_):not(#__):not(#___):not(#____) .layout { grid-template-columns: minmax(360px, 5fr) 8fr; gap: 24px; }
-html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > .panel { position: static; }
 html body:not(#_):not(#__):not(#___):not(#____) #formPerfil:not([hidden]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 18px; align-items: end; }
 html body:not(#_):not(#__):not(#___):not(#____) #formPerfil > * { grid-column: 1 / -1; }
@@ -126,8 +113,6 @@ html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .e3d-etiqueta { filter: opacity(calc(1 - var(--k, 0) * 1.8)); }
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena.est-cubierta .e3d-etiqueta { visibility: hidden; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto :is(.tabs, #miniVivo) { visibility: visible; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips { flex-wrap: wrap; justify-content: center; margin: 0 calc((100% - min(1100px, 100vw - 300px)) / 2) 14px; padding: 4px 0 8px; overflow: visible; -webkit-mask-image: none; mask-image: none; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips::before, html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips::after { display: none; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro .e3d-aviso { position: static; margin: 0 0 10px; }
 /* sin 3D (mientras carga, o en un equipo que no lo admite): técnica y barra centradas, no a todo el ancho */
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .est-slot > :is(.como-fila, .vista-previa) { width: min(620px, calc(100vw - 180px)); margin: 0 0 0 max(116px, calc(var(--centro) - 310px)); padding: 0; box-sizing: border-box; }
@@ -144,19 +129,16 @@ html body:not(#_):not(#__):not(#___):not(#____).estudio :is(.est-registro, .est-
 }
 
 /* ---------- Ventanas ---------- */
-html body:not(#_):not(#__):not(#___):not(#____) .graficas .ancho { grid-column: auto; } /* progresión y mejores marcas, una al lado de la otra */
 html body:not(#_):not(#__):not(#___):not(#____) .sem-caja select { padding-right: 34px !important; }
 html body:not(#_):not(#__):not(#___):not(#____) .ej-linea { grid-template-columns: 1.5fr .75fr .75fr 46px 46px 46px; gap: 8px; }
 html body:not(#_):not(#__):not(#___):not(#____) #hoja #hojaBuscar { padding-left: 46px !important; }
 html body:not(#_):not(#__):not(#___):not(#____) #hoja .hoja-lista.cat-rejilla { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px 14px; }
-html body:not(#_):not(#__):not(#___):not(#____) #hoja .chips-ej.filtros, html body:not(#_):not(#__):not(#___):not(#____) .adm-cat-chips { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 html body:not(#_):not(#__):not(#___):not(#____) :is(.adm-cat-cab, .adm-cat-pub, .adm-cat-modo, .adm-cat-buscar, .adm-cat-chips, .adm-cat-lista) { width: min(calc(100% - 64px), 1240px); }
 html body:not(#_):not(#__):not(#___):not(#____) .adm-cat-lista { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .hoja-cab, html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux #comBuscarCaja, html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .com-lista { width: min(calc(100% - 64px), 1180px); max-width: none; margin-left: auto; margin-right: auto; box-sizing: border-box; }
 html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .hoja-cab { justify-content: space-between; }
 html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux #comCerrar { margin: 0; position: static; }
 html body:not(#_):not(#__):not(#___):not(#____) .lx-modal { padding-bottom: 24px; }
-html body:not(#_):not(#__):not(#___):not(#____) .mapa-caja { align-self: center; }
 html body:not(#_):not(#__):not(#___):not(#____) .jg-inv { left: calc(var(--lado) + (100vw - var(--lado)) / 2); }
 html body:not(#_):not(#__):not(#___):not(#____).estudio .jg-inv { left: calc(100vw - 230px); top: 84px; }
 html body:not(#_):not(#__):not(#___):not(#____) .hoja { align-items: center; }
@@ -174,23 +156,285 @@ html body:not(#_):not(#__):not(#___):not(#____) .lx-modal .lx-stats { padding: 6
 html body:not(#_):not(#__):not(#___):not(#____) #hojaNotif .hoja-caja { height: auto; min-height: 0; max-height: 88vh; }
 html body:not(#_):not(#__):not(#___):not(#____) #e3dPanel.e3d-pleno { top: 50%; bottom: auto; max-height: calc(100vh - 40px); translate: 0 -50%; }
 html body:not(#_):not(#__):not(#___):not(#____) .adm-cat-buscar { width: min(calc(100% - 96px), 1208px); margin-left: auto; margin-right: auto; }
-html body:not(#_):not(#__):not(#___):not(#____) #hojaEj .chips-ej { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-libre h2.pf-titulo { position: absolute; }
-html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .com-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; align-content: start; }
+
+/* =====================================================================================================
+   COMPOSICIONES (v253). Cada pantalla es una escena con una pieza que manda; las demás se acomodan alrededor
+   con tamaños, alturas y bordes distintos. Nada de cuadros iguales en filas y columnas.
+   ===================================================================================================== */
+
+html body { overflow-x: clip; }
+
+/* ---------- Barras de píldoras: se deslizan, como en el teléfono (rueda, arrastre o flechas: escritorio.js) ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) :is(.chips-ej, .adm-cat-chips) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+html body:not(#_):not(#__):not(#___):not(#____) :is(.chips-ej, .adm-cat-chips)::-webkit-scrollbar { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) :is(.chips-ej, .adm-cat-chips) > * { flex: none; }
+html body:not(#_):not(#__):not(#___):not(#____) :is(.chips-ej, .adm-cat-chips).arrastrando { cursor: grabbing; scroll-snap-type: none; }
+html body:not(#_):not(#__):not(#___):not(#____) :is(.chips-ej, .adm-cat-chips).arrastrando > * { pointer-events: none; }
+html body:not(#_):not(#__):not(#___):not(#____) :is(#hoja .filtros, .adm-cat-chips, #hojaEj .chips-ej) { padding-left: 4px; padding-right: 60px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 90px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 90px), transparent); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips { --pc-iman: 1; width: min(1080px, calc(100vw - 420px)); margin: 0 0 14px; position: relative; left: 50%; transform: translateX(-50%); padding: 6px 0 12px; gap: 10px; box-sizing: border-box;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips::before, html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips::after { content: ''; display: block; flex: 0 0 calc(50% - 60px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips button { max-width: 460px; min-height: 46px; padding: 10px 22px !important; font-size: .95rem !important; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips button.activo { font-size: 1.12rem !important; }
+@media (max-width: 1199px) {
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips { width: 100%; }
+}
+
+/* ---------- Cuenta, en la barra lateral ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta { position: fixed; z-index: 51; left: 26px; bottom: 90px; width: calc(var(--lado) - 38px); display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 9px; border: 0; border-radius: 22px; text-align: left; cursor: pointer; color: #fff;
+  background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); transition: background .25s, transform .25s; }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta:hover { background: rgba(255, 255, 255, .12); transform: translateY(-2px); }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta-f { flex: none; width: 42px; height: 42px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #1a1d29; }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta-f img { width: 100%; height: 100%; object-fit: cover; }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta-f svg { width: 20px; height: 20px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta-t { min-width: 0; display: grid; gap: 3px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta-t b { font: 600 .92rem/1.1 -apple-system, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta-t small { font: 400 .74rem/1.2 -apple-system, system-ui, sans-serif; color: rgba(225, 230, 245, .66); }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta.falta .pc-cuenta-t small { color: #ffc46b; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .pc-cuenta, html body:not(#_):not(#__):not(#___):not(#____).en-editar .pc-cuenta { display: none; }
+@media (max-width: 1199px) {
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta { left: 27px; bottom: 206px; width: 54px; padding: 6px; border-radius: 50%; }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta-t { display: none; }
+}
+@media (max-height: 640px) { html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta { display: none; } }
+html body:not(#_):not(#__):not(#___):not(#____) #pcAnimaciones { margin-left: 8px; }
+
+/* ---------- Inicio: el nombre llena la escena; la frase habla en grande y tu esfera flota sobre ella ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-hero { width: calc(100vw - var(--lado)); height: clamp(400px, 66vh, 720px); aspect-ratio: auto; margin: -28px calc(-1 * var(--margen)) 0; background: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-hero .lx-video { top: 0; height: 100%; width: 100%; aspect-ratio: auto; object-fit: cover; -webkit-mask: linear-gradient(#000 55%, transparent); mask: linear-gradient(#000 55%, transparent); }
+html body:not(#_):not(#__):not(#___):not(#____) .hero-acc { flex-direction: row; justify-content: flex-start; left: var(--margen); right: auto; top: auto; bottom: 34px; gap: 14px; }
+html body:not(#_):not(#__):not(#___):not(#____) .inicio-hero .hero-boton.lx-pill { height: 58px; font-size: 1.06rem; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-cuerpo { max-width: none; margin: 0 0 40px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 28px; align-items: start; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio :is(.v-saludo, .v-frase, .vidrio.v-saludo) { background: none !important; box-shadow: none !important; overflow: visible; border-radius: 0; padding: 0; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio :is(.v-saludo, .v-frase)::before { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-cuerpo > .v-activa { grid-column: 1 / 8; grid-row: 1; margin: 0 0 30px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-frase { grid-column: 1 / 9; grid-row: 2; margin: 22px 0 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-frase .frase-neon { font: 600 clamp(2.1rem, 3.5vw, 4rem)/1.06 -apple-system, system-ui, sans-serif; letter-spacing: -.04em; text-wrap: balance; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo { grid-column: 9 / 13; grid-row: 1 / 4; display: flex; flex-direction: column; align-items: center; gap: 18px; margin-top: clamp(-190px, -22vh, -120px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .lx-perfil { order: -1; width: clamp(220px, 24vw, 380px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .saludo-txt { align-self: center; flex: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .saludo-1 { font-size: clamp(1.5rem, 2vw, 2.1rem); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .saludo-2 { font-size: clamp(1.7rem, 2.6vw, 2.8rem); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-fila { grid-column: 1 / 9; grid-row: 3 / 5; margin: 58px 0 0; display: grid; grid-template-columns: 1.55fr 1.1fr .9fr; align-items: end; gap: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(1) { z-index: 1; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(2) { margin: 0 0 74px -8%; z-index: 2; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(3) { margin: 0 0 8px -6%; z-index: 3; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio #inicioTiles .metal-item .metal-tit { font: 500 1.05rem/1.2 -apple-system, system-ui, sans-serif; letter-spacing: -.01em; color: #dfe4f2; -webkit-text-fill-color: #dfe4f2; background: none; text-shadow: none; filter: none; animation: none; margin: 0 0 14px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(1) .metal-val b { font-size: clamp(5rem, 8.4vw, 9rem); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(1) .metal-val small { font-size: 1.6rem; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(2) .metal-val b { font-size: clamp(3.6rem, 5.6vw, 6rem); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(3) .metal-val b { font-size: clamp(2.1rem, 3.1vw, 3.4rem); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .conv { grid-column: 9 / 13; grid-row: 4; margin: 34px calc(-1 * var(--margen)) 0 -40px; padding: 28px calc(var(--margen) + 6px) 26px 34px; border-radius: 44px 0 0 44px; }
+
+/* ---------- Títulos con el agua por delante: más escena ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2, html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2.lx-solo { margin-bottom: 40px; }
+
+/* ---------- Entrenar: cada rutina es un cartel de lado a lado; su nombre es el dibujo ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .lista-cab h2 { font-size: clamp(2rem, 2.8vw, 3.2rem); letter-spacing: -.045em; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas > * { margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina { border-radius: 38px; padding: 0 34px; transition: background .4s, box-shadow .4s; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-cab { padding: 22px 0; gap: 26px; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-cab-txt { display: flex; align-items: center; justify-content: space-between; gap: 34px; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-cab h3 { font: 700 clamp(2.8rem, 6vw, 6.6rem)/.98 -apple-system, system-ui, sans-serif; letter-spacing: -.06em; color: transparent; -webkit-text-fill-color: currentColor; background: none; text-shadow: none;
+  -webkit-text-stroke: 1.4px rgba(255, 255, 255, .62); padding: 0 .08em .06em 0; transition: color .45s, translate .6s cubic-bezier(.16, 1, .3, 1), -webkit-text-stroke-color .45s; overflow-wrap: normal; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina:hover .rut-cab h3, html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina.abierta .rut-cab h3, html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-cab:focus-visible h3 { color: #f6f8ff; -webkit-text-stroke-color: transparent; translate: 14px 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .tags { flex: 0 1 340px; justify-content: flex-end; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-flecha { width: 56px; height: 56px; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina.abierta .rut-cuerpo-in { padding-bottom: 30px; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-cuerpo-in > ol { columns: 2; column-gap: 56px; font-size: 1.02rem; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-cuerpo-in > ol li { break-inside: avoid; }
+
+/* ---------- Gráficas: cada dato es una escena distinta ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .seis-fondo { max-width: none; aspect-ratio: 1069 / 470; border-radius: 0; margin: 0 0 110px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles { display: block; position: absolute; inset: 0; padding: 0; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador { position: absolute; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; min-height: 0; margin: 0; padding: 1.9% 2.1%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(1) { left: 1.12%; top: 2.55%; width: 31.25%; height: 94.9%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(2) { left: 34.24%; top: 61.28%; width: 19.27%; height: 36.17%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(3) { left: 55.38%; top: 61.28%; width: 19.27%; height: 36.17%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(4) { left: 34.24%; top: 2.55%; width: 40.41%; height: 54.47%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(5) { left: 76.52%; top: 2.55%; width: 22.36%; height: 39.57%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(6) { left: 76.52%; top: 46.38%; width: 22.36%; height: 51.06%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador > span { font: 500 clamp(.86rem, 1.05vw, 1.15rem)/1.2 -apple-system, system-ui, sans-serif; letter-spacing: -.01em; text-transform: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador strong { font-size: clamp(2.2rem, 3.6vw, 4rem); line-height: 1; letter-spacing: -.05em; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(1) strong { font-size: clamp(8rem, 15.5vw, 17rem); line-height: .82; letter-spacing: -.09em; font-weight: 200; margin-left: -.04em; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(4) strong { font-size: clamp(3.2rem, 5.7vw, 6.6rem); font-weight: 200; letter-spacing: -.07em; white-space: nowrap; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(6) strong { font-size: clamp(1.9rem, 2.9vw, 3.3rem); letter-spacing: -.04em; }
+
+html body:not(#_):not(#__):not(#___):not(#____) .graficas { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 130px 0; align-items: center; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > * { grid-column: 1 / -1; margin: 0; }
+/* escena 1: el cuerpo, enorme, delante de su nombre; los músculos se encienden a su lado, sin caja */
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .mapa-caja { grid-column: 1 / 8; grid-row: 1; position: relative; z-index: 1; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .frec-caja { grid-column: 8 / -1; grid-row: 1; background: none; box-shadow: none; border: 0; padding: 0; overflow: visible; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .frec-caja::before, html body:not(#_):not(#__):not(#___):not(#____) .graficas > .frec-caja::after { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .mapa-caja .mapa-cab { position: static; isolation: auto; max-width: none; margin: 0; padding: 0; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none; overflow: visible; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .mapa-caja .mapa-cab::after, html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .mapa-caja .mapa-cab::before { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .mapa-caja .mapa-cab > h3.frec-tit { position: absolute; z-index: -1; left: -.02em; top: 0; margin: 0; display: block; text-align: left; white-space: nowrap; line-height: .84; }
+html body:not(#_):not(#__):not(#___):not(#____) .mapa-caja .frec-tit .ft-1 { display: block; font-size: clamp(6rem, 11.4vw, 13.6rem); letter-spacing: -.02em; color: #10261f; -webkit-text-fill-color: #10261f; -webkit-text-stroke: 1.5px rgba(46, 224, 138, .55); text-shadow: none; filter: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .mapa-caja .frec-tit .ft-2 { display: block; margin-top: .3em; font-size: clamp(.86rem, 1.7vw, 2.1rem); letter-spacing: .22em; padding: 0; color: #dffbec; -webkit-text-fill-color: #dffbec; -webkit-text-stroke: 0; text-shadow: none; filter: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .mapa-caja .mapa-img { width: min(100%, 84vh, 760px); max-width: none; margin: 90px 0 0 4%; }
+html body:not(#_):not(#__):not(#___):not(#____) .mapa-caja .mapa-cab .calor { position: absolute; left: 6%; right: auto; top: auto; bottom: -34px; width: 300px; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .frec-caja #chartMusculos.f3 { --h: clamp(24px, 3.6vh, 34px); --et: 138px; }
+html body:not(#_):not(#__):not(#___):not(#____) .frec-caja .f3-nom { font-size: 11px; }
+html body:not(#_):not(#__):not(#___):not(#____) .frec-caja .f3-val { font-size: 12px; }
+html body:not(#_):not(#__):not(#___):not(#____) .frec-caja > h3.f3-tit { justify-items: start; text-align: left; margin: 0 0 26px; }
+html body:not(#_):not(#__):not(#___):not(#____) .frec-caja .f3-tit .f3-t1 { font-size: clamp(1.9rem, 3.1vw, 3.5rem); }
+html body:not(#_):not(#__):not(#___):not(#____) .frec-caja .f3-tit .f3-t2 { font-size: clamp(.9rem, 1.2vw, 1.3rem); }
+/* escena 2: la línea de días cruza la pantalla entera */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .graficas > .sem-caja { margin: 0 calc(-1 * var(--margen)); width: auto; padding: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .sem-caja > h3#tSemanas { position: absolute; z-index: 3; left: var(--margen); top: 40px; margin: 0; font-size: 1.25rem; letter-spacing: -.02em; text-transform: none; text-align: left; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .sem-caja .chart { max-width: none; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-card { max-width: none; aspect-ratio: 1600 / 700; margin: 0; border-radius: 0; box-shadow: none;
+  background: radial-gradient(60% 46% at 62% 104%, rgba(140, 255, 110, .72), rgba(80, 220, 70, .3) 45%, transparent 78%);
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-card::after { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-card > svg { border-radius: 0; -webkit-clip-path: none; clip-path: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-cab { left: var(--margen); right: var(--margen); top: 9%; font-size: 1rem; padding-top: 34px; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-cab .neon-pill, html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-cab .neon-pill select { font-size: 1rem; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-cab .neon-pill { margin-top: -34px; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-cab .neon-pill select { background-image: none; min-width: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-centro { left: var(--margen); right: auto; top: auto; bottom: 12%; justify-items: start; text-align: left; z-index: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-centro .neon-et { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-centro strong { font-size: clamp(9rem, 19vw, 22rem); line-height: .8; letter-spacing: -.075em; margin-left: -.04em; color: rgba(236, 255, 228, .95); }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-centro .neon-sub { font-size: clamp(1rem, 1.35vw, 1.5rem); margin-top: 22px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .sem-caja details.tabla { margin: -20px 0 0 var(--margen); }
+/* escena 3: el volumen sale de la barra lateral; la tabla, a su derecha */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .graficas > .vol-caja { margin-left: calc(-1 * var(--margen)); padding: 46px 54px 40px var(--margen); border-radius: 0 60px 60px 0; border-left: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .vol-caja > h3 { font-size: 1.25rem; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-card { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: 64px; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-card > :is(.vol-total, .vol-chips, .vol-barras) { grid-column: 1; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-card > .vol-total strong { font-size: clamp(5rem, 9vw, 10rem); font-weight: 200; letter-spacing: -.07em; line-height: .9; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-card > .vol-chips { width: min(100%, 480px); margin: 10px 0 26px; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-barras { height: clamp(300px, 44vh, 440px); gap: 14px; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-col small { font-size: .82rem; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-card > .vol-tabs { grid-column: 2; grid-row: 1; align-self: end; margin: 0; padding: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-card > .vol-tabla { grid-column: 2; grid-row: 2 / 4; margin: 0; padding: 18px 0 0; background: none; border-radius: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-fila { padding-top: 14px; padding-bottom: 14px; font-size: .95rem; }
+/* escena 4: la progresión se va por el borde derecho */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .graficas > .ancho { display: grid; grid-template-columns: minmax(240px, 3.4fr) 8.6fr; column-gap: 50px; align-items: start; margin-right: calc(-1 * var(--margen)); padding: 0; background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; overflow: visible; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .graficas > .ancho::before, html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .graficas > .ancho::after { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .ancho > h3#tEjercicio { grid-column: 1; margin: 0 0 24px; text-align: left; text-transform: none; font-size: clamp(2.4rem, 4vw, 4.6rem); line-height: .96; letter-spacing: -.055em; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .ancho > .campo { grid-column: 1; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .ancho > .chart { grid-column: 2; grid-row: 1 / 9; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .ancho .ola { border-radius: 60px 0 0 60px; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .ancho .chart-nota, html body:not(#_):not(#__):not(#___):not(#____) .graficas > .ancho .ola-pie { margin-right: var(--margen); font-size: .9rem; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .ancho details.tabla { margin-right: var(--margen); }
+
+/* ---------- Perfil: portada de lado a lado, tu nombre como titular y el rango montado sobre ella ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil > .layout { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 30px; align-items: start; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil > .layout > .pf-libre, html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil > .layout > div { display: contents; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-tarjeta { grid-column: 1 / -1; margin: -28px calc(-1 * var(--margen)) 0; height: clamp(440px, 74vh, 760px); padding: 0; border: 0; border-radius: 0; box-shadow: none; text-align: left; background: none; box-sizing: border-box; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-fondo { border-radius: 0; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-fondo::after { background: linear-gradient(90deg, rgba(3, 4, 10, .72), rgba(3, 4, 10, 0) 60%), linear-gradient(transparent 40%, rgba(3, 4, 10, .6)); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-fondo-ctl { top: 26px; right: 30px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-fila { display: contents; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-tarjeta .avatar.pf-av { position: absolute; right: calc(var(--margen) + 2%); top: 11%; width: clamp(230px, 25vw, 400px); height: clamp(230px, 25vw, 400px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-usuario { position: absolute; left: var(--margen); bottom: 214px; max-width: 62%; margin: 0; font: 700 clamp(3rem, 6.4vw, 7.4rem)/.92 -apple-system, system-ui, sans-serif; letter-spacing: -.065em; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-nombre { position: absolute; left: var(--margen); bottom: 172px; font-size: 1.3rem; color: #dfe4f2; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-cifra { position: absolute; bottom: 116px; flex-direction: row; align-items: baseline; gap: 8px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-cifra:first-child { left: calc(var(--margen) + 0px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-cifra:last-child { left: calc(var(--margen) + 170px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-cifra small { font-size: 1rem; color: #c6ccdc; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-btns { position: absolute; left: calc(var(--margen) + 340px); bottom: 104px; margin: 0; display: flex; gap: 12px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-btns button { padding: 14px 26px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rango-card { grid-column: 1 / 9; margin: -58px 0 0; padding-bottom: 20px; border-radius: 38px !important; z-index: 2; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rg-num { padding: 4px 30px 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rg-dig { font-size: clamp(5rem, 8vw, 9rem); line-height: .95; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rg-pista { height: 96px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rg-letras { inset: 0 32px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rg-letras span { font-size: clamp(1.6rem, 2.7vw, 3rem); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rango-card .rg-cab, html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rango-card .rg-pie { padding-left: 30px; padding-right: 30px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mis-insignias { grid-column: 9 / 13; margin: 0; align-self: center; display: flex; justify-content: center; align-items: flex-end; gap: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mis-insignias .ins { flex: 0 1 auto; min-width: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mis-insignias .ins .gema { width: clamp(76px, 8.2vw, 118px); height: auto; aspect-ratio: 1; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mis-insignias .ins:nth-child(1) .gema { width: clamp(112px, 12.2vw, 176px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mis-insignias .ins:nth-child(2) { margin-bottom: 46px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles { order: 1; grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin: 84px 0 70px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador { flex: none; width: auto; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; display: flex; flex-direction: column-reverse; gap: 10px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador::before, html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador::after { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador > span { font: 400 1rem/1.2 -apple-system, system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: #c0c7da; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador strong { font-size: clamp(2rem, 3.1vw, 4rem); font-weight: 200; line-height: .9; letter-spacing: -.055em; white-space: nowrap; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador:nth-child(4) { order: -1; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador:nth-child(4) strong { font-size: clamp(4.2rem, 8vw, 10rem); letter-spacing: -.08em; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador strong small { font-size: 1.1rem; letter-spacing: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-semana { grid-column: 1 / 8; margin: 0; order: 2; align-self: center; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .semana { gap: 12px; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #catVerAbrir { order: 2; grid-column: 8 / 13; margin: 0; align-self: center; min-height: 96px; border-radius: 34px; padding-left: 26px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > :is(section.caja, details.caja, .pf-version) { order: 3; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > section.caja { grid-column: 1 / 13; margin: 60px 0 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > section.caja:not(.pf-admin) { grid-column: 4 / 13; margin-right: calc(-1 * var(--margen)); border-radius: 46px 0 0 46px; padding: 34px calc(var(--margen) + 10px) 34px 44px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > section.caja:not(.pf-admin) > h3 { font-size: clamp(1.9rem, 2.6vw, 2.9rem); letter-spacing: -.045em; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > details.caja { grid-column: 1 / 10; margin: 26px 0 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-version { grid-column: 1 / -1; margin-top: 50px; }
+
+/* ---------- Nutrición: el diario manda; tus metas se asoman por encima ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout { display: block; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > .panel { border-radius: 38px; padding: 30px 34px; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > div { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; margin-top: 30px; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > div > * { grid-column: 1 / -1; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > div > section:nth-of-type(2) { grid-column: 1 / 9; grid-row: 1; margin: 0 0 0 calc(-1 * var(--margen)); padding: 44px 60px 44px calc(var(--margen) + 4px); border-radius: 0 56px 56px 0; border-left: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > div > section:nth-of-type(1) { grid-column: 9 / -1; grid-row: 1; margin: 74px 0 0 -34px; padding: 30px; border-radius: 38px; z-index: 2; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout #tituloHoy { font-size: clamp(2.4rem, 4.2vw, 4.8rem); letter-spacing: -.06em; line-height: 1; margin-bottom: 26px; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout #tituloMetas { font-size: 1.7rem; letter-spacing: -.04em; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout #comNombre { min-height: 128px; padding: 20px 24px; font-size: 1.25rem; line-height: 1.4; border-radius: 28px; }
+
+/* ---------- Atletas: mosaico ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .com-lista { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 250px; grid-auto-flow: dense; gap: 18px; align-content: start; }
 html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .com-lista > :not(.lx-card) { grid-column: 1 / -1; justify-self: start; }
-html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux .lx-card { margin: 0; }
-/* perfil público de otra persona: portada ancha y secciones en dos columnas */
-html body:not(#_):not(#__):not(#___):not(#____) .pl { --pl: min(calc(100vw - 96px), 1180px); --pl-x: calc((100vw - var(--pl)) / 2); }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-hero { height: clamp(300px, 44vh, 460px); }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-media { left: var(--pl-x); width: var(--pl); margin-left: 0; border-radius: 0 0 34px 34px; }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-velo { left: var(--pl-x); right: var(--pl-x); }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-av { left: calc(var(--pl-x) + 28px); width: 148px; height: 148px; bottom: -64px; }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-cifras { left: calc(var(--pl-x) + 210px); right: auto; width: 470px; }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-cuerpo { max-width: none; width: var(--pl); padding: 92px 28px 60px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; align-items: start; }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-cuerpo > :not(.pl-ed) { grid-column: 1 / -1; }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-fila { justify-content: flex-start; gap: 28px; }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-fila .pl-nomreal { max-width: none; font-size: 1.7rem; }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-fila .pl-pild { position: static; transform: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .com-lista { grid-template-rows: auto; }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux .lx-card { margin: 0; width: auto; height: 100%; min-height: 0; aspect-ratio: auto; grid-column: span 5; transition: transform .5s cubic-bezier(.16, 1, .3, 1); }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux .lx-card.m0 { grid-column: span 7; grid-row: span 2; }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux .lx-card.m4 { grid-column: span 7; }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux .lx-card:hover { transform: translateY(-6px); }
+
+/* ---------- Perfil público: portada completa y capítulos que cambian de lado ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .pl { --pl-x: max(56px, calc((100vw - 1420px) / 2)); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-hero { height: clamp(420px, 72vh, 780px); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-media { left: 0; width: 100%; margin-left: 0; border-radius: 0; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-velo { left: 0; right: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-av { left: auto; right: calc(var(--pl-x) + 2%); width: clamp(220px, 22vw, 340px); height: clamp(220px, 22vw, 340px); bottom: -70px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-cifras { left: var(--pl-x); right: auto; bottom: 0; width: auto; display: flex; gap: 46px; text-align: left; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-cifras .pl-cifra { text-align: left; align-items: flex-start; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-cifras .pl-cifra strong { font-size: 2.2rem; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-cuerpo { max-width: none; width: auto; padding: 46px var(--pl-x) 90px; box-sizing: border-box; display: block; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-fila { justify-content: flex-start; align-items: center; gap: 34px; max-width: calc(100% - 26vw); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-fila .pl-nomreal, html body:not(#_):not(#__):not(#___):not(#____) .pl-nomreal { max-width: none; font-size: clamp(3rem, 6.2vw, 7rem); line-height: .94; letter-spacing: -.06em; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-fila .pl-pild { position: static; transform: none; flex: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed { display: grid; grid-template-columns: minmax(0, 4.4fr) minmax(0, 7.6fr); column-gap: 60px; align-items: start; margin: 130px 0 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed::before { left: calc(-1 * var(--pl-x)); right: calc(-1 * var(--pl-x)); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-velo { -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed.alt { grid-template-columns: minmax(0, 7.6fr) minmax(0, 4.4fr); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed > * { grid-column: 2; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed > .pl-ed-cab { grid-column: 1; grid-row: 1 / 4; display: block; margin: 0; position: sticky; top: 90px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed.alt > * { grid-column: 1; grid-row: 1; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed.alt > .pl-ed-cab { grid-column: 2; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-cab h3 { font-size: clamp(3.4rem, 6.6vw, 7.6rem); line-height: .9; letter-spacing: -.07em; font-weight: 300; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-cab small { display: block; max-width: 22em; margin-top: 24px; font-size: 1rem; line-height: 1.5; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-flecha { margin-top: 26px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-medidores { grid-template-columns: 1.4fr 1fr; align-items: end; gap: 30px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-medidor-g { max-width: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-medidor-c { font-size: clamp(2.6rem, 5vw, 5.4rem); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-medidor:last-child .pl-medidor-c { font-size: clamp(2rem, 3.6vw, 3.9rem); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-medidor figcaption { font-size: .95rem; margin-top: 16px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card { padding: 26px 28px; border-radius: 30px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card strong { font-size: clamp(3rem, 5vw, 5.4rem); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card p { font-size: .98rem; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-recs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-recs > .rec { grid-column: span 2; min-height: 200px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-recs > .rec:nth-child(1) { grid-column: span 4; grid-row: span 2; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-recs > .rec:nth-child(n + 4) { grid-column: span 3; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-recs > .rec strong { font-size: 2.3rem; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-recs > .rec:nth-child(1) strong { font-size: clamp(5rem, 9vw, 9.6rem); letter-spacing: -.08em; margin-top: 40px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-recs > .rec:nth-child(1) p { font-size: 1.4rem; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-ins { grid-template-columns: 1.5fr 1fr .8fr; align-items: end; gap: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card.ins { border: 0; background: none; padding: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card.ins > .pl-punto { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card.ins i { width: 78%; height: auto; aspect-ratio: 1; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card.ins strong { font-size: clamp(2.4rem, 4vw, 4.4rem); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card.mapa { border: 0; background: none; padding: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card.mapa > .pl-punto { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card.mapa .mapa-img { max-width: none; width: min(100%, 92vh); }
 
 /* ---------- Navegadores sin color-mix (Chrome 109, el último de Windows 7): el mismo color sin mezclar ---------- */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {

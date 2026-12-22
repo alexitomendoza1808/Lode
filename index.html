@@ -13,6 +13,7 @@
   document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && /^(\+|=|-|_|0)$/.test(e.key)) e.preventDefault(); });
 })();
 </script>
+<script src="escritorio.js"></script>
 <script>
 /* Sonido de LODE: se mezcla con tu música (Spotify, etc.) en vez de pausarla, y se puede apagar en Perfil. */
 (function () {
@@ -2837,6 +2838,28 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
 #perfilRegistro .reg-mas { display: block; width: 100%; margin-top: 14px; }
 #perfilRegistro .sesion { content-visibility: auto; contain-intrinsic-size: auto 320px; }
 </style>
+<style id="estilo-ingreso">
+/* v253 · ventana para iniciar sesión */
+.ingreso{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:20px;background:rgba(2,3,9,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.ingreso[hidden]{display:none}
+.ing-caja{position:relative;width:min(100%,440px);max-height:92vh;overflow:auto;box-sizing:border-box;padding:38px 34px 30px;border-radius:34px;color:#f5f5f7;font-family:-apple-system,system-ui,sans-serif;background:radial-gradient(90% 60% at 0 0,rgba(47,110,255,.34),transparent 70%),radial-gradient(80% 55% at 100% 100%,rgba(255,50,60,.26),transparent 70%),#0b0c14;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.3),0 40px 90px -20px #000}
+.ing-caja h2{margin:0 40px 12px 0;font:600 2.1rem/1.05 -apple-system,system-ui,sans-serif;letter-spacing:-.035em;text-transform:none;color:#fff;overflow-wrap:anywhere}
+.ing-intro{margin:0 0 22px;font-size:.98rem;line-height:1.45;color:rgba(235,238,250,.76)}
+.ing-x{position:absolute;top:22px;right:22px;width:40px;height:40px;border:0;border-radius:50%;color:#fff;font-size:15px;background:rgba(255,255,255,.1);cursor:pointer}
+.ing-cuerpo form{display:grid;gap:16px}
+.ing-cuerpo label{display:grid;gap:7px;margin:0;font:500 .86rem -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:rgba(235,238,250,.8)}
+.ing-cuerpo input[type=text],.ing-cuerpo input[type=password]{width:100%;box-sizing:border-box;height:52px;padding:0 18px;border:0;border-radius:16px;outline:0;color:#fff;font:500 1rem -apple-system,system-ui,sans-serif;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.ing-cuerpo input:focus{box-shadow:inset 0 0 0 2px #6cb4ff}
+.ing-fila{position:relative;display:block}.ing-fila input{padding-right:84px!important}
+.ing-fila button{position:absolute;right:8px;top:8px;height:36px;padding:0 13px;border:0;border-radius:11px;color:#fff;font:600 .82rem -apple-system,system-ui,sans-serif;background:rgba(255,255,255,.13);cursor:pointer}
+.ing-entrar{width:100%;height:54px;margin-top:4px;border:0;border-radius:999px;color:#0b0b0f;font:650 1.02rem -apple-system,system-ui,sans-serif;background:linear-gradient(#fff,#dfe3ee);cursor:pointer}
+.ing-entrar:disabled{opacity:.55}
+.ing-sec{display:block;margin:16px auto 0;padding:10px 16px;border:0;border-radius:999px;color:rgba(235,238,250,.8);font:500 .92rem -apple-system,system-ui,sans-serif;background:none;cursor:pointer}
+.ing-sec:hover{color:#fff;background:rgba(255,255,255,.08)}
+.ing-cuerpo details{margin-top:18px;font-size:.92rem;color:rgba(235,238,250,.8)}.ing-cuerpo summary{cursor:pointer}
+.ing-pasos{margin:14px 0 20px;padding-left:22px;line-height:1.5;font-size:.95rem}.ing-pasos li{margin:0 0 8px}
+.ing-caja .estado{margin:0}
+</style>
 </head>
 <body>
 <div class="bienvenida" id="bienvenida">
@@ -2930,6 +2953,9 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
     <h1 class="logo-lode"><img src="logo-lode-o.webp" alt="LODE" width="984" height="237" decoding="async"></h1>
   </header>
 
+  <div class="ingreso" id="ingreso" role="dialog" aria-modal="true" aria-labelledby="ingresoTit" hidden>
+    <div class="ing-caja"><button type="button" class="ing-x" id="ingresoCerrar" aria-label="Cerrar">✕</button><h2 id="ingresoTit">Inicia sesión</h2><div class="ing-cuerpo" id="ingresoCuerpo"></div></div>
+  </div>
   <div class="ep-pantalla" id="editarPerfil" role="dialog" aria-modal="true" aria-labelledby="epTitulo" hidden>
   <header class="ep-cab">
     <button type="button" class="ep-atras" id="epAtras" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -3927,6 +3953,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
   const PREFIJO = 'lode.';
   const CACHE = {};
   const NUBE = { col: null, docs: {}, ultimo: {}, colas: {}, timers: {}, error: false, pendiente: false };
+  const CTA = { alEscribir: null, aplicando: false, error: '' }; // v253 (ver «CUENTA EN VARIOS DISPOSITIVOS»)
   const SOLO_LOCAL = new Set([PREFIJO + 'ia.v1', PREFIJO + 'catalogoGlobal.v1']); // v219: los cambios del catálogo publicados llegan del servidor, no de tu cuenta
   const idDoc = (clave) => clave.replace(PREFIJO, '').replace(/\.v\d+$/, '');
   function canon(v) { // JSON con claves ordenadas, para comparar sin falsos cambios
@@ -3949,6 +3976,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
       else localStorage.setItem(clave, JSON.stringify(valor));
     } catch (e) { ok = false; }
     if (NUBE.col && !SOLO_LOCAL.has(clave)) programarSubida(clave);
+    if (CTA.alEscribir) CTA.alEscribir(clave); // v253: cuenta en varios dispositivos
     $('avisoStorage').hidden = ok || !!NUBE.col;
     return ok || !!NUBE.col;
   }
@@ -7636,6 +7664,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     let tocando = false;
     const empezar = () => { tocando = true; chipsToque = true; }, soltar = () => { tocando = false; };
     c.addEventListener('touchstart', empezar, { passive: true }); c.addEventListener('pointerdown', empezar);
+    c.addEventListener('lode-desliza', () => { chipsToque = true; tocando = false; }); // computadora: rueda y arrastre (escritorio.js)
     c.addEventListener('touchend', soltar, { passive: true }); c.addEventListener('touchcancel', soltar, { passive: true }); c.addEventListener('pointerup', soltar);
     c.addEventListener('scroll', () => {
       if (chipsAuto || !estudioMontado || !vivo || !chipsToque) return;
@@ -9308,7 +9337,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const rs = registros.filter((r) => r.fecha >= ini && r.fecha < fin);
       sem.push({ ini, dias: new Set(rs.map((r) => diaClave(r.fecha))).size, series: rs.reduce((a, r) => a + r.series, 0) });
     }
-    const W = 800, H = 1000, n = sem.length, x0 = 70, x1 = 730, yAbajo = 640, yArriba = 250;
+    const ancha = PC.matches; // computadora: panorámica, de lado a lado
+    const W = ancha ? 1600 : 800, H = ancha ? 700 : 1000, n = sem.length, x0 = ancha ? 110 : 70, x1 = ancha ? 1490 : 730, yAbajo = ancha ? 520 : 640, yArriba = ancha ? 150 : 250;
     const mx = Math.max(3, ...sem.map((x) => x.dias));
     const P = sem.map((x, i) => [x0 + (i / (n - 1)) * (x1 - x0), yAbajo - (x.dias / mx) * (yAbajo - yArriba)]);
     // curva suave (Catmull-Rom) que sigue de orilla a orilla
@@ -9329,7 +9359,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const gh = svgEl('linearGradient', { id: id + 'h', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
     svgEl('stop', { offset: 0, 'stop-color': '#b6ff9a', 'stop-opacity': .55 }, gh); svgEl('stop', { offset: 1, 'stop-color': '#b6ff9a', 'stop-opacity': 0 }, gh);
     let iMax = 0; sem.forEach((x, i) => { if (x.dias >= sem[iMax].dias) iMax = i; });
-    P.forEach(([x, y]) => svgEl('rect', { x: x - 0.9, y, width: 1.8, height: 900 - y, fill: 'url(#' + id + 'h)' }, svg));   // hilos hacia abajo
+    P.forEach(([x, y]) => svgEl('rect', { x: x - 0.9, y, width: 1.8, height: (ancha ? 690 : 900) - y, fill: 'url(#' + id + 'h)' }, svg));   // hilos hacia abajo
     svgEl('path', { d, fill: 'none', stroke: '#6dff4f', 'stroke-width': 16, opacity: .55, filter: 'url(#' + id + 'g)' }, svg);
     svgEl('path', { d, fill: 'none', stroke: '#84ff62', 'stroke-width': 7, 'stroke-linecap': 'round' }, svg);
     svgEl('path', { d, fill: 'none', stroke: '#d9ffc9', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: .55 }, svg);
@@ -9365,6 +9395,20 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     card.setAttribute('aria-label', 'Días entrenados por semana: ' + sem.map((x) => fechaCorta(x.ini) + ' ' + x.dias).join(', ') + '. ' + cifra + ' ' + sub + '.');
     card.append(cab, centro);
     cont.append(card);
+    if (cont._neoIO) { cont._neoIO.disconnect(); cont._neoIO = null; }
+    if (ancha && svg.animate && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const trazos = [...svg.querySelectorAll(':scope > path')], hilos = [...svg.querySelectorAll(':scope > rect')], puntos = [...svg.querySelectorAll(':scope > g')];
+      trazos.forEach((p) => p.setAttribute('pathLength', '1'));
+      puntos.forEach((g) => { g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center'; });
+      cont._neoIO = new IntersectionObserver((e) => {
+        if (!e[0].isIntersecting) return;
+        const op = (delay, duration) => ({ delay, duration, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
+        trazos.forEach((p) => p.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1900, easing: 'cubic-bezier(.45, .05, .2, 1)', fill: 'backwards' }));
+        hilos.forEach((h, i) => h.animate([{ opacity: 0 }, { opacity: 1 }], op(200 + i / n * 1500, 700)));
+        puntos.forEach((g, i) => g.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.35)', offset: .6 }, { opacity: 1, transform: 'none' }], op(200 + i / n * 1500, 600)));
+      }, { threshold: .4 });
+      cont._neoIO.observe(card);
+    }
     tablaDatos(cont, ['Semana del', 'Días'], sem.map((x) => [fechaCorta(x.ini), String(x.dias)]));
   }
 
@@ -10354,7 +10398,7 @@ void main(){
   }
   // ¿Toca recordar la copia? Tras 3 entrenos sin ninguna copia, o 10 entrenos / 14 días desde la última
   function tocaCopia() {
-    if (NUBE.col) return false; // con la cuenta conectada los datos ya se guardan fuera del teléfono
+    if (NUBE.col || (pp && pp.multi && pp.syncDatos)) return false; // con la cuenta conectada los datos ya se guardan fuera del teléfono
     const c = infoCopia(), n = sesionesMeta.length, ahora = Date.now();
     if (c.pos && ahora < c.pos) return false;
     if (!c.t) return n >= 3;
@@ -10980,11 +11024,11 @@ void main(){
     if (!caja) return;
     const cv = document.createElement('canvas'); cv.className = 'seis-lienzo'; cv.setAttribute('aria-hidden', 'true'); caja.prepend(cv);
     const ctx = cv.getContext('2d'), bajo = document.createElement('canvas'), bc = bajo.getContext('2d');
-    // teléfono: 2 columnas × 3 filas; computadora: 3 × 2 y más bajas (mismas medidas que .seis-fondo en escritorio.css)
+    // teléfono: 2 columnas × 3 filas; computadora: cada uno con su ancho y su alto (mismas medidas que .seis-fondo en escritorio.css)
     const CW = 335, RAD = 30, ESC = 8;
     let W0, H0, CAJAS, CH;
     const geometria = () => {
-      if (PC.matches) { W0 = 1069; H0 = 390; CH = 173; CAJAS = [[12, 12], [367, 12], [722, 12], [12, 205], [367, 205], [722, 205]]; }
+      if (PC.matches) { W0 = 1069; H0 = 470; CAJAS = [[12, 12, 334, 446], [366, 288, 206, 170], [592, 288, 206, 170], [366, 12, 432, 256], [818, 12, 239, 186], [818, 218, 239, 240]]; }
       else { W0 = 712; H0 = 984; CH = 307; CAJAS = [[12, 12], [367, 12], [12, 339], [367, 339], [12, 668], [367, 668]]; }
       bajo.width = Math.ceil(W0 / ESC); bajo.height = Math.ceil(H0 / ESC);
     };
@@ -11000,7 +11044,7 @@ void main(){
       const nw = Math.round(r.width * d), nh = Math.round(r.height * d);
       if (nw > 0 && nh > 0 && (nw !== w || nh !== h)) { geometria(); w = cv.width = nw; h = cv.height = nh; s = w / W0; }
     };
-    const caminoCaja = (x, y) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x * s, y * s, CW * s, CH * s, RAD * s); else ctx.rect(x * s, y * s, CW * s, CH * s); };
+    const caminoCaja = (x, y, cw, ch) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x * s, y * s, cw * s, ch * s, RAD * s); else ctx.rect(x * s, y * s, cw * s, ch * s); };
     function mover(dt, t) {
       bolas.forEach((b) => {
         b.a += Math.sin(t * .00031 + b.f) * .9 * dt + Math.sin(t * .00113 + b.f * 2) * .5 * dt;   // rumbo que cambia al azar, suave
@@ -11025,18 +11069,18 @@ void main(){
       });
       ctx.clearRect(0, 0, w, h);
       ctx.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
-      CAJAS.forEach(([x, y]) => {
-        ctx.save(); caminoCaja(x, y); ctx.clip();
+      CAJAS.forEach(([x, y, cw = CW, ch = CH]) => {
+        ctx.save(); caminoCaja(x, y, cw, ch); ctx.clip();
         ctx.drawImage(bajo, 0, 0, w, h);
         // vidrio mate: velo claro arriba, sombra suave abajo
-        const v = ctx.createLinearGradient(0, y * s, 0, (y + CH) * s);
+        const v = ctx.createLinearGradient(0, y * s, 0, (y + ch) * s);
         v.addColorStop(0, 'rgba(255,255,255,.07)'); v.addColorStop(.45, 'rgba(255,255,255,.015)'); v.addColorStop(1, 'rgba(0,0,0,.22)');
-        ctx.fillStyle = v; ctx.fillRect(x * s, y * s, CW * s, CH * s);
+        ctx.fillStyle = v; ctx.fillRect(x * s, y * s, cw * s, ch * s);
         // canto del cristal: luz arriba, tenue abajo
-        const e = ctx.createLinearGradient(0, y * s, 0, (y + CH) * s);
+        const e = ctx.createLinearGradient(0, y * s, 0, (y + ch) * s);
         e.addColorStop(0, 'rgba(235,244,255,.75)'); e.addColorStop(.25, 'rgba(200,220,255,.22)'); e.addColorStop(.8, 'rgba(200,220,255,.12)'); e.addColorStop(1, 'rgba(220,235,255,.4)');
-        ctx.lineWidth = 3.2 * s; ctx.strokeStyle = e; caminoCaja(x, y); ctx.stroke();
-        ctx.lineWidth = 9 * s; ctx.strokeStyle = 'rgba(255,255,255,.035)'; caminoCaja(x, y); ctx.stroke();
+        ctx.lineWidth = 3.2 * s; ctx.strokeStyle = e; caminoCaja(x, y, cw, ch); ctx.stroke();
+        ctx.lineWidth = 9 * s; ctx.strokeStyle = 'rgba(255,255,255,.035)'; caminoCaja(x, y, cw, ch); ctx.stroke();
         ctx.restore();
       });
     }
@@ -11402,7 +11446,7 @@ void main(){
   }
   let sincronizando = null;
   async function sincronizarPerfil(silencioso) {
-    if (!pp) return;
+    if (!pp || pp.espera) return; // v253: recién entrado y sin datos todavía: publicaría el perfil a cero
     if (sincronizando) return sincronizando;
     sincronizando = (async () => {
       try {
@@ -11593,7 +11637,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v252'; // igual que APP en sw.js
+  const VERSION_APP = 'v253'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -12767,13 +12811,10 @@ void main(){
       rec.append(el('p', 'Si guardaste una copia de seguridad, también puedes restaurarla en Progreso → Importar o exportar registros: trae tu perfil con ella.', 'nota'));
       fr.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const cod = ic.value.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
         estadoPP('Comprobando…');
         try {
-          const r = await apiPerfil('/perfil/yo', { codigo: cod });
-          pp = { usuario: r.usuario, codigo: cod, publico: r.publico, mapa: true, records: true, bio: '' };
-          guardarPP(); await sincronizarPerfil(true);
-          estadoPP('Perfil @' + r.usuario + ' recuperado ✓', 'ok'); pintarPerfilPublico();
+          await entrarCuenta(iu.value, ic.value);
+          estadoPP('Entraste como @' + pp.usuario + ' ✓', 'ok'); if (pp.espera) abrirIngreso();
         } catch (err) { estadoPP(err.message, 'mal'); }
       });
       rec.append(fr);
@@ -12789,9 +12830,10 @@ void main(){
     sw.append(
       interruptor('Perfil visible para otros', pp.publico !== false, (v) => { pp.publico = v; guardarPP(); sincronizarPerfil(); pintarPerfilPublico(); }),
       interruptor('Mostrar mi mapa corporal', pp.mapa !== false, (v) => { pp.mapa = v; guardarPP(); sincronizarPerfil(); }),
-      interruptor('Mostrar mis mejores marcas', pp.records !== false, (v) => { pp.records = v; guardarPP(); sincronizarPerfil(); })
+      interruptor('Mostrar mis mejores marcas', pp.records !== false, (v) => { pp.records = v; guardarPP(); sincronizarPerfil(); }),
+      interruptor('Usar mi cuenta en otros dispositivos', !!pp.multi, ponerMulti)
     );
-    c.append(sw);
+    c.append(sw, el('p', pp.multi ? 'Tus entrenos, rutinas y comidas se guardan cifrados en tu cuenta. Para entrar en otro dispositivo usa tu usuario y tu código de recuperación.' : 'Enciéndelo para ver tus entrenos también en la computadora. Se guardan cifrados: solo tu código los abre.', 'nota'));
     const bio = el('textarea'); bio.maxLength = 140; bio.rows = 2; bio.placeholder = 'Una frase sobre ti (opcional)'; bio.value = pp.bio || ''; bio.setAttribute('aria-label', 'Descripción');
     bio.addEventListener('change', () => { pp.bio = bio.value.replace(/\s+/g, ' ').trim().slice(0, 140); guardarPP(); sincronizarPerfil(); });
     c.append(bio);
@@ -12841,7 +12883,7 @@ void main(){
     const bBor = el('button', 'Eliminar mi perfil público', 'btn-borrar peq'); bBor.type = 'button';
     bBor.addEventListener('click', async () => {
       if (!await confirmar('¿Eliminar @' + pp.usuario + '? Desaparece de las búsquedas y el usuario queda libre. Tus entrenos en ' + APARATO + ' no se tocan.', 'Eliminar')) return;
-      try { await apiPerfil('/perfil/borrar', { codigo: pp.codigo, body: {} }); pp = null; guardarPP(); estadoPP('Perfil eliminado.', 'ok'); pintarPerfilPublico(); }
+      try { await apiPerfil('/perfil/borrar', { codigo: pp.codigo, body: {} }); pp = null; guardarPP(); escribir(K_CTA, null); pintarCuenta(); estadoPP('Perfil eliminado.', 'ok'); pintarPerfilPublico(); }
       catch (e) { estadoPP(e.message, 'mal'); }
     });
     c.append(bBor);
@@ -13345,11 +13387,12 @@ void main(){
   }
   async function pintarNombreLux(card) {
     const caja = card.querySelector('.lx-vidrio'); if (!caja) return;
-    const fs = tamanoNombreLux(), ancho = Math.max(60, (card.clientWidth || $('comLista').clientWidth || 360) - 28);
+    let fs = tamanoNombreLux(); const ancho = Math.max(60, (card.clientWidth || $('comLista').clientWidth || 360) - 28);
     try { if (document.fonts && document.fonts.load) await document.fonts.load(FUENTE_VIDRIO(fs)); } catch (e) { /* nada */ }
     const x = document.createElement('canvas').getContext('2d'); if (!x) return;
     x.font = FUENTE_VIDRIO(fs);
     const ops = card._nom || [card.dataset.u];
+    if (PC.matches) { fs = 150; x.font = FUENTE_VIDRIO(fs); fs = Math.max(46, Math.min(150, Math.floor(fs * ancho / (x.measureText(ops[0]).width + fs * 0.1)) - 1)); x.font = FUENTE_VIDRIO(fs); } // v253: en la computadora el nombre llena la tarjeta
     let t = ops.find((o) => x.measureText(o).width + fs * 0.1 <= ancho) || ops[ops.length - 1];
     if (x.measureText(t).width + fs * 0.1 > ancho) { while (t.length > 2 && x.measureText(t + '…').width + fs * 0.1 > ancho) t = t.slice(0, -1); t += '…'; }
     const m = await mascaraTexto(t, fs);
@@ -13364,7 +13407,7 @@ void main(){
     if (!q) lista.append(el('p', 'Los más destacados', 'com-sub'));
     if (!perfiles.length) { lista.append(el('p', q ? 'Nadie coincide con «' + q + '».' : 'Todavía no hay perfiles públicos. ¡Sé el primero!', 'nota')); return; }
     perfiles.forEach((p, k) => {
-      const card = el('article', null, 'lx-card'); card.tabIndex = 0; card.setAttribute('role', 'button');
+      const card = el('article', null, 'lx-card m' + (k % 5)); card.tabIndex = 0; card.setAttribute('role', 'button');
       card.style.setProperty('--i', String(Math.min(k, 6)));
       card.style.setProperty('--rc', (p.rango && p.rango.c) || '#9a9a8f');
       ponerTema(card, pp && pp.usuario === p.usuario && temaValido(pp.tema) ? pp.tema : p.tema);
@@ -14154,6 +14197,247 @@ void main(){
       avisoNube('No se pudo conectar con tu cuenta: los cambios se guardan solo en este dispositivo.');
     });
   })();
+
+  /* ====================================================================
+     CUENTA EN VARIOS DISPOSITIVOS (v253)
+     Se entra con el usuario y el código de recuperación. Los datos viajan cifrados con una llave que sale de ese
+     código (el servidor solo guarda un bloque que no puede leer) y se combinan de tres vías: lo último que se
+     sincronizó aquí, lo de este dispositivo y lo de la cuenta. Así, lo que se añade, cambia o borra en cada lado se respeta.
+       pp.multi  = la sincronización está encendida en este dispositivo
+       pp.espera = se entró, pero la cuenta aún no tiene datos: ni se suben los de aquí ni se publica el perfil (saldría a cero)
+     ==================================================================== */
+  const K_CTA = 'lode.cuenta.base.v1'; // { u, v, h: { clave: huella } } de la última sincronización
+  const AJ_LOCALES = new Set(['avisos']); // las notificaciones son de cada dispositivo
+  const CTA_CLAVES = new Set([CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_AJ, K_SES, K_EJ, K_FUS_PROPIAS, 'lode.academia.v1', K_PP]);
+  const huella = (s) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  function ctaAplanar() { // todo lo del usuario como «clave → valor»
+    const m = new Map(), pon = (k, v) => { if (v !== undefined && v !== null) m.set(k, v); };
+    registros.forEach((r) => pon('r:' + r.id, r));
+    rutinas.forEach((r) => pon('t:' + r.id, r));
+    if (rutinas.length) pon('o:rutinas', rutinas.map((r) => r.id));
+    sesionesMeta.forEach((s) => pon('s:' + s.id, s));
+    Object.keys(comidas).forEach((dia) => (Array.isArray(comidas[dia]) ? comidas[dia] : []).forEach((c) => { if (c && c.id) pon('c:' + dia + ':' + c.id, c); }));
+    EJ_PROPIOS.forEach((x) => pon('e:' + normalizar(x.n), { id: x.id, n: x.n, e: x.e, p: x.p, s: x.s, c: x.c, img: x.img }));
+    Object.keys(usuario).forEach((k) => pon('u:' + k, usuario[k]));
+    Object.keys(ajustes).forEach((k) => { if (!AJ_LOCALES.has(k)) pon('a:' + k, ajustes[k]); });
+    if (Object.keys(perfil || {}).length) pon('p:perfil', perfil);
+    pon('x:academia', leer('lode.academia.v1', null)); pon('x:fusiones', leer(K_FUS_PROPIAS, null));
+    ['publico', 'mapa', 'records', 'bio', 'tema'].forEach((k) => pon('pp:' + k, pp[k]));
+    return m;
+  }
+  function ctaAplicar(m) { // el camino contrario: guarda y repinta
+    const de = (pre) => [...m].filter(([k]) => k.startsWith(pre)).map(([k, v]) => [k.slice(pre.length), JSON.parse(JSON.stringify(v))]);
+    const obj = (pre) => { const o = {}; de(pre).forEach(([k, v]) => { o[k] = v; }); return o; };
+    const orden = m.get('o:rutinas') || [], pos = (r) => { const i = orden.indexOf(r.id); return i < 0 ? 1e6 : i; };
+    const com = {};
+    de('c:').forEach(([k, v]) => { const dia = k.slice(0, 10); (com[dia] = com[dia] || []).push(v); });
+    Object.values(com).forEach((l) => l.sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || ''))));
+    CTA.aplicando = true;
+    try {
+      escribir(CLAVE, de('r:').map((x) => x[1]).sort((a, b) => (b.fecha || 0) - (a.fecha || 0)));
+      escribir(K_RUT, de('t:').map((x) => x[1]).sort((a, b) => pos(a) - pos(b)));
+      escribir(K_SES, de('s:').map((x) => x[1]).sort((a, b) => a.inicio - b.inicio));
+      escribir(K_COMIDAS, com);
+      escribir(K_EJ, de('e:').map((x) => x[1]));
+      escribir(K_USUARIO, obj('u:'));
+      const locales = {}; AJ_LOCALES.forEach((k) => { if (ajustes[k] !== undefined) locales[k] = ajustes[k]; });
+      escribir(K_AJ, Object.assign(obj('a:'), locales));
+      escribir(K_PERFIL, m.get('p:perfil') || {});
+      if (m.has('x:academia')) escribir('lode.academia.v1', m.get('x:academia'));
+      if (m.has('x:fusiones')) { escribir(K_FUS_PROPIAS, m.get('x:fusiones')); FUS_PROP = null; }
+      ['publico', 'mapa', 'records', 'bio', 'tema'].forEach((k) => { if (m.has('pp:' + k)) pp[k] = m.get('pp:' + k); else delete pp[k]; });
+      guardarPP();
+      aplicarDatos();
+    } finally { CTA.aplicando = false; }
+  }
+  function ctaCombinar(base, aqui, alla) { // base: huellas de la última vez (null = primera vez en este dispositivo)
+    const out = new Map(), claves = new Set([...aqui.keys(), ...alla.keys()]);
+    claves.forEach((k) => {
+      const a = aqui.get(k), b = alla.get(k), h = base ? base[k] : undefined;
+      const ca = a === undefined ? '' : huella(canon(a)), cb = b === undefined ? '' : huella(canon(b));
+      if (ca === cb) { out.set(k, a); return; }
+      if (h === undefined) { out.set(k, b !== undefined ? b : a); return; } // nuevo en un lado (o en los dos: manda la cuenta)
+      if (ca === h) { if (b !== undefined) out.set(k, b); return; }          // aquí no cambió: vale lo de la cuenta (también si lo borró)
+      if (cb === h) { if (a !== undefined) out.set(k, a); return; }          // en la cuenta no cambió: vale lo de aquí
+      out.set(k, a !== undefined ? a : b);                                   // cambió en los dos: lo de aquí; un cambio gana a un borrado
+    });
+    const ids = [...out.keys()].filter((k) => k.startsWith('t:')).map((k) => k.slice(2));
+    if (ids.length) { const o = (out.get('o:rutinas') || []).filter((i) => ids.includes(i)); ids.forEach((i) => { if (!o.includes(i)) o.push(i); }); out.set('o:rutinas', o); } else out.delete('o:rutinas');
+    return out;
+  }
+  const ctaHuellas = (m) => { const h = {}; m.forEach((v, k) => { h[k] = huella(canon(v)); }); return h; };
+  const ctaIgual = (a, b) => { const x = ctaHuellas(a), y = ctaHuellas(b), kx = Object.keys(x); return kx.length === Object.keys(y).length && kx.every((k) => x[k] === y[k]); };
+
+  /* cifrado: AES-GCM con una llave derivada del código. Primer byte: 1 = comprimido, 0 = sin comprimir */
+  let ctaLlaveDe = '', ctaLlaveP = null;
+  function ctaLlave() {
+    const c = pp.codigo.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+    if (ctaLlaveDe === c) return ctaLlaveP;
+    ctaLlaveDe = c; const en = new TextEncoder();
+    ctaLlaveP = crypto.subtle.importKey('raw', en.encode(c), 'HKDF', false, ['deriveKey']).then((k) =>
+      crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: en.encode('lode-cuenta'), info: en.encode('datos-v1') }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
+    return ctaLlaveP;
+  }
+  const ctaFlujo = async (bytes, tr) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(tr)).arrayBuffer());
+  async function ctaCifrar(m) {
+    let b = new TextEncoder().encode(JSON.stringify([...m])), marca = 0;
+    if (window.CompressionStream) { b = await ctaFlujo(b, new CompressionStream('gzip')); marca = 1; }
+    const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await ctaLlave(), b));
+    const t = new Uint8Array(13 + c.length); t[0] = marca; t.set(iv, 1); t.set(c, 13);
+    let s = ''; for (let i = 0; i < t.length; i += 32768) s += String.fromCharCode.apply(null, t.subarray(i, i + 32768));
+    return btoa(s);
+  }
+  async function ctaDescifrar(s) {
+    if (!s) return new Map();
+    const t = Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    let b;
+    try { b = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: t.slice(1, 13) }, await ctaLlave(), t.slice(13))); }
+    catch (e) { throw new Error('No se pudieron abrir los datos de tu cuenta con este código.'); }
+    if (t[0] === 1) {
+      if (!window.DecompressionStream) throw new Error('Este navegador es muy antiguo para abrir tu cuenta. Actualízalo y vuelve a intentarlo.');
+      b = await ctaFlujo(b, new DecompressionStream('gzip'));
+    }
+    return new Map(JSON.parse(new TextDecoder().decode(b)));
+  }
+
+  let ctaEnCurso = null, ctaT = 0;
+  // Devuelve true si quedó al día. Nunca borra ni pisa nada si algo falla a la mitad.
+  function ctaSincronizar(subirAunqueEspere) {
+    if (ctaEnCurso) return ctaEnCurso;
+    if (!pp || !pp.multi || !window.crypto || !crypto.subtle) return Promise.resolve(false);
+    ctaEnCurso = (async () => {
+      const cod = pp.codigo, mia = () => pp && pp.multi && pp.codigo === cod;
+      try {
+        let base = leer(K_CTA, null); if (!base || base.u !== huella(cod)) base = null;
+        let r = await apiPerfil('/perfil/datos?v=' + (base ? base.v : -1), { codigo: cod });
+        for (let vuelta = 0; vuelta < 5; vuelta++) {
+          if (!mia() || vivo) return false; // en pleno entreno no se cambia nada: se retoma al terminar
+          if (r.usuario && r.usuario !== pp.usuario) { pp.usuario = r.usuario; guardarPP(); } // lo cambiaste en el otro dispositivo
+          if (!r.v && pp.espera && !subirAunqueEspere) { CTA.error = ''; return false; }
+          let alla;
+          if (r.igual) { // la cuenta no cambió: basta con mirar si cambió algo aquí
+            const h = ctaHuellas(ctaAplanar()), ks = Object.keys(h);
+            if (ks.length === Object.keys(base.h).length && ks.every((k) => h[k] === base.h[k])) { pp.syncDatos = Date.now(); CTA.error = ''; return true; }
+            r = await apiPerfil('/perfil/datos?v=-1', { codigo: cod }); continue;
+          }
+          alla = await ctaDescifrar(r.datos);
+          if (!mia() || vivo) return false;
+          const aqui = ctaAplanar(), todo = ctaCombinar(r.v && base ? base.h : null, aqui, alla);
+          if (!ctaIgual(todo, aqui)) ctaAplicar(todo);
+          base = { u: huella(cod), v: r.v, h: ctaHuellas(alla) };
+          if (r.v) escribir(K_CTA, base);
+          if (pp.espera) { delete pp.espera; guardarPP(); }
+          if (ctaIgual(todo, alla) && r.v) { pp.syncDatos = Date.now(); CTA.error = ''; return true; }
+          try {
+            const g = await apiPerfil('/perfil/datos', { codigo: cod, body: { base: r.v, datos: await ctaCifrar(todo) } });
+            if (!mia()) return false;
+            escribir(K_CTA, { u: huella(cod), v: g.v, h: ctaHuellas(todo) });
+            pp.syncDatos = Date.now(); guardarPP(); CTA.error = '';
+            return true;
+          } catch (e) { if (!e.datos || !e.datos.choque) throw e; r = e.datos; } // el otro dispositivo guardó antes: se combina otra vez
+        }
+        return false;
+      } catch (e) {
+        CTA.error = /^(ruta|método)$/.test(e.message) ? 'La cuenta en varios dispositivos aún no está disponible en el servidor.' : e.message;
+        return false;
+      } finally { ctaEnCurso = null; pintarCuenta(); }
+    })();
+    return ctaEnCurso;
+  }
+  const ctaPronto = (ms) => { clearTimeout(ctaT); ctaT = setTimeout(() => ctaSincronizar(), ms); };
+  CTA.alEscribir = (clave) => { if (!CTA.aplicando && pp && pp.multi && CTA_CLAVES.has(clave)) ctaPronto(4000); };
+  document.addEventListener('visibilitychange', () => { if (pp && pp.multi) { if (document.hidden) { if (ctaT) { clearTimeout(ctaT); ctaSincronizar(); } } else ctaPronto(300); } });
+  window.addEventListener('online', () => ctaPronto(800));
+  setInterval(() => { if (!document.hidden && pp && pp.multi) ctaSincronizar(); }, 60000);
+
+  /* entrar: comprueba el código, trae los datos y solo entonces publica */
+  async function entrarCuenta(usuarioEscrito, codigoEscrito) {
+    const cod = codigoEscrito.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-'), u = usuarioEscrito.trim().toLowerCase().replace(/^@/, '');
+    if (cod.replace(/-/g, '').length !== 20) throw new Error('El código tiene 20 letras y números. Revisa que esté completo.');
+    const r = await apiPerfil('/perfil/yo', { codigo: cod });
+    if (u && u !== r.usuario) throw new Error('Ese código no es de @' + u + '. Revisa el usuario o el código.');
+    escribir(K_CTA, null);
+    pp = { usuario: r.usuario, codigo: cod, publico: r.publico, mapa: true, records: true, multi: true, espera: true };
+    guardarPP();
+    const ok = await ctaSincronizar();
+    pintarPerfilPublico(); pintarPerfil(); pintarCuenta();
+    return ok;
+  }
+  async function salirCuenta() {
+    cerrarIngreso();
+    if (!await confirmar('¿Cerrar la sesión de @' + pp.usuario + '? Tus entrenos se quitan de ' + APARATO + ' y siguen en tu cuenta.', 'Cerrar sesión')) return;
+    if (!pp.espera && !await ctaSincronizar()) { aviso('No se cerró la sesión: hay cambios sin guardar en tu cuenta. ' + (CTA.error || 'Termina el entreno en curso e inténtalo de nuevo.')); return; }
+    const conDatos = !pp.espera;
+    pp = null; guardarPP(); escribir(K_CTA, null);
+    if (conDatos) [CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_SES, K_EJ, K_FUS_PROPIAS, 'lode.academia.v1'].forEach((k) => escribir(k, null));
+    location.reload();
+  }
+
+  /* --- botón de cuenta (barra lateral de la computadora) y ventana para entrar --- */
+  function pintarCuenta() {
+    const b = $('pcCuenta'); if (!b) return;
+    b.textContent = '';
+    const f = el('span', null, 'pc-cuenta-f'); f.setAttribute('aria-hidden', 'true');
+    if (pp) { const i = el('img'); i.alt = ''; i.src = fotoPerfil(); f.append(i); }
+    else f.innerHTML = '<svg viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M18 12H9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const t = el('span', null, 'pc-cuenta-t');
+    t.append(el('b', pp ? '@' + pp.usuario : 'Iniciar sesión'), el('small', !pp ? 'Trae tu cuenta del teléfono' : CTA.error ? 'Sin sincronizar' : pp.espera ? 'Falta tu teléfono' : pp.multi ? 'Sincronizada' : 'Solo en ' + APARATO));
+    b.append(f, t); b.classList.toggle('falta', !!pp && (!!CTA.error || !!pp.espera));
+    b.setAttribute('aria-label', pp ? 'Tu cuenta, @' + pp.usuario : 'Iniciar sesión');
+    const v = $('ingreso'); if (v && !v.hidden && pp) pintarIngreso();
+  }
+  function cerrarIngreso() { $('ingreso').hidden = true; document.body.classList.remove('con-hoja'); }
+  function abrirIngreso() { pintarIngreso(); $('ingreso').hidden = false; document.body.classList.add('con-hoja'); const i = $('ingreso').querySelector('input, .ing-cuerpo button'); if (i) i.focus(); }
+  const PASOS_TEL = ['Abre LODE en tu teléfono.', 'Entra en Perfil → Editar perfil y baja a «Perfil público».', 'Enciende «Usar mi cuenta en otros dispositivos».'];
+  function pasos(lista) { const o = el('ol', null, 'ing-pasos'); lista.forEach((x) => o.append(el('li', x))); return o; }
+  function pintarIngreso() {
+    const c = $('ingresoCuerpo'); c.textContent = '';
+    const est = el('p', '', 'estado'); est.setAttribute('role', 'status');
+    const di = (t, k) => { est.textContent = t; est.className = 'estado' + (k ? ' ' + k : ''); };
+    if (!pp) {
+      $('ingresoTit').textContent = 'Inicia sesión';
+      c.append(el('p', 'Tus entrenos, rutinas y comidas aparecerán en ' + APARATO + ' y se mantendrán iguales en los dos.', 'ing-intro'));
+      const f = el('form'), cu = el('label', 'Usuario'), cc = el('label', 'Código de recuperación'), iu = el('input'), ic = el('input'), fila = el('span', null, 'ing-fila'), ver = el('button', 'Ver'), b = el('button', 'Iniciar sesión', 'ing-entrar');
+      iu.type = 'text'; iu.autocomplete = 'username'; iu.placeholder = '@tu_usuario'; iu.autocapitalize = 'none'; iu.spellcheck = false;
+      ic.type = 'password'; ic.autocomplete = 'current-password'; ic.placeholder = 'XXXX-XXXX-XXXX-XXXX-XXXX'; ic.required = true; ic.spellcheck = false;
+      ver.type = 'button'; ver.addEventListener('click', () => { const v = ic.type === 'password'; ic.type = v ? 'text' : 'password'; ver.textContent = v ? 'Ocultar' : 'Ver'; });
+      b.type = 'submit'; fila.append(ic, ver); cu.append(iu); cc.append(fila); f.append(cu, cc, b, est);
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault(); b.disabled = true; di('Comprobando…');
+        try { await entrarCuenta(iu.value, ic.value); pintarIngreso(); if (pp && !pp.espera && !CTA.error) { cerrarIngreso(); aviso('Listo, @' + pp.usuario + ': tus datos ya están aquí ✓'); } }
+        catch (err) { di(err.message, 'mal'); b.disabled = false; }
+      });
+      const d = el('details'); d.append(el('summary', '¿Dónde está mi código?'), pasos([PASOS_TEL[0], 'Entra en Perfil → Editar perfil y baja a «Perfil público».', 'Abre «Código de recuperación» y escríbelo aquí. No lo compartas con nadie.']));
+      c.append(f, d);
+      return;
+    }
+    $('ingresoTit').textContent = '@' + pp.usuario;
+    if (CTA.error) c.append(el('p', CTA.error, 'estado mal'));
+    if (pp.multi && pp.espera) {
+      c.append(el('p', 'Ya entraste. Falta que tu teléfono suba tus entrenos; solo se hace una vez:', 'ing-intro'), pasos(PASOS_TEL));
+      const b = el('button', 'Ya lo encendí', 'ing-entrar'); b.type = 'button';
+      b.addEventListener('click', async () => { b.disabled = true; di('Buscando tus datos…'); const ok = await ctaSincronizar(); pintarIngreso(); if (ok) { cerrarIngreso(); aviso('Tus datos ya están aquí ✓'); } else if (!CTA.error) aviso('Todavía no hay datos en tu cuenta. Revisa los pasos en tu teléfono.'); });
+      const s = el('button', 'Ya no tengo ese teléfono', 'ing-sec'); s.type = 'button';
+      s.addEventListener('click', async () => { cerrarIngreso(); if (!await confirmar('Tu cuenta empezará con los datos que haya en ' + APARATO + '. Hazlo solo si ya no puedes abrir LODE en el teléfono.', 'Empezar aquí')) return; await ctaSincronizar(true); pintarIngreso(); });
+      c.append(b, est, s);
+    } else if (pp.multi) c.append(el('p', pp.syncDatos ? 'Tus datos están al día · ' + hace(pp.syncDatos) + '.' : 'Sincronizando tus datos…', 'ing-intro'));
+    else c.append(el('p', 'Tus entrenos están solo en ' + APARATO + '.', 'ing-intro'), interruptor('Usar mi cuenta en otros dispositivos', false, ponerMulti));
+    if (pp.multi) { const x = el('button', 'Cerrar sesión', 'ing-sec'); x.type = 'button'; x.addEventListener('click', salirCuenta); c.append(x); }
+  }
+  function ponerMulti(v) {
+    if (v) { pp.multi = true; delete pp.espera; } else { delete pp.multi; escribir(K_CTA, null); }
+    guardarPP(); pintarCuenta();
+    if (v) { estadoPP('Subiendo tus datos cifrados…'); ctaSincronizar().then((ok) => estadoPP(ok ? 'Listo: tu cuenta ya se puede abrir en otro dispositivo ✓' : CTA.error || 'Se subirán al terminar el entreno.', ok ? 'ok' : 'mal')); }
+  }
+  if (PC.matches) {
+    const b = el('button', null, 'pc-cuenta'); b.type = 'button'; b.id = 'pcCuenta'; b.addEventListener('click', abrirIngreso);
+    document.querySelector('.tabs').after(b);
+  }
+  $('ingresoCerrar').addEventListener('click', cerrarIngreso);
+  $('ingreso').addEventListener('click', (e) => { if (e.target === $('ingreso')) cerrarIngreso(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ingreso').hidden && $('dialogo').hidden) cerrarIngreso(); });
+  pintarCuenta();
+  if (pp && pp.multi) ctaPronto(1500);
 
   /* ====================================================================
      AVISO DIARIO (notificaciones push con el servidor lode-avisos)
