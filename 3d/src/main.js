@@ -15,6 +15,8 @@ import { CLIPS, fase, duracion } from './ejercicios.js';
 import { crearPesos } from './pesos.js';
 import { vestir, fundirFijo } from './diseno.js';
 import { crearViaje } from './viaje.js';
+// montajes que se forman o se deshacen a la vista (disolver): los materiales opacos se tramean según su opacidad, que normalmente es 1
+THREE.ShaderChunk.clipping_planes_fragment += '\n#if defined(OPAQUE) && defined(STANDARD)\nif (opacity < .999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > opacity) discard;\n#endif\n';
 import { crearGimnasio } from './gimnasio.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -80,10 +82,8 @@ export function crearMotor(cont, op = {}) {
     x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
   };
-  const tapete = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.1), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.059, 0.066, 0.096) }));
-  tapete.rotation.x = -Math.PI / 2; tapete.position.set(0, 0.002, 0.2); tapete.renderOrder = -2;
-  escena.add(tapete);
-  const tapeteA = new THREE.Mesh(tapete.geometry, tapete.material); tapeteA.rotation.copy(tapete.rotation); tapeteA.position.copy(tapete.position); tapeteA.renderOrder = -2; tapeteA.visible = false; escena.add(tapeteA); // el de la máquina que se deja atrás
+  const geoTapete = new THREE.PlaneGeometry(2.5, 3.1), matTapete = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.059, 0.066, 0.096) });
+  const crearTapete = () => { const t = new THREE.Mesh(geoTapete, matTapete); t.rotation.x = -Math.PI / 2; t.position.set(0, 0.002, 0.2); t.renderOrder = -2; escena.add(t); return t; }; // uno por máquina
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
     map: degradado([[0, 'rgba(0,0,0,.5)'], [0.5, 'rgba(0,0,0,.2)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, fog: false }));
   sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.004; sombra.renderOrder = -1;
@@ -381,6 +381,7 @@ export function crearMotor(cont, op = {}) {
     const a = THREE.MathUtils.degToRad(v.az), e = THREE.MathUtils.degToRad(v.el), o = ve.obj.isVector3 ? ve.obj.clone() : V(...ve.obj);
     camFoto.position.set(o.x + r * Math.cos(e) * Math.sin(a), o.y + r * Math.sin(e), o.z + r * Math.cos(e) * Math.cos(a));
     camFoto.lookAt(o);
+    if (gim) gim.ambiente(escena.fog, r, luzSala);
     const previo = renderer.getRenderTarget();
     renderer.setRenderTarget(rtFoto);
     renderer.clear();
@@ -438,7 +439,8 @@ export function crearMotor(cont, op = {}) {
   function ponerCamara(r, lejos = 0) {
     // v244: con el lienzo a pantalla completa la cámara se aleja para encuadrar en el hueco libre; la niebla la sigue
     // para que el avatar no se oscurezca (el piso sigue fundiéndose a lo lejos igual que antes)
-    escena.fog.near = Math.max(5.5, r + 2.2); escena.fog.far = Math.max(12, r + 8.7) + lejos;
+    const ab = gim ? gk : 0; escena.fog.near = Math.max(5.5, r + 2.2) + ab * 1.5; escena.fog.far = Math.max(12, r + 8.7) + Math.max(lejos, ab * 13); // con la sala, la niebla se abre: el fondo se lee desde cualquier vista
+    if (gim) gim.ambiente(escena.fog, r, luzSala);
     const a = THREE.MathUtils.degToRad(cam.az), e = THREE.MathUtils.degToRad(cam.el);
     camara.position.set(cam.obj.x + r * Math.cos(e) * Math.sin(a), cam.obj.y + r * Math.sin(e), cam.obj.z + r * Math.cos(e) * Math.cos(a));
     camara.lookAt(cam.obj);
@@ -651,6 +653,7 @@ export function crearMotor(cont, op = {}) {
     }
   }
   function paso(dt, ahora) {
+    if (gim && gk < 1) { gk = Math.min(1, gk + dt / 0.7); gim.ver(gk); }
     if (viaje) return pasoViaje(dt, ahora);
     const { def, T, accion } = act;
     mixer.update(dt * pesos.ritmo(dt));
@@ -709,7 +712,7 @@ export function crearMotor(cont, op = {}) {
   const agrupar = (a) => { // todo lo de un montaje bajo un mismo grupo, para poder correrlo entero
     if (a.grupo) return a.grupo;
     const g = a.grupo = new THREE.Group(), eq = a.eq; escena.add(g);
-    g.add(a.props, a.fijo, ...a.sombras, ...(eq.manc ? eq.manc.map((m) => m.o.grupo) : eq.obj ? [eq.obj.grupo] : []), ...(eq.cables || []).map((c) => c.grupo), ...(eq.partes || []).map((x) => x.obj));
+    g.add(...(a.tapete ? [a.tapete] : []), a.props, a.fijo, ...a.sombras, ...(eq.manc ? eq.manc.map((m) => m.o.grupo) : eq.obj ? [eq.obj.grupo] : []), ...(eq.cables || []).map((c) => c.grupo), ...(eq.partes || []).map((x) => x.obj));
     return g;
   };
   // fase en la que se suelta (y se toma) el equipo: de pie, con la barra en los ganchos, el peso abajo…
@@ -730,33 +733,57 @@ export function crearMotor(cont, op = {}) {
     a.radio = (k) => radioMano(a.eq, k, a.def);
     return taller.estacion(a);
   }
+  /* Una caminata lleva de la estación A (la que se deja) a la B (la nueva, act). Si el usuario elige otra máquina con el avatar ya en
+     camino, no se empieza de cero: frena, se da la vuelta y va hacia ella, que ocupa el otro lado del pasillo; todas las veces que haga
+     falta. El mundo se corre para que la máquina de destino quede siempre en el origen (sala, cámara y cuerpo se corren igual). */
+  const corridos = []; // estaciones que ya no hacen falta y se están deshaciendo a la vista
   function empezarViaje(previo) {
     if (!taller) taller = crearViaje(cuerpo.rig);
     if (!gim) prepararGimnasio();
     tira.style.visibility = 'hidden'; // las vistas en miniatura salen al llegar (sigue contando como margen)
     const v = viaje, x = v && v.plan ? v.t - v.tf : -1;
-    if (v && (!v.plan || x <= v.plan.tw0)) { // aún no ha empezado a andar: solo cambia el destino
-      desmontar(previo); if (v.plan) { if (x >= 0) v.x0 = v.plan.x0 + x; else v.p0 = v.pV; }
-      v.plan = null; v.t = 0; v.B = null; v.verB = false; v.mez = v.e ? { e: v.e, t: 0 } : null; v.reA = true; return;
-    }
-    const n = { actA: previo, A: null, B: null, plan: null, t: 0, tf: 0, tC: 0, p0: 0, x0: 0, verA: true, verB: false, e: null, mez: null, cam0: null, seg: null, gk: 0, dqs0: previo.dqs || 0 };
-    if (v) { // en plena caminata: la máquina a la que iba queda atrás y sigue hasta la nueva; si ya se estaba acomodando, se levanta
-      desmontar(v.actA); n.A = v.B; n.verA = v.verB; n.gk = v.gk; n.e = v.e; n.mez = { e: v.e, t: 0 };
-      if (x > v.plan.te0 + v.plan.ovB + 0.2) n.x0 = Math.max(0, v.B.sal.dur - (x - v.plan.te0)); else n.suelto = taller.parada(v.e);
-      if (v.grupoA) v.grupoA.removeFromParent();
-    } else { n.p0 = fase(previo.tAcc, previo.T).p; }
+    const n = { actA: previo, A: null, B: null, plan: null, t: 0, tf: 0, tC: 0, p0: 0, x0: 0, verA: true, verB: false, e: null, mez: null, cam0: null, seg: null, dqs0: previo.dqs || 0, zA: 0, signo: salaZ >= 0 ? 1 : -1, nv: v ? v.nv + 1 : 0 };
+    if (v && v.plan && x > v.plan.tw0) {
+      const pl = v.plan, tw = x - pl.tw0, llega = x > pl.te0 + pl.ovB - 0.03, W = pl.W, lejos = Math.hypot(W.cu(tw)[0] - W.cu(0)[0], W.cu(tw)[1] - W.cu(0)[1]) > 0.75 || v.vueltas;
+      n.e = v.e; n.dqs0 = avatarReal && avatarReal.mat.userData.dqs ? avatarReal.mat.userData.dqs.uDQS.value : 0; n.seg = v.seg; n.xAnt = v.xAnt;
+      if (llega) { n.A = v.B; n.verA = true; n.x0 = Math.max(0, v.B.sal.dur - (x - pl.te0)); n.mez = { e: v.e, t: 0 }; retirar(v.actA, v.verA); } // ya se estaba acomodando: se levanta
+      else {
+        n.sigue = W.estado(tw); n.mez = { en: (t) => pl.en(x + t), dz: 0, t: 0 };
+        if (lejos) { // media vuelta: la que era su destino queda a su espalda
+          n.A = v.B; n.verA = v.verB; n.signo = -Math.sign(pl.D); n.vueltas = true;
+          if (act.cfg.clip === v.actA.cfg.clip && v.verA) n.D = -pl.D; // vuelve justo a la que acababa de dejar
+          retirar(v.actA, v.verA && n.D == null); if (n.D != null) n.yaB = true;
+        } else { n.actA = v.actA; n.A = v.A; n.verA = v.verA; n.zA = -pl.D; n.signo = Math.sign(pl.D); retirar(previo, v.verB); } // apenas salía: sigue de largo hacia la nueva
+      }
+    } else if (v) { // aún no ha empezado a andar: solo cambia el destino
+      n.actA = v.actA; n.A = v.A; n.dqs0 = v.dqs0; n.pR = v.pR; n.cam0 = v.cam0; n.seg = v.seg; n.tC = v.tC; n.e = v.e; n.mez = v.e ? { e: v.e, t: 0 } : null;
+      if (v.plan) { n.zA = -v.plan.D; n.signo = Math.sign(v.plan.D); if (x >= 0) n.x0 = v.plan.x0 + x; else n.p0 = v.pV != null ? v.pV : v.p0; } else { n.p0 = v.p0; n.x0 = v.x0; n.zA = v.zA; n.signo = v.signo; n.sigue = v.sigue; n.vueltas = v.vueltas; n.D = null; if (v.sigue) n.mez = v.mez; }
+      n.reA = true; retirar(previo, v.verB);
+    } else n.p0 = fase(previo.tAcc, previo.T).p;
     viaje = n;
   }
+  const enCuadro = (caja) => { camara.updateMatrixWorld(); _fru.setFromProjectionMatrix(_mv.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse)); return _fru.intersectsBox(caja); };
+  const cajaDe = (e, z) => new THREE.Box3(V(-1.15, 0, e.mapa.lim.z0 - 0.1 + z), V(1.15, 2.3, e.mapa.lim.z1 + 0.1 + z));
+  // una estación que sobra: se deshace si se está viendo; si no, se quita sin más
+  function retirar(a, visto) {
+    if (!a || corridos.some((c) => c.a === a)) return;
+    if (visto && a.grupo && a.grupo.visible) { corridos.push({ a, k: 1 }); if (a === act) act = null; } else desmontar(a);
+  }
+  function moverCorridos(dt) { for (let i = corridos.length - 1; i >= 0; i--) { const c = corridos[i]; c.k -= dt / 0.45; if (c.k <= 0) { corridos.splice(i, 1); desmontar(c.a); } else disolver(c.a.grupo, c.k); } }
   function prepararViaje() {
     const v = viaje, a = v.actA; cuerpo.raiz.position.z = 0; cuerpo.raiz.updateMatrixWorld(true);
-    v.B = estacionDe(act, faseReposo(act)); agrupar(act).visible = false;
+    v.B = estacionDe(act, faseReposo(act)); agrupar(act); act.grupo.visible = false;
     if (!v.A) { v.pR = a.T.ciclo ? v.p0 : faseReposo(a); v.A = estacionDe(a, v.pR); }
-    const dp = v.suelto || v.x0 > 0 || v.reA && v.x0 > 0 ? 0 : Math.abs(v.p0 - v.pR); v.tf = dp > 0.01 ? 0.2 + 0.45 * dp : 0;
-    v.plan = taller.plan(v.A, v.B, { tf: v.tf, x0: v.x0, suelto: v.suelto, D: v.reA ? v.D : null });
-    const D = v.plan.D, corre = v.reA ? 0 : D; v.D = D; agrupar(a).position.z = -D; tapeteA.position.z = tapete.position.z - D;
-    if (corre) { cam.obj.z -= D; if (v.mez) v.mez.e = taller.trasladar(v.mez.e, -D); }
-    if (!v.cam0) { const k = vistas.length && !reducido ? 1 - 0.035 * v.p0 : 1; v.cam0 = { az: cam.az, el: cam.el, r: cam.dist * (v.camR ? 1 : k), obj: cam.obj.clone() }; v.seg = null; }
-    v.reA = false; v.caja = new THREE.Box3(V(-1.15, 0, v.B.mapa.lim.z0 - 0.1), V(1.15, 2.3, v.B.mapa.lim.z1 + 0.1)); v.cajaA = new THREE.Box3(V(-1.15, 0, v.A.mapa.lim.z0 - 0.1 - D), V(1.15, 2.3, v.A.mapa.lim.z1 + 0.1 - D));
+    const dp = v.sigue || v.x0 > 0 || v.pR == null ? 0 : Math.abs(v.p0 - v.pR); v.tf = dp > 0.01 ? 0.2 + 0.45 * dp : 0;
+    const op = { tf: v.tf, x0: v.x0, sigue: v.sigue, D: v.D, zA: v.zA, signo: v.signo }; v.plan = taller.plan(v.A, v.B, op);
+    if (v.plan.T + v.tf > 6.4) v.plan = taller.plan(v.A, v.B, Object.assign(op, { vm: 1.5 })); // camino largo: algo más de prisa
+    const D = v.D = v.plan.D, dz = -D - v.zA; v.reB = false; agrupar(a).position.z = -D;
+    // el mundo se corre «dz»: sala, cámara, lo que se está deshaciendo y la postura de la que se viene
+    ponerSala(salaZ + dz); cam.obj.z += dz; if (v.seg) v.seg.z += dz; if (v.xAnt) v.xAnt[1] += dz; if (v.cam0) v.cam0.obj.z += dz;
+    for (const c of corridos) c.a.grupo.position.z += dz;
+    if (v.mez) { if (v.mez.en) v.mez.dz += dz; else v.mez.e = taller.trasladar(v.mez.e, dz); }
+    if (!v.cam0) { const k = vistas.length && !reducido && !v.nv ? 1 - 0.035 * v.p0 : 1; v.cam0 = { az: cam.az, el: cam.el, r: cam.dist * k, obj: cam.obj.clone() }; }
+    v.caja = cajaDe(v.B, 0); v.cajaA = cajaDe(v.A, -D);
     v.T = v.tf + v.plan.T;
   }
   const _fru = new THREE.Frustum(), _mv = new THREE.Matrix4();
@@ -767,7 +794,9 @@ export function crearMotor(cont, op = {}) {
     if (t < 0) { // termina la repetición hasta la postura de reposo
       const p = v.pV = v.p0 + (v.pR - v.p0) * sua(v.t / v.tf); raiz.position.z = 0; cuerpo.posar(a.def.pose(p)); raiz.updateMatrixWorld(true); colocar(a, p, dt); raiz.position.z = -D; raiz.updateMatrixWorld(true);
     } else {
-      raiz.position.z = 0; let e = pl.en(t); if (v.mez) { v.mez.t += dt; const k = v.mez.t / 0.4; if (k >= 1) v.mez = null; else e = taller.mezcla(v.mez.e, e, sua(k)); }
+      raiz.position.z = 0; let e = pl.en(t);
+      if (v.mez) { // viene de otra caminata (que durante unas décimas «sigue» andando) o de una postura quieta
+        const m = v.mez; m.t += dt; const k = m.t / (m.en ? 0.34 : 0.4); if (k >= 1) v.mez = null; else e = m.en ? taller.sobre(taller.trasladar(m.en(m.t), m.dz), e, sua(k)) : taller.mezcla(m.e, e, sua(k)); }
       v.e = e; taller.poner(e); raiz.updateMatrixWorld(true); pl.cosas();
       if (a.eq.obj && a.eq.tipo !== 'pila') for (const o of a.eq.manc ? a.eq.manc.map((m) => m.o) : [a.eq.obj]) o.actualizar(dt);
     }
@@ -777,21 +806,20 @@ export function crearMotor(cont, op = {}) {
     if (avatarReal) avatarReal.mat.userData.dqs.uDQS.value = v.dqs0 + ((act.dqs || 0) - v.dqs0) * sua((t - pl.dA * 0.6) / Math.max(0.4, pl.Tw * 0.7));
     for (const k in lineas) lineas[k].visible = false;
     ['LeftFoot', 'RightFoot'].forEach((h, i) => { cuerpo.H[h].getWorldPosition(tmp); const s = sombrasPies[i]; s.position.set(tmp.x, 0.016, tmp.z + 0.06); s.material.opacity = 0.6 * Math.max(0, 1 - (tmp.y - 0.08) * 4); });
-    camaraViaje(dt);
-    // sala de fondo: entra al empezar y se va mientras se acomoda
-    v.gk = Math.min(1, v.gk + dt / 0.8); gim.ver(Math.min(v.gk, (v.T - 0.05 - v.t) / 0.9));
-    // cada máquina aparece o desaparece fuera de cuadro
-    camara.updateMatrixWorld(); _fru.setFromProjectionMatrix(_mv.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse));
-    if (!v.verB && (!_fru.intersectsBox(v.caja) || t > pl.tw0 + 0.5)) v.verB = true;
-    if (v.verA && t > pl.tw0 + 0.8 && !_fru.intersectsBox(v.cajaA)) v.verA = false;
-    act.grupo.visible = v.verB; a.grupo.visible = v.verA; tapeteA.visible = v.verA; tapete.visible = v.verB;
+    camaraViaje(dt); moverCorridos(dt);
+    // la máquina nueva ya está en su sitio: si se ve, se forma en medio segundo; la que se deja se quita al salir de cuadro o al llegar
+    if (!v.verB) { v.verB = true; v.kB = v.yaB || !enCuadro(v.caja) ? 1 : 0; }
+    if (v.kB < 1) v.kB = Math.min(1, v.kB + dt / 0.5); if (v.kB !== v.kBa) { disolver(act.grupo, v.kB); v.kBa = v.kB; }
+    if (v.verA && (v.sigue || t > pl.tw0 + 0.8) && !enCuadro(v.cajaA)) v.verA = false;
+    if (v.verA) { const k = Math.min(1, (v.T - v.t) / 0.6); if (k < 1) disolver(a.grupo, k); }
+    act.grupo.visible = v.kB > 0; a.grupo.visible = v.verA;
     const ver = estilo.etiqueta && etiqueta.textContent ? '1' : '0'; if (etiqueta.style.opacity !== ver) etiqueta.style.opacity = ver;
   }
   function camaraViaje(dt) {
     const v = viaje, M = cuerpo.rig.M, c0 = v.cam0, P = cuerpo.H.Hips.getWorldPosition(tmp), fh = altoLibre() / H, asp = aspectoLibre(), tv = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * fh * 0.9;
     const an = v.xAnt != null && dt > 0 ? [(P.x - v.xAnt[0]) / dt, (P.z - v.xAnt[1]) / dt] : [0, 0]; v.xAnt = [P.x, P.z];
     const meta = V(P.x * 0.7 + an[0] * 0.12, M.altura * 0.53, P.z + an[1] * 0.12); if (!v.seg) v.seg = meta.clone(); else v.seg.lerp(meta, 1 - Math.exp(-dt * 5));
-    const az1 = asp > 0.95 ? 82 : 60, r1 = Math.max(M.altura * 1.2 / 2 / tv, 0.82 / (tv * asp)) + 0.2;
+    const az1 = v.D > 0 ? (asp > 0.95 ? 82 : 60) : asp > 0.95 ? 98 : 120, r1 = Math.max(M.altura * 1.2 / 2 / tv, 0.82 / (tv * asp)) + 0.2;
     const tm = tomas[iToma], f = tm.auto ? encuadre(tm, asp, { az: tm.az, el: tm.el }, fh) : tm, objB = f.obj.isVector3 ? f.obj : V(...f.obj), rB = f.dist * (1 - 0.035 * act.pR), k = sua5(v.tC / 1.7), q = sua5((v.t - (v.T - 1.9)) / 1.9);
     // si cambia la vista elegida a mitad de camino, el destino se desliza
     if (!v.camB) v.camB = { az: f.az, el: f.el, r: rB, obj: objB.clone() }; else { const j = q > 0 ? 1 - Math.exp(-dt * 6) : 1; v.camB.az += giro(v.camB.az, f.az) * j; v.camB.el += (f.el - v.camB.el) * j; v.camB.r += (rB - v.camB.r) * j; v.camB.obj.lerp(objB, j); }
@@ -803,7 +831,7 @@ export function crearMotor(cont, op = {}) {
   function terminarViaje(llego) {
     const v = viaje; if (!v) return; viaje = null; tira.style.visibility = '';
     cuerpo.raiz.position.z = 0; const pR = act.pR || 0;
-    desmontar(v.actA); if (act.grupo) act.grupo.visible = true; tapeteA.visible = false; tapete.visible = true; gim.ver(0);
+    desmontar(v.actA); while (corridos.length) desmontar(corridos.pop().a); if (act.grupo) { act.grupo.visible = true; disolver(act.grupo, 1); }
     if (avatarReal && avatarReal.mat.userData.dqs) avatarReal.mat.userData.dqs.uDQS.value = act.dqs || 0;
     // el mezclador recuerda valores de antes del camino y no reescribe lo que cree igual: se vuelve a enlazar desde cero
     { const clip = act.accion.getClip(); mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz); act.accion = mixer.clipAction(clip); }
@@ -811,7 +839,16 @@ export function crearMotor(cont, op = {}) {
     act.agFin = act.agMano = null; if (v.camB) { cam.dist /= reducido ? 1 : 1 - 0.035 * pR; } ponerFoco(0, true); // la cámara ya está en su sitio; si se cortó, se desliza hasta él
     if (llego) desde = null; else irToma(iToma);
   }
-  const prepararGimnasio = () => { if (gim || !vivo) return; gim = crearGimnasio(); escena.add(gim.grupo); gim.ver(1); renderer.compile(gim.grupo, camara, escena); gim.ver(0); };
+  let gk = 0, salaZ = -1.6, luzSala = 1; // gk: 0 → 1 al aparecer; salaZ: dónde está la sala respecto de la máquina en uso (que va en el origen)
+  const ponerSala = (z) => { salaZ = z; if (gim) gim.grupo.position.z = z; };
+  const prepararGimnasio = () => { if (gim || !vivo || op.gimnasio === false) return; gim = crearGimnasio(); escena.add(gim.grupo); ponerSala(salaZ); gim.ver(1); renderer.compile(gim.grupo, camara, escena); gim.ver(gk); };
+  // un montaje que se forma o se deshace a la vista (k: 0 = no está, 1 = entero): tramado de puntos en el sombreador, sin transparencias
+  function disolver(g, k) {
+    if (k >= 1 || k <= 0) { if (g.userData.dis) { for (const m of g.userData.dis) { m.onBeforeRender = m.userData.obr || (() => {}); m.onAfterRender = () => {}; m.renderOrder = m.userData.ro; } g.userData.dis = null; } return; }
+    g.userData.k = k; if (g.userData.dis) return; g.userData.dis = [];
+    g.traverse((m) => { if (!m.isMesh) return; g.userData.dis.push(m); m.userData.ro = m.renderOrder; m.userData.obr = Object.prototype.hasOwnProperty.call(m, 'onBeforeRender') ? m.onBeforeRender : null; if (!m.renderOrder) m.renderOrder = 3; const o1 = m.userData.obr; let op0 = 1;
+      m.onBeforeRender = (...x) => { if (o1) o1.apply(m, x); const t = x[4]; op0 = t.opacity; t.opacity = op0 * g.userData.k; }; m.onAfterRender = (...x) => { x[4].opacity = op0; }; });
+  }
   function seguir() {
     const activo = vivo && visible && !pausado && !document.hidden;
     if (activo && !raf) { t0 = performance.now(); raf = requestAnimationFrame(cuadro); }
@@ -822,6 +859,7 @@ export function crearMotor(cont, op = {}) {
     if (a === act) pesos.soltar();
     quitarEquipo(a.eq);
     a.props.removeFromParent(); liberar(a.props); a.fijo.removeFromParent(); liberar(a.fijo);
+    if (a.tapete) a.tapete.removeFromParent();
     a.sombras.forEach((s) => { s.removeFromParent(); s.geometry.dispose(); s.material.dispose(); });
     if (a.grupo) a.grupo.removeFromParent();
     if (a === act) act = null;
@@ -890,7 +928,7 @@ export function crearMotor(cont, op = {}) {
       def._smith = null; props.traverse((x) => { if (x.userData.smith) def._smith = x.userData.smith; });
       const fijo = fundirFijo(props); escena.add(fijo); // v260: lo que no se mueve, en una malla por material
       const sombras = (def.sombrasFijas || []).map(([x, , z, rx, rz, o]) => { const s = crearSombra(rx, rz, o); s.position.set(x, 0.015, z); escena.add(s); return s; });
-      act = { cfg, def, T, accion, props, fijo, eq: crearEquipo(def), sombras };
+      act = { cfg, def, T, accion, props, fijo, eq: crearEquipo(def), sombras, tapete: crearTapete() };
       // DQS (volumen) en los ejercicios libres; skinning lineal donde el cuerpo se apoya en algo acolchado (asiento, banco,
       // almohadilla: material «tapiz») o en CLIPS_LBS: ahí la piel se comprime y con DQS el glúteo o el hombro se meten en él
       if (avatarReal && avatarReal.mat.userData.dqs) {
@@ -921,12 +959,12 @@ export function crearMotor(cont, op = {}) {
     aplicarNivel(nivel);
     aplicarCarga();
     seguir();
-    if (op.viaje && cuerpo.real && !reducido && !gim) setTimeout(prepararGimnasio, 2500); // la sala se arma y se compila con el ejercicio ya en marcha
+    if (cuerpo.real && !gim) setTimeout(prepararGimnasio, 60); // la sala se arma con el ejercicio ya en pantalla
     return true;
   }
 
   return {
-    _dbg: { escena, camara, renderer, get cuerpo() { return cuerpo; }, get defs() { return defs; }, composer, get act() { return act; }, get piel() { return uPiel; }, get avatar() { return avatarReal; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; }, get viaje() { return viaje; }, get gim() { return gim; }, terminarViaje: () => terminarViaje() },
+    _dbg: { escena, camara, renderer, get cuerpo() { return cuerpo; }, get defs() { return defs; }, composer, get act() { return act; }, get piel() { return uPiel; }, get avatar() { return avatarReal; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; }, get viaje() { return viaje; }, get gim() { return gim; }, terminarViaje: () => terminarViaje(), salaZ: () => salaZ, corridos },
     ejercicio,
     carga(c) { carga = c; aplicarCarga(); if (viaje && viaje.B) viaje.B.pesar(); },
     estudio(b) { ESTUDIO.on = !!b; },

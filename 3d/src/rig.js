@@ -113,7 +113,7 @@ export function crearRig(raiz, cfg) {
     cuello: R.Neck.p.y - R.Hips.p.y, altura: caja.max.y - caja.min.y,
     sentado: 0.12
   };
-  M.alcance = M.brazo + M.antebrazo + M.mano;
+  M.alcance = M.brazo + M.antebrazo + M.mano; M.mujer = M.hombro.x / M.cadera.x < 1.9; // caderas anchas para sus hombros: camina con el acento de mujer (marcha.js)
   M.pieLargo = R.LeftToeBase ? Math.hypot(R.LeftToeBase.p.z - R.LeftFoot.p.z, R.LeftToeBase.p.y - R.LeftFoot.p.y) : 0.13; // tobillo → bola del pie
   // de pie: altura de la bola del pie y su distancia hacia delante desde el tobillo
   M.bola = R.LeftToeBase ? R.LeftToeBase.p.y : 0.025; M.pieZ = R.LeftToeBase ? R.LeftToeBase.p.z - R.LeftFoot.p.z : 0.125;
