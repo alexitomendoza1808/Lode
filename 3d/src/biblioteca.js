@@ -124,11 +124,41 @@ function anclas(rig, T) {
   return r;
 }
 
+/* ---------- hombro ---------- */
+const LADO_RIT = [['L', 1], ['R', -1]], cubica = (p, q, r, s, x) => q + 0.5 * x * (r - p + x * (2 * p - 5 * q + 4 * r - s + x * (3 * (q - r) + s - p)));
+// cuánto sube la clavícula (radianes) con el brazo donde lo lleva esta mano: nada hasta ~25° de elevación, ~14° con el brazo horizontal, ~30° arriba del todo
+function elevacion(rig, a, m, k) {
+  const M = rig.M, h = a.hombro[k], g = rig.manos ? rig.manos.centro(k) : rig.G[k], mu = m.grip.clone().addScaledVector(m.dir, -g.y), d = mu.sub(h), D = Math.min(d.length(), M.brazo + M.antebrazo - 1e-3), u = d.clone().normalize();
+  const c = Math.min(1, Math.max(-1, (M.brazo ** 2 + D * D - M.antebrazo ** 2) / (2 * M.brazo * D))), pl = m.polo.clone().addScaledVector(u, -m.polo.dot(u)); const co = u.multiplyScalar(c); if (pl.lengthSq() > 1e-8) co.addScaledVector(pl.normalize(), Math.sqrt(1 - c * c));
+  const th = Math.acos(Math.min(1, Math.max(-1, -co.dot(a.uPecho)))) / RAD, x = Math.min(1, Math.max(0, (th - 25) / 140)); return 31 * RAD * x * x * (3 - 2 * x);
+}
+
 /* ---------- de spec a definición que usa el motor ---------- */
 export function definir(rig, spec) {
   const M = rig.M;
-  let ultP = NaN, ultA = null;
-  const A = (p) => { if (p !== ultP || !ultA) { ultA = anclas(rig, tronco(spec.cuerpo(p, M), M)); ultP = p; } return ultA; };
+  let ultP = NaN, ultA = null, ritmo = null;
+  /* v261 · ritmo escapulohumeral: al levantar el brazo, la clavícula y el omóplato suben con él (de cada 3° que sube el brazo, 1° es del
+     hombro). Sin esto el brazo subía solo y el hombro se quedaba abajo, encogido. Se calcula una vez por ejercicio (17 fases) y se
+     interpola; las manos se colocan ya con el hombro en su sitio. spec.ritmo: 0 = sin él, 1 = completo */
+  const prepara = () => {
+    if (!ritmo) {
+      const kR = spec.ritmo != null ? spec.ritmo : 1;
+      // spec.alza(p): metros que sube el hombro por el ritmo. Colgado de la barra o en un jalón, el cuerpo cuelga (o el maneral queda) eso más lejos y el codo se estira del todo. Dos pasadas: al colgar más bajo el brazo sube un poco más
+      for (let n = 0; n < 2; n++) {
+        const rr = []; for (let i = 0; i <= 16; i++) { const q = i / 16, B = tronco(spec.cuerpo(q, M), M), a = anclas(rig, B), m = spec.manos(q, a, M), tumba = B.up.y < 0.5 && B.fwd.y > 0.5 ? 0.35 : 1; rr.push(LADO_RIT.map(([k]) => elevacion(rig, a, m[k], k) * kR * tumba)); }
+        ritmo = rr;
+        const alzas = rr.map((g, i) => { const c = spec.cuerpo(i / 16, M), a = anclas(rig, tronco(c, M)).hombroM.y; return anclas(rig, conRitmo(i / 16, tronco(c, M))).hombroM.y - a; });
+        spec.alza = (q) => { const x = Math.min(1, Math.max(0, q)) * 16, i = Math.min(15, Math.floor(x)); return alzas[i] + (alzas[i + 1] - alzas[i]) * (x - i); }; if (spec.__ac) spec.__ac.clear();
+      }
+    }
+  };
+  const conRitmo = (p, T) => {
+    const x = Math.min(1, Math.max(0, p)) * 16, i = Math.min(15, Math.floor(x)), t = x - i, v = (j, c) => ritmo[Math.min(16, Math.max(0, j))][c];
+    LADO_RIT.forEach(([k, s], c) => { const g = cubica(v(i - 1, c), v(i, c), v(i + 1, c), v(i + 2, c), t); if (Math.abs(g) > 1e-4) T.clav[k].normalize().applyAxisAngle(EZ, s * g); });
+    return T;
+  };
+  const Tr = (p) => { prepara(); return conRitmo(p, tronco(spec.cuerpo(p, M), M)); };
+  const A = (p) => { if (p !== ultP || !ultA) { ultA = anclas(rig, Tr(p)); ultP = p; } return ultA; };
   const def = Object.assign(Object.create(spec), {
     nuevo: true, M, A,
     equipo: spec.equipo.tipo, eq: spec.equipo,
@@ -136,7 +166,7 @@ export function definir(rig, spec) {
     tempo: spec.tempo || { con: 1, arriba: 0.3, exc: 1.6, abajo: 0.3 },
     agarres(p) { const a = A(p); return spec.manos(p, a, M); },
     pose(p) {
-      const T = tronco(spec.cuerpo(p, M), M);
+      const T = Tr(p);
       const a = A(p);
       const m = spec.manos(p, a, M), pi = spec.piernas(p, a, M);
       return Object.assign(T, { mano: m, codo: { L: m.L.polo, R: m.R.polo }, pie: pi.pie, rodilla: pi.rodilla });
@@ -739,7 +769,7 @@ SPECS.jalonPecho = {
   ancho(A) { return Math.max(0.4, Math.abs(A.hombro.L.x) * 1.85); },
   arriba(A0, M) {
     const lat = this.ancho(A0) - Math.abs(A0.hombro.L.x);
-    return V(0, A0.hombroM.y + Math.sqrt(Math.max(0.01, (M.alcance * 0.97) ** 2 - lat * lat - 0.0025)), A0.hombroM.z + 0.05);
+    return V(0, A0.hombroM.y + (this.alza ? this.alza(0) : 0) + Math.sqrt(Math.max(0.01, (M.alcance * 0.97) ** 2 - lat * lat - 0.0025)), A0.hombroM.z + 0.05);
   },
   barra(p, A, M) {
     const A0 = this.A0 || (this.A0 = definirA0(this, M));

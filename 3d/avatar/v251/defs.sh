@@ -1,0 +1,1 @@
+S=__S__; cd $S; for a in ${3:-prueba mujer}; do TODO=$TODO NEUTRO=${NEUTRO-1} bash multi.sh ${1}_$a avatar_$a "$(cat tmp/$2.txt)" ${COL:-8}; done; bpyenv/bin/python corr/junta.py $1.jpg $(for a in ${3:-prueba mujer}; do echo ${1}_$a.jpg; done)

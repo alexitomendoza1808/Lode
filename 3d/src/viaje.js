@@ -63,7 +63,7 @@ function poner(rig, e) {
   } };
   rig.posar(P); resto(); let otra = false;
   for (const [k, , l] of LAD) if (fk[k]) { // un pie que va libre no atraviesa el suelo: se sube lo justo doblando la rodilla
-    const t = H[l + 'Foot'].getWorldPosition(V(0, 0, 0)), d = H[l + 'ToeBase'] ? H[l + 'ToeBase'].getWorldPosition(V(0, 0, 0)) : t, sube = Math.max(0.03 - d.y, 0.055 - t.y); if (sube <= 0) continue;
+    const t = H[l + 'Foot'].getWorldPosition(V(0, 0, 0)), d = H[l + 'ToeBase'] ? H[l + 'ToeBase'].getWorldPosition(V(0, 0, 0)) : t, sube = Math.max(0.03 - d.y, 0.055 - t.y) - (rig.holgura ? rig.holgura[k] : 0); if (sube <= 0) continue;
     const c = H[l + 'UpLeg'].getWorldPosition(V(0, 0, 0)), r = H[l + 'Leg'].getWorldPosition(V(0, 0, 0)), n = r.sub(c.add(t).multiplyScalar(0.5)); if (n.length() > 0.02) P.rodilla[k] = n.normalize();
     P.pie[k].tobillo = t.clone().setY(t.y + sube); fk[k] = false; otra = true;
   }
@@ -73,12 +73,14 @@ const alinear = (a, b) => { for (const i of CUAT) if (a[i] * b[i] + a[i + 1] * b
 const normal = (e) => { for (const i of CUAT) { const L = Math.hypot(e[i], e[i + 1], e[i + 2], e[i + 3]) || 1; for (let j = 0; j < 4; j++) e[i + j] /= L; } return e; };
 // las piernas de «b» (pies, giros y modo) en la postura «a»
 function piernas(a, b) { for (let i = PIE.L; i < ART.L; i++) a[i] = b[i]; for (let i = ARP.L; i < NQ; i++) a[i] = b[i]; a[MODO.pL] = b[MODO.pL]; a[MODO.pR] = b[MODO.pR]; return a; }
+// hacia dónde apuntan las rodillas: de las de «a» a las de «b»
+function apuntar(e, a, b, k) { for (const [q] of LAD) { const j = PIE[q] + 11, v = l3(a, j).normalize().lerp(l3(b, j).normalize(), k); if (v.length() > 0.05) p3(e, j, v.normalize()); } return e; }
 function mezcla(a, b, k, desde = 0, hasta = NE) { // mezcla; brazos, siempre por articulaciones; los pies y sus modos, con «hasta = PIE.L» se quedan los de «a»
   if (k <= 0) return a; const r = a.slice(), c = alinear(a, b.slice()); if (hasta === PIE.L) for (let i = ART.L; i < ARP.L; i++) r[i] = a[i] + (c[i] - a[i]) * k; for (let i = desde; i < hasta; i++) r[i] = a[i] + (c[i] - a[i]) * k; r[MODO.bL] = r[MODO.bR] = 1; return normal(r);
 }
 const trasladar = (e, dz) => { const r = e.slice(); for (const i of [PEL, MAN.L, MAN.R, PIE.L, PIE.R]) r[i + 2] += dz; return r; };
 // línea de posturas clave: cúbica monótona por canal (sin pasarse ni pararse en cada clave); los pies que cambian de sitio se levantan
-function linea(cl) {
+function linea(cl, rig) {
   const n = cl.length, T = cl.map((c) => c[0]), E = cl.map((c) => c[1].slice()); for (let i = 1; i < n; i++) alinear(E[i - 1], E[i]);
   const D = E.map(() => new Float64Array(NE));
   for (let c = 0; c < NE; c++) for (let i = 1; i < n - 1; i++) {
@@ -86,10 +88,10 @@ function linea(cl) {
     if (d0 * d1 > 0) { const w0 = 2 * h1 + h0, w1 = h1 + 2 * h0; D[i][c] = (w0 + w1) / (w0 / d0 + w1 / d1); }
   }
   const alza = [];
-  for (let i = 1; i < n; i++) for (const [k] of LAD) { const j = PIE[k], d = Math.hypot(E[i][j] - E[i - 1][j], E[i][j + 2] - E[i - 1][j + 2]); if (d > 0.03 && Math.abs(E[i][j + 1] - E[i - 1][j + 1]) < 0.08) alza.push([j + 1, T[i - 1], T[i], Math.min(0.09, 0.03 + d * 0.2)]); }
+  for (let i = 1; i < n; i++) for (const [k] of LAD) { const j = PIE[k], d = Math.hypot(E[i][j] - E[i - 1][j], E[i][j + 2] - E[i - 1][j + 2]); const dy = Math.abs(E[i][j + 1] - E[i - 1][j + 1]), punta = Math.max(E[i][j + 1], E[i - 1][j + 1]) > 0.13 ? 0.045 : 0; if (d > 0.03 && dy < 0.16 && Math.max(E[i][j + 1], E[i - 1][j + 1]) < 0.3) alza.push([j + 1, T[i - 1], T[i], Math.min(0.09, 0.03 + d * 0.2) + punta]); else if (d > 0.35 && dy >= 0.16) alza.push([j + 1, T[i - 1], T[i], 0.07]); } // (con el talón alto, la punta va más baja: se sube algo más para que no arrastre)
   const modo = []; for (let i = 0; i < n - 1; i++) { const m = {}; for (const [k] of LAD) { m[k] = 1; const j = PIE[k], a = E[i], b = E[i + 1], d = Math.hypot(b[j] - a[j], b[j + 1] - a[j + 1], b[j + 2] - a[j + 2]); m['p' + k] = d > 0.03 && Math.max(a[j + 1], b[j + 1]) > 0.2 ? 1 : 0; } modo.push(m); }
   const marcar = (r, i) => { const m = modo[i]; r[MODO.bL] = m.L; r[MODO.bR] = m.R; r[MODO.pL] = m.pL; r[MODO.pR] = m.pR; return r; };
-  return (t) => {
+  const en = (t) => {
     if (t <= T[0]) return marcar(E[0].slice(), 0); if (t >= T[n - 1]) return marcar(E[n - 1].slice(), n - 2);
     let i = 0; while (t > T[i + 1]) i++;
     const h = T[i + 1] - T[i], x = (t - T[i]) / h, x2 = x * x, x3 = x2 * x, a = 2 * x3 - 3 * x2 + 1, b = x3 - 2 * x2 + x, c = -2 * x3 + 3 * x2, d = x3 - x2, r = new Float64Array(NE);
@@ -97,6 +99,12 @@ function linea(cl) {
     for (const [q, t0, t1, al] of alza) if (t > t0 && t < t1) r[q] += al * Math.sin(Math.PI * (t - t0) / (t1 - t0));
     return marcar(normal(r), i);
   };
+  // pierna que baja de una plataforma: mezclando articulaciones el pie puede dar un rodeo por detrás; se queda con el camino más corto (pie y rodilla)
+  if (rig) for (let i = 0; i < n - 1; i++) for (const [k, , l] of LAD) if (modo[i]['p' + k]) {
+    let bajo = false; const largo = (m) => { modo[i]['p' + k] = m; bajo = false; let s = 0, a = null; for (let q = 0; q <= 8; q++) { poner(rig, en(lerp(T[i], T[i + 1], Math.min(0.999, Math.max(0.001, q / 8))))); const p = [rig.H[l + 'Foot'].getWorldPosition(V(0, 0, 0)), rig.H[l + 'Leg'].getWorldPosition(V(0, 0, 0))]; if (a && Math.hypot(p[0].x - a[0].x, p[0].z - a[0].z) > 0.05 && q < 7 && rig.H[l + 'ToeBase'] && rig.H[l + 'ToeBase'].getWorldPosition(V(0, 0, 0)).y < 0.045) bajo = true; if (a) s += p[0].distanceTo(a[0]) + p[1].distanceTo(a[1]) * 0.7; a = p; } return s; };
+    const fk = largo(1), roza = bajo, ik = largo(0); modo[i]['p' + k] = ik < fk * (roza ? 1.3 : 0.85) ? 0 : 1; // si por articulaciones arrastraría la punta por el suelo, mejor el camino recto
+  }
+  return en;
 }
 
 /* ---------- lo que estorba: mapa del suelo de una estación ---------- */
@@ -172,7 +180,12 @@ function estacion(C, act) {
   const { M, rig } = C, { def, eq } = act, P = act.pose, ag = act.agFin || P.mano;
   for (const k of ['L', 'R']) if (ag[k]) P.mano[k] = Object.assign({}, ag[k], { radio: ag[k].radio || act.radio(k) });
   // los giros de brazos y piernas, tal como están ahora en el esqueleto (con el agarre ya corregido): así no hay salto al volver al ejercicio
-  const est = { act, E0: leer(rig, aE(P, M), true), P, obj: [], mapa: mapa() }; est.E0[MODO.bL] = est.E0[MODO.bR] = est.E0[MODO.pL] = est.E0[MODO.pR] = 1; poner(rig, est.E0);
+  const est = { act, E0: leer(rig, aE(P, M), true), P, obj: [], mapa: mapa() }; est.E0[MODO.bL] = est.E0[MODO.bR] = est.E0[MODO.pL] = est.E0[MODO.pR] = 1;
+  { // cuánto más abajo de lo normal apoya cada pie en esta postura (y en las dos anteriores, que aún pueden estar en juego)
+    const h = {}; for (const [k, , l] of LAD) { const t = rig.H[l + 'Foot'].getWorldPosition(V(0, 0, 0)), d = rig.H[l + 'ToeBase'] ? rig.H[l + 'ToeBase'].getWorldPosition(V(0, 0, 0)) : t; h[k] = Math.max(0, Math.min(0.03, Math.max(0.03 - d.y, 0.055 - t.y) + 0.0005)); }
+    C.holguras = [h, ...(C.holguras || [])].slice(0, 3); rig.holgura = { L: Math.max(...C.holguras.map((x) => x.L)), R: Math.max(...C.holguras.map((x) => x.R)) };
+  }
+  poner(rig, est.E0);
   /* mapa del suelo */
   const mp = est.mapa, ver = (raiz) => raiz && (raiz.updateWorldMatrix(true, true), raiz.traverse((x) => {
     if (!x.isMesh || x.isInstancedMesh || x.userData.adorno || x.visible === false) return; if (!x.geometry.boundingBox) x.geometry.computeBoundingBox(); cajaDe(x, x.geometry.boundingBox, x.matrixWorld, mp.poner);
@@ -351,6 +364,8 @@ function salida(C, est) {
       const e = E0.slice(); for (const [k, s] of LAD) { const m = manosCon()(null, k, s, { yaw: 0 }); if (est.cosas.some((c) => c.rel[k])) { p3(e, MAN[k], m.grip); p4(e, MAN[k] + 3, baseQX(m.dir, m.eje)); p3(e, MAN[k] + 7, est.cosas[0].rack ? l3(E0, MAN[k] + 7) : V(s * 0.8, -0.3, 0.3)); } }
       mas(0.45, leer(rig, e)); dejar();
     }
+    // con las manos detrás de la cabeza (barra dejada atrás, agarrado al banco) tarda algo más en incorporarse: la mano da toda la vuelta
+    const ult = K[K.length - 1][1], sube = 0.42 + 0.26 * c01((H.z - Math.min(ult[MAN.L + 2], ult[MAN.R + 2]) - 0.5) / 0.25);
     const asiento = enSuelo ? Math.max(0.12, Math.min(ya, 0.2)) : est.recostado ? Math.max(ya, Math.min(0.62, ya + 0.05)) : ya, dz = est.recostado ? 0.1 : enSuelo ? 0 : 0.04; z0 += dz;
     // pies al suelo, cerca de la cadera
     const lim = enSuelo ? 0.4 : 0.5, pp = {}; for (const [k, s] of LAD) { const q = pie[k], cerca = q.piso && q.z - z0 <= lim && q.z - z0 > 0.12; pp[k] = cerca ? { x: q.x, z: q.z, yaw: q.yaw } : { x: s * Math.max(0.14, Math.min(0.32, Math.abs(q.x))), z: z0 + (enSuelo ? 0.36 : 0.38), yaw: s * 0.14 }; }
@@ -368,7 +383,7 @@ function salida(C, est) {
         } else if (lejos) { mas(0.4, postura({ pelvis: V(0, asiento, z0), pitch: 6, curva: 14, cabeza: 4, pies: pp, manos: manosCon() })); dejar(); } else mas(est.P.up.y > 0.7 ? 0.32 : 0.45, postura({ pelvis: V(0, asiento, z0), pitch: 8, curva: 16, cabeza: 0, pies: pp, manos: muslos(0.92) }));
         quieto = t; mas(0.4, postura({ pelvis: V(0, 0.36, zf - 0.17), pitch: 46, curva: 14, cabeza: -22, pies: pp, manos: colgando({ th: 62, fl: 14, ab: 12 }) })); mas(0.24, postura({ pelvis: V(0, 0.6, zf - 0.16), pitch: 40, curva: 8, cabeza: -18, pies: pp, manos: muslos(0.8) }));
       } else {
-        if (est.recostado) mas(0.42, postura({ pelvis: V(0, asiento, z0 + alza), pitch: 10, curva: 14, cabeza: 4, pies: pp, manos: muslos(0.7) }));
+        if (est.recostado) mas(sube, postura({ pelvis: V(0, asiento, z0 + alza), pitch: 10, curva: 14, cabeza: 4, pies: pp, manos: muslos(0.7) }));
         mas(est.recostado ? 0.2 : 0.36, postura({ pelvis: V(0, asiento + 0.012, z0 + 0.05 + alza), pitch: 34, curva: 8, cabeza: -14, pies: pp, manos: muslos(0.78) })); quieto = t - 0.1;
       }
       if (!enSuelo) mas(0.27, postura({ pelvis: V(0, lerp(asiento, yPie, 0.45), zf - 0.13), pitch: 30, curva: 5, cabeza: -14, pies: pp, manos: muslos(0.72) }));
@@ -376,7 +391,7 @@ function salida(C, est) {
     } else {
       let s = 1, b = 9; for (const q of [1, -1]) { const c = mp.cuerpo(q * 0.46, z0 + 0.2) * 4 + mp.pisa(q * 0.46, z0 + 0.12) + mp.pisa(q * 0.34, z0 + 0.34) + mp.cuerpo(q * 0.8, z0 + 0.2) * 2 + (q < 0 ? 0.1 : 0); if (c < b) { b = c; s = q; } }
       const ce = s > 0 ? 'L' : 'R', le = s > 0 ? 'R' : 'L', a = s * 62 * RAD;
-      if (est.recostado) mas(0.42, postura({ pelvis: V(0, asiento, z0), pitch: 6, curva: 14, cabeza: 4, pies: { L: { tobillo: l3(E0, PIE.L), alto: 0.085, dir: eje(Y, l4(E0, PIE.L + 3)), arriba: eje(Z, l4(E0, PIE.L + 3)) }, R: { tobillo: l3(E0, PIE.R), alto: 0.085, dir: eje(Y, l4(E0, PIE.R + 3)), arriba: eje(Z, l4(E0, PIE.R + 3)) } }, rodilla: est.P.rodilla, manos: muslos(0.6) }));
+      if (est.recostado) mas(sube, postura({ pelvis: V(0, asiento, z0), pitch: 6, curva: 14, cabeza: 4, pies: { L: { tobillo: l3(E0, PIE.L), alto: 0.085, dir: eje(Y, l4(E0, PIE.L + 3)), arriba: eje(Z, l4(E0, PIE.L + 3)) }, R: { tobillo: l3(E0, PIE.R), alto: 0.085, dir: eje(Y, l4(E0, PIE.R + 3)), arriba: eje(Z, l4(E0, PIE.R + 3)) } }, rodilla: est.P.rodilla, manos: muslos(0.6) }));
       else if (lejos) { pasar(() => ({ pelvis: V(0, asiento + 0.01, z0), pitch: 4, cabeza: 4, pies: pp })); mas(0.45, postura({ pelvis: V(0, asiento + 0.01, z0), pitch: 56, curva: 10, cabeza: -24, pies: pp, manos: manosCon() })); dejar(); }
       pies = {}; pies[ce] = { x: s * 0.5, z: z0 + 0.12, yaw: a + s * 0.12 }; pies[le] = { x: s * 0.36, z: z0 + 0.36, yaw: a - s * 0.12 };
       const m1 = {}; m1[ce] = pies[ce]; m1[le] = { x: s * 0.2, z: z0 + 0.42, yaw: a * 0.6, h: 0.16 };
@@ -387,7 +402,7 @@ function salida(C, est) {
   } else if (tipo === 'pronoSuelo') {
     const apoya = l3(E0, MAN.L).y < 0.12 || l3(E0, MAN.R).y < 0.12, zh = apoya ? Math.max(E0[MAN.L + 2], E0[MAN.R + 2]) : H.z + 0.5, xh = Math.max(0.16, Math.abs(E0[MAN.L])), z = zh - 0.42;
     const p1 = { L: { x: 0.13, z: Math.max(pie.L.z, z - 0.62), yaw: 0, pitch: 58 }, R: { x: -0.14, z: z, yaw: -0.1 } }; pies = { L: { x: 0.13, z, yaw: 0.1 }, R: p1.R };
-    mas(0.36, postura({ pelvis: V(0, 0.56, z - 0.3), pitch: 72, curva: 16, cabeza: -28, pies: p1, manos: suelo(xh, zh) })); mas(0.28, postura({ pelvis: V(0, 0.52, z - 0.2), pitch: 60, curva: 16, cabeza: -26, pies, manos: suelo(xh, zh, 0.03) })); quieto = t;
+    mas(Math.min(0.58, Math.max(0.36, Math.abs(z - pie.R.z) / 2.4 + 0.45 * Math.max(0, pie.R.y - 0.15))), postura({ pelvis: V(0, 0.56, z - 0.3), pitch: 72, curva: 16, cabeza: -28, pies: p1, manos: suelo(xh, zh) })); mas(Math.min(0.42, Math.max(0.28, Math.abs(z - p1.L.z) / 2)), postura({ pelvis: V(0, 0.52, z - 0.2), pitch: 60, curva: 16, cabeza: -26, pies, manos: suelo(xh, zh, 0.03) })); quieto = t;
     S.z = z + 0.03; mas(0.26, postura({ pelvis: V(0, 0.7, z - 0.12), pitch: 36, curva: 8, cabeza: -16, pies, manos: muslos(0.8) })); mas(0.34, dePie());
   } else if (tipo === 'pronoBanco') {
     let s = 1, b = 9, zs = H.z - 0.25; for (const q of [1, -1]) for (const dz of [-0.25, -0.45, 0, -0.65, 0.2]) { const c = mp.cuerpo(q * 0.52, H.z + dz) * 4 + mp.pisa(q * 0.42, H.z + dz) + mp.pisa(q * 0.62, H.z + dz) + (q < 0 ? 0.1 : 0) + Math.abs(dz + 0.25) * 0.2; if (c < b - 1e-6) { b = c; s = q; zs = H.z + dz; } }
@@ -404,15 +419,16 @@ function salida(C, est) {
     S.z = zk + 0.31; mas(0.4, dePie()); quieto = t;
   } else if (tipo === 'colgado') {
     let z = H.z, b = 9; for (const d of [0, 0.12, 0.24, 0.36, -0.15, -0.3, 0.5]) { const c = libreAqui(0.1, H.z + d) + libreAqui(-0.1, H.z + d) + Math.abs(d) * 0.4; if (c < b) { b = c; z = H.z + d; } }
-    S.z = z; pies = piesJunto(0.11); const cae = Math.max(0.2, Math.sqrt(2 * Math.max(0.05, H.y - yPie + 0.06) / 9.8));
-    mas(cae * 0.62, postura({ pelvis: V(0, H.y - (H.y - yPie) * 0.42, lerp(H.z, z, 0.6)), pitch: 6, cabeza: 6, pies: { L: Object.assign({}, pies.L, { h: Math.max(0.12, pie.L.y * 0.5), pitch: 24 }), R: Object.assign({}, pies.R, { h: Math.max(0.12, pie.R.y * 0.5), pitch: 24 }) }, manos: colgando({ th: 120, fl: 30, ab: 24 }) }));
-    mas(cae * 0.5, postura({ pelvis: V(0, yPie - 0.09, z), pitch: 12, cabeza: 2, pies, manos: colgando({ th: 60, fl: 40, ab: 20 }) })); quieto = t; mas(0.2, postura({ pelvis: V(0, yPie - 0.19, z - 0.05), pitch: 24, cabeza: -6, pies, manos: colgando({ th: 20, fl: 36, ab: 15 }) })); mas(0.36, dePie());
+    const abajo = Math.max(E0[MAN.L + 1], E0[MAN.R + 1]) < H.y + 0.45; // fondos: las manos están a la altura de la cadera
+    S.z = z; pies = piesJunto(0.11); const cae = abajo ? 0.52 : Math.max(0.2, Math.sqrt(2 * Math.max(0.05, H.y - yPie + 0.06) / 9.8)); // de los fondos se baja despacio, apoyado en las barras
+    mas(cae * 0.62, postura({ pelvis: V(0, H.y - (H.y - yPie) * 0.42, lerp(H.z, z, 0.6)), pitch: 6, cabeza: 6, pies: { L: Object.assign({}, pies.L, { h: Math.max(0.12, pie.L.y * 0.5), pitch: 24 }), R: Object.assign({}, pies.R, { h: Math.max(0.12, pie.R.y * 0.5), pitch: 24 }) }, manos: colgando(abajo ? { th: -8, fl: 38, ab: 34 } : { th: 120, fl: 30, ab: 24 }) }));
+    mas(cae * 0.5, postura({ pelvis: V(0, yPie - 0.09, z), pitch: 12, cabeza: 2, pies, manos: colgando(abajo ? { th: 10, fl: 38, ab: 26 } : { th: 60, fl: 40, ab: 20 }) })); quieto = t; mas(0.2, postura({ pelvis: V(0, yPie - 0.19, z - 0.05), pitch: 24, cabeza: -6, pies, manos: colgando({ th: 20, fl: 36, ab: 15 }) })); mas(0.36, dePie());
   } else { // de lado en el suelo
     const s = pie.L.x > H.x ? 1 : -1, x = H.x + s * 0.3; pies = { L: { x: x + 0.12, z: H.z + 0.36, yaw: 0.1 }, R: { x: x - 0.12, z: H.z + 0.34, yaw: -0.1 } };
     mas(0.45, postura({ pelvis: V(x, 0.17, H.z), pitch: 8, curva: 14, cabeza: 0, pies, manos: muslos(0.92) })); quieto = t; mas(0.38, postura({ pelvis: V(x, 0.38, H.z + 0.18), pitch: 46, curva: 14, cabeza: -22, pies, manos: colgando({ th: 60, fl: 16, ab: 12 }) }));
     S.x = x; S.z = H.z + 0.38; mas(0.26, postura({ pelvis: V(x, 0.62, H.z + 0.2), pitch: 38, curva: 6, cabeza: -16, pies, manos: muslos(0.8) })); mas(0.34, dePie());
   }
-  const ln = linea(K);
+  const ln = linea(K, rig);
   for (const k of ['L', 'R']) pies[k] = { x: pies[k].x, z: pies[k].z, yaw: pies[k].yaw || 0 };
   return { E: ln, dur: t, S, pies, suelta, quieto };
 }
@@ -461,7 +477,7 @@ export function crearViaje(rig) {
       }
       D = sg * dm;
       const est = [[A, -D], [B, 0]], alto = (x, z) => Math.max(...est.map(([e, o]) => e.mapa.pisa(x, z - o, 0.05)));
-      const costo = (x, z) => { let c = 1 + (x < -0.2 ? 0.06 : 0); for (const [e, o] of est) { const p = e.mapa.pisa(x, z - o, 0.13), a = e.mapa.cuerpo(x, z - o, 0.3), b = e.mapa.cuerpo(x, z - o, 0.46); c += p > 0.3 ? 9 : p > 0.12 ? 3 : p > 0.03 ? 0.5 : 0; c += a * 70 + b * 1.6; } return c; };
+      const costo = (x, z) => { let c = 1 + (x < -0.2 ? 0.06 : 0); for (const [e, o] of est) { const p = e.mapa.pisa(x, z - o, 0.13), a = e.mapa.cuerpo(x, z - o, 0.3), b = e.mapa.cuerpo(x, z - o, 0.46); c += p > 0.3 ? 9 : p > 0.12 ? 3 : p > 0.03 ? 0.5 : 0; if (p <= 0.12 && e.mapa.pisa(x, z - o, 0.24) > 0.12) c += 0.8; c += a * 70 + b * 1.6; } return c; };
       const bajaZ = (p) => ({ x: p.x, z: p.z - D, yaw: p.yaw }), S0 = sigue || bajaZ(sa.S), f0 = { L: bajaZ(sa.pies.L), R: bajaZ(sa.pies.R) };
       const q = ruta(costo, [S0.x, S0.z], [sb.S.x, sb.S.z]); let L = 0; for (let i = 1; i < q.length; i++) L += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
       const su = !!sigue, x0 = su ? 0 : (op.x0 || 0), dA = su ? 0 : sa.dur - x0, sol = (s, d) => Math.min(0.3, d * 0.7, Math.max(0.02, s.dur - s.quieto), Math.max(0.02, s.dur - s.suelta - 0.2)), ovA = su ? 0 : sol(sa, dA), ovB = sol(sb, sb.dur);
@@ -472,7 +488,7 @@ export function crearViaje(rig) {
         en(t) {
           const xa = Math.min(sa.dur, x0 + t), tw = t - tw0, te = t - te0, xb = Math.min(sb.dur, Math.max(0, sb.dur - te)); this.cosas = () => { A.poses(su ? sa.dur : xa, D); B.poses(te > 0 ? xb : sb.dur); };
           let e; if (tw <= 0) return trasladar(sa.E(xa), -D); if (te >= Tw * 0 + ovB + 0.2) return sb.E(xb);
-          e = W.E(Math.max(0, Math.min(Tw, tw))); if (!su && tw < ovA + 0.2) { const w0 = e; e = mezcla(trasladar(sa.E(xa), -D), w0, sua5(tw / (ovA + 0.2)), 0, PIE.L); piernas(e, w0); } /* los pies, siempre los del paso */ if (te > 0) { const b = sb.E(xb); e = mezcla(e, b, sua5(te / (ovB + 0.2)), 0, PIE.L); if (tw >= Tw) piernas(e, b); } return e;
+          e = W.E(Math.max(0, Math.min(Tw, tw))); if (!su && tw < ovA + 0.2) { const w0 = e; e = mezcla(trasladar(sa.E(xa), -D), w0, sua5(tw / (ovA + 0.2)), 0, PIE.L); piernas(e, w0); apuntar(e, sa.E(xa), w0, sua5(tw / (ovA + 0.2))); } /* los pies, siempre los del paso; las rodillas giran poco a poco */ if (te > 0) { const b = sb.E(xb); e = mezcla(e, b, sua5(te / (ovB + 0.2)), 0, PIE.L); const w = e.slice(); if (tw >= Tw) piernas(e, b); apuntar(e, w, b, sua5(te / (ovB + 0.2))); } return e;
         },
         pasos: W.pasos, vel: W.vm, estado: (t) => W.estado(t - tw0),
         // para las pruebas: por dónde roza el camino y qué se pisa

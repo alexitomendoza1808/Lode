@@ -4,7 +4,7 @@ const S = '__S__'; const sem = +(process.argv[2] || 1), N = +(process.argv[3] ||
 let r = sem * 7919; const al = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648;
 (async () => { const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const pag = await nav.newPage();
   pag.on('pageerror', (x) => console.log('ERROR', x.message, (x.stack || '').split('\n').slice(1, 4).join(' ')));
-  await pag.goto('http://localhost:8766/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d());
+  await pag.goto((process.env.URL || 'http://localhost:8767') + '/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d());
   const cl = [...new Set(reg.lista.map((x) => x.clip))], de = (c) => reg.lista.find((x) => x.clip === c), a = de(cl[0]);
   await pag.evaluate((op) => window.preparar(op), { cfg: { clip: a.clip, focos: a.focos }, carga: cargaDemo(a), avatar: '../../glb/' + AV + '.glb', vistas: [0], ancho: 120, alto: 200, viaje: true });
   for (let i = 0; i < N; i++) { const c = [0, 1, 2, 3].map(() => de(cl[Math.floor(al() * cl.length)])), t = [al() * 5.4, al() * 5.4], peso = al() < 0.4;

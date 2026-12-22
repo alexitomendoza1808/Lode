@@ -1,0 +1,1 @@
+dominadasSupinas:0:LeftForeArm:30,10,0.8 jalonSupino:0.5:LeftForeArm:60,10,0.8 pressCerrado:0.25:LeftForeArm:60,20,0.8 tricepsNucaPolea:1:LeftArm:60,10,1.0 pressTrasNuca:0:LeftArm:160,20,1.1 pesoMuertoSumo:0:LeftUpLeg:30,0,1.2 kettlebellSwing:0.5:LeftArm:60,10,1.1 fondosBanco:0:LeftArm:150,20,1.0

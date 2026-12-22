@@ -92,18 +92,22 @@ export function andar(C, q, o) {
   for (const m of [n - 1, n, n + 1]) if (m >= 2) { const e = Math.abs((tF - t0) / (m - 1) / Tn - 1); if (e < mejor) { mejor = e; n = m; } }
   // la última pisada cae del lado que toca: se elige el número de pasos que deja el pie más atrasado para el final
   const Tp = (tF - t0) / (n - 1), Tc = 2 * Tp, ds = Tp * 2 * (DESP - 0.5);
+  const vuelo1 = (a, p) => { let h = 9, co = 0; const dx = p.x - a.x, dz = p.z - a.z, D = Math.hypot(dx, dz) || 1, nx = dz / D, nz = -dx / D, sy = Math.sin(p.yaw || 0) * 0.08, cy = Math.cos(p.yaw || 0) * 0.08; for (const c of D > 0.12 ? [0, 0.07, -0.07, 0.14, -0.14, 0.2, -0.2] : [0]) { let m = 0; for (let x = 0.1; x < 0.95; x += 0.08) { const b = c * Math.sin(Math.PI * x); m = Math.max(m, suelo(lerp(a.x, p.x, x) + nx * b + sy, lerp(a.z, p.z, x) + nz * b + cy)); } if (m < h - 0.03) { h = m; co = c; } if (h < 0.03) break; } return [h, { x: nx * co, z: nz * co }]; }; // lo más alto que hay en el recorrido de un pie por el aire (y el rodeo que lo evita)
   for (let i = 0; i < n; i++) {
     const k = i % 2 ? otro(k0) : k0, t = t0 + i * Tp, sube = i === 0 ? (aire ? -t0 * xA / (1 - xA) : t0 * 0.22) : t0 + (i - 1) * Tp + ds, tm = Math.min(Tw, t + 0.245 * Tc), prev = P.length > 1 ? P[P.length - 2] : null, de0 = prev ? prev.p : f0[k], apo = P.length ? P[P.length - 1].p : f0[otro(k)]; let p;
     if (i >= n - 2) p = Object.assign({}, f1[k]); else {
       const c = cu(tm), y = rumbo(tm), sg = lado(k), fx = Math.sin(y), fz = Math.cos(y), lx = Math.cos(y), lz = -Math.sin(y), sep = est.sep + 0.03 * (1 - c01(vel(tm) / 0.9)); p = { x: c[0] + lx * sg * sep - fx * 0.03, z: c[1] + lz * sg * sep - fz * 0.03, yaw: y + sg * est.punta * RAD };
       // un pie nunca se cruza por delante del que está apoyado
       { const l = ((p.x - apo.x) * lx + (p.z - apo.z) * lz) * sg, f = (p.x - apo.x) * fx + (p.z - apo.z) * fz, mn = Math.abs(f) < 0.27 ? 0.155 : 0.07; if (l < mn) { p.x += lx * sg * (mn - l); p.z += lz * sg * (mn - l); } }
-      // no pisa discos ni patas: busca el hueco más cercano
-      const ocup = (x, z) => Math.max(suelo(x + fx * 0.12, z + fz * 0.12), suelo(x - fx * 0.03, z - fz * 0.03)); if (ocup(p.x, p.z) > 0.03) { let b = 9, m = p; for (const df of [0, 0.08, -0.08, 0.16, -0.16, 0.24, -0.24]) for (const d2 of [0, 0.06, 0.12, -0.05]) { const x = p.x + fx * df + lx * sg * d2, z = p.z + fz * df + lz * sg * d2, c2 = Math.abs(df) + Math.abs(d2) * 1.4 + (ocup(x, z) > 0.03 ? 2 + ocup(x, z) : 0); if (c2 < b) { b = c2; m = { x, z, yaw: p.yaw }; } } p = m; }
+      // no pisa discos ni patas ni pasa el pie por encima de la máquina: si la pisada natural lo haría, busca cerca otra que no
+      const ocup = (x, z) => Math.max(suelo(x + fx * 0.12, z + fz * 0.12), suelo(x, z), suelo(x - fx * 0.03, z - fz * 0.03)), fin = i >= n - 4 ? f1[k] : null, mira = (x, z) => { // lo que cuesta pisar ahí
+        const oc = ocup(x, z), l = ((x - apo.x) * lx + (z - apo.z) * lz) * sg, f = (x - apo.x) * fx + (z - apo.z) * fz, mn = Math.abs(f) < 0.27 ? 0.14 : 0.05, h = vuelo1(de0, { x, z, yaw: p.yaw })[0], h2 = fin ? vuelo1({ x, z }, fin)[0] : 0;
+        return (oc > 0.03 ? 2 + oc * 3 : 0) + (l < mn ? (mn - l) * 5 : 0) + (h > 0.03 ? 0.15 + h * 2.6 : 0) + (h2 > 0.03 ? 0.1 + h2 * 2 : 0) + Math.max(0, Math.hypot(x - de0.x, z - de0.z) - 1.85 * LP) * 4; };
+      let b = mira(p.x, p.z); if (b > 0.05) { let m = p; for (let df = -0.4; df < 0.41; df += 0.08) for (let d2 = -0.24; d2 < 0.33; d2 += 0.06) { const x = p.x + fx * df + lx * sg * d2, z = p.z + fz * df + lz * sg * d2, c0 = Math.abs(df) + Math.abs(d2) * 1.3; if (c0 >= b) continue; const c2 = c0 + mira(x, z); if (c2 < b - 1e-6) { b = c2; m = { x, z, yaw: p.yaw }; } } p = m; }
     }
     // si en línea recta el pie pasaría por encima de algo (la pata del banco, un disco), lo rodea por fuera; si no se puede, lo sube
-    let h = 9, co = 0; { const dx = p.x - de0.x, dz = p.z - de0.z, D = Math.hypot(dx, dz) || 1, nx = dz / D, nz = -dx / D; for (const c of D > 0.12 ? [0, 0.07, -0.07, 0.14, -0.14, 0.2, -0.2] : [0]) { let m = 0; for (let x = 0.1; x < 0.95; x += 0.08) { const b = c * Math.sin(Math.PI * x); m = Math.max(m, suelo(lerp(de0.x, p.x, x) + nx * b + Math.sin(p.yaw) * 0.08, lerp(de0.z, p.z, x) + nz * b + Math.cos(p.yaw) * 0.08)); } if (m < h - 0.03) { h = m; co = c; } } co = { x: nx * co, z: nz * co }; }
-    P.push({ k, t, sube, p, de: de0, co, h: Math.min(0.6, h > 0.03 ? h + 0.05 : 0), d: Math.hypot(p.x - de0.x, p.z - de0.z) });
+    const [h, co] = vuelo1(de0, p);
+    P.push({ k, t, sube, p, de: de0, co, h: Math.min(0.45, h > 0.03 ? h + 0.05 : 0), d: Math.hypot(p.x - de0.x, p.z - de0.z) });
   }
   const zan = 1.62 * LP; // zancada natural: con pasos más cortos el pie rueda y sube menos
   const pieEn = (k, t) => { // estado del pie en el suelo o en el aire

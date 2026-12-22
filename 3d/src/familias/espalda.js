@@ -32,7 +32,7 @@ function dominadas(o = {}) {
     tempo: { con: 1.1, arriba: 0.4, exc: 1.8, abajo: 0.3 },
     cuerpo(p, M) {
       const q = suave(p), pitch = lerp(-4, -16, q);
-      const yS = lerp(yB - M.alc(o.supino ? 179 : 170) + 0.01, yB - (o.supino ? 0.3 * Math.min(1, M.alcance / 0.608) : 0.16), q); // v248: con brazos cortos el hombro sube más cerca de la barra (codo igual de cerrado)
+      const yS = lerp(yB - M.alc(o.supino ? 179 : 170) + 0.01 - (this.alza ? this.alza(0) : 0), yB - (o.supino ? 0.3 * Math.min(1, M.alcance / 0.608) : 0.16), q); // v248: con brazos cortos el hombro sube más cerca de la barra (codo igual de cerrado)
       const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch));
       // v208: el cuerpo se retrasa al subir para que la cara pase junto a la barra (nunca a través) hasta que la barbilla la supera
       const atras = 0.16 * suave(Math.min(1, Math.max(0, (q - 0.05) / 0.4)));
@@ -107,7 +107,7 @@ SPECS.jalonUnilateral = jalon({
   ancho(A) { return Math.abs(A.hombro.L.x) * 0.85; },
   barra(p, A, M) {
     const A0 = this.A0 || (this.A0 = anclasEn(this, 0)), x = this.ancho(A0), h0 = A0.hombro.L, q = suave(p);
-    const lat = x - Math.abs(h0.x), top = V(x, h0.y + Math.sqrt(Math.max(0.01, (M.alcance * 0.97) ** 2 - lat * lat - 0.0025)), h0.z + 0.05);
+    const lat = x - Math.abs(h0.x), top = V(x, h0.y + (this.alza ? this.alza(0) * 2 : 0) + Math.sqrt(Math.max(0.01, (M.alcance * 0.97) ** 2 - lat * lat - 0.0025)), h0.z + 0.05); // v261: alza() es la media de los dos hombros y aquí solo sube uno
     // mano a la altura del hombro, codo abajo pegado al costado; ronda 3: a la distancia de un codo a ~55° (antes 8 cm del
     // hombro, imposible con este antebrazo: el codo se plegaba del todo)
     const hb = A.hombro.L, dxB = x + 0.06 - hb.x, dyB = 0.01, dzB = Math.sqrt(Math.max(0.0025, M.alc(55) ** 2 - dxB * dxB - dyB * dyB));

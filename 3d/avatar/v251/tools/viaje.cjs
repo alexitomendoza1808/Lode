@@ -4,7 +4,7 @@ const [out, lista] = process.argv.slice(2), MODO = process.env.MODO || 'hoja', W
 fs.mkdirSync(out, { recursive: true });
 (async () => { const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const pag = await nav.newPage({ viewport: { width: Math.max(800, W + 40), height: H + 40 } });
   pag.on('pageerror', (x) => console.log('ERROR', x.message, (x.stack || '').split('\n')[1])); pag.on('console', (x) => { if (x.type() === 'error') console.log('consola', x.text().slice(0, 300)); });
-  await pag.goto((process.env.URL || 'http://localhost:8766') + '/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d()), de = (c) => reg.lista.find((x) => x.clip === c);
+  await pag.goto((process.env.URL || 'http://localhost:8767') + '/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d()), de = (c) => reg.lista.find((x) => x.clip === c);
   const L = lista.trim().split(/\s+/).map((s, i) => ({ i, c: s.split('>') })).filter((x) => x.i % PN === PI), ini = de(L[0].c[0]);
   await pag.evaluate((op) => window.preparar(op), { cfg: { clip: ini.clip, focos: ini.focos }, carga: cargaDemo(ini), avatar: process.env.AVATAR, vistas: [0], ancho: W, alto: H, viaje: true });
   await pag.evaluate(() => { const s = document.createElement('style'); s.textContent = '.e3d-tira,.e3d-etiqueta,.e3d-medidor,.vista{display:none!important}body{margin:0}'; document.head.append(s); });

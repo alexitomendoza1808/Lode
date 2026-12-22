@@ -1,0 +1,1 @@
+elevacionesLaterales:0.25:Spine:0,2,3.4 elevacionesLaterales:0.25:Spine2:180,2,1.6 elevacionesLaterales:0.25:Hips:0,2,1.3 elevacionesLaterales:0.25:Hips:180,2,1.3

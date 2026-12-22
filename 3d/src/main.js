@@ -9,7 +9,8 @@ import { crearApoyo } from './apoyo.js';
 import { crearDefs } from './biblioteca.js';
 import CFG_AVATAR from '../avatar/avatar.config.json';
 import { conDQS, dqsCPU, CLIPS_LBS } from './dqs.js';
-import { materialPiel, materialShort, materialPielAvatar, ponerCuadriceps, crearLinea, crearSombra, liberarSombra } from './materiales.js';
+import { conCorrectivos } from './correctivos.js';
+import { materialPiel, materialShort, materialPielAvatar, medirMuslo, crearLinea, crearSombra, liberarSombra } from './materiales.js';
 import { crearMateriales, liberarMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, medidasDisco, liberarGeos, liberar, ESTUDIO } from './equipo.js';
 import { CLIPS, fase, duracion } from './ejercicios.js';
 import { crearPesos } from './pesos.js';
@@ -57,16 +58,16 @@ export function crearMotor(cont, op = {}) {
   const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
   escena.environment = env;
-  escena.environmentIntensity = 0.24; // v248: menos luz plana → se lee el relieve
+  escena.environmentIntensity = 0.16; // v248: menos luz plana → se lee el relieve
   const luces = () => {
     const g = new THREE.Group();
     // v248 (DESPUÉS): principal cálida arriba-lateral (marca relieve), relleno frío suave del otro lado y contraluces
     // neutros que recortan la silueta sin teñir de azul la espalda
-    const key = new THREE.DirectionalLight(0xfff1e4, 2.1); key.position.set(2.8, 4.2, 1.9); g.add(key);
-    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.45); fill.position.set(-2.6, 1.6, 2.4); g.add(fill);
-    const rim = new THREE.DirectionalLight(0xc8d8ff, 1.5); rim.position.set(-1.6, 3.2, -3.2); g.add(rim);
-    const rim2 = new THREE.DirectionalLight(0xdde6ff, 0.8); rim2.position.set(2.4, 2.4, -2.2); g.add(rim2);
-    g.add(new THREE.HemisphereLight(0xb8c4d6, 0x0c0d0f, 0.26));
+    const key = new THREE.DirectionalLight(0xfff1e4, 2.25); key.position.set(3.2, 4.2, 1.3); g.add(key);
+    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.38); fill.position.set(-2.6, 1.6, 2.4); g.add(fill);
+    const rim = new THREE.DirectionalLight(0xd6e0ff, 1.55); rim.position.set(-2.6, 3.4, -2.6); g.add(rim);
+    const rim2 = new THREE.DirectionalLight(0xdde6ff, 0.6); rim2.position.set(2.8, 2.2, -2.0); g.add(rim2);
+    g.add(new THREE.HemisphereLight(0xb8c4d6, 0x0c0d0f, 0.2));
     return g;
   };
   escena.add(luces());
@@ -135,23 +136,23 @@ export function crearMotor(cont, op = {}) {
   let uPiel = matPiel.userData.u;
   let defs = op.avatar ? {} : CLIPS, avatarReal = null;
   if (op.avatar) {
-    cargarAvatar(op.avatar, CFG_AVATAR).then(({ raiz, mallas, ropa, rig }) => {
+    cargarAvatar(op.avatar, CFG_AVATAR).then(({ raiz, mallas, ropa, rig, corr }) => {
       if (!vivo) return;
       const mat = materialPielAvatar(mallas[0].material.normalMap, Object.assign({ altura: rig.M.altura }, CFG_AVATAR.piel, (rig.extra && rig.extra.piel) || {}), mallas[0].material.emissiveMap, mallas[0].geometry);
       // v248: skinning con cuaterniones duales (conserva el volumen de hombros, cadera y glúteos); la CPU deforma igual
       const kDQS = CFG_AVATAR.dqs != null ? CFG_AVATAR.dqs : 0.75; // 0,75: conserva el volumen sin que el hombro redondo empuje la barra de la espalda
-      conDQS(mat, kDQS);
-      if (typeof op.avatar === 'string') ponerCuadriceps(mat, mallas[0], rig, op.avatar.replace(/[^/]*$/, '') + 'cuadriceps.webp' + (op.avatar.match(/\?.*$/) || [''])[0]);
+      conDQS(mat, kDQS); if (corr) conCorrectivos(mat, corr);
+      medirMuslo(mat, mallas[0], rig);
       mallas.forEach((o) => { o.material.dispose(); o.material = mat; dqsCPU(o, mat.userData.dqs); });
       // v248: tela (short, top): mismo mapa de músculos (las UV son las de la piel de debajo) y los mismos uniformes
       if (ropa.length) {
         const cfgR = Object.assign({ altura: rig.M.altura }, CFG_AVATAR.piel, (rig.extra && rig.extra.piel) || {}, { ropa: true, normal: 0.12 }, (rig.extra && rig.extra.tela) || {});
-        const matR = materialPielAvatar(ropa[0].material.normalMap, cfgR, ropa[0].material.emissiveMap, ropa[0].geometry);
-        for (const k of ['uInt', 'uCol', 'uPulso', 'uT', 'uCen', 'uEsc', 'uMuslo', 'uMuslo2', 'uHayCuad']) matR.userData.u[k] = mat.userData.u[k];
-        conDQS(matR, kDQS);
+        const matR = materialPielAvatar(ropa[0].material.normalMap, cfgR, null, ropa[0].geometry);
+        for (const k of ['uInt', 'uCol', 'uPulso', 'uEsc', 'uMuslo', 'uMuslo2', 'uHayCuad']) matR.userData.u[k] = mat.userData.u[k];
+        conDQS(matR, kDQS); if (corr) conCorrectivos(matR, corr);
         matR.userData.dqs.uDQS = mat.userData.dqs.uDQS; ropa.forEach((o) => { o.material.dispose(); o.material = matR; dqsCPU(o, mat.userData.dqs); });
       }
-      avatarReal = { raiz, mallas, mat, kDQS, empuje: crearApoyo(mallas[0]) };
+      avatarReal = { raiz, mallas, mat, kDQS, corr, empuje: crearApoyo(mallas[0]) };
       const previo = (act && act.cfg) || pedido;
       if (act) desmontar();
       mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz);
@@ -583,9 +584,9 @@ export function crearMotor(cont, op = {}) {
     const v = tab.get(k); return v ? v.clone() : null;
   }
   // mancuernas: los discos no se meten en los muslos ni en el tronco; la mancuerna (y la mano que la lleva) se separa lo justo
-  function empujeMancuernas(act, p, ag) {
+  function empujeMancuernas(act, p, ag, dt) {
     if (!avatarReal || !cuerpo.real || !act.eq || !act.eq.manc) return;
-    const tabs = act.empM || (act.empM = {});
+    const tabs = act.empM || (act.empM = {}), prev = act.empS || (act.empS = {});
     for (const { k, o } of act.eq.manc) {
       const a = ag[k];
       if (!a || !a.eje || !o.carga || !o.carga.lista) continue;
@@ -595,9 +596,13 @@ export function crearMotor(cont, op = {}) {
         if (!R) return null;
         const eje = V(1, 0, 0).applyQuaternion(baseQX(a.dir, a.eje)), h = cuerpo.H.Hips.getWorldPosition(V(0, 0, 0)), n = a.grip.clone().sub(h); n.y = 0;
         return avatarReal.empuje(a.grip, eje, R - 0.006, n, 'lado', 0, medio, 0.08); // 6 mm de roce permitido, como la revisión
-      });
+      }) || V(0, 0, 0);
+      // v261: la mancuerna se aparta y vuelve poco a poco (al dejar atrás el muslo en la búlgara o la zancada saltaba 1,3 cm de golpe)
+      const u = prev[k], dp = u ? Math.abs(p - u.p) : 1;
+      if (dp < 0.08) { const f = d.clone().sub(u.d), l = f.length(), m = 0.32 * dp + 0.25 * (dt || 0); if (l > m) d.copy(u.d).addScaledVector(f, m / l); }
+      prev[k] = { p, d: d.clone() };
       // la mancuerna y las manos que la sujetan (en la goblet las dos manos van bajo el disco de arriba: 'G')
-      if (d) for (const j of new Set([k, 'L', 'R'])) if (ag[j] && (j === k || ag[j].grip.distanceTo(a.grip) < 0.15)) ag[j] = Object.assign({}, ag[j], { grip: ag[j].grip.clone().add(d) });
+      if (d.lengthSq() > 1e-10) for (const j of new Set([k, 'L', 'R'])) if (ag[j] && (j === k || ag[j].grip.distanceTo(a.grip) < 0.15)) ag[j] = Object.assign({}, ag[j], { grip: ag[j].grip.clone().add(d) });
     }
   }
   // manos y equipo de un montaje en la fase p, con el cuerpo ya posado
@@ -609,7 +614,7 @@ export function crearMotor(cont, op = {}) {
     // la barra no atraviesa la cadera ni el tronco (medido en la piel del avatar ya posado); las manos que la agarran la siguen
     const dB = empujeBarra(act, p);
     if (dB) for (const k of ['L', 'R']) if (ag[k]) ag[k] = Object.assign({}, ag[k], { grip: ag[k].grip.clone().add(dB) });
-    empujeMancuernas(act, p, ag);
+    empujeMancuernas(act, p, ag, dt);
     for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre, ag[k].radio || radioMano(act.eq, k, def), ag[k].estira, ag[k].fija);
     cuerpo.raiz.updateMatrixWorld(true);
     act.agMano = ag; // lo que de verdad se le pidió a cada mano (la caminata sale de aquí)
@@ -664,6 +669,7 @@ export function crearMotor(cont, op = {}) {
     uPiel.uPulso.value = pulso;
     const foco = focos[iFoco];
     const activos = new Set(foco ? foco.m.map((m) => MID[m]) : []);
+    if (activos.has(MID.romboides)) activos.add(MID.trap_med); // v261: el romboides está debajo del trapecio medio: en la piel se ve ese relieve
     for (let id = 1; id < uPiel.uInt.value.length; id++) {
       const obj = activos.has(id) ? 1 : 0;
       uPiel.uInt.value[id] += (obj - uPiel.uInt.value[id]) * Math.min(1, dt * 3.5);
@@ -773,8 +779,8 @@ export function crearMotor(cont, op = {}) {
   function prepararViaje() {
     const v = viaje, a = v.actA; cuerpo.raiz.position.z = 0; cuerpo.raiz.updateMatrixWorld(true);
     v.B = estacionDe(act, faseReposo(act)); agrupar(act); act.grupo.visible = false;
-    if (!v.A) { v.pR = a.T.ciclo ? v.p0 : faseReposo(a); v.A = estacionDe(a, v.pR); }
-    const dp = v.sigue || v.x0 > 0 || v.pR == null ? 0 : Math.abs(v.p0 - v.pR); v.tf = dp > 0.01 ? 0.2 + 0.45 * dp : 0;
+    if (!v.A) { v.pR = a.T.ciclo ? v.p0 : a.def.salidas ? a.def.salidas.reduce((x, y) => (Math.abs(y - v.p0) < Math.abs(x - v.p0) ? y : x)) : faseReposo(a); v.A = estacionDe(a, v.pR); }
+    const dp = v.sigue || v.x0 > 0 || v.pR == null ? 0 : Math.abs(v.p0 - v.pR); v.tf = dp > 0.01 ? Math.max(0.2 + 0.45 * dp, Math.min(1.5, brio(v.actA.def, v.p0, v.pR) * 0.36)) : 0; // los movimientos amplios (cargada, burpees) se deshacen con más calma
     const op = { tf: v.tf, x0: v.x0, sigue: v.sigue, D: v.D, zA: v.zA, signo: v.signo }; v.plan = taller.plan(v.A, v.B, op);
     if (v.plan.T + v.tf > 6.4) v.plan = taller.plan(v.A, v.B, Object.assign(op, { vm: 1.5 })); // camino largo: algo más de prisa
     const D = v.D = v.plan.D, dz = -D - v.zA; v.reB = false; agrupar(a).position.z = -D;
@@ -814,6 +820,12 @@ export function crearMotor(cont, op = {}) {
     if (v.verA) { const k = Math.min(1, (v.T - v.t) / 0.6); if (k < 1) disolver(a.grupo, k); }
     act.grupo.visible = v.kB > 0; a.grupo.visible = v.verA;
     const ver = estilo.etiqueta && etiqueta.textContent ? '1' : '0'; if (etiqueta.style.opacity !== ver) etiqueta.style.opacity = ver;
+  }
+  // cuánto se mueve lo que más se mueve (manos, pies, pelvis) entre dos puntos del recorrido, contado como si todo fuera al ritmo del tramo más rápido (m)
+  function brio(def, p0, p1) {
+    const n = 14, P = (p) => { const q = def.pose(p); return [q.mano.L.grip, q.mano.R.grip, q.pie.L.tobillo, q.pie.R.tobillo, q.pelvis].map((x) => x.clone()); }; let ant = P(p0), m = 0;
+    for (let i = 1; i <= n; i++) { const x = P(p0 + (p1 - p0) * i / n); m = Math.max(m, ...x.map((q, j) => q.distanceTo(ant[j]) * n)); ant = x; }
+    return m;
   }
   function camaraViaje(dt) {
     const v = viaje, M = cuerpo.rig.M, c0 = v.cam0, P = cuerpo.H.Hips.getWorldPosition(tmp), fh = altoLibre() / H, asp = aspectoLibre(), tv = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * fh * 0.9;

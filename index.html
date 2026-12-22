@@ -3025,7 +3025,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           <p class="nota"><b>Créditos</b></p>
           <p class="nota">Modelo 3D del cuerpo: «<a href="https://sketchfab.com/3d-models/male-anatomy-f894fbc990374e49bf0c055989779b6a" target="_blank" rel="noopener">Male Anatomy</a>» de <a href="https://sketchfab.com/leofinearts" target="_blank" rel="noopener">leofinearts</a>, bajo licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificado para LODE: retopología, cabeza sin rostro, piel, short, zonas musculares y pose.</p>
           <p class="nota">Avatares nuevos (en prueba): hombre a partir de «<a href="https://sketchfab.com/models/c3f13a4baa2f4ea5a0a88d29e7fa1779" target="_blank" rel="noopener">Anatomy study 2.0 Basemesh Human Male Body</a>» de varvarwork y mujer a partir de un modelo de <a href="https://sketchfab.com/ren752" target="_blank" rel="noopener">ren752</a> (Sketchfab), bajo licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificados para LODE: malla, cabeza sin rostro, ropa, zonas musculares y pose.</p>
-          <p class="nota">Animaciones de los ejercicios: Mixamo (Adobe) y animaciones propias de LODE. Vista 3D hecha con three.js.</p>
+          <p class="nota">Animaciones de los ejercicios: Mixamo (Adobe) y animaciones propias de LODE. La caminata parte de capturas de movimiento de la base de datos de la Universidad Carnegie Mellon (<a href="http://mocap.cs.cmu.edu" target="_blank" rel="noopener">mocap.cs.cmu.edu</a>), creada con fondos de la NSF (EIA-0196217). Vista 3D hecha con three.js.</p>
         </section>
   </div>
 </div>
@@ -8243,7 +8243,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function cargarModulo3d() {
     const v2 = avatar3d() !== 'antes';
     if (clase3d !== v2) { clase3d = v2; promesa3d = null; }
-    if (!promesa3d) promesa3d = import(v2 ? './ejercicio3d-v2.js?v=' + VERSION_3D + 'm260' : './ejercicio3d.js?v=' + VERSION_3D + 'm254').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
+    if (!promesa3d) promesa3d = import(v2 ? './ejercicio3d-v2.js?v=' + VERSION_3D + 'm261' : './ejercicio3d.js?v=' + VERSION_3D + 'm254').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
     return promesa3d;
   }
   // Técnica resumida (tecnica.js): al lado de la animación 3D o de la figura
@@ -8481,7 +8481,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* v260 · Avatares nuevos (hombre y mujer), equipo rediseñado y caminata entre máquinas: motor aparte (ejercicio3d-v2.js).
      En prueba: solo el creador, con su interruptor en Perfil → Administrador. Los demás siguen con ejercicio3d.js y avatar.glb.
      Para abrirlo a todos basta con que nuevo3d() devuelva true. */
-  const VERSION_AVATARES = '260';
+  const VERSION_AVATARES = '261';
   function nuevo3d() { try { return esCreador() && localStorage.getItem('lode.nuevo3d') !== '0'; } catch (e) { return false; } } // (al arrancar, esCreador aún no existe)
   function avatar3d() { // 'hombre' | 'mujer' | 'antes'
     if (!nuevo3d()) return 'antes';
@@ -11906,7 +11906,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v260'; // igual que APP en sw.js
+  const VERSION_APP = 'v261'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {

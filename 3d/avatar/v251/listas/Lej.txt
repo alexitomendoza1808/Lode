@@ -1,0 +1,1 @@
+elevacionesLaterales:0.25:Spine:0,2,3.2 elevacionesLaterales:0.25:Spine2:0,2,1.25 pressBanca:0.5:Spine2:30,35,1.8 sentadilla:0.2:Hips:35,5,2.2 dominadas:0.8:Spine2:170,5,1.8 curlBarra:0.8:LeftForeArm:30,5,1.2

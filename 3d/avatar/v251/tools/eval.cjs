@@ -1,0 +1,6 @@
+// eval.cjs <avatar> <clip> "<js con m,d,def,V>" 
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'); const { cargaDemo } = require('__LODE__/3d/preview/carga.cjs'); const [av, clip, js] = process.argv.slice(2);
+(async () => { const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const pag = await nav.newPage(); pag.on('pageerror', (x) => console.log('ERROR', x.message, (x.stack || '').split('\n').slice(1, 4).join(' '))); pag.on('console', (x) => console.log(x.text().slice(0, 1500)));
+  await pag.goto('http://localhost:8767/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d()), e = reg.lista.find((x) => x.clip === clip);
+  await pag.evaluate((op) => window.preparar(op), { cfg: { clip: e.clip, focos: e.focos }, carga: cargaDemo(e), avatar: '../../glb/' + av + '.glb', vistas: [0], ancho: 200, alto: 300, viaje: true });
+  const r = await pag.evaluate(([js, clip]) => { const m = window.motor, d = m._dbg, V = d.camara.position.constructor; return new Function('m', 'd', 'def', 'V', js)(m, d, d.defs[clip], V); }, [js, clip]); console.log(typeof r === 'string' ? r : JSON.stringify(r)); await nav.close(); })().catch((x) => { console.error(x); process.exit(1); });

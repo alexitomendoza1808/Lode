@@ -9,6 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { baseQ, baseQX, ik2, ejeEstable } from './cuerpo.js';
 import { crearManos } from './manos.js';
 import { repartirGiro } from './giro.js';
+import { cargarCorrectivos } from './correctivos.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const Y = V(0, 1, 0), Z = V(0, 0, 1);
@@ -16,6 +17,8 @@ const LADOS = [['Left', 1, 'L'], ['Right', -1, 'R']];
 
 export async function cargarAvatar(url, cfg) {
   // v248: también acepta el GLB ya en memoria (ArrayBuffer): la página de prueba no puede servir archivos .glb
+  // v261: formas correctivas (hombros, glúteos) y sombra propia. Solo los avatares nuevos las traen y bajan a la vez que el GLB; si no llegan, el avatar se ve sin ellas
+  const pideCorr = typeof url === 'string' && /avatar_(prueba|mujer)\.glb/.test(url) ? fetch(url.replace('.glb', '.corr.bin')).then((r) => { if (!r.ok) throw new Error('correctivos ' + r.status); return r.arrayBuffer(); }).catch((e) => { console.warn(e); return null; }) : null;
   const ld = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), g = url instanceof ArrayBuffer ? await ld.parseAsync(url, '') : await ld.loadAsync(url);
   const raiz = g.scene;
   const mallas = [], ropa = [];
@@ -23,7 +26,9 @@ export async function cargarAvatar(url, cfg) {
   raiz.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; (/^Ropa/.test(o.name) || (o.parent && /^Ropa/.test(o.parent.name)) ? ropa : mallas).push(o); } });
   const rig = crearRig(raiz, cfg);
   repartirGiro([...mallas, ...ropa], rig);   // v252: el giro del brazo se reparte del hombro al codo
-  return { raiz, mallas, ropa, rig };
+  let corr = null;
+  if (pideCorr) try { const b = await pideCorr; if (b) corr = await cargarCorrectivos(b, [...mallas, ...ropa], rig); } catch (e) { console.warn('correctivos', e); }
+  return { raiz, mallas, ropa, rig, corr };
 }
 
 export function crearRig(raiz, cfg) {

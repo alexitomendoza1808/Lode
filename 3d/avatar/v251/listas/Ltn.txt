@@ -1,0 +1,1 @@
+tricepsNucaPolea:0.35:Head:90,5,1.1 tricepsNucaPolea:0.35:Head:180,5,1.1 tricepsNucaPolea:0.15:Head:90,5,1.1 tricepsNucaPolea:0.6:Head:90,5,1.1
