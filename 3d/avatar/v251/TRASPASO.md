@@ -1,6 +1,6 @@
 # Avatares LODE · traspaso (22 dic 2026)
 
-Rama: `claude/avatar4-prueba`. **v260 publicada solo para el creador** (`nuevo3d()` en `index.html`); la v261 está en esta rama; los demás usuarios siguen con el
+Rama: `claude/avatar4-prueba`. **v261 publicada solo para el creador** (`nuevo3d()` en `index.html`); los demás usuarios siguen con el
 motor y el avatar de siempre (`ejercicio3d.js` + `avatar.glb`).
 Reglas del proyecto: `CLAUDE.md`. Responder siempre en español; enviar vistas previas (PNG/MP4) a Alejandro.
 

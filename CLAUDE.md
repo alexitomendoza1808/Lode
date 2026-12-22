@@ -46,7 +46,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- v261 (rama `claude/avatar4-prueba`): caminata natural (captura de movimiento), media vuelta al cambiar de ejercicio en pleno camino, hombros, codos y glúteos sin deformarse, cuerpo con sus músculos definidos y cada cabeza muscular iluminada, y el gimnasio siempre de fondo. **Solo para el creador** (ver «v261» en la sección 4).
+- v261 (publicada): caminata natural (captura de movimiento), media vuelta al cambiar de ejercicio en pleno camino, hombros, codos y glúteos sin deformarse, cuerpo con sus músculos definidos y cada cabeza muscular iluminada, y el gimnasio siempre de fondo. **Solo para el creador** (ver «v261» en la sección 4).
 - v260 (rama `claude/avatar4-prueba`): avatares nuevos (hombre y mujer), gimnasio 3D con caminata entre ejercicios y equipo rediseñado, **solo para el creador** (ver «v260» en la sección 4).
 - v259 (rama `claude/segundo-almacen`): lo que no cabe en localStorage va a IndexedDB (`RESP`, base `lode-respaldo`) y se recupera al abrir, antes de sincronizar.
 - v258 (rama `claude/proteger-entrenos`): freno en la sincronización (`ctaPerdidos`): si a un dispositivo le faltan de golpe todos los datos de un tipo, o más del 30 % (10 o más), no se propaga como borrado; se recupera del otro lado.
@@ -173,7 +173,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - **Músculos** (`3d/src/materiales.js`): pintura anatómica propia dentro de cada GLB. El músculo trabajado se enciende con sus cabezas, fibras y tendones; el resto del cuerpo queda en gris liso: **nunca se dibujan ahí las divisiones** (Alejandro: parecían venas o grietas), la musculatura se lee solo por su forma con sombra suave. La tela sigue negra.
 - **Gimnasio** siempre visible, también durante el ejercicio.
 - El avatar de siempre (`ejercicio3d.js`, los demás usuarios) no cambia.
-- Comprobado: 174/174 con los dos avatares, 346 caminatas y 100 cambios a mitad de camino sin errores. **Sin publicar: espera el permiso de Alejandro.**
+- Comprobado: 174/174 con los dos avatares, 346 caminatas y 100 cambios a mitad de camino sin errores. **Publicada el 22 dic 2026 con permiso de Alejandro** (solo la ve el creador).
 
 **v260 (`claude/avatar4-prueba`): avatares nuevos y gimnasio 3D, en prueba para el creador.** Detalle y herramientas en `3d/avatar/v251/TRASPASO.md`.
 - `nuevo3d()` = creador y `localStorage 'lode.nuevo3d' !== '0'` (encendido por defecto; interruptor «Avatares nuevos y gimnasio 3D» en Perfil → Administrador). Con él se carga `ejercicio3d-v2.js`; los demás usuarios siguen con `ejercicio3d.js` y `avatar.glb`, sin ningún cambio. **Para abrirlo a todos:** que `nuevo3d()` devuelva `true`.
