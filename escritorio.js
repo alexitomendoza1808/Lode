@@ -100,6 +100,7 @@
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     var b = barraDe(e.target), h = b && e.target.closest('button, label'); if (!h) return;
     var n = e.key === 'ArrowRight' ? h.nextElementSibling : h.previousElementSibling; if (!n || !n.focus) return;
-    e.preventDefault(); n.focus({ preventScroll: true }); n.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    e.preventDefault(); tocada(b); n.focus({ preventScroll: true });
+    var r = n.getBoundingClientRect(); alCentro(b, { x: r.left - b.getBoundingClientRect().left + b.scrollLeft + r.width / 2 });
   });
 })();

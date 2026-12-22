@@ -45,7 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v252'`);
+- v253 (rama `claude/escritorio-2`): computadora por escenas (`escritorio.css`), `escritorio.js` nuevo (en `<head>`: mantiene las animaciones aunque Windows pida «reducir movimiento», con botón para quitarlas al pie de Perfil; barras de píldoras que se deslizan con rueda, arrastre y flechas) e inicio de sesión con usuario y código de recuperación. La cuenta se sincroniza entre dispositivos (sección «CUENTA EN VARIOS DISPOSITIVOS» de `index.html`): bloque cifrado en el dispositivo con una llave derivada del código, combinación de tres vías y ruta `/perfil/datos` (tabla `cuentas`) en el worker. **Necesita desplegar el worker**; mientras tanto la app avisa que no está disponible. Se enciende en el teléfono en Editar perfil → «Usar mi cuenta en otros dispositivos».
+- `VERSION_APP` en `index.html` (ahora `'v253'`);
 - `APP` en `sw.js` (`'lode-app-v252'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
