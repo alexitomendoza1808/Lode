@@ -123,6 +123,11 @@ html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .
 /* teclado en pantalla: al lado de las series, sin taparlas */
 html body:not(#_):not(#__):not(#___):not(#____) .teclado { left: auto; right: 22px; bottom: 22px; margin: 0; width: 272px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 26px; padding: 14px; }
 html body:not(#_):not(#__):not(#___):not(#____) .teclado.oculto { transform: translateY(calc(100% + 30px)); }
+/* peso en la animación (v254): el recuadro flota a la derecha del equipo, con el teclado debajo */
+html body:not(#_):not(#__):not(#___):not(#____) .pv-caja { left: auto; right: max(60px, calc(50vw - 480px)); width: 320px; margin: 0; bottom: auto; top: calc(50vh - (var(--tec, 0px) + 150px) / 2); }
+html body:not(#_):not(#__):not(#___):not(#____) .peso-vivo.pila .pv-caja { bottom: auto; top: calc(50vh - 90px); }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-series { top: 96px; left: var(--lado); right: 0; }
+html body:not(#_):not(#__):not(#___):not(#____).peso3d .teclado { right: max(60px, calc(50vw - 480px)); width: 320px; bottom: auto; top: calc(50vh - (var(--tec, 0px) + 150px) / 2 + 112px); }
 @media (max-width: 1199px) {
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-slot .e3d-tira { top: 74px; left: var(--centro); translate: -50% 0; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio :is(.est-registro, .est-info), html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-info { width: calc(100vw - 92px - 48px - 312px); min-width: 0; margin: 0 0 0 116px; left: 0; }
