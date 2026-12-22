@@ -101,7 +101,9 @@ html body:not(#_):not(#__):not(#___):not(#____).estudio :is(.est-registro, .est-
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-info, html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-info { padding: 12px 0 60px; align-content: start; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-registro { display: flex; flex-direction: column; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-registro > #vivoChips { order: -1; }
-html body:not(#_):not(#__):not(#___):not(#____).estudio .est-slot .e3d-tira { top: 14px; left: 176px; translate: none; width: 300px; }
+/* v256: las vistas previas flotan centradas bajo la píldora del descanso; margenes3d() las mide y el avatar se encuadra por debajo */
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-slot .e3d-tira { top: 80px; left: var(--centro); translate: -50% 0; width: 400px; height: 70px; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-slot .e3d-pista { gap: 14px; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-pie { top: 30px; left: 122px; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-lado { top: 26px; right: 30px; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .e3d-tecnica { top: 130px; left: 122px; width: 260px; max-width: 26%; }
@@ -129,7 +131,6 @@ html body:not(#_):not(#__):not(#___):not(#____) .peso-vivo.pila .pv-caja { botto
 html body:not(#_):not(#__):not(#___):not(#____) .pv-series { top: 96px; left: var(--lado); right: 0; }
 html body:not(#_):not(#__):not(#___):not(#____).peso3d .teclado { right: max(60px, calc(50vw - 480px)); width: 320px; bottom: auto; top: calc(50vh - (var(--tec, 0px) + 150px) / 2 + 112px); }
 @media (max-width: 1199px) {
-html body:not(#_):not(#__):not(#___):not(#____).estudio .est-slot .e3d-tira { top: 74px; left: var(--centro); translate: -50% 0; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio :is(.est-registro, .est-info), html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-info { width: calc(100vw - 92px - 48px - 312px); min-width: 0; margin: 0 0 0 116px; left: 0; }
 }
 
