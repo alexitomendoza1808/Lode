@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {
   SPECS, V, n, lerp, suave, mano, pie, mir, enPecho, brazosP, manosFueraMuslos, centro, fueraDelTronco, sentado, alturaBloqueo, anclasEn, colgando,
-  caja, smith, polea, columnaPolea, VISTAS, TEMPO, apoyo, respaldo, pechera, dePie, caderaRod, pelvisDe, manosLibres
+  caja, smith, polea, columnaPolea, VISTAS, TEMPO, apoyo, respaldo, pechera, dePie, caderaRod, pelvisDe, manosLibres, anchoFijo
 } from '../biblioteca.js';
 const RAD = Math.PI / 180;
 const PIES = [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]];
@@ -93,7 +93,7 @@ function press(o = {}) {
           continue;
         }
         // v248: arriba las mancuernas nunca más juntas que ~19 cm del centro (hombros estrechos: los discos tocaban la cabeza)
-        const xx = o.manc ? s * lerp(Math.abs(A.hombro.L.x) + this.M.brazo * 0.85, Math.max(x * 0.75, 0.19), q) : s * x;
+        const xx = o.manc ? s * lerp(Math.abs(A.hombro.L.x) + this.M.brazo * 0.85, Math.max(x * 0.75, 0.19), Math.pow(q, 1.8)) : s * x; // v255: se juntan al final; a mitad del recorrido el antebrazo iba inclinado 50°
         // ronda 3: codos debajo de las muñecas (antebrazo vertical): con mancuernas el codo sale hacia fuera; con barra, abajo y algo adelantado
         r[k] = mano(V(xx, b.y, b.z), n(0, 1, -0.05), n(0, 0.1, 1), o.manc ? n(s * 1, -0.45, 0.25) : n(s * 0.6, -1, o.trasNuca ? -0.3 : 0.45));
       }
@@ -207,14 +207,14 @@ function frontales(o = {}) {
   if (o.polea) {
     delete sp.barra;
     sp.puntoCable = function (p, A) { return centro(this.manos(p, A)); };
-    sp.partes = function (mats) { return [barraCorta(mats, 0.5)]; };
+    sp.partes = function (mats) { return [barraCorta(mats, 0.62)]; };
     return conPila(sp, 0, -0.55, V(0, 0.12, -0.4));
   }
   return sp;
 }
 SPECS.frontalesMancuernas = frontales({ manc: true });
-SPECS.frontalesBarra = frontales();
-SPECS.frontalesPolea = frontales({ polea: true });
+SPECS.frontalesBarra = anchoFijo(frontales());
+SPECS.frontalesPolea = anchoFijo(frontales({ polea: true }));
 
 /* =====================================================================
    DELTOIDE POSTERIOR: pájaros, pec deck inverso, face pull
@@ -314,10 +314,14 @@ function remoMenton(o = {}) {
   if (o.polea) {
     delete sp.barra;
     sp.puntoCable = function (p, A) { return centro(this.manos(p, A)); };
-    sp.partes = function (mats) { return [barraCorta(mats, 0.5)]; };
+    sp.partes = function (mats) { return [barraCorta(mats, 0.62)]; };
     return conPila(sp, 0, 0.55, V(0, 0.12, 0.42));
   }
   return sp;
 }
-SPECS.remoMenton = remoMenton();
-SPECS.remoMentonPolea = remoMenton({ polea: true });
+SPECS.remoMenton = anchoFijo(remoMenton(), 0.2);
+SPECS.remoMentonPolea = anchoFijo(remoMenton({ polea: true }), 0.2);
+
+// v255: vistas en las que ni la columna de la polea ni los postes tapan el cuerpo
+SPECS.remoMentonPolea.vistas = Object.assign({}, SPECS.remoMentonPolea.vistas, { frente: { az: 50, el: 14 } });
+SPECS.pressMilitarSmith.vistas = Object.assign({}, SPECS.pressMilitarSmith.vistas, { lado: { az: 54, el: 10 } });

@@ -11,7 +11,8 @@ Reglas del proyecto: `CLAUDE.md`. Responder siempre en español; enviar vistas p
 - Hombre: short negro holgado, cinturilla elástica fruncida, termina en el tercio alto del muslo, abertura lateral.
 - Mujer: top con escote redondo, tirantes finos y espalda deportiva; short ciclista de talle alto; atlética, reloj de arena.
 - Cuádriceps rojo-naranja con sus cabezas marcadas (recto, vasto externo, «lágrima» del interno), fibras, orilla dorada
-  y resplandor. La tela nunca brilla. Prioriza el rendimiento en iPhone.
+  y resplandor. La tela nunca brilla ni se tiñe, tampoco cuando tapa el músculo trabajado (hip thrust, pecho de la mujer): lo
+  confirmó Alejandro el 22 dic 2026. Prioriza el rendimiento en iPhone.
 
 ## Hecho (v252: la lista «Falta» anterior, puntos 1 a 6)
 1. **Mujer, ropa**: borde del top limpio en la axila, escote de espalda en «U» con tirantes diagonales, cinturas sin mella. La ropa
@@ -62,8 +63,6 @@ Reglas del proyecto: `CLAUDE.md`. Responder siempre en español; enviar vistas p
 3. Medir el rendimiento en un iPhone real.
 4. Detalles menores: dientes muy finos en el borde del top a corta distancia; el hombre tumbado queda con la nuca a ~4 cm del
    banco (cuello adelantado del modelo).
-5. Decisión de Alejandro: la tela nunca se tiñe (como en las referencias), así que en los ejercicios de glúteo (hip thrust, patadas,
-   abducción) y en el pecho de la mujer el músculo trabajado queda tapado por la ropa.
 
 ## Cómo seguir
 ```bash

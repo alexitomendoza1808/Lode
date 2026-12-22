@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {
   SPECS, V, n, lerp, suave, mano, pie, pieA, brazoFK, brazosP, manosFueraMuslos, centro, sentado, tumbado, anclasEn, colgando, manosLibres, frentePierna, enPecho,
-  banco, caja, polea, columnaPolea, VISTAS, TEMPO, apoyo, respaldo, pechera, dePie, caderaRod, pelvisDe
+  banco, caja, polea, columnaPolea, VISTAS, TEMPO, apoyo, respaldo, pechera, dePie, caderaRod, pelvisDe, anchoFijo
 } from '../biblioteca.js';
 const RAD = Math.PI / 180;
 const qX = (g) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), g * RAD);
@@ -394,7 +394,7 @@ function empuje(o = {}) {
     },
     enganche(p, A) { const m = this.manos(p, A); return cu ? centro(m).add(V(0, 0.12, 0.1)) : centro(m); }, // v247: nudo de la cuerda 10 cm por delante de las manos (antes 2 cm: abajo quedaba dentro del cuerpo)
     puntoCable(p, A) { return this.enganche(p, A); },
-    partes(mats) { return cu ? [cuerda(mats, (p, A) => this.enganche(p, A))] : [barraCorta(mats, 0.4)]; },
+    partes(mats) { return cu ? [cuerda(mats, (p, A) => this.enganche(p, A))] : [barraCorta(mats, 0.48)]; },
     piernas() { return piernasPie(0.15); },
     pies: PIES, vistas: { lado: { az: 80, el: 10 }, frente: { az: 25, el: 14 }, atras: { az: 200, el: 18 }, arriba: { az: 60, el: 55 } },
     rom: codosROM([70, 110], [155, 180])
@@ -402,7 +402,7 @@ function empuje(o = {}) {
   return conPila(sp, 0, 0.9, V(0, 2.05, 0.9)); // v247: la persona un paso más atrás (polea y columna a 0,9 m): con la inclinación de 14°, el esternón de los avatares nuevos queda a ~0,24 m y el cable lo rozaba
 }
 SPECS.tricepsCuerda = Object.assign(empuje({ cuerda: true }), { quieto: true }); // v247: sin la capa «vivo» (la cuerda tiene un quiebre en el tirón que el balanceo volvía un salto)
-SPECS.tricepsPolea = Object.assign(empuje(), { quieto: true }); // v247: sin «vivo»: el cable pasa a centímetros del abdomen
+SPECS.tricepsPolea = anchoFijo(Object.assign(empuje(), { quieto: true })); // v247: sin «vivo»: el cable pasa a centímetros del abdomen
 
 // extensión por encima de la cabeza: el brazo apunta arriba y el antebrazo baja por detrás de la cabeza
 function nuca(o = {}) {
@@ -422,6 +422,14 @@ function nuca(o = {}) {
       // ronda 4: con barra, codos cerrados a la anchura de los hombros (brazo y antebrazo en el mismo plano sagital: sin abrirse)
       const dB = V(una ? -0.42 : cu ? 0.07 : 0.0, Math.cos(B * RAD), Math.sin(B * RAD)), dA = V(una ? -0.5 : cu ? lerp(-0.02, 0.12, q) : -0.015, Math.cos(g), Math.sin(g));
       const palma = cu || una ? V(-1, 0, 0) : V(0, -Math.sin(g), Math.cos(g));
+      if (una) {
+        // v255: las DOS palmas bajo el disco de arriba y la mancuerna colgando entre las manos (una mano se cerraba en el aire)
+        const e = lerp(0, 60, q) * RAD, d = V(0, Math.cos(g + e * -1), Math.sin(g + e * -1));
+        const r = brazosP(this, A, V(0.06, dB.y, dB.z), V(-0.42, dA.y, dA.z), V(-0.25, -d.z, d.y), { cierre: 0.5, dedos: V(-0.3, d.y, d.z) });
+        const w = suave(Math.min(1, q * 1.5)), t = 52 * w * RAD, x = V(0, Math.cos(t), Math.sin(t)); // arriba se inclina: el disco de abajo pasa por detrás de la cabeza
+        r.G = { grip: centro(r).addScaledVector(x, -0.03).add(V(0, 0.01 * w, -0.03 * w)), dir: V(0, -x.z, x.y), eje: x, polo: V(0, 0, -1) };
+        return r;
+      }
       const r = brazosP(this, A, dB, dA, palma, { cierre: 1 });
       return r;
     },
@@ -433,7 +441,7 @@ function nuca(o = {}) {
     rom: codosROM([35, 80], [150, 180])
   };
   // respaldo bajo (hasta debajo de los hombros): la mancuerna y los antebrazos bajan por detrás de la cabeza sin chocar
-  if (una) Object.assign(sp, { equipo: { tipo: 'mancuernas', manos: ['R'], una: true }, props(mats, A0, M) { const g = asiento(mats, A0, 0.48, 0.32); g.add(respaldo(mats, A0, M, { ancho: 0.3, hasta: -0.1 })); return g; } });
+  if (una) Object.assign(sp, { equipo: { tipo: 'mancuernas', manos: ['G'], una: true }, props(mats, A0, M) { const g = asiento(mats, A0, 0.48, 0.32); g.add(respaldo(mats, A0, M, { ancho: 0.3, hasta: -0.1 })); return g; } });
   if (o.polea) {
     sp.enganche = function (p, A) { const m = this.manos(p, A); return cu ? centro(m).add(V(0, -0.12, -0.02)) : centro(m); };
     sp.puntoCable = function (p, A) { return this.enganche(p, A); };
@@ -507,15 +515,16 @@ SPECS.fondosBanco = (() => {
   const yB = 0.45, zB = -0.3;
   return {
     equipo: { tipo: 'corporal' }, musculos: [['triceps'], ['pecho_inf', 'delt_ant']], tempo: TEMPO.normal,
-    hombroObj(p, M) { const q = suave(p), a = lerp(M.alc(85), M.alc(170), q); return V(0, yB + M.palma + Math.sqrt(a * a - 0.17 * 0.17) - 0.015, zB + 0.17); }, // ronda 3 #190: recorrido completo con el alcance real (hombro 17 cm por delante de las manos)
+    // v255: con la palma apoyada, la muñeca queda detrás del borde: la altura del hombro sale del ángulo del codo (86° → 177°)
+    hombroObj(p, M) { const th = lerp(86, 177, suave(p)) * RAD, D2 = M.brazo ** 2 + M.antebrazo ** 2 - 2 * M.brazo * M.antebrazo * Math.cos(th), dz = 0.15 + M.mano, dx = 0.2 - M.hombro.x; return V(0, yB + M.apoyo + Math.sqrt(Math.max(0.01, D2 - dz * dz - dx * dx)), zB + 0.16); }, // ronda 3 #190: recorrido completo con el alcance real (hombro 17 cm por delante de las manos)
     cuerpo(p, M) {
       const pitch = -4, s = this.hombroObj(p, M), off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch));
       return { pelvis: V(0, s.y - off.y, s.z - off.z), pitch, curva: -2, cabeza: 0 };
     },
-    manos(p, A, M) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.2, yB, zB), V(0, -1, -0.15), V(-s * 0.2, 0, 1), V(s * 0.2, 0.1, -1)); return r; },
+    manos(p, A, M) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.21, yB, zB + 0.01), n(s * 0.12, 0, 1), V(0, -1, 0), V(s * 0.2, 0.1, -1), -0.7); return r; }, // v255: la palma apoyada en el borde y los dedos hacia delante (era un puño en el aire)
     piernas(p, A, M) {
       const r = { pie: {}, rodilla: { L: n(0.05, 1, 0.2), R: n(-0.05, 1, 0.2) } }, Lp = (M.muslo + M.tibia) * 0.97;
-      for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k], dy = h.y - 0.085; r.pie[k] = pie(s * 0.12, h.z + Math.sqrt(Math.max(0.01, Lp * Lp - dy * dy)), n(0, 0.6, 1)); }
+      for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k], dy = h.y - M.altoTalon(31); r.pie[k] = pie(s * 0.12, h.z + Math.sqrt(Math.max(0.01, Lp * Lp - dy * dy)), n(0, 0.6, 1), M.altoTalon(31) - M.tobillo + 0.085); }
       return r;
     },
     props(mats) { return apoyo(caja(mats, 'tapiz', 0.9, yB, 0.4, 0, yB / 2, zB - 0.2, 0.02)); },
@@ -530,7 +539,7 @@ SPECS.fondosMaquina = conPila({
   cuerpo(p, M) { return { pelvis: sentado(M, 0.48), pitch: 4, curva: -2, cabeza: 0 }; },
   manos(p, A, M) {
     const q = suave(p), r = {};
-    for (const [k, s] of [['L', 1], ['R', -1]]) { const sh = A.hombro[k]; r[k] = mano(V(s * (Math.abs(sh.x) + 0.06), sh.y - lerp(M.alc(80), M.alc(174), q) + 0.02 /* ronda 3 #191: recorrido completo */, sh.z + 0.04), V(0, -1, 0.1), V(-s, 0, 0), V(s * 0.2, 0, -1)); }
+    for (const [k, s] of [['L', 1], ['R', -1]]) { const sh = A.hombro[k]; r[k] = mano(V(s * (Math.abs(sh.x) + 0.06), sh.y - lerp(M.alc(80), M.alc(174), q) + 0.02 /* ronda 3 #191: recorrido completo */, sh.z - lerp(0.11, 0, q) /* v255: el antebrazo, vertical */), V(0, -1, 0.1), V(-s, 0, 0), V(s * 0.2, 0, -1)); }
     return r;
   },
   piernas(p, A, M) { return piernasSentado(A, M, 0.2); },
@@ -546,3 +555,7 @@ SPECS.fondosMaquina = conPila({
   props(mats, A0, M) { const g = asiento(mats, A0, 0.48, 0.34); g.add(respaldo(mats, A0, M, { ancho: 0.32, hasta: 0.22 })); return g; },
   pies: PIES, vistas: VISTAS.sentado, rom: codosROM([65, 110], [155, 180])
 }, 0, -0.85, V(0, 2.2, -0.55));
+
+// v255: vistas en las que ni la columna de la polea ni los postes tapan el cuerpo
+for (const k of ['tricepsCuerda', 'tricepsPolea', 'curlMunecaPolea', 'tricepsMaquina', 'curlPredicadorMaquina', 'patadaTricepsPolea']) SPECS[k].vistas = Object.assign({}, SPECS[k].vistas, { frente: { az: 50, el: 14 } });
+SPECS.colgarse.vistas = Object.assign({}, SPECS.colgarse.vistas, { lado: { az: 54, el: 10 } });

@@ -342,9 +342,30 @@ _z = _sm((_y + 0.02) / 0.05) * (1 - _sm((_y - 0.24) / 0.08)) * (1 - _sm((np.abs(
 _ed = np.array([e.vertices[:] for e in me.data.edges]); from scipy.sparse import csr_matrix, diags
 _A = csr_matrix((np.ones(2 * len(_ed)), (np.r_[_ed[:, 0], _ed[:, 1]], np.r_[_ed[:, 1], _ed[:, 0]])), shape=(len(co), len(co))); _A = diags(1 / np.maximum(_A.sum(1).A1, 1)) @ _A
 for _ in range(int(os.environ.get('IT_CINTURA', 24))): _W = _W + (0.5 * _z)[:, None] * (_A @ _W - _W)
+# v253: el talón es del pie. El reparto automático le daba casi la mitad a la pantorrilla y, con el pie hacia arriba (abdominales, remo
+# invertido), el talón salía en punta: por debajo del tobillo la pantorrilla deja de tirar, con una franja suave alrededor de la articulación
+_zt = np.zeros(len(co))
+for k in ('Left', 'Right'):
+    _tb = cuerpo(cab('Foot', k)); _lado = np.sign(co[:, 0]) == np.sign(_tb[0]); _dy = co[:, 1] - _tb[1]
+    _tope = np.where(_lado, _sm((_dy + 0.03) / 0.09), 1.0); _p = _W[:, _n[k + 'Leg']]; _q = np.maximum(0, _p - _tope); _W[:, _n[k + 'Leg']] -= _q; _W[:, _n[k + 'Foot']] += _q
+    _zt = np.maximum(_zt, _lado * _sm((_dy + 0.07) / 0.03) * (1 - _sm((_dy - 0.05) / 0.04)))
+for _ in range(int(os.environ.get('IT_TALON', 6))): _W = _W + (0.5 * _zt)[:, None] * (_A @ _W - _W)
 _W = cuatro(_W); ponerPesos(me, _W, _W0); print('pesos: cintura', int((_z > .01).sum()), 'con más de 4 huesos', int(((_W0 > 0).sum(1) > 4).sum()))
 if os.path.exists('ropa.json'): exec(open('__S__/av4/ropa.py').read())
 if bpy.data.objects.get('Ropa'): _r = bpy.data.objects['Ropa']; _w = leerPesos(_r); ponerPesos(_r, cuatro(_w), _w)
+# v253: planta del pie. A los dos lados de la costura UV las normales guardadas no coincidían y en el talón salía una muesca triangular:
+# de la bola del pie hacia atrás se usan las de la forma, soldadas por posición y suavizadas
+_ym = co[:, 1].min(); _tz = cuerpo(cab('Foot', 'Left'))[2]
+_ws = (1 - _sm((co[:, 1] - _ym - 0.015) / 0.035)) * (1 - _sm((co[:, 2] - _tz - 0.06) / 0.04))
+_, _iv = np.unique(np.round(np.array([v.co[:] for v in me.data.vertices]), 5), axis=0, return_inverse=True); _iv = np.asarray(_iv).ravel()
+_ng = _iv.max() + 1; _vn = np.array([v.vector[:] for v in me.data.vertex_normals]); _nz = lambda M: M / (np.linalg.norm(M, axis=1)[:, None] + 1e-9)
+_N = np.zeros((_ng, 3)); np.add.at(_N, _iv, _vn); _N = _nz(_N); _wg = np.zeros(_ng); np.maximum.at(_wg, _iv, _ws)
+_eg = np.unique(np.sort(_iv[_ed], axis=1), axis=0); _eg = _eg[_eg[:, 0] != _eg[:, 1]]
+_AG = csr_matrix((np.ones(2 * len(_eg)), (np.r_[_eg[:, 0], _eg[:, 1]], np.r_[_eg[:, 1], _eg[:, 0]])), shape=(_ng, _ng)); _AG = diags(1 / np.maximum(_AG.sum(1).A1, 1)) @ _AG
+for _ in range(int(os.environ.get('IT_PLANTA', 25))): _N = _nz(_N + (0.6 * _wg)[:, None] * (_AG @ _N - _N))
+_lv = np.zeros(len(me.data.loops), np.int64); me.data.loops.foreach_get('vertex_index', _lv)
+_cn = np.array([c.vector[:] for c in me.data.corner_normals]); _kk = _ws[_lv][:, None]; _cn = _nz(_cn * (1 - _kk) + _N[_iv[_lv]] * _kk)
+me.data.normals_split_custom_set([tuple(c) for c in _cn]); me.data.update(); print('pesos: planta lisa', int((_ws > .01).sum()))
 acciones = [a for a in bpy.data.actions]
 # 1) avatar sin animaciones
 bpy.ops.export_scene.gltf(filepath=SAL_AV, export_format='GLB', export_animations=False, export_attributes=True, export_skins=True,

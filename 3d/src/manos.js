@@ -75,6 +75,9 @@ export function crearManos(raiz, porNombre, pref, R, C, H, radio0) {
     const zs = b.palma.filter((p) => p.y > yG - 0.03 && p.y < yN && p.x > x0 && p.x < x1).map((p) => p.z).sort((u, w) => u - w);
     const zPalma = zs.length ? zs[Math.floor(zs.length * 0.9)] : 0.02;
     b.g0 = V((x0 + x1) / 2, yG, zPalma);
+    // v255: lo que más sobresale de la palma (con el talón de la mano): la altura del hueso sobre el suelo con la mano plana
+    const zp = b.palma.filter((p) => p.y > 0.01 && p.y < yN).map((p) => p.z).sort((u, w) => u - w);
+    b.apoyo = zp.length ? zp[Math.floor(zp.length * 0.97)] : 0.03;
   }
   // puño simétrico: las dos manos con el mismo centro (espejo en x)
   {
@@ -82,6 +85,7 @@ export function crearManos(raiz, porNombre, pref, R, C, H, radio0) {
     const m = V((gl.x - gr.x) / 2, (gl.y + gr.y) / 2, (gl.z + gr.z) / 2);
     base.Left.g0 = m.clone(); base.Right.g0 = m.clone().setX(-m.x);
   }
+  const apoyo = (base.Left.apoyo + base.Right.apoyo) / 2;
   const centro = (k, r) => base[k === 'L' ? 'Left' : 'Right'].g0.clone().setZ(base[k === 'L' ? 'Left' : 'Right'].g0.z + (r || radio0));
 
   /* ---------- cierre alrededor de un mango de radio r (se calcula una vez por radio) ---------- */
@@ -161,14 +165,39 @@ export function crearManos(raiz, porNombre, pref, R, C, H, radio0) {
     return pasos;
   }
 
+  /* ---------- mano plana (apoyada en el suelo o en un banco): los dedos se estiran hasta tocar la superficie ---------- */
+  const planas = {};
+  function plana(l) {
+    if (planas[l]) return planas[l];
+    const b = base[l], res = {};
+    for (const d of DEDOS) {
+      const P = b.pts[d].map((p) => p.clone()), Q = [0, 1, 2].map(() => new THREE.Quaternion());
+      for (let j = 0; j < 3; j++) {
+        const s = P[j + 1].clone().sub(P[j]), L = s.length(), zT = apoyo - b.grosor[d][j] - 0.005;
+        const quiere = Math.asin(Math.max(-0.6, Math.min(0.6, (zT - P[j].z) / L))), ang = quiere - Math.asin(Math.max(-1, Math.min(1, s.z / L)));
+        const q = new THREE.Quaternion().setFromAxisAngle(s.clone().cross(Z).normalize(), ang);
+        for (let m = j + 1; m < 4; m++) P[m].sub(P[j]).applyQuaternion(q).add(P[j]);
+        for (let m = j; m < 3; m++) Q[m].premultiply(q);
+      }
+      res[d] = Q;
+    }
+    return (planas[l] = res);
+  }
+
   /* ---------- poner los dedos (qM = rotación convencional de la mano, qH = rotación real del hueso de la mano) ---------- */
   const ultimo = { L: radio0, R: radio0 };
   const _a = new THREE.Quaternion(), _w = new THREE.Quaternion(), _p = new THREE.Quaternion();
+  // kC: 1 = puño alrededor del mango, 0 = relajada, −1 = plana
   function cerrar(l, k, qM, qH, r, kC) {
     r = r || radio0;
     ultimo[k] = r;
-    const b = base[l], pasos = resolver(l, r);
+    const b = base[l], pl = kC < 0 ? plana(l) : null, pasos = pl ? null : resolver(l, r);
     for (const d of DEDOS) {
+      if (pl) {
+        _p.copy(qH);
+        for (let j = 0; j < 3; j++) { _w.copy(qM).multiply(_a.identity().slerp(pl[d][j], -kC)).multiply(b.od[d][j]); cad[l][d][j].quaternion.copy(_p.clone().invert().multiply(_w)); _p.copy(_w); }
+        continue;
+      }
       const lista = pasos[d], c = cad[l][d];
       const acum = new THREE.Quaternion(); // rotación acumulada en el marco de la mano
       let i0 = 0;
@@ -184,5 +213,5 @@ export function crearManos(raiz, porNombre, pref, R, C, H, radio0) {
     }
     cad[l].Thumb[0].parent.updateMatrixWorld(true);
   }
-  return { G: { L: centro("L"), R: centro("R") }, centro, cerrar, ultimo, cad, base, resolver };
+  return { G: { L: centro("L"), R: centro("R") }, centro, cerrar, apoyo, ultimo, cad, base, resolver };
 }

@@ -295,7 +295,9 @@ export function crearMotor(cont, op = {}) {
       eq.obj.poner(carga.sel);
     }
     eq.cargado = true;
-    etiqueta.textContent = carga.etiqueta || '';
+    // v255: «40 kg × lado • 100 kg total», con el punto grueso de las referencias; los textos largos van algo más pequeños
+    etiqueta.textContent = (carga.etiqueta || '').replace(/ · /g, ' • ');
+    etiqueta.classList.toggle('larga', etiqueta.textContent.length > 28);
   }
 
   /* ---------- DOM: selector de enfoque y etiqueta flotante ---------- */
@@ -598,7 +600,7 @@ export function crearMotor(cont, op = {}) {
     const dB = empujeBarra(def, p);
     if (dB) for (const k of ['L', 'R']) if (ag[k]) ag[k] = Object.assign({}, ag[k], { grip: ag[k].grip.clone().add(dB) });
     empujeMancuernas(def, p, ag);
-    for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre, ag[k].radio || radioMano(act.eq, k, def), ag[k].estira);
+    for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre, ag[k].radio || radioMano(act.eq, k, def), ag[k].estira, ag[k].fija);
     cuerpo.raiz.updateMatrixWorld(true);
     // el equipo va donde de verdad quedó el puño: si el brazo no llega del todo (≤ 2 cm), la barra o el mango se acercan
     // a la mano en vez de quedar los dedos hundidos o flotando (la revisión sigue avisando si pasa de 2 cm)
@@ -779,7 +781,7 @@ export function crearMotor(cont, op = {}) {
     margenes(arriba, abajo, der) { mArr = Math.max(0, arriba || 0); mAb = Math.max(0, abajo || 0); mDer = Math.max(0, Math.min(W * 0.3, der || 0)); medirReserva(); camara.updateProjectionMatrix(); },
     estado() {
       if (!act) return null;
-      const eq = act.eq, r = { avatar: cuerpo.real ? 'real' : 'maniqui', equipo: eq.tipo, clip: act.cfg.clip, foco: focos[iFoco] && focos[iFoco].t, vista: vistas[iVista] && vistas[iVista].k, fotos: vistas.filter((v) => v.img).length, etiqueta: etiqueta.textContent };
+      const eq = act.eq, r = { avatar: cuerpo.real ? 'real' : 'maniqui', equipo: eq.tipo, clip: act.cfg.clip, foco: focos[iFoco] && focos[iFoco].t, vista: vistas[iVista] && vistas[iVista].k, fotos: vistas.filter((v) => v.img).length, etiqueta: (carga && carga.etiqueta) || '' };
       if (eq.tipo === 'barra') { const l = eq.obj.carga.lista.filter((v) => !v.sale); r.izq = l.filter((v) => v.lado === 1).sort((a, b) => a.i - b.i).map((v) => v.kg); r.der = l.filter((v) => v.lado === -1).sort((a, b) => a.i - b.i).map((v) => v.kg); }
       if (eq.tipo === 'mancuerna') r.discosMancuerna = eq.obj.carga.lista.filter((v) => !v.sale).length / 2;
       if (eq.tipo === 'pila') r.pin = eq.obj.sel;

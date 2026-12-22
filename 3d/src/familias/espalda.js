@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {
   SPECS, V, n, lerp, suave, mano, pie, pieA, mir, enPecho, brazosP, centro, sentado, anclasEn, colgando,
   banco, caja, smith, smithGuia, barraFija, esterilla, palanca, polea, columnaPolea, barraJalon, VISTAS, TEMPO,
-  apoyo, respaldo, pechera, dePie, pelvisDe, caderaRod, manosLibres, largoTronco, pegarAPiernas, brazoHacia, caminoRemo, sinBloquear, ombligo
+  apoyo, respaldo, pechera, dePie, pelvisDe, caderaRod, manosLibres, largoTronco, pegarAPiernas, brazoHacia, caminoRemo, sinBloquear, ombligo, anchoFijo
 } from '../biblioteca.js';
 const RAD = Math.PI / 180;
 const qX = (g) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), g * RAD);
@@ -51,7 +51,7 @@ function dominadas(o = {}) {
       return { pelvis: V(0, yS - off.y, -0.02 - off.z - atras), pitch, curva: -6 * q, cabeza: -6 * q, esc: { L: [0.03 * (1 - q) - 0.01 * q, -0.015 * q], R: [0.03 * (1 - q) - 0.01 * q, -0.015 * q] } };
     },
     manos(p, A, M) {
-      const r = {}, hx = Math.abs(A.hombro.L.x), x = o.supino ? hx * 1.05 : hx * 1.8;
+      const r = {}, hx = Math.abs(anclasEn(this, 0.5).hombro.L.x), x = o.supino ? hx * 1.05 : hx * 1.8; // v255: la separación no cambia con las escápulas
       for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * x, yB, 0), n(s * 0.04, 1, 0.06), o.supino ? n(0, -0.1, -1) : n(0, -0.1, 1), n(s * 0.6, -1, o.supino ? 0.3 : -0.45));
       return r;
     },
@@ -69,7 +69,7 @@ function dominadas(o = {}) {
     // máquina asistida: las rodillas sobre la plataforma que la pila empuja hacia arriba
     sp.piernas = function (p, A, M) {
       const r = { pie: {}, rodilla: { L: n(0, -1, 0.2), R: n(0, -1, 0.2) } };
-      for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r.pie[k] = pieA(h.clone().add(V(0, -M.muslo * 0.98 - 0.03, -M.tibia * 0.95)), n(0, -0.4, -1), n(0, 1, -0.3)); }
+      for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r.pie[k] = pieA(h.clone().add(V(0, -M.muslo * 0.98 - 0.03, -M.tibia * 0.95)), n(0, -0.6, -1), n(0, -1, 0.6)); /* v255: empeine hacia abajo (iba al revés) */ }
       return r;
     };
     sp.puntoCable = function (p, A, M) { const h = A.caderaM; return V(0, h.y - M.muslo - 0.1, h.z - 0.2); };
@@ -174,9 +174,10 @@ SPECS.jalonBrazosRectos = conPila({
   barra(p, A) { const m = this.manos(p, A); return { pos: centro(m), eje: V(1, 0, 0) }; },
   piernas() { return { pie: { L: pie(0.14, -0.05, n(0.12, 0, 1)), R: pie(-0.14, -0.05, n(-0.12, 0, 1)) }, rodilla: { L: n(0.1, 0, 1), R: n(-0.1, 0, 1) } }; },
   puntoCable(p, A) { return centro(this.manos(p, A)); },
-  partes(mats, A0, M) { return [barraCorta(mats, 0.55)]; },
+  partes(mats, A0, M) { return [barraCorta(mats, 0.66)]; },
   pies: PIES, vistas: VISTAS.pie, rom: [{ art: 'codo', lado: 'L', p0: [140, 180], p1: [140, 180] }]
 }, 0, 1.05, V(0, 2.1, 0.92));
+anchoFijo(SPECS.jalonBrazosRectos, 0.35);
 
 // v208 NUEVO: pullover en polea con cuerda — como el de barra corta, pero agarre neutro (palmas enfrentadas) y al final
 // los extremos de la cuerda se separan junto a los muslos
@@ -244,9 +245,9 @@ function remoBarra(o = {}) {
   };
   return sp;
 }
-SPECS.remoBarra = remoBarra();
+SPECS.remoBarra = anchoFijo(remoBarra(), 0.45);
 SPECS.remoPendlay = remoBarra({ pendlay: true });
-SPECS.remoSmith = remoBarra({ smith: true });
+SPECS.remoSmith = anchoFijo(remoBarra({ smith: true }), 0.45);
 // remo en T (barra anclada en un extremo, agarre neutro estrecho): el tronco más inclinado, las manos juntas
 SPECS.remoT = Object.assign(remoBarra({ th: 50 }), {
   // ronda 3: agarre neutro estrecho; el mango sube por una trayectoria hasta la parte baja del pecho/abdomen y los codos se
@@ -302,9 +303,10 @@ function remoPolea(o = {}) {
       M = M || this.M;
       const q = suave(p), r = {}, uni = !!o.unilateral;
       for (const [k, sg] of [['L', 1], ['R', -1]]) {
-        if (uni && k === 'R') { r.R = mano(V(A.cadera.R.x - 0.02, A.cadera.R.y + 0.12, A.caderaM.z + M.muslo * 0.55), n(-0.1, -0.5, 1), V(0, -1, 0), V(-0.6, 0.3, -0.4), 0.3); continue; }
+        if (uni && k === 'R') { r.R = mano(V(A.cadera.R.x - 0.02, A.cadera.R.y + 0.12, A.caderaM.z + M.muslo * 0.6), n(0.12, -0.3, 1), V(0, -1, -0.3), V(-0.35, -0.1, -1), 0.15); continue; }
         const xi = o.abierto ? 0.28 : uni ? Math.abs(A.hombro.L.x) - 0.02 : 0.06;
-        const h = A.hombro[k], ini = h.clone().add(n(0, -0.22, 1).multiplyScalar(M.alc(158) * 0.97)); // ronda 4: codo nunca del todo recto (el plano del codo giraba de golpe al empezar: salto de 4 cm) ini.x = sg * xi;
+        const h = A.hombro[k], ini = h.clone().add(n(0, -0.22, 1).multiplyScalar(M.alc(158) * 0.97)); // ronda 4: codo nunca del todo recto (el plano del codo giraba de golpe al empezar: salto de 4 cm)
+        ini.x = sg * xi; // v255: estaba dentro del comentario de arriba: las manos empezaban separadas del maneral
         const fin = ombligo(A, o.abierto ? 0.06 : 0.05); fin.x = sg * (o.abierto ? 0.28 : uni ? Math.abs(A.hombro.L.x) - 0.02 : 0.06);
         const g = caminoRemo(ini, fin, q, V(0, 1, 0), 0.06);
         const polo = o.abierto ? V(sg * 0.9, -0.1, -0.6) : V(sg * 0.3, -0.4, -1);
@@ -313,10 +315,14 @@ function remoPolea(o = {}) {
       return r;
     },
     piernas(p, A, M) { const h = A.caderaM, z = h.z + M.pierna * 0.92; return { pie: { L: pieA(V(0.13, 0.22, z), n(0.05, 0.6, 1), n(0, 1, -0.6)), R: pieA(V(-0.13, 0.22, z), n(-0.05, 0.6, 1), n(0, 1, -0.6)) }, rodilla: { L: n(0.1, 1, 0.1), R: n(-0.1, 1, 0.1) } }; },
-    puntoCable(p, A) { const m = this.manos(p, A); return o.unilateral ? m.L.grip.clone() : centro(m); },
+    puntoCable(p, A) { const m = this.manos(p, A); return o.unilateral ? m.L.grip.clone().add(V(0, -0.012, 0.062)) : centro(m); },
     partes(mats, A0, M) {
       if (o.abierto) return [barraCorta(mats, 0.8)];
-      if (o.unilateral) { const d = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.008, 8, 20), mats.acero); return [{ obj: d, upd: (p, A, ag) => { d.position.copy(ag.L.grip).add(V(0, 0, 0.04)); } }]; }
+      if (o.unilateral) { // v255: maneral en D con el mango dentro del puño (era un aro 4 cm por delante de la mano)
+        const d = new THREE.Group(), mg = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.124, 14), mats.acero), es = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.006, 8, 20, Math.PI), mats.acero);
+        es.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 1, 0), V(0, 0, 1), V(1, 0, 0))); d.add(mg, es);
+        return [{ obj: d, upd: (p, A, ag) => { const e = ag.L.eje.clone(); if (e.y < 0) e.negate(); d.position.copy(ag.L.grip); d.quaternion.setFromUnitVectors(V(0, 1, 0), e.normalize()); } }];
+      }
       const g = new THREE.Group();
       for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.13, 12), mats.acero); m.position.x = s * 0.06; g.add(m); }
       return [{ obj: g, upd: (p, A, ag) => g.position.copy(centro(ag)) }];
@@ -325,7 +331,9 @@ function remoPolea(o = {}) {
       const g = new THREE.Group(), h = A0.caderaM;
       g.add(apoyo(caja(mats, 'tapiz', 0.34, 0.07, 0.5, 0, asiento - 0.035, h.z, 0.025)));
       g.add(caja(mats, 'marco', 0.3, 0.04, 2.0, 0, 0.02, h.z + 0.7));
-      const pz = h.z + M.pierna * 0.92 + Math.max(0.13, M.pieLargo * 0.86 + 0.08); // v248: delante de las puntas de cualquier pie g.add(apoyo(caja(mats, 'marco', 0.5, 0.36, 0.04, 0, 0.2, pz, 0.01)));
+      // v255: placa inclinada pegada a las plantas (se había quedado dentro de un comentario y los pies no apoyaban en nada)
+      const dP = n(0, 0.6, 1), uP = n(0, 1, -0.6), pl = apoyo(caja(mats, 'marco', 0.5, 0.03, 0.34, 0, 0, 0, 0.01));
+      pl.position.copy(V(0, 0.22, h.z + M.pierna * 0.92).addScaledVector(dP, 0.07).addScaledVector(uP, -M.tobillo - 0.016)); pl.rotation.x = -Math.atan(0.6); g.add(pl);
       return g;
     },
     pies: [], vistas: VISTAS.sentado, rom: codosROM([140, 180], o.abierto ? [60, 125] : [50, 125]) // v248: brazos cortos llegan al ombligo con el codo menos cerrado
@@ -333,7 +341,7 @@ function remoPolea(o = {}) {
   return conPila(sp, 0, 1.6, V(0, 0.4, 1.45));
 }
 SPECS.remoPoleaBaja = remoPolea();
-SPECS.remoPoleaAbierto = remoPolea({ abierto: true });
+SPECS.remoPoleaAbierto = anchoFijo(remoPolea({ abierto: true }), 1);
 SPECS.remoPoleaUnilateral = Object.assign(remoPolea({ unilateral: true }), { lineas: ['L'], rom: codosROM([140, 180], [50, 125], ['L']) });
 
 // remo en máquina: sentado con el pecho en la almohadilla, mangos neutros
@@ -383,7 +391,7 @@ SPECS.remoInvertido = {
       this._gM = M;
       // v248: con brazos cortos la barra baja (si no, ni con el cuerpo en el suelo se estiran los codos)
       this.yB = 0.86 - Math.max(0, 0.608 - M.alcance) * 1.1;
-      const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = 0.1, Lc = Lb - 0.22, grosor = 0.135;
+      const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = M.altoTalon(66), Lc = Lb - 0.22, grosor = 0.135;
       const th1 = Math.asin(Math.min(0.99, (this.yB - 0.0145 - grosor - yT) / Lc)), zB = 0.55 - Lc * Math.cos(th1);
       const hom = (th) => V(0, yT + Lb * Math.sin(th), 0.55 - Lb * Math.cos(th)), dist = (th) => hom(th).distanceTo(V(0, this.yB, zB));
       let a = 0.02, b = th1; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (dist(m) > Math.sqrt(M.alc(172) ** 2 - 0.125 ** 2) - 0.17 * Math.min(1, M.alcance / 0.608) ** 2) a = m; else b = m; }
@@ -394,7 +402,7 @@ SPECS.remoInvertido = {
   },
   cuerpo(p, M) { const g = this.geo(p, M), pitch = -(90 - g.th / RAD) - fi(M); const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch)); return { pelvis: V(0, g.yS - off.y, 0.55 + g.z - off.z), pitch, curva: 0, cabeza: 8 }; },
   manos(p, A, M) { M = M || this.M; const g = this.geo(0, M), r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * Math.abs(A.hombro.L.x) * 1.5, this.yB, g.zB), n(0, 0.2, -1), n(0, 1, 0), V(s, -1, 0.2)); return r; },
-  piernas(p, A, M) { const r = { pie: {}, rodilla: { L: V(0, 1, 0), R: V(0, 1, 0) } }; for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = pieA(V(s * 0.1, 0.1, 0.55), n(s * 0.1, 1, 0.3), n(0, -0.3, 1)); return r; },
+  piernas(p, A, M) { const r = { pie: {}, rodilla: { L: V(0, 1, 0), R: V(0, 1, 0) } }; for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = pieA(V(s * 0.1, M.altoTalon(66), 0.55), n(s * 0.1, 1, 0.45), n(0, 0.45, -1)); /* v255: talón en el suelo y empeine hacia la rodilla (iba al revés) */ return r; },
   props(mats, A0, M) { const g = new THREE.Group(); const m = this.geo(0, M); g.add(smith(mats, m.zB)); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 1.3, 14), mats.acero); b.rotation.z = Math.PI / 2; b.position.set(0, this.yB, m.zB); g.add(b); g.add(esterilla(mats, 0.2)); return g; },
   pies: [], vistas: { lado: { az: 90, el: 10 }, frente: { az: 30, el: 16 }, atras: { az: 210, el: 22 }, arriba: { az: 70, el: 60 } },
   rom: codosROM([140, 180], [35, 110])
@@ -487,3 +495,7 @@ SPECS.encogimientoMancuernas = encogimiento({ manc: true });
 SPECS.encogimientoSmith = encogimiento({ smith: true });
 SPECS.encogimientoSentado = encogimiento({ manc: true, sentado: true });
 SPECS.encogimientoPolea = encogimiento({ polea: true });
+
+// v255: vistas en las que ni la columna de la polea ni los postes tapan el cuerpo
+for (const k of ['jalonBrazosRectos', 'pulloverCuerda', 'encogimientoPolea']) SPECS[k].vistas = Object.assign({}, SPECS[k].vistas, { frente: { az: 50, el: 14 } });
+for (const k of ['dominadas', 'dominadasSupinas', 'dominadasAsistidas', 'remoSmith', 'encogimientoSmith']) SPECS[k].vistas = Object.assign({}, SPECS[k].vistas, { lado: { az: 54, el: 10 } });

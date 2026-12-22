@@ -1,0 +1,10 @@
+// separación entre las manos a lo largo de la repetición (en una barra no debe cambiar). AVATAR PARTE=i/n node tools/ancho.cjs [clips]
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'); const { cargaDemo } = require('__LODE__/3d/preview/carga.cjs');
+(async () => { const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const pag = await nav.newPage({ viewport: { width: 200, height: 200 } });
+  await pag.goto('http://localhost:8767/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d()); const vis = new Set(); let L = reg.lista.filter((e) => !vis.has(e.clip) && vis.add(e.clip)); if (process.argv[2]) L = L.filter((e) => process.argv[2].split(',').includes(e.clip));
+  const [PI, PN] = (process.env.PARTE || '0/1').split('/').map(Number); L = L.filter((_, i) => i % PN === PI);
+  await pag.evaluate((op) => window.preparar(op), { cfg: { clip: L[0].clip, focos: L[0].focos }, carga: cargaDemo(L[0]), avatar: process.env.AVATAR, vistas: [0], ancho: 200, alto: 200 });
+  for (const e of L) { const r = await pag.evaluate(([c, k]) => { const mo = window.motor; mo.ejercicio(c); mo.carga(k); const d = mo._dbg, rig = d.cuerpo.rig, a = []; let tipo = d.act.eq.obj ? 'barra' : (d.act.eq.manc || []).length ? 'manc' : 'partes';
+    for (let i = 0; i <= 8; i++) { mo.fase(i / 8); d.escena.updateMatrixWorld(true); const ag = d.act.def.agarres(i / 8); if (!ag.L || !ag.R || (ag.L.cierre != null && ag.L.cierre < 0.9) || (ag.R.cierre != null && ag.R.cierre < 0.9)) return null; a.push(rig.puntoAgarre('Left').distanceTo(rig.puntoAgarre('Right'))); }
+    return { tipo, min: Math.min(...a), max: Math.max(...a) }; }, [{ clip: e.clip, focos: e.focos }, cargaDemo(e)]); if (r && r.tipo !== 'manc' && r.max - r.min > 0.02) console.log(e.clip.padEnd(24), r.tipo, (r.min * 100).toFixed(1), '→', (r.max * 100).toFixed(1)); }
+  await nav.close(); })().catch((x) => { console.error(x); process.exit(1); });

@@ -1136,7 +1136,7 @@ html body.estudio:not(#_) .est-escena { --ext: max(0px, calc(100vh - max(470px, 
 html body.estudio.tc-abierto:not(#_) .est-escena { --ext: 0px; }
 html body.estudio:not(#_) .est-escena > .est-slot { bottom: calc(-1 * var(--ext)); }
 html body.estudio:not(#_) .est-escena .est-velo { display: none; }
-html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .e3d-etiqueta { bottom: calc(14px + var(--ext, 0px)); }
+html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .e3d-etiqueta { bottom: calc(11px + var(--ext, 0px)); }
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .est-slot .e3d-aj-btn { bottom: calc(12px + var(--ext, 0px)); }
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .e3d-tecnica { bottom: calc(64px + var(--ext, 0px)); }
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .e3d-aviso { bottom: auto; }

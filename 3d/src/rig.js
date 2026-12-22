@@ -47,6 +47,8 @@ export function crearRig(raiz, cfg) {
   });
   const dedosReposo = new Map();
   for (const l in dedos) for (const b of dedos[l]) dedosReposo.set(b, b.quaternion.clone());
+  const puntaReposo = {};
+  for (const [l] of LADOS) if (H[l + 'ToeBase']) puntaReposo[l] = H[l + 'ToeBase'].quaternion.clone();
   // el cuerpo apoyado en el suelo (y = 0) y centrado en x/z
   raiz.position.set(0, 0, 0);
   raiz.updateMatrixWorld(true);
@@ -104,7 +106,8 @@ export function crearRig(raiz, cfg) {
     brazo: dist('LeftArm', 'LeftForeArm'), antebrazo: dist('LeftForeArm', 'LeftHand'),
     muslo: dist('LeftUpLeg', 'LeftLeg'), tibia: dist('LeftLeg', 'LeftFoot'),
     mano: (G.L.y + G.R.y) / 2, palma: (G.L.z + G.R.z) / 2, radioAgarre: (agE && agE.radio) || mano.radioAgarre || 0.016,
-    tobillo: R.LeftFoot.p.y,
+    tobillo: R.LeftFoot.p.y, apoyo: manos ? manos.apoyo : 0.06, // apoyo: altura del hueso de la mano sobre la superficie con la mano plana
+   
     // del centro de la pelvis (hueso Hips) a cada articulación, en el marco del tronco erguido
     hombro: R.LeftArm.p.clone().sub(R.Hips.p), cadera: R.LeftUpLeg.p.clone().sub(R.Hips.p),
     cuello: R.Neck.p.y - R.Hips.p.y, altura: caja.max.y - caja.min.y,
@@ -112,6 +115,8 @@ export function crearRig(raiz, cfg) {
   };
   M.alcance = M.brazo + M.antebrazo + M.mano;
   M.pieLargo = R.LeftToeBase ? Math.hypot(R.LeftToeBase.p.z - R.LeftFoot.p.z, R.LeftToeBase.p.y - R.LeftFoot.p.y) : 0.13; // tobillo → bola del pie
+  // de pie: altura de la bola del pie y su distancia hacia delante desde el tobillo
+  M.bola = R.LeftToeBase ? R.LeftToeBase.p.y : 0.025; M.pieZ = R.LeftToeBase ? R.LeftToeBase.p.z - R.LeftFoot.p.z : 0.125;
   M.largos = { L: [M.brazo, M.antebrazo], R: [dist('RightArm', 'RightForeArm'), dist('RightForeArm', 'RightHand')] };
   M.piernaLargos = { L: [M.muslo, M.tibia], R: [dist('RightUpLeg', 'RightLeg'), dist('RightLeg', 'RightFoot')] };
   // distancia hombro -> centro del puño con el codo a «grados» (180 = brazo recto); con la mano que menos alcanza
@@ -131,6 +136,9 @@ export function crearRig(raiz, cfg) {
     const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; const cara = m.geometry.attributes._cara;
     const iHead = m.skeleton.bones.indexOf(H.Head), iMuslo = m.skeleton.bones.indexOf(H.LeftUpLeg), iTibia = m.skeleton.bones.indexOf(H.LeftLeg);
     // espalda: lo que más sobresale en el ancho del banco (±13 cm): con una espalda musculosa la columna queda en un surco
+    const iPie = m.skeleton.bones.indexOf(H.LeftFoot), talon = [];
+    // v255: altura del tobillo con el talón apoyado y la punta levantada «a»°
+    M.altoTalon = (a) => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); let mn = 0; for (const [y, z] of talon) mn = Math.min(mn, y * c + z * s); return -mn; };
     const v = V(0, 0, 0), cab = [], frente = new Map(), frenteA = new Map(), espalda = new Map(), muslo = { d: [], a: [] }, tibia = { d: [], a: [] };
     // grosor de un segmento (muslo, tibia) delante y detrás de su hueso, en reposo (de pie: delante = +z)
     const grosor = (out, a, b, q) => { const ab = b.clone().sub(a), t = q.clone().sub(a).dot(ab) / ab.lengthSq(); if (t < 0.15 || t > 0.85) return; const r = q.clone().sub(a).addScaledVector(ab, -t); if (Math.abs(r.x) > 0.05) return; (r.z > 0 ? out.d : out.a).push(Math.abs(r.z)); };
@@ -143,6 +151,7 @@ export function crearRig(raiz, cfg) {
       for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > best) { best = w; bi = si.getComponent(i, j); } }
       if (bi === iHead && best > 0.5 && !(cara && cara.getX(i) > 0.5 && cara.getX(i) < 1.5)) cab.push(v.clone());   // v249: sin la máscara de la cara lisa
       if (bi === iMuslo && best > 0.5) grosor(muslo, R.LeftUpLeg.p, R.LeftLeg.p, v);
+      if (bi === iPie && best > 0.5) talon.push([v.y - R.LeftFoot.p.y, v.z - R.LeftFoot.p.z]);
       if (bi === iTibia && best > 0.5) grosor(tibia, R.LeftLeg.p, R.LeftFoot.p, v);
       // v248: ancho lateral de cadera y muslos por cm de altura (sin brazos): mancuernas colgando por fuera de unas caderas anchas
       if (!brazoB.has(bi) && v.y > yH - 0.4 && v.y < yH + 0.2) { const k = Math.round((v.y - yH) * 100); ladoX.set(k, Math.max(ladoX.get(k) || 0, Math.abs(v.x - R.Hips.p.x))); }
@@ -212,18 +221,37 @@ export function crearRig(raiz, cfg) {
     const hombro = H[l + 'Arm'].getWorldPosition(V(0, 0, 0));
     const ant = polo.clone().negate();
     const qM = m.eje ? baseQX(m.dir, m.eje) : baseQ(m.dir, ant);
-    const g = manos ? manos.centro(k, m.radio) : G[k];
-    const muneca = m.grip.clone().sub(g.clone().applyQuaternion(qM));
-    const zM = V(0, 0, 1).applyQuaternion(qM);
+    let g = manos ? manos.centro(k, m.radio) : G[k];
+    if (m.cierre < 0) g = g.clone().setZ(g.z + (M.apoyo - g.z) * -m.cierre); // v255: mano plana, el agarre es el punto de la superficie bajo la palma
     const lb = LARGO[l] || (LARGO[l] = [dist(l + 'Arm', l + 'ForeArm'), dist(l + 'ForeArm', l + 'Hand')]); // cada brazo con sus propios largos
-    // v252: estirar el brazo del todo sin tirones: los últimos «estira» metros antes del largo máximo se acercan de forma suave. Con el
-    // corte seco, cerca del brazo recto 2 mm de mano movían el codo 2 cm en un cuadro (hip thrust, curl con barra Z, frontales).
-    // Con el brazo del todo estirado la mano queda como mucho a 4 mm del centro del agarre
-    {
+    const resolver = (q) => {
+      const muneca = m.grip.clone().sub(g.clone().applyQuaternion(q));
+      // v252: estirar el brazo del todo sin tirones: los últimos «estira» metros antes del largo máximo se acercan de forma suave. Con el
+      // corte seco, cerca del brazo recto 2 mm de mano movían el codo 2 cm en un cuadro (hip thrust, curl con barra Z, frontales).
+      // Con el brazo del todo estirado la mano queda como mucho a 4 mm del centro del agarre
       const s = m.estira || 0.01, L = lb[0] + lb[1] - 1e-3, dm = muneca.clone().sub(hombro), d = dm.length();
       if (d > L - s) muneca.copy(hombro).addScaledVector(dm, (L - s * Math.exp(-(d - L + s) / s)) / d);
+      return ik2(hombro, muneca, lb[0], lb[1], polo);
+    };
+    let r = resolver(qM);
+    // v255: muñeca natural. La mano cerrada gira alrededor del mango (el agarre no se mueve) hasta quedar en línea con el antebrazo: como
+    // mucho ~38° hacia atrás y ~28° hacia la palma. Antes llegaba a 90° en los press, el hip thrust o el remo invertido
+    const kG = manos && m.eje && !m.fija ? Math.max(0, Math.min(1, ((m.cierre != null ? m.cierre : 1) - 0.6) / 0.3)) : 0;
+    if (kG > 0) {
+      const q0 = qM.clone(), y0 = V(0, 1, 0).applyQuaternion(q0), z0 = V(0, 0, 1).applyQuaternion(q0);
+      const tope = (x, a, b) => (x <= a ? x : a + (b - a) * (1 - Math.exp(-(x - a) / (b - a))));
+      let giro = 0;
+      for (let i = 0; i < 8; i++) {
+        const f = r.fin.clone().sub(r.medio), al = Math.atan2(f.dot(z0), f.dot(y0));
+        const nuevo = kG * (al - (al >= 0 ? tope(al, 0.3, 0.66) : -tope(-al, 0.2, 0.49)));
+        if (Math.abs(nuevo - giro) < 1e-4) break;
+        giro += (nuevo - giro) * 0.8;
+        qM.copy(q0).multiply(_q.setFromAxisAngle(V(1, 0, 0), giro));
+        r = resolver(qM);
+      }
     }
-    const { medio: codo, fin, plano } = ik2(hombro, muneca, lb[0], lb[1], polo);
+    const zM = V(0, 0, 1).applyQuaternion(qM);
+    const { medio: codo, fin, plano } = r;
     const dB = codo.clone().sub(hombro);
     fijar(l + 'Arm', baseQ(dB, ejeEstable(dB, ant, plano.clone().negate())));
     const df = fin.clone().sub(codo).normalize();
@@ -256,9 +284,15 @@ export function crearRig(raiz, cfg) {
     const dM = medio.clone().sub(cadera), dT = fin.clone().sub(medio);
     fijar(l + 'UpLeg', baseQ(dM, ejeEstable(dM, rodilla, plano)));
     fijar(l + 'Leg', baseQ(dT, ejeEstable(dT, rodilla, plano)));
-    fijar(l + 'Foot', baseQ(pie.dir, arriba));
+    // v255: apoyado en el suelo, la planta va plana: las specs traen la punta 6-8° hacia abajo y los dedos se hundían 2 cm
+    const plano0 = !pie.arriba && pie.dir.y < 0 && pie.dir.y > -0.16;
+    fijar(l + 'Foot', baseQ(plano0 ? V(pie.dir.x, 0, pie.dir.z) : pie.dir, arriba));
     // ronda 5: dedos doblados (flexiones, en puntillas…): pie.punta = hacia dónde apuntan los dedos, pie.puntaArriba = su dorso
-    if (pie.punta && H[l + 'ToeBase']) fijar(l + 'ToeBase', baseQ(pie.punta, pie.puntaArriba || Y));
+    // v253: sin pie.punta vuelven al reposo; si no, al cambiar de ejercicio se quedaban doblados como en el anterior
+    const punta = H[l + 'ToeBase'];
+    if (!punta) return;
+    if (pie.punta) fijar(l + 'ToeBase', baseQ(pie.punta, pie.puntaArriba || Y));
+    else { punta.quaternion.copy(puntaReposo[l]); punta.updateMatrixWorld(true); }
   }
   // P: { pelvis, up, fwd, spine, chest, chestFwd, head, clav:{L,R}, mano:{L,R}:{grip,dir,eje?,cierre?}, codo:{L,R}, pie:{L,R}:{tobillo,dir}, rodilla:{L,R} }
   function posarTronco(P) {
@@ -300,8 +334,8 @@ export function crearRig(raiz, cfg) {
     };
   }
   // en vivo (después del mixer): la mano vuelve exacta a su agarre aunque el clip venga de otra fuente
-  function agarrar(l, grip, dirM, eje, polo, cierreM, radio, estira) {
-    brazo(l, l[0], { grip, dir: dirM, eje, cierre: cierreM, radio, estira }, polo);
+  function agarrar(l, grip, dirM, eje, polo, cierreM, radio, estira, fija) {
+    brazo(l, l[0], { grip, dir: dirM, eje, cierre: cierreM, radio, estira, fija }, polo);
   }
   // punto del agarre (centro del puño) de una mano en la pose actual
   function puntoAgarre(l, out = V(0, 0, 0)) {

@@ -114,7 +114,8 @@ function anclas(rig, T) {
   // punto de la superficie de la espalda a la altura dy (respecto de Spine2), separado «fuera» metros
   r.detras = (dy, fuera = 0) => r.pecho.clone().addScaledVector(uP, dy).addScaledVector(nP, -(M.espaldaZ(dy) + fuera));
   r.dyHombro = M.hombro.y - M.dyPecho; // altura de los hombros respecto de Spine2 (rack frontal, press)
-  r.rack = () => r.frente(r.dyHombro + 0.005, 0.045);  // barra apoyada delante de los hombros (sentadilla frontal, cargada)
+  // barra sobre los deltoides, pegada a la clavícula (sentadilla frontal, cargada). v255: 4 cm más arriba y más atrás; quedaba colgando a media altura del pecho
+  r.rack = () => { const f = r.frente(r.dyHombro + 0.07, 0.026), zS = r.hombroM.clone().sub(r.pecho).dot(r.nPecho) + 0.045, z = f.clone().sub(r.pecho).dot(r.nPecho); return f.addScaledVector(r.nPecho, Math.max(0, zS - z)); };
   r.hombroM = r.hombro.L.clone().add(r.hombro.R).multiplyScalar(0.5);
   r.caderaM = r.cadera.L.clone().add(r.cadera.R).multiplyScalar(0.5);
   return r;
@@ -437,6 +438,58 @@ export function manosLibres(sp, A, estilo = 'lados') {
 // pie con el tobillo exacto (la articulación) y orientación libre: dir = hacia la punta, arriba = empeine
 export const pieA = (tob, dir, arriba = V(0, 1, 0)) => ({ tobillo: tob.clone(), dir: dir.clone().normalize(), arriba: arriba.clone().normalize(), alto: 0.085 });
 // pie apoyado en una superficie inclinada: «suela» = punto bajo el tobillo, «normal» = hacia fuera de la superficie
+// v255: pie de puntillas: la bola del pie en el suelo (altura «y0»), los dedos planos y el talón levantado «ang»° (90 = pie vertical)
+export const altoPuntillas = (M, ang, y0 = 0) => y0 + M.bola + M.pieZ * Math.sin(ang * RAD) + (M.tobillo - M.bola) * Math.cos(ang * RAD);
+export const enPuntillas = (M, x, z, ang, y0 = 0) => Object.assign(pieA(V(x, altoPuntillas(M, ang, y0), z), V(0, -Math.sin(ang * RAD), Math.cos(ang * RAD)), V(0, Math.cos(ang * RAD), Math.sin(ang * RAD))), { punta: V(0, 0, 1), puntaArriba: V(0, 1, 0) });
+// tobillo (z) con la bola del pie quieta en «zBola»: al subir el talón el tobillo avanza
+export const zPuntillas = (M, zBola, ang) => zBola - M.pieZ * Math.cos(ang * RAD) + (M.tobillo - M.bola) * Math.sin(ang * RAD);
+// v255: brazo casi estirado con la palma plana en el suelo (altura «y»), hacia «dir» desde el hombro
+export function manoEnSuelo(A, M, k, dir, y, estira = 0.97) {
+  const sh = A.hombro[k], R = estira * (M.brazo + M.antebrazo), h = sh.y - y - M.apoyo, d = Math.sqrt(Math.max(0.01, R * R - h * h)) + M.mano, u = n(dir.x, 0, dir.z);
+  return mano(V(sh.x + u.x * d, y, sh.z + u.z * d), u, V(0, -1, 0), V(k === 'L' ? 1 : -1, 0.6, 0), -1);
+}
+// v255: en una barra las manos no resbalan: la separación queda fija durante toda la repetición (iba cambiando hasta 18 cm).
+// f = en qué punto entre la separación de abajo (0) y la de arriba (1) se fija; el brazo nunca se estira más de 174°
+export function anchoFijo(sp, f = 0.5) {
+  const m0 = sp.manos;
+  sp.manos = function (p, A, M) {
+    if (this._anM !== this.M) { this._anM = this.M; const x = [0, 1].map((q) => { const r = m0.call(this, q, anclasEn(this, q), this.M); return Math.abs(r.L.grip.x - r.R.grip.x) / 2; }); this._an = lerp(x[0], x[1], f); }
+    const r = m0.call(this, p, A, M), R = this.M.alc(174);
+    for (const [k, s] of [['L', 1], ['R', -1]]) {
+      const h = A.hombro[k], c = r[k].grip; c.x = s * this._an;
+      const dx = c.x - h.x, yz = Math.hypot(c.y - h.y, c.z - h.z), tope = Math.sqrt(Math.max(0.01, R * R - dx * dx));
+      if (yz > tope) { c.y = h.y + (c.y - h.y) * tope / yz; c.z = h.z + (c.z - h.z) * tope / yz; }
+    }
+    return r;
+  };
+  return sp;
+}
+// v255: tubo de acero del grueso de un puño entre dos puntos
+export function tubo(mats, a, b, r = 0.0145) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 16), mats.acero); m.position.copy(a).lerp(b, 0.5); m.scale.y = a.distanceTo(b);
+  m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); return m;
+}
+// v255: asas a los lados del asiento, justo donde se cierran los puños (antes quedaban 9–17 cm más abajo o no existían)
+export function asasAsiento(mats, sp, A0, M, asiento, dentro = 0.18) {
+  const g = new THREE.Group(), ag = sp.manos(0, A0, M);
+  for (const k of ['L', 'R']) {
+    const c = ag[k].grip, e = ag[k].eje.clone(); if (e.z < 0) e.negate();
+    const a = c.clone().addScaledVector(e, -0.075), b = c.clone().addScaledVector(e, 0.085), y = asiento - 0.05;
+    g.add(tubo(mats, a, b)); g.add(tubo(mats, b, V(b.x, y, b.z), 0.0125)); g.add(tubo(mats, V(b.x, y, b.z), V(Math.sign(b.x) * dentro, y, b.z), 0.0125));
+  }
+  return apoyo(g);
+}
+// v255: cuerda de polea: del enganche a cada puño, atravesándolo a lo largo de su eje, con el tope al final
+export function cuerdaPunos(mats, enganche) {
+  const g = new THREE.Group(), T = [], mt = mats.cable || mats.marco;
+  for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 1, 10), mt); g.add(c); T.push(c); }
+  const B = [0, 1].map(() => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 10), mt); g.add(b); return b; });
+  const pon = (m, a, b) => { m.position.copy(a).lerp(b, 0.5); m.scale.y = Math.max(0.005, a.distanceTo(b)); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); };
+  return { obj: g, upd: (p, A, ag) => {
+    const e = enganche(p, A, ag);
+    ['L', 'R'].forEach((k, i) => { const c = ag[k].grip, x = ag[k].eje.clone().normalize(); if (x.dot(e.clone().sub(c)) > 0) x.negate(); const a = c.clone().addScaledVector(x, -0.05), b = c.clone().addScaledVector(x, 0.06); pon(T[i * 2], e, a); pon(T[i * 2 + 1], a, b); B[i].position.copy(b); });
+  } };
+}
 export const pieSobre = (M, suela, normal, dir) => pieA(suela.clone().addScaledVector(normal, M.tobillo), dir, normal);
 // interpola claves [{p, ...valores numéricos o Vector3}] en p
 export function claves(p, L) {
@@ -632,7 +685,13 @@ SPECS.remoMancuerna = {
   bancoX: -0.13,
   cuerpo(p, M) {
     const y = this.banco + M.tibiaDelante + 0.01 + M.muslo * 0.98 - M.cadera.y;  // muslo izquierdo vertical, rodilla sobre el banco
-    return { pelvis: V(0, y, 0.32), pitch: 80, yaw: 180, curva: -5, cabeza: 2, giro: -4 * p,
+    // v255: la mano libre se apoya de verdad en el banco (quedaba 15 cm en el aire): el tronco baja lo justo para que el brazo llegue
+    if (this._pM !== M) {
+      this._pM = M; this._pitch = 104;
+      const yMax = this.banco + M.apoyo + 0.985 * (M.brazo + M.antebrazo) - 0.02; // −2 cm: la curva de la espalda sube el hombro
+      for (let g = 80; g < 104; g += 0.5) if (y + M.hombro.y * Math.cos(g * RAD) - M.hombro.z * Math.sin(g * RAD) <= yMax) { this._pitch = g; break; }
+    }
+    return { pelvis: V(0, y, 0.32), pitch: this._pitch, yaw: 180, curva: -5, cabeza: 2, giro: -4 * p,
       esc: { L: [0, 0], R: [0.012 * p - 0.01 * (1 - p), -0.03 * p + 0.025 * (1 - p)] } };
   },
   manos(p, A, M) {
@@ -646,7 +705,7 @@ SPECS.remoMancuerna = {
     const shL = A.hombro.L;
     return {
       R: mano(grip, n(0, -1, 0.05 * p), V(-1, 0, 0), n(0.15, lerp(-0.2, 0.4, p), 1)),
-      L: mano(V(A.cadera.L.x + 0.03, this.banco + M.palma + 0.012, shL.z - 0.05), n(0, -0.15, -1), V(0, -1, 0), n(-0.6, 0.3, 1), 0)
+      L: mano(V(lerp(A.cadera.L.x, shL.x, 0.55), this.banco + 0.001, shL.z - 0.09), n(0, 0, -1), V(0, -1, 0), n(-0.6, 0.3, 1), -1)
     };
   },
   banco: 0.48,
@@ -654,7 +713,8 @@ SPECS.remoMancuerna = {
     const hL = A.cadera.L;
     return {
       // rodilla izquierda sobre el banco (bajo la cadera) y espinilla apoyada hacia atrás; pie derecho en el suelo
-      pie: { L: pie(hL.x + 0.02, hL.z + M.tibia * 0.97, n(0, -0.6, 1), this.banco + M.tibiaDelante + 0.02 - (M.tobillo - 0.085)), R: pie(0.38, A.cadera.R.z + 0.3, n(0.25, 0, -1)) },
+      // v255: el pie cuelga con el empeine hacia el banco (llevaba el empeine hacia arriba y el tobillo se retorcía)
+      pie: { L: pieA(V(hL.x + 0.02, this.banco + M.tibiaDelante + 0.02, hL.z + M.tibia * 0.97), n(0, -1, 0.8), n(0, -0.8, -1)), R: pie(0.38, A.cadera.R.z + 0.3, n(0.25, 0, -1)) },
       rodilla: { L: n(0, -1, -0.3), R: n(0.2, 0, -1) }
     };
   },

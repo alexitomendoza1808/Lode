@@ -2,6 +2,7 @@
 // pec deck, cruces de polea, press en máquina, flexiones y fondos. p = 0 estirado (abajo) … 1 contraído.
 import * as THREE from 'three';
 import {
+  altoPuntillas, enPuntillas,
   SPECS, V, n, lerp, suave, mano, pie, pieA, mir, enPecho, brazosP, brazoFK, brazoHacia, centro, tumbado, sentado, alturaBloqueo, anclasEn,
   banco, rack, caja, smith, smithGuia, paralelas, esterilla, cajon, palanca, polea, columnaPolea, VISTAS, TEMPO,
   apoyo, respaldo, largoTronco, dePie
@@ -117,7 +118,7 @@ function press(o = {}) {
     manos(p, A, M) {
       const b = this.tray(p, A, M || this.M).pos, ancho = this.ancho(A), r = {}, f = this.fondo(M || this.M);
       for (const [k, s] of [['L', 1], ['R', -1]]) {
-        const x = o.manc ? s * lerp(ancho, ancho * 0.72, suave(p)) : s * ancho;
+        const x = o.manc ? s * (lerp(ancho, ancho * 0.72, Math.pow(suave(p), 1.8)) + 0.05 * Math.sin(Math.PI * p)) : s * ancho; // v255: suben en arco, abiertas a mitad del recorrido, con el antebrazo casi vertical
         // el codo sigue el plano de abajo (45-70° del tronco) y se abre algo al bloquear
         const polo = f ? V(s * f.polo.x, f.polo.y, f.polo.z).lerp(n(s * 0.8, -1, 0.35), suave(p) * 0.6).normalize() : n(s * 0.8, -1, 0.5);
         r[k] = mano(V(x, b.y, b.z), this.dedos(p, A), this.palma(p, A), polo);
@@ -317,18 +318,18 @@ function flexiones(o = {}) {
       // largo tobillo → hombro con el cuerpo recto; altura del hombro arriba (brazos rectos) y abajo (pecho a 5 cm del suelo)
       // ronda 5: el tobillo sube para que la bola del pie apoye y los dedos se doblan sobre el apoyo (antes las puntas
       // atravesaban el suelo 11 cm, o el cajón en las declinadas)
-      const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = yPie + 0.155;
+      const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = altoPuntillas(M, 98, yPie);
       // abajo apoya lo que más sobresale del pecho (no la altura del hombro: en un avatar con el hombro alto el pecho sobresale más abajo)
       const hY = M.hombro.y - M.dyPecho; let fr = 0; for (let dy = hY - 0.2; dy <= hY + 1e-6; dy += 0.02) fr = Math.max(fr, M.frenteZ(dy));
       const yBot = fr + 0.13;
       // las manos bajan hacia los pies lo necesario para que abajo el codo quede a ~70° (con el brazo largo y el antebrazo corto
       // quedaba a 33°, con el brazo arrugado); hasta 12 cm, a la altura de la parte baja del pecho
-      const yW0 = M.palma + 0.032, dx0 = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), a = M.brazo, b = M.antebrazo;
+      const yW0 = M.apoyo + 0.013, dx0 = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), a = M.brazo, b = M.antebrazo;
       const dNec = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(70 * RAD)), dzNec = Math.sqrt(Math.max(0, dNec ** 2 - (yBot - yW0) ** 2 - dx0 ** 2));
       const baja = o.diamante ? 0 : Math.min(0.12, Math.max(0, dzNec + 0.02));
       const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + (o.diamante ? -0.09 : 0.02 - baja); // ronda 3 #192: en diamante las manos van bajo el esternón
       // v208: arriba el hombro no puede pasar del alcance real del brazo (antes las manos se despegaban del suelo y daban un salto)
-      const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = (o.decl ? 0.99 : 0.998) * (M.brazo + M.antebrazo), yW = M.palma + 0.032; // muñeca con la mano plana en el suelo
+      const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = (o.decl ? 0.99 : 0.998) * (M.brazo + M.antebrazo), yW = M.apoyo + 0.013; // muñeca con la mano plana en el suelo
       let lo = yBot, hi = yBot + 1;
       for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2, dz = zDe(mid) - zH; if (Math.hypot(dx, mid - yW, dz) < R) lo = mid; else hi = mid; }
       const yTop = lo, y = lerp(yBot, yTop, suave(p)), th = Math.asin(Math.min(0.99, (y - yT) / Lb));
@@ -343,12 +344,12 @@ function flexiones(o = {}) {
     },
     manos(p, A, M) {
       const g = this.geo(0, M), r = {}, x = o.diamante ? 0.07 : Math.abs(A.hombro.L.x) * 1.45;
-      for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * x, M.palma + 0.012, g.zH - 0.5), n(s * (o.diamante ? -0.5 : 0.15), 0, 1), V(0, -1, 0), o.diamante ? V(s, 0.2, -0.6) : V(s, 0.4, -0.6), 0);
+      for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * x, 0.013, g.zH - 0.5), n(s * (o.diamante ? -0.5 : 0.15), 0, 1), V(0, -1, 0), o.diamante ? V(s, 0.2, -0.6) : V(s, 0.4, -0.6), -1);
       return r;
     },
     piernas(p, A, M) {
       const g = this.geo(p, M), r = { pie: {}, rodilla: { L: V(0, -1, 0), R: V(0, -1, 0) } };
-      for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = Object.assign(pieA(V(s * 0.1, g.yT, -0.5), n(0, -1, -0.15), n(0, -0.15, 1)), { punta: V(0, 0, 1), puntaArriba: V(0, 1, 0) });
+      for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = enPuntillas(M, s * 0.1, -0.5, 98, yPie);
       return r;
     },
     props(mats) { const g = new THREE.Group(); g.add(esterilla(mats, -0.1)); if (o.decl) g.add(apoyo(cajon(mats, 0.45, 0, -0.56, 0.5, 0.3))); return g; },
@@ -368,12 +369,12 @@ function fondos(o = {}) {
     cuerpo(p, M) {
       const yS = yB + M.palma + lerp(M.alc(o.triceps ? 72 : 64), M.alc(174) - 0.015, suave(p)) /* ronda 3 #189: recorrido completo */, pitch = inc;
       const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch));
-      return { pelvis: V(0, yS - off.y, 0.02 - off.z - lerp(0.12, 0.02, suave(p)) * (o.triceps ? 0.3 : 1)), pitch, curva: -2, cabeza: -6 };
+      return { pelvis: V(0, yS - off.y, 0.02 - off.z + lerp(o.triceps ? 0.13 : 0.17, 0.02, suave(p)) /* v255: abajo los hombros van por delante de las manos y el antebrazo queda vertical (iban por detrás, con la muñeca a 60°) */), pitch, curva: -2, cabeza: -6 };
     },
     manos(p, A, M) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * sep, yB, 0.02), n(s * 0.22, -1, 0.12), n(-s, -0.3, 0), V(s * 0.3, 0.2, -1)); /* v208: muñeca neutra, la mano sigue el antebrazo */ return r; },
     piernas(p, A, M) {
       const r = { pie: {}, rodilla: { L: n(0.05, -0.3, 1), R: n(-0.05, -0.3, 1) } };
-      for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r.pie[k] = pieA(h.clone().add(V(-s * 0.03, -M.muslo * 0.85 - M.tibia * 0.3, -M.tibia * 0.85)), n(0, -0.6, -0.5), n(0, 0.5, -0.8)); }
+      for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r.pie[k] = pieA(h.clone().add(V(-s * 0.03, -M.muslo * 0.85 - M.tibia * 0.3, -M.tibia * 0.85)), n(0, -0.6, -0.5), n(0, -0.5, 0.6)); /* v255: el empeine mira adelante y abajo (iba al revés y el pie se retorcía) */ }
       return r;
     },
     props(mats) { return paralelas(mats, yB, sep, 0.02); },

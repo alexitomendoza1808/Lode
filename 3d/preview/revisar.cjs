@@ -10,6 +10,7 @@
 //   7. (v208) barra por la cara: ningún punto de la cabeza dentro de una barra, mango o barra fija (también los muebles)
 //   9. (ronda 4) cable: la ruta del cable de la polea no pasa por la cabeza ni por el tronco (a menos de 6 mm de la piel)
 //   8. (v212) saltos de un fotograma: cambios bruscos de pose entre cuadros consecutivos y en el punto de bucle (huesos y equipo)
+//  10-13. (v255) nada bajo el suelo; tobillos del derecho y en rango; las palmas de apoyo tocan la superficie; ningún puño cerrado en el aire
 // Uso: node 3d/preview/revisar.cjs <salida.json> [SOLO=clip1,clip2] [GRUPO=pecho]
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -118,9 +119,11 @@ function revisarEnPagina(op) {
     let cab = 0, cabDet = {};
     let pen = 0, penDet = {}, cara = 0, caraDet = {};
     const cuenta = {}, detalle = {};
+    let yMin = 0, nMin = 0;
     for (let n = 0; n < idx.length; n++) {
       const z = zona[n];
       malla.getVertexPosition(idx[n], v).applyMatrix4(malla.matrixWorld);
+      if (v.y < yMin) { yMin = v.y; nMin = n; }
       const agarrando = (z === 'manoL' && agarran.includes('L')) || (z === 'manoR' && agarran.includes('R'));
       for (const c of piezas) {
         if (agarrando && c.tipo === 'equipo') continue;
@@ -167,6 +170,32 @@ function revisarEnPagina(op) {
         if (dr.clone().normalize().dot(dE.clone().normalize()) > 0.97) rMax = Math.max(rMax, dr.length());
       }
       if (rMax && dE.length() < rMax - 0.025) add({ tipo: 'colision', que: 'codo ' + k + ' dentro del tronco', p, hueco: +(rMax - dE.length()).toFixed(3) });
+    }
+    // 10. (v255) nada del cuerpo por debajo del suelo (1,2 cm de margen: la piel se aplasta al apoyar)
+    {
+      if (yMin < -0.012) add({ tipo: 'suelo', que: hueso[nMin] + ' bajo el suelo', p, hueco: +(-yMin).toFixed(3) });
+    }
+    // 11. (v255) tobillo: el pie, del derecho y sin doblarse más de lo que da un tobillo (+: punta hacia la espinilla)
+    for (const l of ['Left', 'Right']) {
+      const iF = huesos.indexOf(H[l + 'Foot']), M4 = H[l + 'Foot'].matrixWorld.clone().multiply(malla.skeleton.boneInverses[iF]), sh = P(l + 'Foot').sub(P(l + 'Leg')).normalize();
+      const f = Math.atan2(-new T(0, 0, 1).transformDirection(M4).dot(sh), new T(0, -1, 0).transformDirection(M4).dot(sh)) * 180 / Math.PI;
+      if (f > 46 || f < -88) add({ tipo: 'tobillo', que: 'pie ' + l[0] + (Math.abs(f) > 95 ? ' del revés' : ' demasiado doblado'), p, angulo: Math.round(f) });
+    }
+    // 12. (v255) mano plana de apoyo: la palma llega a la superficie (antes flotaba hasta 19 cm)
+    for (const k of ['L', 'R']) { const a = ag[k]; if (!a || a.cierre !== -1) continue; const h = P((k === 'L' ? 'Left' : 'Right') + 'Hand').y - a.grip.y - rig.M.apoyo; if (Math.abs(h) > 0.02) add({ tipo: 'apoyo', que: 'mano ' + k + ' sin apoyar', p, dist: +h.toFixed(3) }); }
+    // 13. (v255) puño cerrado con algo dentro: equipo, asa o mueble a menos de 2 cm del centro del agarre (o la otra mano)
+    {
+      const G = {}; for (const k of ['L', 'R']) { const a = ag[k]; if (a && (a.cierre == null || a.cierre >= 0.9)) G[k] = rig.puntoAgarre(k === 'L' ? 'Left' : 'Right').clone(); }
+      if (!(G.L && G.R && G.L.distanceTo(G.R) < 0.1)) for (const k in G) {
+        let dm = 9;
+        for (const o of [act.props, ...(eq.partes || []).map((x) => x.obj), ...(eq.manc || []).map((x) => x.o.grupo), eq.obj && eq.obj.grupo]) if (o) o.traverse((x) => {
+          if (!x.isMesh || !x.visible || x.isInstancedMesh) return;
+          if (!x.geometry.boundingBox) x.geometry.computeBoundingBox();
+          const c = G[k].clone().applyMatrix4(x.matrixWorld.clone().invert()).clamp(x.geometry.boundingBox.min, x.geometry.boundingBox.max).applyMatrix4(x.matrixWorld);
+          dm = Math.min(dm, c.distanceTo(G[k]));
+        });
+        if (dm > 0.025) add({ tipo: 'puno', que: 'mano ' + k + ' cerrada en el aire', p, dist: +dm.toFixed(3) });
+      }
     }
     // 5. ángulos
     const up = P('Neck').sub(P('Hips')).normalize();
