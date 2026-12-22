@@ -7289,7 +7289,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (tc.k === 'peso') actualizarSvgVivo(); // la barra muestra la serie que estás editando
     // que la serie quede a la vista entre el avatar (fijo arriba) y el teclado, sin que el sistema mueva nada
     requestAnimationFrame(() => setTimeout(() => {
-      const r = inp.getBoundingClientRect(), arriba = PC.matches ? 96 : $('estEscena').getBoundingClientRect().bottom + 8, abajo = window.innerHeight - t.offsetHeight - 8;
+      const r = inp.getBoundingClientRect(), arriba = PC.matches ? 96 : $('estEscena').getBoundingClientRect().bottom + 8, abajo = window.innerHeight - (PC.matches ? 24 : t.offsetHeight + 8); // en computadora el teclado va al lado
       if (r.top < arriba) window.scrollBy({ top: r.top - arriba, behavior: 'smooth' });
       else if (r.bottom > abajo) window.scrollBy({ top: r.bottom - abajo, behavior: 'smooth' });
     }, 340));
@@ -8033,7 +8033,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     estKPend = false;
     const e = $('estEscena');
     if (!e || $('estudio').hidden) return;
-    const k = PC.matches ? 0 : Math.min(1, Math.max(0, (window.scrollY || 0) / Math.max(1, e.offsetHeight * .5))); // en computadora las series van al lado: la escena no se atenúa
+    const k = Math.min(1, Math.max(0, (window.scrollY || 0) / Math.max(1, e.offsetHeight * .5)));
     if (Math.abs(k - estK) < .008 && !(k === 0 && estK !== 0) && !(k === 1 && estK !== 1)) { $('estudio').classList.toggle('est-bajado', (window.scrollY || 0) > 8); return; }
     estK = k;
     e.style.setProperty('--k', k.toFixed(3));
