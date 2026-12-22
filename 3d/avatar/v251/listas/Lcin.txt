@@ -1,0 +1,1 @@
+elevacionesLaterales:0.25:Hips:20,8,.62,0,.1 elevacionesLaterales:0.25:Hips:180,8,.62,0,.1 elevacionesLaterales:0.25:Hips:90,8,.62,0,.1

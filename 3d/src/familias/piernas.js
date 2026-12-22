@@ -844,7 +844,7 @@ function hipThrust(o = {}) {
   }
   if (o.maquina) {
     delete sp.barra;
-    sp.rodillo = function (p, A, M) { const F = (M.frenteAncho || []).filter(([q]) => Math.abs(q + M.dyPecho) <= 0.04), extra = F.length ? Math.max(0, Math.max(...F.map(([, z]) => z)) - M.frenteZ(-M.dyPecho)) : 0; /* v248: caderas anchas */ return A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), M.frenteZ(-M.dyPecho) + M.dzPecho + 0.05 + 0.022 - 0.0145 + extra * suave(p) + lerp(0.012, 0, suave(p)) + this.apoyoCadera(p)).addScaledVector(enPelvis(A, V(0, 1, 0)), this.apoyoArriba(p) + lerp(0.025, 0, suave(p))); };
+    sp.rodillo = function (p, A, M) { const F = (M.frenteAncho || []).filter(([q]) => Math.abs(q + M.dyPecho) <= 0.04), extra = F.length ? Math.max(0, Math.max(...F.map(([, z]) => z)) - M.frenteZ(-M.dyPecho)) : 0; /* v248: caderas anchas */ return A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), M.frenteZ(-M.dyPecho) + M.dzPecho + 0.05 + 0.022 - 0.0145 + extra * suave(p) + lerp(0.012, 0, suave(p)) + 0.007 * Math.sin(Math.PI * p) + this.apoyoCadera(p)).addScaledVector(enPelvis(A, V(0, 1, 0)), this.apoyoArriba(p) + lerp(0.025, 0, suave(p))); };
     sp.puntoCable = function (p, A) { return A.caderaM.clone().addScaledVector(enPelvis(A, V(0, 0, 1)), 0.15); };
     sp.partes = function (mats, A0, M) { /* revisión: cojín cilíndrico (rodillo) que se asienta en el pliegue de la cadera como la barra; ronda 5: rodillo de 4,4 cm
       (con 6,4 cm no cabía en el pliegue de la cadera flexionada y se hundía en los muslos) */ const pad = new THREE.Group(), rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.40, 20), mats.tapiz)); rod.rotation.z = Math.PI / 2; pad.add(rod); /* v255: eje de acero a los lados, donde van las manos */ const asa = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.74, 16), mats.acero)); asa.rotation.z = Math.PI / 2; pad.add(asa); return [{ obj: pad, upd: (p, A) => { pad.position.copy(this.rodillo(p, A, M)); pad.quaternion.copy(A.qPelvis); } }]; };
@@ -1149,6 +1149,7 @@ SPECS.cargadaPotencia = {
 
 // burpee: plancha → pies a las manos → de pie → salto con los brazos arriba (la vuelta es el mismo camino)
 SPECS.burpees = {
+  salidas: [0, 0.75], // al irse a otro ejercicio: desde la plancha o ya de pie, lo que quede más cerca
   equipo: { tipo: 'corporal' }, musculos: [['cuadriceps', 'pecho_med'], ['delt_ant'], ['abs_sup']], tempo: { con: 2.2, arriba: 0.45, exc: 2.2, abajo: 0.45 }, lineas: ['L', 'R', 'PL', 'PR'], // revisión #63: más lento, cada fase se lee
   K() {
     return [

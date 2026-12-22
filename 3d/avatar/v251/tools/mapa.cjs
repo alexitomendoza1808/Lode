@@ -1,0 +1,11 @@
+// mapa.cjs "a>b" : planta en texto (0-9 altura/7cm, # cuerpo) con el camino (·), y los pasos
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'); const { cargaDemo } = require('__LODE__/3d/preview/carga.cjs');
+(async () => { const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const pag = await nav.newPage(); pag.on('pageerror', (x) => console.log('ERROR', x.message));
+  await pag.goto((process.env.URL || 'http://localhost:8767') + '/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d()), de = (c) => reg.lista.find((x) => x.clip === c);
+  for (const par of process.argv.slice(2)) { const [a, b] = par.split('>').map(de);
+  await pag.evaluate((op) => window.preparar(op), { cfg: { clip: a.clip, focos: a.focos }, carga: cargaDemo(a), avatar: '../../glb/' + (process.env.AV || 'avatar_prueba') + '.glb', vistas: [0], ancho: 120, alto: 200, viaje: true });
+  console.log(par + '\n' + await pag.evaluate(([y, ky]) => { const m = window.motor, d = m._dbg; d.composer.render = () => {}; for (let j = 0; j < 4; j++) m.avanzar(0.05); m.ejercicio(y); m.carga(ky); for (let j = 0; j < 40 && !(d.viaje && d.viaje.plan); j++) m.avanzar(1 / 60);
+    const v = d.viaje, p = v.plan, A = v.A, B = v.B, L = [], za = -p.D, z0 = Math.min(za, 0) - 1.2, z1 = Math.max(za, 0) + 1.2, R = [];
+    for (let z = z1; z >= z0; z -= 0.09) { let s = ''; for (let x = -1.5; x <= 1.5; x += 0.045) { const h = Math.max(A.mapa.pisa(x, z + p.D, 0.01), B.mapa.pisa(x, z, 0.01)), c = Math.max(A.mapa.cuerpo(x, z + p.D, 0.03), B.mapa.cuerpo(x, z, 0.03)) > 0.3; let ch = c ? '#' : h > 0.02 ? String(Math.min(9, Math.ceil(h / 0.07))) : ' '; if (p.q.some((q) => Math.abs(q[0] - x) < 0.0225 && Math.abs(q[1] - z) < 0.045)) ch = '*'; const i = p.pasos.findIndex((q) => Math.abs(q.p.x - x) < 0.0225 && Math.abs(q.p.z - z) < 0.045); if (i >= 0) ch = 'abcdefghijkl'[i]; s += ch; } R.push(z.toFixed(2).padStart(6) + ' |' + s + '|'); }
+    return R.join('\n') + '\n' + p.pasos.map((q, i) => 'abcdefghijkl'[i] + q.k + ' h' + q.h.toFixed(2) + ' x' + q.p.x.toFixed(2) + ' z' + q.p.z.toFixed(2)).join(' '); }, [b, cargaDemo(b)])); }
+  await nav.close(); })();

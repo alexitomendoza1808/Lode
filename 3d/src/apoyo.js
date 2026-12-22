@@ -4,11 +4,11 @@
 //  · modo 'apoyo': además se acerca si flota (barra apoyada en la cadera: hip thrust)
 import * as THREE from 'three';
 
-const HUESOS = /(Hips|Spine\d?|UpLeg(SinGiro)?)$/; // tronco, pelvis y muslos (los brazos agarran la barra y no cuentan)
+const HUESOS = /(Hips|Spine\d?|UpLeg(SinGiro|Giro\d)?)$/; // tronco, pelvis y muslos (los brazos agarran la barra y no cuentan)
 
 export function crearApoyo(malla) {
   const g = malla.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, huesos = malla.skeleton.bones;
-  const ok = huesos.map((b) => HUESOS.test(b.name)), muslo = huesos.map((b) => /UpLeg(SinGiro)?$/.test(b.name));
+  const ok = huesos.map((b) => HUESOS.test(b.name)), muslo = huesos.map((b) => /UpLeg(SinGiro|Giro\d)?$/.test(b.name));
   const idx = [];
   for (let i = 0; i < si.count; i++) {
     let b = 0, w = -1; for (let k = 0; k < 4; k++) { const x = sw.getComponent(i, k); if (x > w) { w = x; b = si.getComponent(i, k); } }

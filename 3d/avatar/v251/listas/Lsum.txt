@@ -1,0 +1,1 @@
+curlBarra:1:LeftForeArm:165,-5,0.35 curlBarra:1:LeftForeArm:110,-15,0.35 fondos:0:LeftForeArm:140,10,0.35 pesoMuertoSumo:0:LeftUpLeg:20,10,0.9 pesoMuertoSumo:0:LeftUpLeg:60,20,0.9 pesoMuertoSumo:0.5:LeftUpLeg:20,10,0.9 sentadillaSumoMancuerna:0:LeftUpLeg:20,10,0.9 pesoMuertoSumo:0:LeftUpLeg:160,10,1.0

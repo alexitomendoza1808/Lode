@@ -2,19 +2,6 @@ import * as THREE from 'three';
 
 const N = 22; // 21 músculos + «ninguno»
 import MUSCULOS from '../avatar/musculos.config.json';
-// dirección de la fibra de cada músculo (lado izquierdo, +X; en el derecho se refleja), en ejes del cuerpo: x lateral, y arriba, z adelante
-const FIBRA_DIR = (() => {
-  const d = Array.from({ length: N }, () => new THREE.Vector3(0, 1, 0));
-  const extra = { pecho_sup: [1, 0.3, 0], pecho_med: [1, 0, 0], pecho_inf: [1, -0.3, 0], abs_sup: [0, 1, 0], abs_inf: [0, 1, 0] };
-  const vistos = new Set();
-  for (const r of MUSCULOS.reglas) {
-    const i = MUSCULOS.ids.indexOf(r.m);
-    if (i > 0 && r.fibra && !vistos.has(i)) { d[i].fromArray(r.fibra).normalize(); vistos.add(i); }
-  }
-  for (const k in extra) { const i = MUSCULOS.ids.indexOf(k); if (i > 0) d[i].fromArray(extra[k]).normalize(); }
-  return d;
-})();
-
 // Piel satinada gris-blanca: un solo material y una sola pasada.
 // Por músculo: intensidad y color (uniforms), emisivo rojo-naranja con núcleo rosado, estrías y borde fresnel brillante.
 // El rim frío (azulado) y el sheen se calculan aquí mismo, sin luces extra.
@@ -152,39 +139,36 @@ export function crearSombra(rx, rz, opacidad = 0.55) {
 }
 export function liberarSombra() { if (texSombra) { texSombra.dispose(); texSombra = null; } }
 
-// v252 · Medidas del muslo en reposo para la ilustración del cuádriceps: eje (centro de la sección a cada altura), alturas de
-// rodilla y cadera, y hacia dónde mira la rótula. Sale de la malla y del esqueleto: sirve para cualquier avatar.
-export function ponerCuadriceps(mat, malla, rig, url) {
+// v252 · Medidas del muslo en reposo: eje (centro de la sección a cada altura) y alturas de rodilla y cadera. Con ellas el
+// cuádriceps se abulta con forma lisa al contraer. Sale de la malla y del esqueleto: sirve para cualquier avatar.
+export function medirMuslo(mat, malla, rig) {
   const u = mat.userData.u, sk = malla.skeleton, m = new THREE.Matrix4(), v = new THREE.Vector3(), e = u.uEsc.value;
   const punto = (h) => { const i = sk.bones.indexOf(h); m.multiplyMatrices(sk.boneInverses[i], malla.bindMatrix).invert(); return v.setFromMatrixPosition(m).multiplyScalar(1 / e).clone(); };
   const cad = punto(rig.H.LeftUpLeg), rod = punto(rig.H.LeftLeg), pos = malla.geometry.attributes.position;
   const K = 9, caja = Array.from({ length: K }, () => [1e9, -1e9, 1e9, -1e9]), y0 = rod.y + 0.02, dy = (cad.y - rod.y) * 0.62 / K, L = cad.y - rod.y;
-  let zr = -1e9, xr = 0;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i) / e, y = pos.getY(i) / e, z = pos.getZ(i) / e; if (x <= 0.005 || x > 0.3) continue;
     const k = Math.floor((y - y0) / dy); if (k >= 0 && k < K) { const c = caja[k]; c[0] = Math.min(c[0], x); c[1] = Math.max(c[1], x); c[2] = Math.min(c[2], z); c[3] = Math.max(c[3], z); }
-    if (Math.abs(y - rod.y - 0.012) < 0.012 && z > zr) { zr = z; xr = x; }
   }
   let sy = 0, syy = 0, sx = 0, sxy = 0, sz = 0, szy = 0;
   caja.forEach((c, k) => { const y = y0 + dy * (k + 0.5), x = (c[0] + c[1]) / 2, z = (c[2] + c[3]) / 2; sy += y; syy += y * y; sx += x; sxy += x * y; sz += z; szy += z * y; });
   const den = K * syy - sy * sy, bx = (K * sxy - sx * sy) / den, bz = (K * szy - sz * sy) / den, ax = (sx - bx * sy) / K, az = (sz - bz * sy) / K;
   u.uMuslo.value.set(ax, az, rod.y, cad.y); u.uMuslo2.value.set(bx, bz, 0, 0);
-  u.uRotula.value.set(Math.atan2(xr - ax - bx * rod.y, zr - az - bz * rod.y) * 180 / Math.PI, 0);
-  u.medidas = { rotula: u.uRotula.value.x, eje: [ax, az, bx, bz], L };
-  new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; u.uCuad.value = t; u.uHayCuad.value = 1; }, undefined, () => { /* sin la imagen: el dibujo general */ });
+  u.uHayCuad.value = 1;
 }
 
 // v206 · Piel del avatar real (GLB): satinada, short negro mate pintado por máscara (_short) y glow por músculo (_musculo).
 // La intensidad y el color de cada músculo se leen en el vertex shader y se interpolan: el borde del brillo queda suave
 // aunque la máscara sea por vértice. _fibra = coordenada de las estrías. MeshStandard (no Physical): el sheen se imita
 // con el fresnel, que en iPhone cuesta mucho menos.
-export function materialPielAvatar(normalMap, cfg = {}, distMap = null, geo = null) {
+export function materialPielAvatar(normalMap, cfg = {}, pintura = null, geo = null) {
+  const NP = N + 2; // v261: además de los 21 ids, tibial (22) y cuello (23): solo van pintados, ningún ejercicio los enciende
   const u = {
-    uInt: { value: new Float32Array(N) },
-    uCol: { value: Array.from({ length: N }, () => new THREE.Color(1, 0.3, 0.12)) },
+    uInt: { value: new Float32Array(NP) },
+    uCol: { value: Array.from({ length: NP }, () => new THREE.Color(1, 0.3, 0.12)) },
     uPulso: { value: 0 },
     uRim: { value: new THREE.Color(0x86aeff) },
-    uRimFuerza: { value: 0.55 },
+    uRimFuerza: { value: 0.3 },
     uShort: { value: new THREE.Color(0x0b0b0d) }
   };
   const m = new THREE.MeshStandardMaterial({
@@ -193,46 +177,44 @@ export function materialPielAvatar(normalMap, cfg = {}, distMap = null, geo = nu
   });
   const kN = cfg.normal != null ? cfg.normal : 1.6;
   m.normalScale.set(kN, -kN); // el mapa viene en convención OpenGL (+Y) y GLTFLoader no trae tangentes
-  // avatar nuevo (prueba): «mascara» = el id del músculo va en el alfa del mapa normal (id·12) con borde nítido en el
-  // surco de la escultura; «estilo: fibra» = el músculo que trabaja se ve rojo con fibras finas (referencia de Alejandro)
+  // avatares nuevos: «mascara» = el id del músculo va en el alfa del mapa normal ((id + 1) · 10); «estilo: premium» = el músculo que
+  // trabaja se ve con su pintura anatómica (v261: textura hecha por 3d/avatar/v251/mus/pintar.py, en el hueco emisivo del GLB): cada cabeza con
+  // sus fibras, el vientre claro, la separación oscura y los tendones crema, como la referencia de Alejandro
   const mascara = !!(cfg.mascara && normalMap), fibra = cfg.estilo === 'fibra', premium = cfg.estilo === 'premium';
   const ropa = !!cfg.ropa;
   if (ropa) { m.side = THREE.DoubleSide; u.uShort.value.set(cfg.colorTela || '#1f2024'); } // v249: negro algo levantado: se leen pliegues y cinturilla
-  u.uT = { value: 0 };
-  u.uCostura = { value: cfg.costura != null ? cfg.costura : 0.16 };
-  u.uFibD = { value: FIBRA_DIR };
-  if (distMap) { distMap.colorSpace = THREE.NoColorSpace; distMap.needsUpdate = true; }
-  u.uDist = { value: distMap };
-  // contracción: centro de cada músculo en reposo (lado derecho, x > 0) para que sus bandas se junten hacia el vientre
-  // del músculo al contraer y se separen al estirar; uEsc = unidades de la malla por metro
-  u.uCen = { value: Array.from({ length: N }, () => new THREE.Vector3()) };
+  if (pintura && premium && !ropa) { pintura.colorSpace = THREE.SRGBColorSpace; pintura.anisotropy = 4; pintura.needsUpdate = true; }
+  u.uPin = { value: pintura };
+  // uEsc = unidades de la malla por metro
   u.uEsc = { value: 1 };
   if (geo && geo.attributes._musculo) {
-    const pos = geo.attributes.position, mu = geo.attributes._musculo, n = new Float32Array(N);
-    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); if (x <= 0) continue; const id = Math.round(mu.getX(i)); if (id <= 0 || id >= N) continue; u.uCen.value[id].x += x; u.uCen.value[id].y += pos.getY(i); u.uCen.value[id].z += pos.getZ(i); n[id]++; }
-    for (let id = 1; id < N; id++) if (n[id]) u.uCen.value[id].multiplyScalar(1 / n[id]);
     geo.computeBoundingBox(); u.uEsc.value = (geo.boundingBox.max.y - geo.boundingBox.min.y) / (cfg.altura || 1.8);
   }
   // v250: cuádriceps en reposo. Eje del muslo = recta ajustada (x, z frente a y) a los músculos del muslo; ángulo de cada
   // punto alrededor del eje normalizado al ancho real del cuádriceps (0 = borde interno, 1 = borde externo) y alto 0 → 1
   u.uMuslo = { value: new THREE.Vector4(0.1, 0, 0.48, 0.88) };
   u.uMuslo2 = { value: new THREE.Vector4(0, 0, -45, 105) };
-  u.uCuad = { value: null }; u.uHayCuad = { value: 0 }; u.uRotula = { value: new THREE.Vector2(0, 0) };
-  if (premium) m.onBeforeRender = () => { u.uT.value = performance.now() / 1000; };
-  if (mascara || fibra || premium) m.defines = Object.assign({}, m.defines, mascara ? { MASCARA: '' } : {}, fibra ? { FIBRA_ROJA: '' } : {}, premium && distMap ? { PREMIUM: '' } : {}, ropa ? { ROPA: '' } : {}, ropa && cfg.fruncido ? { FRUNCIDO: '' } : {});
+  u.uHayCuad = { value: 0 };
+  if (mascara || fibra || premium || (geo && geo.attributes.luz)) m.defines = Object.assign({}, m.defines, mascara ? { MASCARA: '' } : {}, fibra ? { FIBRA_ROJA: '' } : {}, premium && mascara ? { PREMIUM: '' } : {}, geo && geo.attributes.luz ? { LUZ: '' } : {}, ropa ? { ROPA: '' } : {}, ropa && cfg.fruncido ? { FRUNCIDO: '' } : {});
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute float _musculo; attribute float _fibra; attribute float _short; attribute float _ropa; attribute float _cara; varying float vRopa;
-uniform float uInt[${N}]; uniform vec3 uCol[${N}];
+uniform float uInt[${NP}]; uniform vec3 uCol[${NP}];
 varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort; varying vec3 vRest;
+#ifdef LUZ
+attribute vec4 luz; varying vec4 vLuz;
+#endif
 #ifdef PREMIUM
 #define QUAD ${MUSCULOS.ids.indexOf('cuadriceps')}
 uniform float uPulso; uniform float uEsc; uniform vec4 uMuslo; uniform vec4 uMuslo2; uniform float uHayCuad;
 #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vRest = position;
+#ifdef LUZ
+vLuz = luz;
+#endif
 { int i = int(_musculo + .5); vInt = uInt[i]; vCol = uCol[i]; vFib = _fibra; vShort = _short; vRopa = _ropa + step(1.5, _cara); // v249: _cara 2 = cara original bajo la máscara lisa (no se pinta)
 #ifdef PREMIUM
   // el músculo que trabaja se abulta al contraer (hasta ~7 mm en el vientre) y se aplana un poco al estirar. v252: músculo y
@@ -243,6 +225,9 @@ vRest = position;
     float th = degrees(atan(q.x - uMuslo.x - uMuslo2.x * q.y, q.z - uMuslo.y - uMuslo2.y * q.y));
     ab += uInt[QUAD] * smoothstep(.02, .4, tq) * (1. - smoothstep(.6, 1., tq)) * smoothstep(-95., -25., th) * (1. - smoothstep(50., 120., th));
   }
+#ifndef ROPA
+  ab *= smoothstep(.0, .05, -_ropa);                              // v261: pegado a la tela no se abulta (la piel asomaba por encima de la cinturilla)
+#endif
   if (ab > .002) transformed += normal * ab * (uPulso * .011 - .002) * uEsc;
 #endif
 }`);
@@ -250,11 +235,15 @@ vRest = position;
       .replace('#include <common>', `#include <common>
 varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort; varying float vRopa;
 uniform float uPulso; uniform vec3 uRim; uniform float uRimFuerza; uniform vec3 uShort;
-uniform float uT; varying vec3 vRest;
-#define QUAD ${MUSCULOS.ids.indexOf('cuadriceps')}
+varying vec3 vRest;
+#ifdef LUZ
+varying vec4 vLuz;
+#endif
+#ifdef ROPA
+uniform float uEsc;
+#endif
 #ifdef PREMIUM
-uniform sampler2D uDist; uniform vec3 uFibD[${N}]; uniform vec3 uCen[${N}]; uniform float uEsc; uniform float uCostura; uniform vec4 uMuslo; uniform vec4 uMuslo2;
-uniform sampler2D uCuad; uniform float uHayCuad; uniform vec2 uRotula;
+uniform sampler2D uPin;
 // inversa de ACES (la misma curva del postproceso): el color pintado en la ilustración sale tal cual en pantalla
 vec3 sinACES(vec3 c) {
   c = clamp(mat3(.64304, .05927, .00596, .31119, .93144, .06393, .04578, .00929, .93012) * c, 0., .97);
@@ -264,7 +253,23 @@ vec3 sinACES(vec3 c) {
 }
 #endif
 #ifdef MASCARA
-uniform float uInt[${N}]; uniform vec3 uCol[${N}];
+uniform float uInt[${NP}];
+#endif`)
+      .replace('#include <normalmap_pars_fragment>', `#include <normalmap_pars_fragment>
+#if defined(MASCARA) && !defined(ROPA)
+// intensidad del músculo de este píxel: 4 lecturas del id con mezcla bilineal. De lejos se leen más separadas (como un mipmap): el borde
+// queda suave y no parpadea aunque el avatar se vea pequeño
+float encendido(vec2 uv) {
+  vec2 ts = vec2(textureSize(normalMap, 0)), px = uv * ts, dx = dFdx(px), dy = dFdy(px);
+  float e = exp2(clamp(floor(.5 * log2(max(dot(dx, dx), dot(dy, dy)) + 1e-6) + .3), 0., 4.));
+  vec2 st = px / e - .5, f = fract(st), b = floor(st); ivec2 mx = ivec2(ts) - 1; float k = 0.;
+  for (int j = 0; j < 4; j++) {
+    vec2 o = vec2(float(j & 1), float(j >> 1)), w = mix(1. - f, f, o);
+    int id = clamp(int(texelFetch(normalMap, clamp(ivec2((b + o + .5) * e), ivec2(0), mx), 0).a * 25.5 + .5) - 1, 0, ${NP - 1});
+    k += w.x * w.y * uInt[id];
+  }
+  return k;
+}
 #endif`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 #ifndef ROPA
@@ -275,6 +280,19 @@ uniform float uInt[${N}]; uniform vec3 uCol[${N}];
 float enShort = 1.;
 #else
 float enShort = smoothstep(-.004, .004, vShort);
+#endif
+#ifdef LUZ
+// v261: sombra propia. En el teléfono el cuerpo se veía blanco plano: los pliegues y los huecos entre músculos se oscurecen y los vientres quedan
+// claros, así la musculatura se lee por su volumen aunque no se trabaje. Solo la forma: sin dibujar las divisiones (a Alejandro le parecían venas)
+// vLuz = oclusión, surco fino, surco medio y relieve respecto de la redondez de la zona (corr/luz.py, corr/relieve.py)
+float hondo = clamp(vLuz.y * 1.3 + vLuz.z * 1.5 + .10, -1., 1.);
+float surcoP = max(.54 * smoothstep(0., .8, hondo), .34 * smoothstep(0., .85, -vLuz.w));
+float vientreP = max(.14 * smoothstep(0., .7, -hondo), .10 * smoothstep(0., .8, vLuz.w));
+float sombraP = mix(.36, 1., smoothstep(.15, 1., vLuz.x)) * (1. - surcoP) * (1. + vientreP);
+diffuseColor.rgb *= mix(vec3(sombraP), pow(vec3(max(sombraP, .02)), vec3(.95, 1., 1.04)), .5);
+#endif
+#if defined(PREMIUM) && !defined(ROPA)
+vec3 pin = texture2D(uPin, vNormalMapUv).rgb;                     // la pintura anatómica solo se ve en el músculo encendido
 #endif
 diffuseColor.rgb = mix(diffuseColor.rgb, uShort, enShort);
 #ifdef ROPA
@@ -301,9 +319,12 @@ roughnessFactor = mix(.86, .84, banda);                          // v252: tela m
   vec3 Vv = normalize(vViewPosition);
   float ndv = clamp(dot(normal, Vv), 0., 1.);
   float fr = pow(1. - ndv, 3.);
+#if defined(LUZ) && !defined(ROPA)
+  diffuseColor.rgb *= mix(.66, 1., smoothstep(.05, .8, ndv));     // los costados se oscurecen: brazos y piernas se leen redondos con luz de frente
+#endif
   float arriba = clamp(normal.y * .5 + .55, 0., 1.);
   totalEmissiveRadiance += uRim * fr * uRimFuerza * (.25 + .75 * arriba) * (1. - .7 * enShort);
-  totalEmissiveRadiance += vec3(.9, .92, .96) * pow(1. - ndv, 1.6) * .06 * (1. - enShort); // satinado
+  totalEmissiveRadiance += vec3(.9, .92, .96) * pow(1. - ndv, 1.6) * .02 * (1. - enShort); // satinado
 #if defined(ROPA) && defined(FRUNCIDO)
   {
     // v250 (referencia): cinturilla elástica fruncida, pliegues verticales finos (~1,3 cm) solo en la banda
@@ -321,119 +342,26 @@ roughnessFactor = mix(.86, .84, banda);                          // v252: tela m
 #ifdef ROPA
   totalEmissiveRadiance += vec3(.5, .53, .6) * pow(1. - ndv, 2.) * .12 * arriba;          // brillo de tejido en los pliegues
 #endif
-  float k = vInt; vec3 c = vCol; int idF = 0;
-#ifdef MASCARA
-  {
-    vec2 ts = vec2(textureSize(normalMap, 0));
-    vec2 st = vNormalMapUv * ts - .5; vec2 f0 = fract(st); ivec2 b0 = ivec2(floor(st)); ivec2 mx = ivec2(ts) - 1;
-    k = 0.; c = vec3(0.); float wMax = -1.;
-    for (int j = 0; j < 4; j++) {
-      ivec2 o = ivec2(j & 1, j >> 1);
-      int id = clamp(int(texelFetch(normalMap, clamp(b0 + o, ivec2(0), mx), 0).a * 23.1818 + .5) - 1, 0, ${N - 1});
-      float w = (o.x == 1 ? f0.x : 1. - f0.x) * (o.y == 1 ? f0.y : 1. - f0.y) * uInt[id];
-#ifdef PREMIUM
-      if (id == QUAD) w *= 1. - uHayCuad;                          // v252: el cuádriceps se pinta con su ilustración
-#endif
-      k += w; c += uCol[id] * w;
-      if (w > wMax) { wMax = w; idF = id; }
-    }
-    c /= max(k, 1e-4);
-  }
-#endif
-#if defined(PREMIUM) && defined(MASCARA)
+#if defined(PREMIUM)
 #ifndef ROPA
-  if (uHayCuad * uInt[QUAD] > .002) {
-    // v252 (referencia «DESPUÉS»): cuádriceps ilustrado. En reposo, ángulo alrededor del eje del muslo desde la rótula
-    // (0 = delante, + hacia fuera) y altura (0 rodilla → 1 cadera) → una textura con sus cabezas, la «lágrima», el
-    // tendón claro y las estrías. Sin costuras: no depende de las UV ni de la máscara de músculos.
-    vec3 q = vRest; q.x = abs(q.x); q /= uEsc;
-    float tq = (q.y - uMuslo.z) / (uMuslo.w - uMuslo.z);
-    float th = degrees(atan(q.x - uMuslo.x - uMuslo2.x * q.y, q.z - uMuslo.y - uMuslo2.y * q.y)) - mix(uRotula.x, uRotula.y, clamp(tq, 0., 1.));
-    vec2 uq = vec2((th + 122.) / 254., (tq + .16) / 1.2);
-    vec4 il = texture2D(uCuad, uq);
-    float cq = il.a * uInt[QUAD] * step(abs(th - 5.), 126.5) * step(-.15, tq) * step(tq, 1.02) * (1. - enShort);
-    if (cq > .002) {
-      float lum = dot(il.rgb, vec3(.3, .55, .15));
-      float claro = smoothstep(.30, .60, lum);                   // filos y tendón: pasan el umbral del bloom
-      float vol = .74 + .34 * smoothstep(.1, .95, ndv) * (.7 + .3 * arriba);
-      float fuera = smoothstep(-20., 60., th);
-      float sil = pow(1. - ndv, 2.5) * (.2 + .8 * fuera) * smoothstep(.0, .14, tq);
-      float pq = .9 + .16 * uPulso;
-      vec3 luz = sinACES(min(il.rgb * vol * pq, vec3(.93)));
-      luz += il.rgb * claro * smoothstep(.04, .22, tq) * .7 + (vec3(5.4, 1.15, .26) + vec3(1.2, 1.1, .8) * sil) * sil;   // orilla de fuera encendida
-      diffuseColor.rgb *= 1. - cq; totalEmissiveRadiance = mix(totalEmissiveRadiance, luz, cq);
-      roughnessFactor = mix(roughnessFactor, .6, cq);
-    }
+  float k = encendido(vNormalMapUv) * (1. - enShort) * smoothstep(.02, .24, 1. - pin.b / max(pin.r, .01)); // hacia manos, pies y cuello la pintura se vuelve gris: ahí se apaga
+  if (k > .002) {
+    // el músculo que trabaja: su pintura con el volumen del relieve y la luz del gimnasio, y la orilla de la silueta encendida (halo del bloom)
+    float roja = smoothstep(.02, .30, (pin.r - pin.g) / max(pin.r, .02));       // 1 en la fibra, 0 en tendones y piel
+    float vol = mix(.60, 1.06, smoothstep(.05, .95, ndv)) * (.86 + .20 * arriba);
+#ifdef LUZ
+    vol *= mix(.62, 1., smoothstep(.1, .9, vLuz.x));
+#endif
+    vec3 il = pin * vol * (.94 + .14 * uPulso * roja);
+    il = mix(il, il * vec3(1.06, .86, .74), .5 * uPulso * roja);                  // al contraer, un poco más encendido
+    float sil = pow(1. - ndv, 3.6);
+    vec3 luz = sinACES(min(il, vec3(.95))) + vec3(5.2, .74, .13) * sil * mix(.2, 1., roja);
+    diffuseColor.rgb *= 1. - k; totalEmissiveRadiance = mix(totalEmissiveRadiance, luz, k);
+    roughnessFactor = mix(roughnessFactor, .62, k); metalnessFactor = 0.;
   }
 #endif
-  {
-    // distancia (mm) al borde del músculo: textura gris sin pérdida que viene en el hueco emisivo del GLB
-    float d = texture2D(uDist, vNormalMapUv).r * 24.;
-    float fw = max(fwidth(d), .02);
-    float vis = clamp(1.6 / fw, 0., 1.);                       // de lejos la línea se desvanece en vez de engordar
-    float costura = (1. - smoothstep(.35, .35 + fw * 1.5, d)) * vis * (1. - enShort);
-    diffuseColor.rgb *= 1. - uCostura * costura * (1. - k);         // costuras finas en todo el cuerpo
-    float kL = k; k *= smoothstep(0., max(.5, fw * 1.2), d);                 // borde suave (y costura oscura entre dos músculos activos)
-    if (kL > .002) {
-      float w = max(.8, fw * 1.6);                                 // filo del contorno: al menos ~1.5 px en pantalla
-      float linea = 1. - smoothstep(w * .45, w, d);
-      float halo = exp(-d / max(1.8, fw * 2.5));
-      float brillo = exp(-d / 6.);                                // resplandor interior desde el borde
-      // coordenada de la fibra en la pose de reposo: continua dentro de cada músculo (la de vértice salta en el borde)
-      vec3 fd = uFibD[idF]; fd.x *= vRest.x < 0. ? -1. : 1.;
-      vec3 pp = cross(fd, vec3(0., 0., 1.)); if (dot(pp, pp) < 1e-4) pp = cross(fd, vec3(1., 0., 0.));
-      float fc = dot(vRest, normalize(pp));
-      float g = fc * 6.2831 * 230.; float aa = clamp(fwidth(g) / 3.1416, 0., 1.);
-      float hebra = mix(smoothstep(.25, 1., .5 + .5 * sin(g)), .4, aa);
-      float ola = pow(.5 + .5 * sin(fc * 6.2831 * 6. - uT * 2.2), 10.) * (1. - aa);
-      float rim = pow(1. - ndv, 2.4);
-      // bandas a lo largo de la fibra: se juntan hacia el centro del músculo al contraer y se separan al estirar
-      vec3 pm = vRest; pm.x = abs(pm.x);
-      float fl = dot(pm - uCen[idF], normalize(uFibD[idF])) / uEsc;
-      float gb = fl * 6.2831 * 22. * (.8 + .5 * uPulso); float ab = clamp(fwidth(gb) / 3.1416, 0., 1.);
-      float banda = mix(.5 + .5 * sin(gb), .5, ab);
-      hebra *= .55 + .45 * uPulso;
-      float pul = .62 + .38 * uPulso;
-      vec3 cal = mix(c, vec3(1., .7, .55), .3);
-      // v248 (referencias «DESPUÉS» de Alejandro): músculo encendido. Relleno rojo-naranja con fibras, más caliente y
-      // brillante hacia el borde (degradado centro → orilla), filo dorado que pasa el umbral del bloom (halo) y un
-      // resplandor de silueta para que se lea con la cámara lejos. El resto del cuerpo queda blanco/gris.
-      float tC = smoothstep(0., 16., d);                           // 0 en la orilla → 1 en el vientre del músculo
-      vec3 oro = mix(c, vec3(1., .66, .32), .55);
-      vec3 tono = mix(oro, c, tC);
-      float fib = .72 + .4 * hebra;                                // estrías visibles (de lejos se promedian)
-      float band = .96 + .08 * banda * uPulso;                   // contracción muy sutil (más se veía como anillos)
-      // separaciones entre cabezas del músculo (como el recto y los vastos): surcos oscuros a lo largo de la fibra, ~5 cm
-      float gc = fc * 6.2831 * 19.; float ac = clamp(fwidth(gc) / 3.1416, 0., 1.);
-      float lejos0 = smoothstep(2., 8., fw);
-      float cabezas = pow(.5 + .5 * cos(gc), 4.) * (1. - ac * .5) * smoothstep(3., 9., d);                       // de lejos: más relleno para que se lea
-      float cab = 1., sep = 0.;
-#ifdef ROPA
-      k = 0.; kL = 0.;                                             // v248: la tela nunca se tiñe ni brilla (DESPUÉS)
-#else
-      // v248 (DESPUÉS): el músculo es un color cálido que RECIBE la luz: el mapa de normales dibuja sus cabezas y surcos
-      // v250 (referencias de Alejandro): cuádriceps encendido como en la imagen: rojo-naranja saturado con estrías,
-      // cabezas separadas por surcos oscuros, orilla ancha amarillo-dorada que pasa el umbral del bloom (resplandor
-      // por fuera) y silueta encendida (se ve desde la espalda por los lados del muslo)
-      // v252: el mismo acabado que el cuádriceps ilustrado en todos los músculos: rojo ladrillo → coral según la fibra, el volumen
-      // y la luz, filo crema fino con un resplandor corto hacia dentro y orilla de fuera encendida (halo naranja del bloom)
-      vec3 osc = vec3(.305, .021, .007), med = vec3(.617, .065, .023), cla = vec3(.871, .188, .076), ori = vec3(1., .610, .352);
-      float cup = sqrt(clamp(1. - pow(1. - min(d / 20., 1.), 2.), 0., 1.));      // cúpula: orilla 0 → vientre 1
-      float vv = clamp(.17 + .30 * cup + .34 * (hebra - .4) * (1. - .5 * smoothstep(1.2, 6., fw)) + .30 * (ndv - .55) - .28 * cabezas, 0., 1.);
-      vec3 il = vv < .5 ? mix(osc, med, vv * 2.) : mix(med, cla, vv * 2. - 1.);
-      float filo = clamp(exp(-pow(d / max(1.5, fw * 1.3), 2.)) * .95 + .42 * exp(-d / 4.5), 0., 1.);
-      il = mix(il, ori, filo);
-      float vol = .74 + .34 * smoothstep(.1, .95, ndv) * (.7 + .3 * arriba);
-      float sil = pow(1. - ndv, 2.5) * .75;
-      vec3 luz = sinACES(min(il * vol * (.9 + .16 * uPulso), vec3(.93)));
-      luz += il * smoothstep(.45, .9, filo) * .55 + (vec3(5.4, 1.15, .26) + vec3(1.2, 1.1, .8) * sil) * sil;
-      diffuseColor.rgb *= 1. - k; totalEmissiveRadiance = mix(totalEmissiveRadiance, luz, k);
-      roughnessFactor = mix(roughnessFactor, .6, k);
-#endif
-      metalnessFactor = 0.;
-    }
-  }
 #elif defined(FIBRA_ROJA)
+  float k = vInt; vec3 c = vCol;
   if (k > .002) {
     float rim = pow(1. - ndv, 2.2);
     float g = vFib * 6.2831 * 150.; float aa = clamp(fwidth(g) / 3.1416, 0., 1.);
@@ -445,6 +373,7 @@ roughnessFactor = mix(.86, .84, banda);                          // v252: tela m
     totalEmissiveRadiance += (c * (.16 + .34 * hebra) + vec3(1., .35, .3) * rim * .55) * k * pul;
   }
 #else
+  float k = vInt; vec3 c = vCol;
   if (k > .002) {
     float rim = pow(1. - ndv, 2.2);
     float f = .5 + .5 * sin(vFib * 6.2831 * 55.);
@@ -458,7 +387,7 @@ roughnessFactor = mix(.86, .84, banda);                          // v252: tela m
 #endif
 }`);
   };
-  m.customProgramCacheKey = () => 'lode-piel-avatar-v4' + (mascara ? 'm' : '') + (fibra ? 'f' : '') + (premium ? 'p' : '') + (ropa ? 'r' : '') + (ropa && cfg.fruncido ? 'z' : '');
+  m.customProgramCacheKey = () => 'lode-piel-avatar-v6' + (geo && geo.attributes.luz ? 'l' : '') + (mascara ? 'm' : '') + (fibra ? 'f' : '') + (premium ? 'p' : '') + (ropa ? 'r' : '') + (ropa && cfg.fruncido ? 'z' : '');
   m.userData.u = u;
   return m;
 }

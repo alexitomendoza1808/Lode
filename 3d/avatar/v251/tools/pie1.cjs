@@ -1,0 +1,10 @@
+// pie1.cjs "a>b" <hueso> <t0> <t1> : trayectoria y velocidad de un hueso cuadro a cuadro durante la caminata (AV=avatar_mujer)
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'); const { cargaDemo } = require('__LODE__/3d/preview/carga.cjs');
+const [cad, hs, t0, t1] = process.argv.slice(2);
+(async () => { const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const pag = await nav.newPage(); pag.on('pageerror', (x) => console.log('ERROR', x.message));
+  await pag.goto((process.env.URL || 'http://localhost:8767') + '/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d()), de = (c) => reg.lista.find((x) => x.clip === c), [a, b] = cad.split('>').map(de);
+  await pag.evaluate((op) => window.preparar(op), { cfg: { clip: a.clip, focos: a.focos }, carga: cargaDemo(a), avatar: '../../glb/' + (process.env.AV || 'avatar_prueba') + '.glb', vistas: [0], ancho: 120, alto: 200, viaje: true });
+  if (process.env.EX) await pag.evaluate((x) => { window.__ex = new Function('d', x); }, process.env.EX);
+  console.log(await pag.evaluate(([b, k, hs, t0, t1]) => { const m = window.motor, d = m._dbg, L = []; d.composer.render = () => {}; const H = d.cuerpo.H, V = d.camara.position.constructor; for (let j = 0; j < 20; j++) m.avanzar(0.05);
+    m.ejercicio(b); m.carga(k); let T = 0, ant = hs.map((h) => H[h].getWorldPosition(new V())); for (let j = 0; j < 700; j++) { m.avanzar(1 / 60); T += 1 / 60; const p = hs.map((h) => H[h].getWorldPosition(new V())); if (T > t0 && T < t1) L.push(T.toFixed(2) + ' ' + p.map((q, i) => [q.x, q.y, q.z].map((x) => x.toFixed(2)).join(',') + ' v' + (q.distanceTo(ant[i]) * 60).toFixed(1)).join(' | ') + (window.__ex ? ' # ' + window.__ex(d) : '')); ant = p; if (T > t1) break; } return L.join('\n'); }, [b, cargaDemo(b), hs.split(','), +t0, +t1]));
+  await nav.close(); })();

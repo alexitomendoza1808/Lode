@@ -306,7 +306,7 @@ SPECS.pressInclinadoMaquina = pressMaquina({ ang: 25 });
 function flexiones(o = {}) {
   const yPie = o.decl ? 0.45 : 0;
   return {
-    equipo: { tipo: 'corporal' }, musculos: o.diamante ? [['triceps'], ['pecho_med']] : [['pecho_med', 'pecho_inf'], ['triceps'], ['delt_ant']], tempo: TEMPO.normal,
+    ritmo: 0.45 /* v261: apoyado en las manos el hombro sube menos */, equipo: { tipo: 'corporal' }, musculos: o.diamante ? [['triceps'], ['pecho_med']] : [['pecho_med', 'pecho_inf'], ['triceps'], ['delt_ant']], tempo: TEMPO.normal,
     geo(p, M) {
       // largo tobillo → hombro con el cuerpo recto; altura del hombro arriba (brazos rectos) y abajo (pecho a 5 cm del suelo)
       // ronda 5: el tobillo sube para que la bola del pie apoye y los dedos se doblan sobre el apoyo (antes las puntas

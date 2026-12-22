@@ -1,0 +1,1 @@
+curlBarra:1:LeftForeArm:165,-5,0.35 curlBarra:1:LeftForeArm:110,-15,0.35 curlBarra:.5:LeftForeArm:110,-15,0.4 fondos:0:LeftForeArm:140,10,0.35 tricepsNucaMancuerna:0:LeftForeArm:0,20,0.4 pressBanca:0:LeftForeArm:180,10,0.45 pressMilitar:0:LeftForeArm:140,-10,0.4 dominadas:1:LeftForeArm:120,-5,0.4

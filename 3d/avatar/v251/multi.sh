@@ -1,5 +1,5 @@
 # multi.sh <tag> <avatar> "clip:fase:hueso:az,el,dist …" [columnas] → tmp/<tag>.jpg
-S=__S__; cd $S; rm -rf tmp/m_$1; for i in 0 1 2 3; do PARTE=$i/4 URL=${URL:-http://localhost:8766} AVATAR=../../glb/$2.glb timeout 170 node tools/multi.cjs tmp/m_$1 "$3" & done; wait
+S=__S__; cd $S; rm -rf tmp/m_$1; for i in 0 1 2 3; do PARTE=$i/4 URL=${URL:-http://localhost:8767} AVATAR=../../glb/$2.glb timeout 170 node tools/multi.cjs tmp/m_$1 "$3" & done; wait
 python3 - $1 ${4:-6} "$3" <<'P'
 import sys,glob; from PIL import Image,ImageDraw
 t,c=sys.argv[1],int(sys.argv[2]); L=sys.argv[3].split(); F={int(f.split('_')[-1][:-4]):f for f in glob.glob(f'tmp/m_{t}/c_*.png')}

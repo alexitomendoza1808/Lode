@@ -1,0 +1,1 @@
+sentadilla:1:Hips:20,8,2.6,0,0.15,0 sentadilla:1:Hips:200,8,2.6,0,0.15,0 elevacionesLaterales:1:Hips:-25,8,2.6,0,0.15,0 elevacionesLaterales:1:Hips:160,8,2.6,0,0.15,0 remoBarra:0:Hips:120,10,2.4 pressMilitar:0:Spine2:30,5,1.4 pressMilitar:0:Spine2:200,5,1.4 pressMilitar:1:LeftLeg:30,5,1.3

@@ -1,0 +1,1 @@
+tricepsNucaMancuerna:0:LeftArm:90,10,1.0 tricepsNucaMancuerna:0:LeftArm:180,30,1.0 tricepsNucaMancuerna:0:LeftArm:20,10,1.0 tricepsNucaMancuerna:1:LeftArm:150,20,1.0 pullover:0:LeftArm:60,30,1.1 elevacionesY:1:LeftArm:60,30,1.1 jalonPecho:1:LeftArm:160,20,1.1 colgarse:0:LeftArm:20,0,1.1

@@ -60,8 +60,8 @@
     "abajo": -0.26
   },
   "piel": {
-    "color": "#d3d5d8",
-    "rugosidad": 0.55,
+    "color": "#a3a5a9",
+    "rugosidad": 0.5,
     "normal": 1.05,
     "costura": 0,
     "mascara": true,

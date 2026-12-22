@@ -1,0 +1,1 @@
+curlBarra:1:LeftForeArm:75,0,0.55 curlBarra:1:LeftForeArm:165,-5,0.55 pressBanca:0:LeftForeArm:180,10,0.6 fondos:0:LeftForeArm:120,10,0.55 tricepsNucaMancuerna:0:LeftForeArm:90,10,0.55 sentadilla:0:LeftLeg:90,0,0.75 sentadilla:0:LeftLeg:30,0,0.75 curlFemoralDePie:1:LeftLeg:90,0,0.75

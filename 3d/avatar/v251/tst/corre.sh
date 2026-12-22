@@ -1,0 +1,1 @@
+S=__S__; cd __LODE__/3d && D=$S/dep3d/node_modules && NODE_PATH=$D $D/.bin/esbuild src/marcha.js --bundle --format=esm --outfile=$S/tst/marcha.bundle.mjs 2>&1 | grep -i error; timeout 50 node $S/tst/${1:-sim}.mjs

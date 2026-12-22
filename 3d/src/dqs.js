@@ -100,6 +100,7 @@ export function dqsCPU(malla, mezcla = 1) {
   g0.setAttribute('dqsk', new THREE.BufferAttribute(kk, 1));
   const lbs = new THREE.Vector3(), r = [0, 0, 0, 0], d = [0, 0, 0, 0], q0 = new THREE.Quaternion();
   malla.applyBoneTransform = function (i, v) {
+    if (this.userData.corrCPU) this.userData.corrCPU(i, v);   // v261: formas correctivas (correctivos.js)
     const km = mz() * kk[i];
     if (km <= 0) return base(i, v);
     lbs.copy(v); base(i, lbs);

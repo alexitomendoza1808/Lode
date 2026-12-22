@@ -283,6 +283,8 @@ function revisarEnPagina(op) {
     await pag.waitForFunction(() => window.preparar, null, { timeout: 240000 });
     await pag.evaluate((op) => { window.__carga = op.carga; window.__fases = op.fases; return window.preparar(op); }, { cfg: { clip: e.clip, focos: [] }, carga, avatar: process.env.AVATAR || '../../assets/3d/avatar.glb', vistas: [0], ancho: 200, alto: 200, fases: process.env.FASES ? process.env.FASES.split(',').map(Number) : null });
     if (process.env.DQS != null) await pag.evaluate((k) => { const a = window.motor._dbg.avatar; if (a && a.mat.userData.dqs) a.mat.userData.dqs.uDQS.value = k; }, +process.env.DQS);
+    // v261: sin dibujar (aquí solo se miden poses y mallas): con el gimnasio entero, pintar los ~400 cuadros por ejercicio era casi todo el tiempo. PINTAR=1 lo deja como antes
+    if (!process.env.PINTAR) await pag.evaluate(() => { const d = window.motor._dbg; d.composer.render = () => d.escena.updateMatrixWorld(); });
     // el equipo termina de colocar los discos (animación de carga)
     await pag.evaluate(() => { for (let i = 0; i < 30; i++) window.motor.avanzar(0.05); });
     const r = await pag.evaluate(revisarEnPagina);

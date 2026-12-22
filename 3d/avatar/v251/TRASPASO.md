@@ -1,6 +1,6 @@
 # Avatares LODE · traspaso (22 dic 2026)
 
-Rama: `claude/avatar4-prueba`. **Publicado en la v260 solo para el creador** (`nuevo3d()` en `index.html`); los demás usuarios siguen con el
+Rama: `claude/avatar4-prueba`. **v261 publicada solo para el creador** (`nuevo3d()` en `index.html`); los demás usuarios siguen con el
 motor y el avatar de siempre (`ejercicio3d.js` + `avatar.glb`).
 Reglas del proyecto: `CLAUDE.md`. Responder siempre en español; enviar vistas previas (PNG/MP4) a Alejandro.
 
@@ -18,7 +18,7 @@ Reglas del proyecto: `CLAUDE.md`. Responder siempre en español; enviar vistas p
 ## Hecho (v252: la lista «Falta» anterior, puntos 1 a 6)
 1. **Mujer, ropa**: borde del top limpio en la axila, escote de espalda en «U» con tirantes diagonales, cinturas sin mella. La ropa
    es una malla aparte (`av4/ropa_cenida.py`, `av4/ropa.py`); los pesos se suavizan en el borde y en la cintura (`preparar2.py`).
-2. **Cuádriceps**: ilustración anatómica propia (`cuad/cuadriceps.py` → `assets/3d/cuadriceps.webp`, 54 KB) proyectada sobre el
+2. **Cuádriceps** (hasta la v260; en la v261 lo sustituye la pintura de cuerpo entero): ilustración anatómica propia (`cuad/cuadriceps.py` → `assets/3d/cuadriceps.webp`, 54 KB) proyectada sobre el
    muslo: cabezas redondeadas, lágrima grande, tendón y rótula claros, sin líneas punteadas, halo naranja en la silueta.
    Los demás músculos llevan ya el mismo acabado y contornos lisos (`suave2.py`: las etiquetas se difunden sobre puntos repartidos
    por igual, `ANCHO=28`; la fascia lumbar es un rombo continuo).
@@ -69,6 +69,37 @@ Reglas del proyecto: `CLAUDE.md`. Responder siempre en español; enviar vistas p
 - La revisión completa se hizo con la compilación anterior a esos retoques; los demás clips no cambiaron.
 - Caminata: 173 viajes seguidos por avatar (mediana 5.20 s) y cadenas de cambios interrumpidos al azar, sin errores.
 - App (iPhone y computadora, worker simulado): creador, no creador, movimiento reducido, sin conexión y actualización v259 → v260, sin errores.
+
+## Hecho en la v261
+Pedido de Alejandro (22 dic 2026): caminata más natural, hombros que no se encojan al levantar los brazos, glúteos en la sentadilla, cuerpo con
+menos brillo y más definición, gimnasio siempre de fondo, media vuelta si se cambia de ejercicio en pleno camino y cada músculo iluminado con
+sus divisiones anatómicas, como su imagen de los dos cuerpos encendidos (pedírsela otra vez: no está en el repo).
+- **Caminata** (`3d/src/marcha.js`): curvas medias de varias capturas de la CMU (cadera, tronco, brazos, pies). La velocidad sale de un cuerpo que
+  acelera, frena y gira; los pies pisan a la cadencia natural y buscan un hueco libre (`mira`, `vuelo1`) para no pasar por encima de las máquinas.
+  `estado(t)` y `op.sigue`: otra caminata sigue desde ese instante. La pierna que baja de una plataforma elige entre mezclar articulaciones o la
+  posición del pie, lo que dé el camino más corto (`linea` en `viaje.js`).
+- **Ritmo del hombro** (`biblioteca.js`): `spec.alza(q)` = metros que sube el hombro; `prepara()` da dos pasadas porque el cuerpo depende de ella.
+- **Formas correctivas** (`corr/`): se simula la piel del hombro, codo y cadera en unas posturas clave y se guarda la diferencia con el esqueleto.
+  `tools/expo.cjs <avatar> corr/<h|m>.json` → `hombro_sim.py` y `cadera_sim.py` (`ronda.sh`, `rondac.sh`, `todo_m.sh`) → `hornear.py`,
+  `hornear_c.py`, `codo.py`, `luz.py`, `relieve.py` → `empacar.py <h|m> <salida>.corr.bin`. **Depende del orden de los vértices del GLB.**
+- **Pintura muscular** (`mus/`): `cabezas.py` describe cada cabeza muscular con un trazo desde el origen hasta la inserción; `partir.py` reparte la
+  superficie por crecimiento geodésico frenado en los surcos esculpidos; `pintar.py` dibuja fibras, tendones y separaciones; `alglb.py` lo mete en el
+  GLB de `base/` (los de la v260) sin tocar la geometría. Necesita `tools/uv.cjs <avatar> mus/uv_<h|m>.json` y `corr/<h|m>_luz.npz`. Comprobar con
+  `verpint.py` (sin motor) y `TODO=1 NEUTRO= bash defs.sh <nombre> Ltodo` (con motor).
+- **Vistas**: `defs.sh <nombre> <lista de listas/>` hace una hoja con los dos avatares (`NEUTRO=` = con la iluminación del ejercicio, `TODO=1` = todo el
+  cuerpo encendido; quinto campo de la lista = músculos sueltos). `tools/altos.cjs`: pasos que se levantan demasiado; `tools/mapa.cjs "a>b"`: planta del
+  camino; `tools/pie1.cjs "a>b" hueso t0 t1`: trayectoria de un hueso.
+- **Salir y llegar** (`viaje.js`, `main.js`): el final de la repetición dura según lo que se mueva el cuerpo (`brio`; `salidas` en una spec = puntos
+  del recorrido desde los que se puede ir, como en los burpees); las rodillas giran poco a poco al dar el primer paso (`apuntar`); una pierna que baja
+  de un banco no arrastra la punta.
+- **Cuerpo que no se trabaja** (corrección de Alejandro, 22 dic 2026): el gris le gusta, pero las divisiones dibujadas en gris le parecían venas o
+  grietas. Ahora la pintura anatómica solo sale en el músculo encendido y el resto se lee por volumen: `corr/relieve.py <h|m>` guarda en el 4.º canal de
+  `luz` cuánto sobresale cada punto respecto de la redondez de su zona (después, `empacar.py`), y el sombreador oscurece un poco los costados.
+- `corr/lunares.py <h|m> [vértices]`: puntos oscuros sueltos de la sombra propia (había uno bajo cada codo del hombre).
+- **Medidas finales** (`todo_final.sh`): 174 de 174 ejercicios sin fallos con los dos avatares; 346 caminatas y 100 cadenas de cambios a mitad de
+  camino sin errores ni saltos (nada pasa de 8 m/s; duran 5,4 s de media, 8 s como máximo); app a tamaño iPhone y actualización v260 → v261, también sin
+  conexión, sin `pageerror`. Pintar un cuadro cuesta lo mismo que en la v260 (`tools/ritmo.cjs`).
+- `revisar.cjs` ya no pinta mientras mide (5 veces más rápido; `PINTAR=1` = como antes). `fullR.sh`: la revisión entera con una copia congelada.
 
 ## Falta
 1. Que Alejandro lo pruebe en su iPhone y diga qué cambiar; después, abrirlo a todos.

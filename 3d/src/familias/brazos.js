@@ -434,7 +434,7 @@ function nuca(o = {}) {
   // respaldo bajo (hasta debajo de los hombros): la mancuerna y los antebrazos bajan por detrás de la cabeza sin chocar
   if (una) Object.assign(sp, { equipo: { tipo: 'mancuernas', manos: ['G'], una: true }, props(mats, A0, M) { const g = asiento(mats, A0, 0.48, 0.32); g.add(respaldo(mats, A0, M, { ancho: 0.3, hasta: -0.1 })); return g; } });
   if (o.polea) {
-    sp.enganche = function (p, A) { const m = this.manos(p, A); return cu ? centro(m).add(V(0, -0.12, -0.02)) : centro(m); };
+    sp.enganche = function (p, A) { const m = this.manos(p, A); const c = centro(m); return cu ? c.addScaledVector(V(0, 2.2, -0.55).sub(c).normalize(), 0.12) : c; }; // v261: la cuerda tira hacia la polea, tensa (colgaba y rozaba la nuca)
     sp.puntoCable = function (p, A) { return this.enganche(p, A); };
     sp.partes = function (mats) { return cu ? [cuerda(mats, (p, A) => this.enganche(p, A))] : [barraCorta(mats, 0.4)]; };
     // ronda 3 #178–#180: polea ALTA detrás (por encima de la cabeza): el cable va de la polea a las manos sin tocar la espalda

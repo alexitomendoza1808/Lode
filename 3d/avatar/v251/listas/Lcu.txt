@@ -1,0 +1,1 @@
+elevacionesLaterales:0.3:Neck:0,3,.6:1,2,3,4,5,6,7,8,23 elevacionesLaterales:0.3:Neck:180,8,.6:7,8 elevacionesLaterales:0.3:Neck:120,3,.6:7,8 elevacionesLaterales:0.3:LeftHand:60,3,.7:13 elevacionesLaterales:0.3:LeftLeg:20,3,.7:18,20,21,22 elevacionesLaterales:0.3:LeftFoot:30,8,.7:21,22

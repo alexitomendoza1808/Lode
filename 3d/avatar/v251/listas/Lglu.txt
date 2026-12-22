@@ -1,0 +1,1 @@
+ sentadilla:0:Hips:180,5,1.1,0,-0.05,0 sentadilla:0:Hips:110,5,1.1,0,-0.05,0 sentadilla:0:Hips:150,-25,1.0,0,-0.05,0 sentadilla:0.5:Hips:180,5,1.1,0,-0.05,0 sentadilla:0.5:Hips:110,5,1.1,0,-0.05,0 sentadilla:0.5:Hips:150,-25,1.0,0,-0.05,0 sentadilla:1:Hips:180,5,1.1,0,-0.05,0 sentadilla:1:Hips:110,5,1.1,0,-0.05,0 sentadilla:1:Hips:150,-25,1.0,0,-0.05,0
