@@ -45,8 +45,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- `VERSION_APP` en `index.html` (ahora `'v246'`);
-- `APP` en `sw.js` (`'lode-app-v246'`).
+- `VERSION_APP` en `index.html` (ahora `'v252'`);
+- `APP` en `sw.js` (`'lode-app-v252'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
 
@@ -155,7 +155,16 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v246, 16 dic 2026)
+## 4. Estado actual (v252, 22 dic 2026)
+
+**v252 (`claude/escritorio`): diseño de computadora.** (v247–v251 son números usados por la rama del avatar, `claude/avatar4-prueba`.)
+- `escritorio.css` se carga solo con `(min-width: 960px) and (hover: hover) and (pointer: fine)`; la misma condición es `PC` en `index.html`. El celular no cambia.
+- Sin `color-mix`, anidado ni `:has` en esa hoja: Windows 7 se queda en Chrome 109. Al final hay un `@supports not` con los colores de rango sin mezclar; si cambian en `index.html` o `estilo-glass.css`, hay que actualizarlo ahí.
+- Entreno en vivo: escena a pantalla completa y las series pasan por encima al bajar (`--k`, como en el celular); teclado numérico a la derecha y también teclado físico.
+- Entreno, Gráficas y Nutrición: el líquido va delante del título y las píldoras a todo el ancho, una por fila.
+- `inter-pc.woff2`: letra Inter para Windows, que no tiene SF Pro.
+- Corregido también en el celular: «Crear rutina» y «Crear ejercicio» se abrían aplastadas (`.desliza` del botón pisaba a `.hoja-caja.desliza`).
+
 
 **v246 (mismo PR que v245, `claude/ajustes-bajo-series`): final del estudio y kg / lb**
 - Orden bajo las series: Ajustes de ejercicio → Coach en vivo → Historial → la nota «Toca el número de una serie…» (Alejandro lo eligió así). En `montarEstudio`, `estHistorial` se añade a `#estInfo` después del coach.
