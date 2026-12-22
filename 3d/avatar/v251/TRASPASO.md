@@ -63,7 +63,12 @@ Reglas del proyecto: `CLAUDE.md`. Responder siempre en español; enviar vistas p
   aparte (`ejercicio3d-v2.js`) y `ejercicio3d.js` se queda en la v254 hasta abrirlo a todos (`nuevo3d()` → `true`).
 
 ### Estado de la revisión (22 dic 2026)
-- @@REVISION@@
+- `revisar.cjs`, 173 animaciones de los 174 ejercicios («dominadas» sirve para dos) con cada avatar: **hombre 173/173**; **mujer 168/173 a la primera** y los 5 fallos
+  (bulgara, bulgaraSmith, jalonCerrado, dominadasAsistidas, crunchDisco) corregidos y vueltos a pasar con los dos avatares.
+- Con la compilación final se repitieron esos 5 y todos los de mancuerna (cambió el número de la tapa, que ahora sale derecho): 42/42 en los dos avatares.
+- La revisión completa se hizo con la compilación anterior a esos retoques; los demás clips no cambiaron.
+- Caminata: 173 viajes seguidos por avatar (mediana 5.20 s) y cadenas de cambios interrumpidos al azar, sin errores.
+- App (iPhone y computadora, worker simulado): creador, no creador, movimiento reducido, sin conexión y actualización v259 → v260, sin errores.
 
 ## Falta
 1. Que Alejandro lo pruebe en su iPhone y diga qué cambiar; después, abrirlo a todos.

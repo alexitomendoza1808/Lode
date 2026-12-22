@@ -7649,6 +7649,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   $('estEscena').addEventListener('click', (e) => { if (e.target.closest('.e3d-etiqueta')) abrirPeso(); });
   $('pesoPista').addEventListener('click', () => abrirPeso());
   // la pista sigue al equipo mientras se mueve; desaparece cuando ya la has usado tres veces
+  let pistaTope = 1e4; // v260: la pista no baja hasta la etiqueta del peso ni los ejercicios (pila casi en el suelo)
   function moverPista() {
     const b = $('pesoPista'), ver = pistaVeces < 3 && estudioMontado && !px.on && !tc.inp && !!motor3d && motor3d.listo && !!vivo && vivo.eq !== 'corporal' && pesoPend().length > 0;
     const a = ver && motor3d.peso ? motor3d.peso.ancla() : null;
@@ -7658,7 +7659,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (b.lastChild.textContent !== txt) { b.lastChild.textContent = txt; b.setAttribute('aria-label', txt + ' para cambiar el peso'); }
     const W = $('e3dEscenario').clientWidth, izq = a.x > W - 150;
     b.classList.toggle('izq', izq);
-    b.style.transform = 'translate3d(' + a.x.toFixed(1) + 'px,' + a.y.toFixed(1) + 'px,0)';
+    b.style.transform = 'translate3d(' + a.x.toFixed(1) + 'px,' + Math.min(a.y, pistaTope).toFixed(1) + 'px,0)';
   }
   $('estAnt').addEventListener('click', () => $('btnVivoAnterior').click());
   $('estSig').addEventListener('click', () => $('btnVivoSiguiente').click());
@@ -8270,7 +8271,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     ab = fondo - r0.bottom;
     [esc.querySelector('.e3d-etiqueta'), esc.querySelector('.e3d-aj-btn')].forEach((n) => { if (ve(n)) ab = Math.max(ab, fondo - n.getBoundingClientRect().top); });
     const tcl = $('teclado'); if (!PC.matches && tcl && !tcl.hidden && !tcl.classList.contains('oculto')) ab = Math.max(ab, fondo - tcl.getBoundingClientRect().top + 4); // lo que tape el teclado
-    motor3d.margenes(Math.round(arr + 6), Math.round(ab + 4), Math.round(der));
+    motor3d.margenes(Math.round(arr + 6), Math.round(ab + 4), Math.round(der)); pistaTope = fondo - r0.top - ab - 22;
   }
   // v254: con el peso abierto, el equipo se encuadra entre las series (arriba) y el recuadro con su teclado (abajo; en computadora, a la derecha)
   function margenesPeso() {

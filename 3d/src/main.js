@@ -236,7 +236,7 @@ export function crearMotor(cont, op = {}) {
     if (e.tipo === 'barra') { eq.obj = new Barra(mats, { cuernos: e.cuernos, ez: e.ez, smith: def._smith }); escena.add(eq.obj.grupo); }
     else if (e.tipo === 'disco') { eq.obj = new DiscoSuelto(mats); escena.add(eq.obj.grupo); }
     else if (e.tipo === 'mancuernas') {
-      eq.manc = (e.manos || ['L', 'R']).map((k) => { const o = e.kettlebell ? new Kettlebell(mats) : new Mancuerna(mats); escena.add(o.grupo); return { k, o }; });
+      eq.manc = (e.manos || ['L', 'R']).map((k) => { const o = e.kettlebell ? new Kettlebell(mats) : new Mancuerna(mats); escena.add(o.grupo); if (o.nivelar) [0, 0.5].some((p) => { const g = def.agarres(p)[k]; return g && g.eje && o.nivelar(baseQX(g.dir, g.eje)); }); return { k, o }; });
       eq.obj = eq.manc[0].o;
     } else if (e.tipo === 'pila') {
       eq.obj = new Pila(mats, def.pila);

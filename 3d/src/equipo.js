@@ -81,7 +81,7 @@ class Cargador {
     this.x0 = x0; this.fin = fin; this.lista = []; this.estilo = 'negro'; this.mats = mats; this.reloj = 0; this.finAnim = 0; this.morph = false;
     this.cuerpo = new THREE.InstancedMesh(cabeza ? g.cabeza : g.disco, mats.disco, cap);
     this.canto = new THREE.InstancedMesh(g.canto, mats.acero, cap); this.sinCanto = !!cabeza;
-    this.buje = new THREE.InstancedMesh(cabeza ? g.aro : g.buje, mats.acero, cap);
+    this.buje = new THREE.InstancedMesh(cabeza ? g.aro : g.buje, cabeza ? mats.aceroMate : mats.acero, cap);
     this.mallas = [this.cuerpo, this.canto, this.buje];
     if (!cabeza) { // cara de cada disco con su peso
       atlasDiscos(); const gc = g.caras.clone(); this.celda = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2); this.celda.setUsage(THREE.DynamicDrawUsage); gc.setAttribute('aCelda', this.celda);
@@ -336,12 +336,17 @@ export class Mancuerna {
     this.tuerca = [1, -1].map((s) => { const m = new THREE.Mesh(torno([[0, -0.006], [0.0275, -0.006], [0.031, -0.003], [0.031, 0.002], [0.028, 0.005], [0, 0.005]].map(([r, x]) => [r, s * x]).sort((a, b) => a[1] - b[1]), 28), mats.goma); this.grupo.add(m); m.userData.s = s; return m; });
     // el peso escrito en las dos puntas
     this.num = tapaNumero();
-    this.tuerca.forEach((m) => { const c = new THREE.Mesh(new THREE.CircleGeometry(0.0265, 24).rotateY(m.userData.s * Math.PI / 2).translate(m.userData.s * 0.0056, 0, 0), this.num.mat); c.renderOrder = 2; c.userData.adorno = true; m.add(c); });
+    this.tapas = this.tuerca.map((m) => { const c = new THREE.Mesh(new THREE.CircleGeometry(0.0265, 24).rotateY(m.userData.s * Math.PI / 2).translate(m.userData.s * 0.0056, 0, 0), this.num.mat); c.renderOrder = 2; c.userData.adorno = true; m.add(c); return c; });
     this.eje = [];
     this.carga = new Cargador(mats, 16, 0.086, 0.24, true);
     this.carga.morph = true; // estudio: las cabezas cambian de tamaño suavemente en vez de cambiarse
     this.grupo.add(this.carga.grupo);
     this.tx = 0.1; this.txObj = 0.1;
+  }
+  // el número, derecho para quien mira: q = giro de la mancuerna al empezar la repetición. Devuelve false si el mango está casi vertical
+  nivelar(q) {
+    const u = new THREE.Vector3(0, 1, 0).applyQuaternion(q.clone().invert()); if (Math.hypot(u.y, u.z) < 0.35) return false;
+    this.tapas.forEach((c) => { c.rotation.x = Math.atan2(u.z, u.y); }); return true;
   }
   poner(kg, animar, texto) {
     const w = Math.max(0, kg);

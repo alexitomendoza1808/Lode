@@ -65,7 +65,7 @@ function crunch(o = {}) {
     manos(p, A, M = this.M) {
       if (o.disco) {
         const b = this.barra(p, A), x = enPecho(A, V(1, 0, 0)), r = {};
-        for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(b.pos.clone().addScaledVector(x, s * 0.1).addScaledVector(A.nPecho, 0.03), x.clone().multiplyScalar(-s).addScaledVector(A.nPecho, -0.6), A.nPecho.clone().negate(), x.clone().multiplyScalar(s).addScaledVector(A.uPecho, -0.4));
+        for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(b.pos.clone().addScaledVector(x, s * 0.112).addScaledVector(A.nPecho, 0.034), x.clone().multiplyScalar(-s).addScaledVector(A.nPecho, -0.6), A.nPecho.clone().negate(), x.clone().multiplyScalar(s).addScaledVector(A.uPecho, -0.4)); // v260: algo más abierto y alto: el antebrazo de la mujer rozaba el canto del disco
         return r;
       }
       // ronda 3 #193: crunch con los brazos cruzados sobre el pecho; #210: en el oblicuo la mano libre queda SOBRE el suelo (no lo atraviesa)
