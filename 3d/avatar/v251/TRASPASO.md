@@ -1,6 +1,7 @@
 # Avatares LODE · traspaso (22 dic 2026)
 
-Rama: `claude/avatar4-prueba`. **Nada de esto está publicado** en `gh-pages` ni en la app.
+Rama: `claude/avatar4-prueba`. **Publicado en la v260 solo para el creador** (`nuevo3d()` en `index.html`); los demás usuarios siguen con el
+motor y el avatar de siempre (`ejercicio3d.js` + `avatar.glb`).
 Reglas del proyecto: `CLAUDE.md`. Responder siempre en español; enviar vistas previas (PNG/MP4) a Alejandro.
 
 ## Qué pidió Alejandro
@@ -47,28 +48,34 @@ Reglas del proyecto: `CLAUDE.md`. Responder siempre en español; enviar vistas p
 - Leñador: rehecho. Las dos manos en el mismo maneral y los brazos casi rectos en todo el arco.
 - Sentadilla: rodillas al frente de pie. Pullover: pasa más alto sobre la cabeza. Pull through y lumbar en máquina: holguras.
 
-### Estado de la revisión (22 dic 2026)
-- `avatar_prueba` y `avatar_mujer`: todos los clips en ✓ (revisión completa y, después, los cambiados otra vez con la compilación final).
-- `avatar.glb` (el que usa hoy la app): solo falla `tricepsNucaPolea` (la cuerda roza la cabeza), que ya fallaba antes de esta rama.
+## Hecho en la v260
+- **Equipo rediseñado**: barra, discos, mancuernas, kettlebell, bancos, racks, Smith, prensas, máquinas, poleas y cada maneral
+  (`3d/src/diseno.js`, `equipo.js`, `agarres.js`). Las piezas que toca el cuerpo conservan sus medidas.
+- **Caminata de ~5 s** entre ejercicios dentro de un gimnasio (`3d/src/viaje.js`, `gimnasio.js`): 173 cambios medidos con cada avatar,
+  mediana 5,20 s (4,3 a 6,8 s), ningún salto; 200 cadenas de cambios interrumpidos al azar, sin errores.
+- **Tobillera de verdad** en patada, abducción y aducción en polea; remo invertido con los brazos rectos abajo; swing con las piernas más
+  abiertas; zancada caminando sin que las mancuernas atraviesen los muslos.
+- **En la app**: ⚙ → Avatar Hombre/Mujer, interruptor en Perfil → Administrador, vistas previas del catálogo con el avatar elegido.
+- Durante el camino no salen las vistas en miniatura ni el aviso «Toca la barra».
 
-### Antes de publicar
-- **El `ejercicio3d.js` de esta rama solo enciende los músculos de los avatares nuevos**: con `avatar.glb` salen sin iluminar. Hay que
-  publicar a la vez los avatares nuevos y el cambio en `index.html` (que hoy carga `avatar.glb` en el entreno y en las vistas previas).
-- `gh-pages` avanzó hasta v254 (cambios en `3d/src/main.js` y `3d/src/pesos.js`): al unir, el único conflicto es `ejercicio3d.js`, que se
-  resuelve recompilando. Después hay que repetir la revisión.
+### Motor y archivos
+- El motor nuevo **solo enciende los músculos de los avatares nuevos**: con `avatar.glb` salen sin iluminar. Por eso va en un archivo
+  aparte (`ejercicio3d-v2.js`) y `ejercicio3d.js` se queda en la v254 hasta abrirlo a todos (`nuevo3d()` → `true`).
+
+### Estado de la revisión (22 dic 2026)
+- @@REVISION@@
 
 ## Falta
-1. Animaciones: repaso visual de los 174 con estos cuerpos (la revisión automática no ve la naturalidad).
-2. Texto y márgenes del HUD, como en las referencias.
-3. Medir el rendimiento en un iPhone real.
-4. Detalles menores: dientes muy finos en el borde del top a corta distancia; el hombre tumbado queda con la nuca a ~4 cm del
+1. Que Alejandro lo pruebe en su iPhone y diga qué cambiar; después, abrirlo a todos.
+2. Medir el rendimiento en un iPhone real (⚙ → Medidor de rendimiento).
+3. Detalles menores: dientes muy finos en el borde del top a corta distancia; el hombre tumbado queda con la nuca a ~4 cm del
    banco (cuello adelantado del modelo).
 
 ## Cómo seguir
 ```bash
 bash 3d/avatar/v251/montar.sh /ruta/de/trabajo     # instala Blender (pip) y herramientas; define S = esa ruta
 (cd $S/srv && nohup python3 -m http.server 8766 >/dev/null 2>&1 &)
-bash $S/b.sh              # compila 3d/src → $S/srv/ejercicio3d.js (copiarlo a ejercicio3d.js antes del commit)
+bash $S/b.sh              # compila 3d/src → $S/srv/ejercicio3d.js (copiarlo a ejercicio3d-v2.js antes del commit; NUNCA a ejercicio3d.js)
 export DEST=$S/glb          # carpeta de salida (copiar a assets/3d antes del commit)
 bash $S/hombre_cara.sh    # rehace avatar_prueba.glb (~15 s)
 bash $S/mujer_cara.sh     # rehace avatar_mujer.glb (la primera vez crea mujw/cabeza_base.npz, que también usa el hombre)
@@ -77,6 +84,11 @@ bash $S/zoomq.sh          # primer plano de los muslos → $S/tmp/g.png
 bash $S/comparar.sh tag   # referencia arriba, avatar abajo → $S/ref/cmp_*_tag.png (necesita $S/ref/ref_h.jpg y ref_m.jpg)
 bash $S/full2.sh "avatar_prueba:x avatar_mujer:x" 3   # revisión completa, 25-45 min, en segundo plano
 ```
+- `re.sh <avatar> <clip,clip…> <n>`: revisión solo de esos clips. `multi.sh <nombre> <avatar> "clip:fase:hueso:az,el,dist …"`: fotos sueltas en una hoja.
+- `tools/viaje.cjs <carpeta> "a>b c>d"`: la caminata (`MODO=hoja|video|medir`). `mv.sh <avatar> 4` mide los 173 cambios y `res.py` los resume.
+  `tools/interr.cjs <semilla> <n> [avatar]`: cambios al azar en plena caminata. `tools/int1.cjs`: lo mismo cuadro a cuadro.
+- `URL=http://localhost:PUERTO/index.html tools/app.cjs <nombre> "reanudar foto:1 sig espera:2 foto:2 …"`: la app a tamaño iPhone con el servidor
+  simulado (`CREADOR=0` = usuario normal, `SEXO=m`, `REDUCIDO=1`). Hay que servir la raíz del repo. `tools/perf.cjs`: llamadas de dibujo y triángulos.
 - `ver.sh`, `rejilla.sh`, `caras.sh`, `espalda.sh`, `cmpv.sh`: vistas rápidas (uso en la primera línea de cada uno).
 - `tools/salto.cjs <clip>`: curva de la mano y el codo cuadro a cuadro, para localizar tirones.
 - `tools/difspec.cjs` (A y B = dos compilaciones servidas): lista los clips cuyos agarres cambian entre ellas, para repetir la revisión

@@ -1,0 +1,9 @@
+// llamadas de dibujo y triángulos por clip (PARTE=i/n URL AVATAR)
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'); const { cargaDemo } = require('__LODE__/3d/preview/carga.cjs');
+const [PI, PN] = (process.env.PARTE || '0/1').split('/').map(Number);
+(async () => { const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const pag = await nav.newPage({ viewport: { width: 400, height: 400 } });
+  pag.on('pageerror', (x) => console.log('ERROR', x.message)); pag.on('console', (x) => { if (x.type() === 'error') console.log('consola', x.text().slice(0, 200)); });
+  await pag.goto(process.env.URL + '/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d()); const v = new Set(); let L = reg.lista.filter((e) => !v.has(e.clip) && v.add(e.clip)).filter((_, i) => i % PN === PI);
+  await pag.evaluate((op) => window.preparar(op), { cfg: { clip: L[0].clip, focos: L[0].focos }, carga: cargaDemo(L[0]), avatar: process.env.AVATAR, vistas: [0], ancho: 120, alto: 140 });
+  for (const e of L) { const r = await pag.evaluate(([c, k]) => { const m = window.motor, d = m._dbg; const t0 = performance.now(); m.ejercicio(c); m.carga(k); const t1 = performance.now(); m.avanzar(0.05); d.renderer.info.autoReset = false; d.renderer.info.reset(); d.renderer.render(d.escena, d.camara); const i = d.renderer.info.render; const o = [i.calls, i.triangles, Math.round(t1 - t0), d.renderer.info.memory.geometries]; d.renderer.info.autoReset = true; return o; }, [{ clip: e.clip, focos: e.focos }, cargaDemo(e)]); console.log([e.clip, ...r].join(' ')); }
+  await nav.close(); })().catch((x) => { console.error(x); process.exit(1); });

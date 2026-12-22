@@ -6,7 +6,7 @@ import {
   banco, caja, smith, smithGuia, barraFija, esterilla, palanca, polea, columnaPolea, barraJalon, VISTAS, TEMPO,
   apoyo, respaldo, pechera, dePie, pelvisDe, caderaRod, manosLibres, largoTronco, pegarAPiernas, brazoHacia, caminoRemo, sinBloquear, ombligo, anchoFijo
 } from '../biblioteca.js';
-import { soportePolea, mangos, maneralD, barraCorta, cuerda, triangulo, brazoMaquina, yugo, aColumna } from '../agarres.js';
+import { soportePolea, mangos, maneralD, barraCorta, cuerda, triangulo, brazoMaquina, yugo, aColumna, viga } from '../agarres.js';
 const RAD = Math.PI / 180;
 const qX = (g) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), g * RAD);
 const PIES = [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]];
@@ -60,10 +60,19 @@ function dominadas(o = {}) {
       for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r.pie[k] = pieA(h.clone().add(V(0, -M.muslo * 0.98 - 0.03, -M.tibia * 0.95)), n(0, -0.6, -1), n(0, -1, 0.6)); /* v255: empeine hacia abajo (iba al revés) */ }
       return r;
     };
-    sp.puntoCable = function (p, A, M) { const h = A.caderaM; return V(0, h.y - M.muslo - 0.1, h.z - 0.2); };
-    sp.partes = function (mats, A0, M) { const pl = apoyo(caja(mats, 'tapiz', 0.42, 0.06, 0.3, 0, 0, 0, 0.025)); return [{ obj: pl, upd: (p, A) => { const h = A.caderaM; pl.position.set(0, h.y - M.muslo * 0.98 - 0.03 - M.tibiaDelante - 0.036, h.z - M.tibia * 0.3); } }]; };
-    sp.ratio = 1;
-    return conPila(sp, 0, -0.7, V(0, 1.0, -0.4));
+    // v260: la plataforma va en un carro que corre por los postes y cuelga de la polea de arriba. El contrapeso ayuda: baja cuando el
+    // cuerpo sube y sube cuando baja (antes el cable tiraba de la plataforma hacia abajo y la torre rozaba los pies)
+    const zT = -0.82, zC = -0.66, yPl = (A, M) => A.caderaM.y - M.muslo * 0.98 - 0.03 - M.tibiaDelante - 0.036;
+    sp.puntoCable = function (p, A, M) { return V(0, yPl(A, M) - 0.05, zC); };
+    sp.partes = function (mats, A0, M) {
+      const g = new THREE.Group(), zP = A0.caderaM.z - M.tibia * 0.3; g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.06, 0.3, 0, 0, zP, 0.025)), caja(mats, 'marco', 0.34, 0.02, 0.24, 0, -0.04, zP, 0.006));
+      g.add(viga(mats, V(0, -0.075, zP + 0.1), V(0, -0.075, zC), 0.06, 0.05), caja(mats, 'marco', 0.44, 0.05, 0.045, 0, -0.075, zC, 0.008));
+      for (const s of [1, -1]) g.add(caja(mats, 'marco', 0.084, 0.15, 0.084, s * 0.2, -0.075, zT + 0.1, 0.008), viga(mats, V(s * 0.2, -0.075, zC), V(s * 0.2, -0.075, zT + 0.1), 0.045, 0.05));
+      return [{ obj: g, upd: (p, A) => { g.position.set(0, yPl(A, M), A.caderaM.z - A0.caderaM.z); g.children.forEach((c, i) => { if (i > 1) c.position.z = (c.userData.z0 = c.userData.z0 === undefined ? c.position.z : c.userData.z0) - g.position.z; }); } }];
+    };
+    conPila(sp, 0, zT, V(0, 2.2, zC));
+    sp.subida = function (p, A, M) { return yPl(anclasEn(this, 1), M) - yPl(A, M); };
+    return sp;
   }
   return sp;
 }
@@ -80,8 +89,8 @@ SPECS.jalonCerrado = jalon({
   musculos: [['dorsal'], ['biceps'], ['romboides']],
   ancho(A) { return 0.07; },
   manos(p, A, M) {
-    const b = this.barra(p, A, M).pos, r = {};
-    for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.07, b.y, b.z), n(s * 0.1, 1, 0.1), V(-s, 0, 0), n(s * 0.5, -1, 0.3));
+    const b = this.barra(p, A, M).pos, r = {}, z = lerp(b.z, Math.max(b.z, ...[0, 0.03, 0.065, 0.09].map((d) => A.frente(d, 0.084).z)), p); // v260: el mango (13 cm) acaba tocando el pecho, no dentro
+    for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * 0.07, b.y, z), n(s * 0.1, 1, 0.1), V(-s, 0, 0), n(s * 0.5, -1, 0.3));
     return r;
   },
   partes(mats, A0, M) {

@@ -186,7 +186,7 @@ function bulgara(o = {}) {
     },
     piernas(p, A, M) {
       return {
-        pie: { L: pie(0.11, zD, dirAng(6, -6)), R: pieA(V(-0.12, hB + 0.062, zB + 0.03), n(0, -0.3, -1), n(0, -1, 0.3)) /* v208: empeine apoyado en el banco (planta hacia arriba) */ },
+        pie: { L: pie(0.11, zD, dirAng(6, -6)), R: pieA(V(-0.12, hB + 0.062 + 0.008 * p, zB + 0.03), n(0, -0.3 - 0.07 * p, -1), n(0, -1, 0.3 + 0.07 * p)) /* v208: empeine apoyado en el banco (planta hacia arriba); v260: al subir el talón se eleva un poco (tobillo de la mujer) */ },
         rodilla: { L: dirAng(10, 0), R: n(-0.05, -1, 0.15) }
       };
     },
