@@ -136,7 +136,7 @@ export function crearRig(raiz, cfg) {
     const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; const cara = m.geometry.attributes._cara;
     const iHead = m.skeleton.bones.indexOf(H.Head), iMuslo = m.skeleton.bones.indexOf(H.LeftUpLeg), iTibia = m.skeleton.bones.indexOf(H.LeftLeg);
     // espalda: lo que más sobresale en el ancho del banco (±13 cm): con una espalda musculosa la columna queda en un surco
-    const iPie = m.skeleton.bones.indexOf(H.LeftFoot), talon = [];
+    const iPie = m.skeleton.bones.indexOf(H.LeftFoot), talon = [], sec = { x: 0, f: 0, a: 0 };
     // v255: altura del tobillo con el talón apoyado y la punta levantada «a»°
     M.altoTalon = (a) => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); let mn = 0; for (const [y, z] of talon) mn = Math.min(mn, y * c + z * s); return -mn; };
     const v = V(0, 0, 0), cab = [], frente = new Map(), frenteA = new Map(), espalda = new Map(), muslo = { d: [], a: [] }, tibia = { d: [], a: [] };
@@ -151,6 +151,7 @@ export function crearRig(raiz, cfg) {
       for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j); if (w > best) { best = w; bi = si.getComponent(i, j); } }
       if (bi === iHead && best > 0.5 && !(cara && cara.getX(i) > 0.5 && cara.getX(i) < 1.5)) cab.push(v.clone());   // v249: sin la máscara de la cara lisa
       if (bi === iMuslo && best > 0.5) grosor(muslo, R.LeftUpLeg.p, R.LeftLeg.p, v);
+      if (Math.abs(v.y - R.LeftFoot.p.y - 0.075) < 0.03 && Math.abs(v.x - R.LeftFoot.p.x) < 0.09 && Math.abs(v.z - R.LeftFoot.p.z) < 0.12) { sec.x = Math.max(sec.x, Math.abs(v.x - R.LeftFoot.p.x)); sec.f = Math.max(sec.f, v.z - R.LeftFoot.p.z); sec.a = Math.max(sec.a, R.LeftFoot.p.z - v.z); } // v260: contorno sobre el tobillo (tobillera)
       if (bi === iPie && best > 0.5) talon.push([v.y - R.LeftFoot.p.y, v.z - R.LeftFoot.p.z]);
       if (bi === iTibia && best > 0.5) grosor(tibia, R.LeftLeg.p, R.LeftFoot.p, v);
       // v248: ancho lateral de cadera y muslos por cm de altura (sin brazos): mancuernas colgando por fuera de unas caderas anchas
@@ -189,6 +190,7 @@ export function crearRig(raiz, cfg) {
     const pc = (a, q) => { a.sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0.06; };
     // v248: 0,98 (muslos gruesos: la barra los rozaba)
     M.musloDelante = pc(muslo.d, 0.98); M.musloAtras = pc(muslo.a, 0.95);
+    if (sec.x > 0.015) M.tobilloSec = { x: sec.x, z: (sec.f + sec.a) / 2, dz: (sec.f - sec.a) / 2 };
     M.tibiaDelante = pc(tibia.d, 0.95); M.tibiaAtras = pc(tibia.a, 0.95);
     // espalda bajo los glúteos respecto del hueso Hips (para tumbarse) y altura del hueso Hips sentado en un asiento
     // v248: ventana más baja (−14 cm): unos glúteos grandes sobresalen más abajo del hueso Hips

@@ -379,7 +379,7 @@ export class Kettlebell {
     if (Math.abs(w - this.kg) < 1e-6) return;
     this.kg = w;
     for (const c of [...this.grupo.children]) { this.grupo.remove(c); c.geometry.dispose(); }
-    const d = 0.165 * Math.cbrt(w / 8), R = d / 2, hw = Math.max(0.12, 0.62 * d), hh = 0.05 + 0.25 * d, ra = 0.0165 + 0.004 * Math.cbrt(w / 8);
+    const d = 0.165 * Math.cbrt(w / 8), R = d / 2, hw = Math.max(0.12, 0.59 * d), hh = 0.05 + 0.25 * d, ra = 0.0165 + 0.004 * Math.cbrt(w / 8);
     this.radio = ra; // los dedos del avatar se cierran con este radio
     const m = this.mats.hierro || this.mats.marco, cy = hh + R * 0.85;
     // asa de una pieza: recta donde agarran las manos y con los hombros redondos que bajan a la bola

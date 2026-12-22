@@ -322,7 +322,7 @@ function flexiones(o = {}) {
       const baja = o.diamante ? 0 : Math.min(0.12, Math.max(0, dzNec + 0.02));
       const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + (o.diamante ? -0.09 : 0.02 - baja); // ronda 3 #192: en diamante las manos van bajo el esternón
       // v208: arriba el hombro no puede pasar del alcance real del brazo (antes las manos se despegaban del suelo y daban un salto)
-      const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = (o.decl ? 0.99 : 0.998) * (M.brazo + M.antebrazo), yW = M.apoyo + 0.013; // muñeca con la mano plana en el suelo
+      const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = (o.decl ? 0.945 : 0.984) * (M.brazo + M.antebrazo), yW = M.apoyo + 0.013; // muñeca con la mano plana en el suelo
       let lo = yBot, hi = yBot + 1;
       for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2, dz = zDe(mid) - zH; if (Math.hypot(dx, mid - yW, dz) < R) lo = mid; else hi = mid; }
       const yTop = lo, y = lerp(yBot, yTop, suave(p)), th = Math.asin(Math.min(0.99, (y - yT) / Lb));

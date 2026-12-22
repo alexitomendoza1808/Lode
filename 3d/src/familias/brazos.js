@@ -337,7 +337,9 @@ SPECS.rodilloMuneca = {
   manos(p, A) {
     const w = Math.sin(p * Math.PI * 4) * 38 * RAD;
     const brazo = (f) => brazosP(this, A, V(0.06, -0.12, 1), V(-0.02, -0.12, 1), V(0, -Math.cos(f), Math.sin(f)), { cierre: 1, dedos: V(0, Math.sin(f), Math.cos(f)) });
-    return { L: brazo(w).L, R: brazo(-w).R };
+    const L = brazo(w).L, R = brazo(-w).R, m = centro({ L, R }); // v260: los dos puños siguen en el rodillo (al doblar las muñecas se separaban 6 cm)
+    for (const h of [L, R]) { h.grip.y = m.y; h.grip.z = m.z; delete h.codoP; delete h.muneca; }
+    return { L, R };
   },
   piernas() { return piernasPie(0.16); },
   partes(mats) {

@@ -8,7 +8,8 @@ import {
   banco, rack, caja, smith, cajon, esterilla, bancoInclinado, palanca, polea, columnaPolea, VISTAS, TEMPO,
   apoyo, contacto, respaldo, colocarRespaldo, bocaAbajo, smithGuia, pegarAPiernas, asasAsiento, tubo, cuerdaPunos
 } from '../biblioteca.js';
-import { soportePolea, viga, corredera, leva, yugo } from '../agarres.js';
+import { soportePolea, viga, corredera, leva, yugo, tobillera } from '../agarres.js';
+import { baseQ } from '../cuerpo.js';
 const RAD = Math.PI / 180;
 const qX = (g) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), g * RAD);
 const LP = ['PL', 'PR'];
@@ -255,7 +256,8 @@ function zancadaCaminando() {
     },
     cuerpo(p, M) { const e = this.est(p), w = this.mundo(e.s, M), pitch = 4; return { pelvis: pelvisDe(M, w.yH, w.zH - e.cam, pitch), pitch, curva: -3, cabeza: -4 }; },
     // ronda 4: por fuera de los muslos (la pierna de atrás, al pasar, empujaba la mancuerna 4 cm en un cuadro)
-    manos(p, A) { return mancuernasColgando(this, A, { palma: V(-1, 0, 0), abre: 0.22 }); },
+    libreMuslos: true, // v260: cuelgan bien separadas: la regla general las adelantaba de golpe al pasar la pierna
+    manos(p, A) { return mancuernasColgando(this, A, { palma: V(-1, 0, 0), abre: 0.25 }); },
     piernas(p, A, M) {
       const M0 = M || this.M, e = this.est(p), w = this.mundo(e.s, M0), del = e.lado, tra = del === 'L' ? 'R' : 'L', x = (k) => (k === 'L' ? 0.12 : -0.12);
       const r = { pie: {}, rodilla: { L: n(0.06, -0.15, 1), R: n(-0.06, -0.15, 1) } };
@@ -612,7 +614,7 @@ SPECS.pullThrough = conPila({
 // kettlebell swing: bisagra explosiva, la pesa rusa pasa entre las piernas y sube a la altura del pecho
 SPECS.kettlebellSwing = {
   equipo: { tipo: 'mancuernas', manos: ['G'], kettlebell: true }, musculos: [['gluteos'], ['isquios'], ['dorsal']], tempo: TEMPO.explosivo, lineas: LP,
-  cad(p, M) { const q = suave(p); return caderaRod(M, 0, lerp(150, 176, q), lerp(-0.3, -0.02, q), 0.2 - M.cadera.x); },
+  cad(p, M) { const q = suave(p); return caderaRod(M, 0, lerp(150, 176, q), lerp(-0.3, -0.02, q), 0.22 - M.cadera.x); },
   cuerpo(p, M) { const c = this.cad(p, M), pitch = lerp(58 + Math.max(0, 0.608 - M.alcance) * 150, -2, suave(p)); return { pelvis: pelvisDe(M, c.y, c.z, pitch), pitch, curva: -3, cabeza: -pitch * 0.5 }; }, // v248: brazos cortos: bisagra más honda (la pesa llega entre los muslos)
   manos(p, A) {
     // revisión #49: brazos rectos; abajo las manos quedan bajo la entrepierna y la pesa pasa por detrás, entre los muslos;
@@ -621,7 +623,7 @@ SPECS.kettlebellSwing = {
     for (const [k, s] of [['L', 1], ['R', -1]]) {
       // abajo las manos apuntan más bajo y algo más atrás que la entrepierna: el asa pasa entre los muslos sin rozarlos
       // (con muslos gruesos, a 17 cm bajo la cadera el hueco ya estaba cerrado)
-      const abajo = c.clone().add(V(s * 0.05, -0.32, -0.06)).sub(A.hombro[k]).normalize(), arriba = n(-s * 0.2, 0.05, 1);
+      const abajo = c.clone().add(V(s * 0.05, -0.42, -0.06)).sub(A.hombro[k]).normalize(), arriba = n(-s * 0.2, 0.05, 1);
       dd[k] = abajo.lerp(arriba, q).normalize();
     }
     const L = brazoFK(this, A, 'L', dd.L, dd.L, V(-1, 0, 0), { cierre: 0.75 });
@@ -630,7 +632,7 @@ SPECS.kettlebellSwing = {
     return { L, R, G: { grip: m.addScaledVector(d, 0.005), dir: d.clone(), eje: V(1, 0, 0), polo: V(0, 0, -1) } };
   },
   // pies algo más abiertos que la cadera y rodillas hacia fuera: deja hueco para que el asa pase entre los muslos
-  piernas() { return { pie: { L: pie(0.33, 0, dirAng(26, -6)), R: pie(-0.33, 0, dirAng(-26, -6)) }, rodilla: { L: dirAng(44, 0), R: dirAng(-44, 0) } }; },
+  piernas() { return { pie: { L: pie(0.355, 0, dirAng(28, -6)), R: pie(-0.355, 0, dirAng(-28, -6)) }, rodilla: { L: dirAng(48, 0), R: dirAng(-48, 0) } }; },
   pies: PIES, vistas: VISTAS.pie, rom: [{ art: 'cadera', lado: 'L', p0: [80, 130], p1: [165, 185] }]
 };
 
@@ -724,13 +726,13 @@ SPECS.curlFemoralSentado = curlSentado();
 SPECS.curlFemoralDePie = conPila({
   musculos: [['isquios']], tempo: TEMPO.aislado, lineas: ['PL'],
   cuerpo(p, M) { const c = caderaRod(M, -0.04, 176, -0.03, 0.13 - M.cadera.x); return { pelvis: pelvisDe(M, c.y, c.z, 14), pitch: 14, curva: 0, cabeza: -6 }; },
-  phi(p) { return lerp(16, 100, suave(p)); },
+  phi(p) { return lerp(19, 100, suave(p)); },
   rod(A, M) { const h = A.cadera.L; return V(h.x, h.y - M.muslo * 0.995, h.z + 0.04); },
   tob(p, A, M) { const f = this.phi(p) * RAD, kn = this.rod(A, M); return kn.clone().add(V(0, -Math.cos(f) * M.tibia, -Math.sin(f) * M.tibia)); },
   manos(p, A) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const sh = A.hombro[k]; r[k] = mano(V(s * 0.22, sh.y - 0.25, sh.z + 0.32), n(0, 0, 1), V(-s, 0, 0), V(s * 0.6, -0.5, -0.5)); } return r; },
   piernas(p, A, M) {
     const f = this.phi(p) * RAD, s = V(0, -Math.cos(f), -Math.sin(f)), a = V(0, -Math.sin(f), Math.cos(f));
-    return { pie: { L: pieA(this.tob(p, A, M), a.clone().addScaledVector(s, lerp(-0.12, 0.2, suave(p))), s.clone().negate()), R: pie(-0.13, -0.04, dirAng(-6, -6)) }, rodilla: { L: V(0, 0, 1), R: dirAng(-8, 0) } };
+    return { pie: { L: pieA(this.tob(p, A, M), a.clone().addScaledVector(s, lerp(-0.3, 0.2, suave(p))), s.clone().negate()), R: pie(-0.13, -0.04, dirAng(-6, -6)) }, rodilla: { L: V(0, 0, 1), R: dirAng(-8, 0) } };
   },
   puntoCable(p, A, M) { const kn = this.rod(A, M), f = this.phi(p) * RAD + 1; return V(0, kn.y - 0.12 * Math.cos(f), kn.z - 0.12 * Math.sin(f)); },
   partes(mats, A0, M) { const kn = this.rod(A0, M); const pal = palanca(mats, V(kn.x, kn.y, kn.z), (p, A) => { const f = this.phi(p) * RAD; return rodilloTibia(this.rod(A, M), V(0, -Math.cos(f), -Math.sin(f)), V(0, -Math.sin(f), Math.cos(f)), M, -1); }, { largo: M.tibia, ancho: 0.16, r: 0.045, x: 0.13 }); apoyo(pal.obj.children[1]); return [pal]; },
@@ -855,6 +857,15 @@ SPECS.hipThrustSmith = hipThrust({ smith: true });
 SPECS.hipThrustMaquina = hipThrust({ maquina: true });
 SPECS.puenteGluteo = hipThrust({ suelo: true, corporal: true });
 
+// v260: tobillera en la pierna izquierda, a lo largo de la espinilla de verdad (rodilla por IK de dos huesos)
+function tobilleraPL(sp, mats, M, polea, polo) {
+  const L = M.piernaLargos.L, tob = (p, A) => sp.tob(p, A, M), eje = (p, A) => {
+    const h = A.cadera.L, t = tob(p, A), u = t.clone().sub(h), d = Math.min(u.length(), (L[0] + L[1]) * 0.999); u.normalize();
+    const c = (L[0] ** 2 + d * d - L[1] ** 2) / (2 * L[0] * d), k = polo(p).clone().addScaledVector(u, -polo(p).dot(u)).normalize();
+    return h.clone().addScaledVector(u, L[0] * c).addScaledVector(k, L[0] * Math.sqrt(Math.max(0, 1 - c * c))).sub(t);
+  };
+  const t = tobillera(mats, M, tob, eje, polea); contacto(t.obj); return t;
+}
 // patada de glúteo: de pie frente a la máquina, la pierna izquierda se va atrás (polea al tobillo o palanca)
 function patada(o = {}) {
   const sp = {
@@ -886,7 +897,7 @@ function patada(o = {}) {
       g.add(caja(mats, 'marco', 0.065, h.y + 0.05, 0.065, x, (h.y + 0.05) / 2, h.z), viga(mats, V(x, 0.045, h.z), V(x, 0.045, zP), 0.06, 0.05), viga(mats, V(x, 0.045, zP), V(0, 0.045, zP), 0.06, 0.05), viga(mats, V(-0.36, 0.045, zP), V(0, 0.045, zP), 0.06, 0.05), viga(mats, V(-0.36, 0.045, h.z), V(-0.36, 0.045, zP), 0.06, 0.05), caja(mats, 'marco', 0.06, 0.6, 0.06, -0.36, 0.32, h.z)); return g; };
     return conPila(sp, -0.7, -0.4, V(-0.7, 0.9, -0.1));
   }
-  sp.partes = function (mats) { const t = contacto(caja(mats, 'tapiz', 0.1, 0.05, 0.12, 0, 0, 0, 0.02)); return [{ obj: t, upd: (p, A) => t.position.copy(this.tob(p, A, this.M)) }]; };
+  sp.partes = function (mats, A0, M) { return [tobilleraPL(this, mats, M, V(0, 0.12, 0.62), (p) => n(0, -0.3, 1))]; };
   return conPila(sp, 0, 0.75, V(0, 0.12, 0.62));
 }
 SPECS.patadaGluteoPolea = patada();
@@ -958,7 +969,7 @@ function abduccionPolea(o = {}) {
       return { pie: { L: pieA(this.tob(p, A, M), dirAng(5, 3), V(-Math.sin(a), Math.cos(a), 0)), R: pie(-0.11, 0, dirAng(-6, -6)) }, rodilla: { L: dirAng(2, 0), R: dirAng(-6, 0) } };
     },
     puntoCable(p, A, M) { return this.tob(p, A, M).add(V(0, 0.02, 0.0)); },
-    partes(mats) { const t = contacto(caja(mats, 'tapiz', 0.11, 0.05, 0.09, 0, 0, 0, 0.02)); return [{ obj: t, upd: (p, A) => t.position.copy(this.tob(p, A, this.M)) }]; },
+    partes(mats, A0, M) { return [tobilleraPL(this, mats, M, V(xP, 0.12, 0), () => dirAng(2, 0))]; },
     pies: [['RightFoot', 0.08, 0.13]], vistas: { lado: { az: 0, el: 12 }, frente: { az: 30, el: 14 }, atras: { az: 180, el: 18 }, arriba: { az: 0, el: 65 } },
     rom: []
   };
@@ -1173,8 +1184,7 @@ SPECS.burpees = {
   },
   manos(p, A, M) {
     const x = this.est(p, M);
-    if (x <= 1.4) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const sh = A.hombro[k]; r[k] = mano(V(s * 0.2, 0.013, 0.42), n(0, 0, 1), V(0, -1, 0), V(s * 0.6, 0.2, -0.5), -1); } if (x > 1) { const t = (x - 1) / 0.4; const l = manosLibres(this, A, 'lados'); for (const k of ['L', 'R']) { r[k].grip.lerp(l[k].grip, suave(t)); r[k].cierre = lerp(-1, l[k].cierre, suave(t)); } } return r; }
-    if (x <= 1.6) return manosLibres(this, A, 'lados');
+    if (x <= 1.6) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const sh = A.hombro[k]; r[k] = mano(V(s * 0.2, 0.013, 0.42), n(0, 0, 1), V(0, -1, 0), V(s * 0.6, 0.2, -0.5), -1); } if (x > 1) { const t = suave((x - 1) / 0.6); const l = manosLibres(this, A, 'lados'); for (const k of ['L', 'R']) { const a = r[k], b = l[k], q = baseQ(a.dir, a.eje).slerp(baseQ(b.dir, b.eje), t); /* v260: la mano también gira poco a poco (daba un salto de 12 cm) */ a.grip.lerp(b.grip, t); a.dir = V(0, 1, 0).applyQuaternion(q); a.eje = V(0, 0, 1).applyQuaternion(q); a.polo.lerp(b.polo, t).normalize(); a.cierre = lerp(-1, b.cierre, t); } } return r; }
     const t = suave((x - 1.6) / 1.4); // ronda 4: los brazos empiezan a subir mientras se incorpora (más tiempo: sin latigazo) // ronda 4: arranca y frena suave (con el seno empezaba a velocidad máxima desde parado)
     // ronda 4: los brazos suben girando por delante a velocidad angular constante (antes se interpolaban dos vectores opuestos:
     // pasaban casi por cero y la mano saltaba ~30 cm en un cuadro)

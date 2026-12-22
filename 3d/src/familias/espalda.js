@@ -369,15 +369,18 @@ SPECS.remoInvertido = {
       this.yB = 0.86 - Math.max(0, 0.608 - M.alcance) * 1.1;
       const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = M.altoTalon(66), Lc = Lb - 0.22, grosor = 0.135;
       const th1 = Math.asin(Math.min(0.99, (this.yB - 0.0145 - grosor - yT) / Lc)), zB = 0.55 - Lc * Math.cos(th1);
-      const hom = (th) => V(0, yT + Lb * Math.sin(th), 0.55 - Lb * Math.cos(th)), dist = (th) => hom(th).distanceTo(V(0, this.yB, zB));
-      let a = 0.02, b = th1; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (dist(m) > Math.sqrt(M.alc(172) ** 2 - 0.125 ** 2) - 0.17 * Math.min(1, M.alcance / 0.608) ** 2) a = m; else b = m; }
+      const hom = (th) => V(0, yT + Lb * Math.sin(th), 0.55 - Lb * Math.cos(th));
+      // v260: abajo los brazos quedan casi estirados (codo a ~168°), contando desde la muñeca de verdad (antes el codo se quedaba a 90°)
+      const mu = this.muneca(0).negate().multiplyScalar(this._rig.G.L.y).add(V(Math.abs(M.hombro.x) * 0.5, this.yB, zB)), dist = (th) => hom(th).distanceTo(mu), meta = Math.sqrt(M.brazo ** 2 + M.antebrazo ** 2 - 2 * M.brazo * M.antebrazo * Math.cos(168 * RAD));
+      let a = 0.02, b = th1; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (dist(m) > meta) a = m; else b = m; }
       this._g = { Lb, yT, th0: b, th1, zB, hom };
     }
     const G = this._g, th = lerp(G.th0, G.th1, suave(p)), h = G.hom(th);
     return { th, z: h.z - 0.55, yS: h.y, zB: G.zB };
   },
   cuerpo(p, M) { const g = this.geo(p, M), pitch = -(90 - g.th / RAD) - fi(M); const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch)); return { pelvis: V(0, g.yS - off.y, 0.55 + g.z - off.z), pitch, curva: 0, cabeza: 8 }; },
-  manos(p, A, M) { M = M || this.M; const g = this.geo(0, M), r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * Math.abs(A.hombro.L.x) * 1.5, this.yB, g.zB), n(0, 0.2, -1), n(0, 1, 0), V(s, -1, 0.2)); return r; },
+  manos(p, A, M) { M = M || this.M; const g = this.geo(0, M), r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * Math.abs(A.hombro.L.x) * 1.5, this.yB, g.zB), this.muneca(p), n(0, 0, 1), V(s, -1, 0.2)); return r; },
+  muneca(p) { return n(0, 1, lerp(0.5, 0.05, suave(p))); }, // la mano sigue al antebrazo (la palma mira a los pies)
   piernas(p, A, M) { const r = { pie: {}, rodilla: { L: V(0, 1, 0), R: V(0, 1, 0) } }; for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = pieA(V(s * 0.1, M.altoTalon(66), 0.55), n(s * 0.1, 1, 0.45), n(0, 0.45, -1)); /* v255: talón en el suelo y empeine hacia la rodilla (iba al revés) */ return r; },
   props(mats, A0, M) { const g = new THREE.Group(); const m = this.geo(0, M); g.add(smith(mats, m.zB)); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 1.3, 14), mats.acero); b.rotation.z = Math.PI / 2; b.position.set(0, this.yB, m.zB); g.add(b); g.add(esterilla(mats, 0.2)); return g; },
   pies: [], vistas: { lado: { az: 90, el: 10 }, frente: { az: 30, el: 16 }, atras: { az: 210, el: 22 }, arriba: { az: 70, el: 60 } },

@@ -3226,6 +3226,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
             <p class="e3d-aviso" id="e3dAviso" role="status" hidden></p>
             <div class="e3d-panel" id="e3dPanel" hidden>
               <h4>Vista 3D</h4>
+              <div class="fila" id="e3dAvatar" hidden><span>Avatar</span><button type="button" data-v="hombre">Hombre</button><button type="button" data-v="mujer">Mujer</button></div>
               <div class="fila" id="e3dEstilo"><span>Estilo de los discos</span><button type="button" data-v="negro">Negro mate</button><button type="button" data-v="iwf">Colores IWF</button><button type="button" data-v="goma">Goma negra</button></div>
               <div class="fila" id="e3dEtiq"><span>Etiqueta del peso</span><button type="button" data-v="1">Mostrar</button><button type="button" data-v="0">Ocultar</button></div>
               <div class="fila" id="e3dInv"><span>Discos que tienes (se usan para cargar la barra)</span></div>
@@ -3466,6 +3467,8 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
             <span class="aca-txt"><strong>Catálogo de ejercicios</strong><small id="admCatResumen">Ver, eliminar y fusionar</small></span>
             <span class="aca-flecha" aria-hidden="true"></span>
           </button>
+          <label class="pp-sw"><input type="checkbox" id="admNuevo3d"><span></span><em>Avatares nuevos y gimnasio 3D (en prueba)</em></label>
+          <p class="pf-admin-nota">Hombre y mujer nuevos, equipo rediseñado y el avatar camina a la otra máquina al cambiar de ejercicio. Solo tú lo ves. El avatar se elige en ⚙, dentro del entreno.</p>
           <div class="adm-rep" id="admRep">
             <h4>Ejercicios repetidos</h4>
             <p class="pf-admin-nota">Nombres de tus registros, rutinas y ejercicios propios que no están en el catálogo. Une cada uno con su ejercicio del catálogo para que tenga su animación: sus series, récords y rutinas pasan al ejercicio unido. Si es otra variante (otro equipo o forma de hacerlo), déjalo como está.</p>
@@ -8234,8 +8237,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return { tipo: 'pila', sel, aviso, etiqueta: sel ? 'Pin en la placa ' + sel + ' · ' + f(sel * paso) : 'Sin placas' };
   }
   let motor3d = null, promesa3d = null, fallo3d = false;
+  let clase3d = null;
   function cargarModulo3d() {
-    if (!promesa3d) promesa3d = import('./ejercicio3d.js?v=' + VERSION_3D + 'm254').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
+    const v2 = avatar3d() !== 'antes';
+    if (clase3d !== v2) { clase3d = v2; promesa3d = null; }
+    if (!promesa3d) promesa3d = import(v2 ? './ejercicio3d-v2.js?v=' + VERSION_3D + 'm260' : './ejercicio3d.js?v=' + VERSION_3D + 'm254').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
     return promesa3d;
   }
   // Técnica resumida (tecnica.js): al lado de la animación 3D o de la figura
@@ -8345,7 +8351,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     cargarModulo3d().then((m) => {
       if (!vivo) return;
       if (!motor3d) {
-        motor3d = m.crearMotor($('e3dEscenario'), { estudio: estudioMontado, calidadFija: !!window.__calidad3d, avatar: avatarNuevo() ? './assets/3d/avatar.glb?v=' + VERSION_3D : null, alCuadro: moverPista, alPerder: () => { cerrarPeso(); destruir3d(); setTimeout(() => { if (vivo) pintar3d(); }, 400); } });
+        motor3d = m.crearMotor($('e3dEscenario'), { estudio: estudioMontado, calidadFija: !!window.__calidad3d, avatar: archivoAvatar3d(), viaje: true, alCuadro: moverPista, alPerder: () => { cerrarPeso(); destruir3d(); setTimeout(() => { if (vivo) pintar3d(); }, 400); } });
         if (!motor3d) throw new Error('WebGL no disponible');
         window.__escena3d = motor3d;
       }
@@ -8390,6 +8396,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const marcar = (id, v) => $(id).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
     marcar('e3dEstilo', c3.estilo);
     marcar('e3dEtiq', c3.etiqueta ? 1 : 0);
+    $('e3dAvatar').hidden = !nuevo3d();
+    marcar('e3dAvatar', avatar3d());
     $('e3dMedir').hidden = !esCreador();
     marcar('e3dMedir', localStorage.getItem('lode.fps3d') === '1' ? 1 : 0);
     const inv = $('e3dInv'), pasos = $('e3dPaso');
@@ -8468,8 +8476,35 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     ajustes.v3d = Object.assign({}, ajustes.v3d, { estilo: b.dataset.v }); guardarAjustes(); pintarPanel3d();
     if (motor3d) motor3d.estilo({ discos: b.dataset.v });
   });
-  // v206 · avatar real con rig de Mixamo: solo para el creador mientras está en pruebas; los demás siguen con el maniquí
-  // v208 · el creador puede publicarlo para todos desde Perfil → Administrador (bandera en el servidor, guardada aquí)
+  /* v260 · Avatares nuevos (hombre y mujer), equipo rediseñado y caminata entre máquinas: motor aparte (ejercicio3d-v2.js).
+     En prueba: solo el creador, con su interruptor en Perfil → Administrador. Los demás siguen con ejercicio3d.js y avatar.glb.
+     Para abrirlo a todos basta con que nuevo3d() devuelva true. */
+  const VERSION_AVATARES = '260';
+  function nuevo3d() { try { return esCreador() && localStorage.getItem('lode.nuevo3d') !== '0'; } catch (e) { return false; } } // (al arrancar, esCreador aún no existe)
+  function avatar3d() { // 'hombre' | 'mujer' | 'antes'
+    if (!nuevo3d()) return 'antes';
+    const a = ajustes.v3d && ajustes.v3d.avatar;
+    return a === 'hombre' || a === 'mujer' ? a : perfil && perfil.sexo === 'm' ? 'mujer' : 'hombre'; // sin elegir: el del perfil
+  }
+  function archivoAvatar3d() {
+    const a = avatar3d();
+    return a === 'antes' ? './assets/3d/avatar.glb?v=' + VERSION_3D : './assets/3d/' + (a === 'mujer' ? 'avatar_mujer' : 'avatar_prueba') + '.glb?v=' + VERSION_AVATARES;
+  }
+  // otro avatar u otro motor: se monta de nuevo la escena y las vistas previas del catálogo se vuelven a pintar
+  function cambiarAvatar3d() {
+    fallo3d = false; previaFallo = false; previas.clear(); previaCola = []; cerrarMotorPrevia();
+    const abierto = !!panel3dHueco;
+    if (motor3d) { motor3d.destruir(); motor3d = null; window.__escena3d = null; $('e3dEscenario').classList.remove('listo'); }
+    if (vivo && vivo.ej) { pintar3d(); if (abierto) pintarPanel3d(); }
+  }
+  $('e3dAvatar').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || b.dataset.v === avatar3d()) return;
+    ajustes.v3d = Object.assign({}, ajustes.v3d, { avatar: b.dataset.v }); guardarAjustes(); cambiarAvatar3d(); pintarPanel3d();
+  });
+  $('admNuevo3d').addEventListener('change', (e) => {
+    try { localStorage.setItem('lode.nuevo3d', e.target.checked ? '1' : '0'); } catch (err) { /* nada */ }
+    cambiarAvatar3d();
+  });
   function avatarNuevo() { return true; } // v237: el avatar 3D nuevo y sus 174 animaciones son para todos (adiós maniquí y piloto)
 
   /* ====================================================================
@@ -8480,12 +8515,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      Mismas reglas que el resto del 3D: con el avatar nuevo (creador con su interruptor, o publicado para todos).
      ==================================================================== */
   // v218: tarjetas más grandes (rejilla de 2 columnas): cuadros de 160×120 (×2 en pantallas retina)
-  const PREVIA_N = 12, CACHE_PREVIAS = 'lode-medios-v1', CARPETA_PREVIAS = VERSION_3D + '-g';
+  const PREVIA_N = 12, CACHE_PREVIAS = 'lode-medios-v1', CARPETA_PREVIAS = VERSION_3D + '-g', carpetaPrevias = () => (avatar3d() === 'antes' ? CARPETA_PREVIAS : VERSION_AVATARES + '-' + avatar3d());
   const previas = new Map(); // clave → { url, dur } | 'error'
   let previaCola = [], previaTrab = false, previaMotor = null, previaCont = null, previaFallo = false, previaObs = null, previaLimpia = false, previaCierre = 0;
   const previasActivas = () => avatarNuevo() && !previaFallo;
   const clavePrevia = (r) => (r.clip + '_' + (r.demo || 0) + '_' + ajustes3d().estilo).replace(/[^\w.-]/g, '');
-  const urlPrevia = (k) => new URL('./previas3d/' + CARPETA_PREVIAS + '/' + k + '.jpg', location.href).href;
+  const urlPrevia = (k) => new URL('./previas3d/' + carpetaPrevias() + '/' + k + '.jpg', location.href).href;
   const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
   function ponerPrevia(pv, d) {
     pv.style.setProperty('--img', 'url("' + d.url + '")'); // el CSS solo la pinta mientras la tarjeta se ve (.ver)
@@ -8549,7 +8584,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (previaLimpia || !window.caches) return;
     previaLimpia = true;
     caches.open(CACHE_PREVIAS).then(async (c) => {
-      for (const req of await c.keys()) { const u = new URL(req.url); if (u.pathname.includes('/previas3d/') && !u.pathname.includes('/previas3d/' + CARPETA_PREVIAS + '/')) await c.delete(req); }
+      for (const req of await c.keys()) { const u = new URL(req.url); if (u.pathname.includes('/previas3d/') && ![CARPETA_PREVIAS, VERSION_AVATARES + '-hombre', VERSION_AVATARES + '-mujer'].some((d) => u.pathname.includes('/previas3d/' + d + '/'))) await c.delete(req); }
     }).catch(() => {});
   }
   async function motorPrevia() {
@@ -8560,7 +8595,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     document.body.append(previaCont);
     let listoAvatar;
     const avatar = new Promise((ok) => { listoAvatar = ok; });
-    previaMotor = m.crearMotor(previaCont, { estudio: estudioMontado, calidadFija: true, avatar: './assets/3d/avatar.glb?v=' + VERSION_3D, alAvatar: (b) => listoAvatar(b), alPerder: () => { sinPrevias(); cerrarMotorPrevia(); } });
+    previaMotor = m.crearMotor(previaCont, { estudio: estudioMontado, calidadFija: true, avatar: archivoAvatar3d(), alAvatar: (b) => listoAvatar(b), alPerder: () => { sinPrevias(); cerrarMotorPrevia(); } });
     if (!previaMotor) { previaCont.remove(); previaCont = null; throw new Error('WebGL no disponible'); }
     previaMotor.pausar(true);
     const ok = await Promise.race([avatar, esperar(20000).then(() => false)]);
@@ -11869,7 +11904,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v259'; // igual que APP en sw.js
+  const VERSION_APP = 'v260'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -11975,6 +12010,7 @@ void main(){
     $('pfAdmin').hidden = !si;
     $('pfVersionNum').textContent = VERSION_APP;
     if (!si) return;
+    $('admNuevo3d').checked = nuevo3d();
     pintarRepetidos();
     pintarAdmCatResumen();
   }

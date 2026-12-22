@@ -71,7 +71,10 @@ export function barraJalonLux(mats, medio = 0.42, punta = 0.2, caida = 0.25) {
   pz.push([tuboCurvo([V(-medio - punta * c, -punta * s0, 0), V(-medio - 0.03 * c, -0.03 * s0, 0), V(-medio + 0.03, 0, 0), V(0, 0, 0), V(medio - 0.03, 0, 0), V(medio + 0.03 * c, -0.03 * s0, 0), V(medio + punta * c, -punta * s0, 0)], 0.0142, 40, 16, false, 0.2), mats.moleta]);
   for (const s of [1, -1]) { const a = V(s * (medio + punta * c * 0.99), -punta * s0 * 0.99, 0), d = V(s * c, -s0, 0); pz.push([cilindro(a.clone().addScaledVector(d, -0.01), a.clone().addScaledVector(d, 0.008), 0.018, 0.018, 18), mats.goma]); }
   pz.push([geoCaja(0.05, 0.03, 0.02, 0.006, 1).translate(0, 0.016, 0), mats.acero], [new THREE.TorusGeometry(0.0125, 0.0038, 8, 18).translate(0, 0.036, 0), mats.acero]);
-  g.add(fundir(pz)); g.add(casquillo(mats)); return g;
+  g.add(fundir(pz)); g.add(casquillo(mats));
+  // barra lisa que no se dibuja: es la que mira la revisión (y los toques)
+  for (const [a, b] of [[V(-medio, 0, 0), V(medio, 0, 0)], ...[1, -1].map((s) => [V(s * medio, 0, 0), V(s * (medio + punta * c), -punta * s0, 0)])]) { const m = new THREE.Mesh(cilindro(a, b, 0.0145, 0.0145, 12), mats.acero); m.layers.set(1); m.userData.oculto = true; g.add(m); }
+  return g;
 }
 
 /* ---------- cuerda trenzada ---------- */
@@ -158,8 +161,29 @@ export function brazoMaquina(mats, piv, k, off, largoMango = 0.15, ref = off) { 
     const q = ag[k].grip.clone().addScaledVector(e, largoMango / 2 + 0.006); tender(rod, h, q); bola.position.copy(q);
   } };
 }
-// tobillera de polea: banda acolchada con velcro y argolla
-export function tobillera(mats, w, h, d) {
-  const m = caja(mats, 'tapiz', w, h, d, 0, 0, 0, 0.02);
-  return m;
+// tobillera de polea: banda acolchada con la correa de velcro, el anillo en D y su mosquetón, ceñida por encima del tobillo de
+// cada cuerpo. eje(p, A) → dirección de la espinilla (hacia arriba); polea: punto al que mira la argolla
+export function tobillera(mats, M, centro, eje, polea) {
+  const g = new THREE.Group(), S = M.tobilloSec || { x: 0.032, z: 0.043, dz: -0.005 }, rx = S.x + 0.002, rz = S.z + 0.0005, dz = S.dz;
+  const elip = (perfil, mat) => { const b = torno(perfil.map(([e, y]) => [1 + e / 0.036, y]), 32, true); b.scale(rx, 1, rz).translate(0, 0, dz); b.computeVertexNormals(); return [b, mat]; };
+  const pz = [
+    elip([[0, -0.027], [0.005, -0.029], [0.0085, -0.026], [0.0095, -0.02], [0.0095, 0.02], [0.0085, 0.026], [0.005, 0.029], [0, 0.027]], mats.tapiz),
+    elip([[0.009, -0.0135], [0.0112, -0.0128], [0.0112, 0.0128], [0.009, 0.0135]], mats.trenza)
+  ];
+  g.add(fundir(pz));
+  const d = new THREE.Group(), R = 0.013; g.add(d); // argolla: gira alrededor de la banda hacia la polea
+  d.add(fundir([
+    [new THREE.TorusGeometry(R, 0.0024, 8, 18, Math.PI).rotateZ(-Math.PI / 2).translate(0.004, 0, 0), mats.acero],
+    [cilindro(V(0.004, -R, 0), V(0.004, R, 0), 0.0024, 0.0024, 8), mats.acero],
+    [geoCaja(0.004, 0.034, 0.03, 0.0015, 1), mats.goma],
+    [new THREE.TorusGeometry(0.0085, 0.0021, 8, 18).rotateX(Math.PI / 2).scale(1.5, 1, 1).translate(0.026, 0, 0), mats.acero]
+  ]));
+  const X = V(0, 0, 0), y = V(0, 0, 0), z = V(0, 0, 0), h = V(0, 0, 0), m = new THREE.Matrix4(), q = new THREE.Quaternion(), LARGO = 0.038;
+  const poner = (p, A) => {
+    y.copy(eje(p, A)).normalize(); g.position.copy(centro(p, A)).addScaledVector(y, 0.075);
+    z.set(0, 0, 1).addScaledVector(y, -y.z).normalize(); X.crossVectors(y, z); g.quaternion.setFromRotationMatrix(m.makeBasis(X, y, z));
+    h.copy(polea).sub(g.position).applyQuaternion(q.copy(g.quaternion).invert()); const a = Math.atan2(h.z / rz, h.x / rx);
+    d.position.set(Math.cos(a) * (rx * 1.31), 0, dz + Math.sin(a) * (rz * 1.31)); d.rotation.y = -Math.atan2(h.z - d.position.z, h.x - d.position.x);
+  };
+  return { obj: g, suelta: true, upd: poner, anilla: () => V(LARGO, 0, 0).applyQuaternion(d.quaternion).add(d.position).applyQuaternion(g.quaternion).add(g.position) };
 }
