@@ -6,6 +6,7 @@ import {
   banco, caja, smith, smithGuia, barraFija, esterilla, palanca, polea, columnaPolea, barraJalon, VISTAS, TEMPO,
   apoyo, respaldo, pechera, dePie, pelvisDe, caderaRod, manosLibres, largoTronco, pegarAPiernas, brazoHacia, caminoRemo, sinBloquear, ombligo, anchoFijo
 } from '../biblioteca.js';
+import { soportePolea, mangos, maneralD, barraCorta, cuerda, triangulo, brazoMaquina, yugo, aColumna } from '../agarres.js';
 const RAD = Math.PI / 180;
 const qX = (g) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), g * RAD);
 const PIES = [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]];
@@ -18,22 +19,9 @@ function conPila(sp, xPila, zPila, polea1) {
   sp.cables = sp.cables || function (p, A, M) { return [[this.puntoCable(p, A, M), this._polea1.clone(), V(xPila, 2.23, zPila), null]]; };
   sp.subida = function (p, A, M) { return Math.abs(this.puntoCable(p, A, M).distanceTo(this._polea1) - this.puntoCable(0, anclasEn(this, 0), M).distanceTo(this._polea1)) * (this.ratio || 1); };
   const props = sp.props;
-  sp.props = function (mats, A0, M) { const g = props ? props.call(this, mats, A0, M) : new THREE.Group(); g.add(columnaPolea(mats, zPila, 2.2, xPila)); const pl = polea(mats); pl.position.copy(this._polea1); pl.rotation.y = Math.PI / 2; g.add(pl); return g; };
+  sp.props = function (mats, A0, M) { const g = props ? props.call(this, mats, A0, M) : new THREE.Group(); g.add(columnaPolea(mats, zPila, 2.2, xPila), soportePolea(mats, this._polea1, zPila, xPila)); return g; };
   return sp;
 }
-function mangos(mats, ks = ['L', 'R'], largo = 0.13) {
-  return ks.map((k) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, largo, 12), mats.acero);
-    return { obj: m, upd: (p, A, ag) => { const a = ag[k]; m.position.copy(a.grip); m.quaternion.setFromUnitVectors(V(0, 1, 0), a.eje); } };
-  });
-}
-// barra corta de polea entre las dos manos
-function barraCorta(mats, largo = 0.5) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, largo, 14), mats.acero); m.rotation.z = Math.PI / 2;
-  const g = new THREE.Group(); g.add(m);
-  return { obj: g, upd: (p, A, ag) => { g.position.copy(centro(ag)); } };
-}
-
 /* =====================================================================
    DOMINADAS: colgado de la barra fija, sube hasta pasar la barbilla
    ===================================================================== */
@@ -99,9 +87,8 @@ SPECS.jalonCerrado = jalon({
   partes(mats, A0, M) {
     // triángulo (agarre cerrado neutro): dos mangos paralelos unidos arriba
     const g = new THREE.Group();
-    for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.13, 12), mats.acero); m.position.x = s * 0.07; m.rotation.x = Math.PI / 2; g.add(m); }
-    for (const s of [1, -1]) { const b = caja(mats, 'acero', 0.012, 0.11, 0.02, s * 0.04, 0.05, 0, 0.004); b.rotation.z = s * 0.55; g.add(b); }
-    return [{ obj: g, upd: (p, A) => g.position.copy(this.barra(p, A, M).pos).add(V(0, 0, 0.055)) }];
+    g.add(triangulo(mats, 0.07, 0.115));
+    return [{ obj: g, upd: (p, A, ag) => g.position.copy(ag.L.grip).add(ag.R.grip).multiplyScalar(0.5), anilla: () => g.position.clone().add(V(0, 0.115, 0)) }]; // v260: los mangos, justo dentro de los puños
   }
 });
 // v208: jalón UNILATERAL de verdad: un brazo tira de un maneral en D; el otro se queda quieto apoyado en el muslo
@@ -129,9 +116,7 @@ SPECS.jalonUnilateral = jalon({
   cables(p, A, M) { const b = this.barra(p, A, M).pos, p1 = this.polea1(M); return [[b.clone().add(V(0, 0.075, 0)), p1.clone().add(V(0, -0.05, 0)), V(0, 2.27, this.pila.z), null]]; },
   partes(mats, A0, M) {
     // maneral en D: mango vertical y estribo
-    const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 12), mats.acero); g.add(m);
-    const t = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.007, 8, 20, Math.PI), mats.acero); t.rotation.z = -Math.PI / 2; t.position.x = 0; t.scale.set(1, 1, 1); g.add(t);
-    return [{ obj: g, upd: (p, A) => g.position.copy(this.barra(p, A, M).pos) }];
+    return maneralD(mats, ['L'], () => this.polea1(M)); // v260: el mango sigue el eje del puño (antes era vertical)
   },
   rom: [{ art: 'codo', lado: 'L', p0: [150, 180], p1: [30, 100] }, { art: 'codo', lado: 'R', p0: [90, 180], p1: [90, 180] }]
 });
@@ -182,12 +167,6 @@ anchoFijo(SPECS.jalonBrazosRectos, 0.35);
 // v208 NUEVO: pullover en polea con cuerda — como el de barra corta, pero agarre neutro (palmas enfrentadas) y al final
 // los extremos de la cuerda se separan junto a los muslos
 const POLEA_PULL = V(0, 2.1, 0.92);
-function cuerdaPolea(mats, enganche) {
-  const g = new THREE.Group(), t = [];
-  for (let i = 0; i < 2; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), mats.cable || mats.marco); g.add(c); t.push(c); }
-  const bolas = [0, 1].map(() => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mats.marco); g.add(b); return b; });
-  return { obj: g, upd: (p, A, ag) => { const e = enganche(p, A, ag); ['L', 'R'].forEach((k, i) => { const h = ag[k].grip, c = t[i], d = h.clone().sub(e), L = d.length(); d.normalize(); const fin = h.clone().addScaledVector(d, 0.06); c.position.copy(e.clone().lerp(fin, 0.5)); c.scale.y = Math.max(0.01, e.distanceTo(fin)); c.quaternion.setFromUnitVectors(V(0, 1, 0), d); bolas[i].position.copy(fin); }); } };
-}
 SPECS.pulloverCuerda = conPila({
   musculos: [['dorsal'], ['triceps']], tempo: TEMPO.aislado,
   cuerpo(p, M) { const pitch = 24; return { pelvis: dePie(M, pitch, 18, -0.05), pitch, curva: -3, cabeza: -10 }; },
@@ -201,7 +180,7 @@ SPECS.pulloverCuerda = conPila({
   barra(p, A) { return { pos: this.enganche(p, A), eje: V(1, 0, 0) }; },
   piernas() { return { pie: { L: pie(0.14, -0.05, n(0.12, 0, 1)), R: pie(-0.14, -0.05, n(-0.12, 0, 1)) }, rodilla: { L: n(0.1, 0, 1), R: n(-0.1, 0, 1) } }; },
   puntoCable(p, A) { return this.enganche(p, A); },
-  partes(mats, A0, M) { return [cuerdaPolea(mats, (p, A, ag) => this.enganche(p, A, ag))]; },
+  partes(mats, A0, M) { return [cuerda(mats, (p, A, ag) => this.enganche(p, A, ag))]; },
   pies: PIES, vistas: VISTAS.pie, rom: [{ art: 'codo', lado: 'L', p0: [140, 180], p1: [140, 180] }]
 }, 0, 1.05, POLEA_PULL.clone());
 
@@ -319,13 +298,10 @@ function remoPolea(o = {}) {
     partes(mats, A0, M) {
       if (o.abierto) return [barraCorta(mats, 0.8)];
       if (o.unilateral) { // v255: maneral en D con el mango dentro del puño (era un aro 4 cm por delante de la mano)
-        const d = new THREE.Group(), mg = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.124, 14), mats.acero), es = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.006, 8, 20, Math.PI), mats.acero);
-        es.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 1, 0), V(0, 0, 1), V(1, 0, 0))); d.add(mg, es);
-        return [{ obj: d, upd: (p, A, ag) => { const e = ag.L.eje.clone(); if (e.y < 0) e.negate(); d.position.copy(ag.L.grip); d.quaternion.setFromUnitVectors(V(0, 1, 0), e.normalize()); } }];
+        return maneralD(mats, ['L'], () => this._polea1);
       }
-      const g = new THREE.Group();
-      for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.13, 12), mats.acero); m.position.x = s * 0.06; g.add(m); }
-      return [{ obj: g, upd: (p, A, ag) => g.position.copy(centro(ag)) }];
+      const g = new THREE.Group(), t = triangulo(mats, 0.06, 0.12); t.rotation.x = Math.PI / 2; g.add(t); // mangos verticales, argolla hacia la polea
+      return [{ obj: g, upd: (p, A, ag) => g.position.copy(centro(ag)), anilla: () => g.position.clone().add(V(0, 0, 0.12)) }];
     },
     props(mats, A0, M) {
       const g = new THREE.Group(), h = A0.caderaM;
@@ -364,9 +340,9 @@ SPECS.remoMaquina = conPila({
   partes(mats, A0, M) {
     const r = mangos(mats);
     for (const [k, s] of [['L', 1], ['R', -1]]) {
-      const b = caja(mats, 'marco', 0.04, 0.04, 1, 0, 0, 0, 0.01), piv = A0.hombro[k].clone().add(V(s * 0.05, 0.6, 0.75));
-      r.push({ obj: b, upd: (p, A, ag) => { const h = ag[k].grip.clone().add(V(0, 0.07, 0)); b.position.copy(piv.clone().lerp(h, 0.5)); b.scale.z = piv.distanceTo(h); b.lookAt(h); } });
+      r.push(brazoMaquina(mats, A0.hombro[k].clone().add(V(s * 0.05, 0.6, 0.75)), k, V(0, 0.1, 0), 0.13));
     }
+    r.push(yugo(mats, r.slice(2, 4), 0.12));
     return r;
   },
   props(mats, A0, M) {
@@ -375,7 +351,7 @@ SPECS.remoMaquina = conPila({
     g.add(pechera(mats, A0, M, { dy: -0.02 }));
     const f = A0.frente(-0.02, 0.1); g.add(caja(mats, 'marco', 0.06, f.y, 0.06, 0, f.y / 2, f.z + 0.05));
     g.add(caja(mats, 'marco', 0.25, 0.41, 0.3, 0, 0.205, h.z));
-    g.add(caja(mats, 'marco', 0.9, 0.06, 0.06, 0, A0.hombroM.y + 0.6, A0.hombroM.z + 0.75));
+    g.add(caja(mats, 'marco', 0.9, 0.06, 0.06, 0, A0.hombroM.y + 0.6, A0.hombroM.z + 0.75), ...aColumna(mats, A0.hombroM.y + 0.6, A0.hombroM.z + 0.75, 1.25));
     return g;
   },
   pies: PIES, vistas: VISTAS.sentado, rom: codosROM([140, 180], [50, 110])
@@ -422,6 +398,11 @@ SPECS.hiperextension = {
     const pad = apoyo(caja(mats, 'tapiz', 0.4, 0.24, 0.07, 0, 0, 0, 0.025)); pad.position.copy(c.clone().addScaledVector(d, -0.27).addScaledVector(nn, M.musloDelante + 0.035 + 0.012)); pad.rotation.x = Math.PI / 2 - e; g.add(pad); // ronda 3 #119: almohadilla a lo largo del muslo, por delante y por debajo del pliegue de la cadera
     const t = this.pierna(M).tob, rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.36, 16), mats.tapiz)); rod.rotation.z = Math.PI / 2; rod.position.copy(t.clone().add(V(0, 0.09, -0.06))); g.add(rod);
     const viga = caja(mats, 'marco', 0.07, 0.07, 1.25, 0, 0.35, -0.25); viga.rotation.x = -0.35; g.add(viga);
+    // v260: postes hasta la base, estribo del rodillo, plataforma para los pies y asas
+    const en = (s) => V(0, 0.35 + Math.sin(0.35) * s, -0.25 + Math.cos(0.35) * s), rp = rod.position;
+    for (const s of [0.36, -0.3]) { const q = en(s); g.add(caja(mats, 'marco', 0.07, q.y - 0.05, 0.07, 0, (q.y - 0.05) / 2 + 0.02, q.z)); }
+    { const q = en(Math.max(-0.6, (rp.z + 0.25) / Math.cos(0.35))); g.add(caja(mats, 'marco', 0.045, Math.max(0.05, rp.y - q.y), 0.045, 0, (rp.y + q.y) / 2, rp.z - 0.01)); }
+    { const pz = pad.position, q = en((pz.z + 0.25) / Math.cos(0.35)); if (pz.y - q.y > 0.12) g.add(caja(mats, 'marco', 0.05, pz.y - q.y - 0.06, 0.05, 0, (pz.y + q.y) / 2 - 0.02, pz.z + 0.02)); }
     g.add(caja(mats, 'marco', 0.5, 0.04, 1.0, 0, 0.02, -0.25));
     return g;
   },
@@ -447,6 +428,8 @@ SPECS.extensionLumbarMaquina = conPila({
     const g = new THREE.Group(), h = A0.caderaM;
     g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.07, 0.36, 0, 0.48 - 0.035, h.z + 0.03, 0.025)));   // v252: 5 cm menos por delante (tocaba la corva)
     g.add(caja(mats, 'marco', 0.25, 0.41, 0.3, 0, 0.205, h.z));
+    // v260: eje de la palanca, unido al asiento
+    g.add(caja(mats, 'marco', 0.54, 0.05, 0.05, 0, h.y + 0.02, h.z - 0.16 - 0.03), caja(mats, 'marco', 0.06, 0.05, 0.2, 0, 0.385, h.z - 0.17), caja(mats, 'marco', 0.06, h.y - 0.4, 0.05, 0, (h.y + 0.41) / 2 - 0.01, h.z - 0.245));
     return g;
   },
   pies: PIES, vistas: VISTAS.sentado, rom: []

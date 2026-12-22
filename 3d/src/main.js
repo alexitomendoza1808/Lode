@@ -10,9 +10,10 @@ import { crearDefs } from './biblioteca.js';
 import CFG_AVATAR from '../avatar/avatar.config.json';
 import { conDQS, dqsCPU, CLIPS_LBS } from './dqs.js';
 import { materialPiel, materialShort, materialPielAvatar, ponerCuadriceps, crearLinea, crearSombra, liberarSombra } from './materiales.js';
-import { crearMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, medidasDisco, liberarGeos, liberar, ESTUDIO } from './equipo.js';
+import { crearMateriales, liberarMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, medidasDisco, liberarGeos, liberar, ESTUDIO } from './equipo.js';
 import { CLIPS, fase, duracion } from './ejercicios.js';
 import { crearPesos } from './pesos.js';
+import { vestir, fundirFijo } from './diseno.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ROJO = new THREE.Color(0xff3d1c);
@@ -228,7 +229,7 @@ export function crearMotor(cont, op = {}) {
   // v207: equipo de la librería (avatar real): todo se coloca cada cuadro desde la definición del ejercicio
   function crearEquipoNuevo(def) {
     const e = def.eq, eq = { tipo: e.tipo === 'mancuernas' ? 'mancuerna' : e.tipo, nuevo: true, partes: [], cables: [] };
-    if (e.tipo === 'barra') { eq.obj = new Barra(mats, { cuernos: e.cuernos, ez: e.ez }); escena.add(eq.obj.grupo); }
+    if (e.tipo === 'barra') { eq.obj = new Barra(mats, { cuernos: e.cuernos, ez: e.ez, smith: def._smith }); escena.add(eq.obj.grupo); }
     else if (e.tipo === 'disco') { eq.obj = new DiscoSuelto(mats); escena.add(eq.obj.grupo); }
     else if (e.tipo === 'mancuernas') {
       eq.manc = (e.manos || ['L', 'R']).map((k) => { const o = e.kettlebell ? new Kettlebell(mats) : new Mancuerna(mats); escena.add(o.grupo); return { k, o }; });
@@ -238,7 +239,7 @@ export function crearMotor(cont, op = {}) {
       escena.add(eq.obj.grupo);
       for (const ruta of def.cables(0)) { const c = new Cable(mats, ruta.length - 1); eq.cables.push(c); escena.add(c.grupo); }
     }
-    if (def.partes) for (const pt of def.partes(mats)) { eq.partes.push(pt); escena.add(pt.obj); }
+    if (def.partes) for (const pt of def.partes(mats)) { vestir(pt.obj, mats); eq.partes.push(pt); escena.add(pt.obj); }
     return eq;
   }
   const _qe = new THREE.Quaternion();
@@ -253,9 +254,12 @@ export function crearMotor(cont, op = {}) {
       for (const { k, o } of eq.manc) { const a = ag[k]; o.grupo.position.copy(a.grip); o.grupo.quaternion.copy(baseQX(a.dir, a.eje)); o.actualizar(dt); }
     } else if (eq.tipo === 'pila') {
       eq.obj.actualizar(Math.max(0, def.subida(p)));
-      def.cables(p).forEach((ruta, i) => { if (eq.cables[i]) eq.cables[i].poner(ruta.map((q) => q || eq.obj.arriba(V(0, 0, 0)))); });
     }
     if (eq.partes.length) { const A = def.A(p); for (const pt of eq.partes) pt.upd(p, A, ag); }
+    if (eq.tipo === 'pila') {
+      const an = eq.partes.filter((x) => x.anilla); // el cable sale de la argolla del maneral, no del centro del puño
+      def.cables(p).forEach((ruta, i) => { if (eq.cables[i]) eq.cables[i].poner(ruta.map((q, j) => (j === 0 && an[i] ? an[i].anilla() : q || eq.obj.arriba(V(0, 0, 0))))); });
+    }
   }
   function barraJalon() {
     const g = new THREE.Group();
@@ -287,11 +291,11 @@ export function crearMotor(cont, op = {}) {
     const anim = !!eq.cargado;
     if (eq.tipo === 'barra' && carga.tipo === 'barra') {
       eq.obj.carga.estilo = estilo.discos;
-      eq.obj.poner(carga.discos.filter((k) => k > 0).map((k) => { const [d, g, color] = medidasDisco(k, carga.unidad); return { kg: k, d, g, color }; }), anim);
+      eq.obj.poner(carga.discos.filter((k) => k > 0).map((k) => { const [d, g, color] = medidasDisco(k, carga.unidad); return { kg: k, u: carga.unidad || 'kg', d, g, color }; }), anim);
     } else if (eq.tipo === 'disco' && carga.tipo === 'mancuerna') {
       eq.obj.poner(carga.kg);
     } else if (eq.tipo === 'mancuerna' && carga.tipo === 'mancuerna') {
-      for (const o of eq.manc ? eq.manc.map((m) => m.o) : [eq.obj]) { o.carga.estilo = 'negro'; o.poner(carga.kg, anim); }
+      for (const o of eq.manc ? eq.manc.map((m) => m.o) : [eq.obj]) { o.carga.estilo = 'negro'; o.poner(carga.kg, anim, (/[\d.,]+/.exec(carga.etiqueta || '') || [])[0]); }
     } else if (eq.tipo === 'pila' && carga.tipo === 'pila') {
       eq.obj.poner(carga.sel);
     }
@@ -692,7 +696,7 @@ export function crearMotor(cont, op = {}) {
   function desmontar() {
     pesos.soltar();
     quitarEquipo(act.eq);
-    act.props.removeFromParent(); liberar(act.props);
+    act.props.removeFromParent(); liberar(act.props); act.fijo.removeFromParent(); liberar(act.fijo);
     act.sombras.forEach((s) => { s.removeFromParent(); s.geometry.dispose(); s.material.dispose(); });
     act = null;
   }
@@ -747,10 +751,12 @@ export function crearMotor(cont, op = {}) {
       const accion = mixer.clipAction(clip);
       accion.reset().setLoop(THREE.LoopRepeat, Infinity).play();
       accion.time = (T.con + T.arriba) * 0.5; // arranca arriba: se ve el equipo cargado
-      const props = def.props(mats);
+      const props = vestir(def.props(mats), mats);
       escena.add(props);
+      def._smith = null; props.traverse((x) => { if (x.userData.smith) def._smith = x.userData.smith; });
+      const fijo = fundirFijo(props); escena.add(fijo); // v260: lo que no se mueve, en una malla por material
       const sombras = (def.sombrasFijas || []).map(([x, , z, rx, rz, o]) => { const s = crearSombra(rx, rz, o); s.position.set(x, 0.015, z); escena.add(s); return s; });
-      act = { cfg, def, T, accion, props, eq: crearEquipo(def), sombras };
+      act = { cfg, def, T, accion, props, fijo, eq: crearEquipo(def), sombras };
       // DQS (volumen) en los ejercicios libres; skinning lineal donde el cuerpo se apoya en algo acolchado (asiento, banco,
       // almohadilla: material «tapiz») o en CLIPS_LBS: ahí la piel se comprime y con DQS el glúteo o el hombro se meten en él
       if (avatarReal && avatarReal.mat.userData.dqs) {
@@ -827,7 +833,7 @@ export function crearMotor(cont, op = {}) {
       if (cuerpo.real) escena.add(maniqui.raiz);
       escena.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); });
       if (rtFoto) rtFoto.dispose();
-      Object.values(mats).forEach((m) => m.dispose());
+      liberarMateriales(mats);
       liberarGeometrias(); liberarGeos(); liberarSombra();
       env.dispose();
       composer.dispose();

@@ -8,6 +8,7 @@ import {
   banco, rack, caja, smith, cajon, esterilla, bancoInclinado, palanca, polea, columnaPolea, VISTAS, TEMPO,
   apoyo, contacto, respaldo, colocarRespaldo, bocaAbajo, smithGuia, pegarAPiernas, asasAsiento, tubo, cuerdaPunos
 } from '../biblioteca.js';
+import { soportePolea, viga, corredera, leva, yugo } from '../agarres.js';
 const RAD = Math.PI / 180;
 const qX = (g) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), g * RAD);
 const LP = ['PL', 'PR'];
@@ -45,7 +46,7 @@ function conPila(spec, xPila, zPila, polea1) {
   spec.cables = function (p, A, M) { const q = this.puntoCable(p, A, M); return [[q, this._polea1.clone(), V(xPila, 2.23, zPila), null]]; };
   spec.subida = function (p, A, M) { return Math.max(0, this.puntoCable(p, A, M).distanceTo(this._polea1) - this.puntoCable(0, anclasEn(this, 0), M).distanceTo(this._polea1)) * (this.ratio || 1); };
   const props = spec.props;
-  spec.props = function (mats, A0, M) { const g = props ? props.call(this, mats, A0, M) : new THREE.Group(); g.add(columnaPolea(mats, zPila, 2.2, xPila)); const pl = polea(mats); pl.position.copy(this._polea1); pl.rotation.y = Math.PI / 2; g.add(pl); return g; };
+  spec.props = function (mats, A0, M) { const g = props ? props.call(this, mats, A0, M) : new THREE.Group(); g.add(columnaPolea(mats, zPila, 2.2, xPila), soportePolea(mats, this._polea1, zPila, xPila)); return g; };
   return spec;
 }
 // subida inversa: cuando el punto se ACERCA a la polea al contraer (prensa, extensión): sube lo que se acorta desde p = 0
@@ -341,7 +342,12 @@ function hack(o = {}) {
       const resp = apoyo(caja(mats, 'tapiz', 0.42, 1, 0.07, 0, 0, 0, 0.025)); g.add(resp);
       for (const s of [1, -1]) { const h = apoyo(caja(mats, 'tapiz', 0.09, 0.08, 0.2, 0, 0, 0, 0.03)); h.userData.s = s; g.add(h); }
       for (const s of [1, -1]) { const m = caja(mats, 'acero', 0.03, 0.03, 0.14, 0, 0, 0, 0.01); m.userData.s = s; m.userData.mango = true; g.add(m); }
-      return [{ obj: g, upd: (p, A) => {
+      // v260: carro: dos travesaños detrás del respaldo con casquillos que corren por las guías
+      const gu = this.guias(), tr = [0, 1].map(() => { const c = caja(mats, 'marco', gu.x * 2 + 0.02, 0.045, 0.045, 0, 1, 0, 0.008); c.userData.tr = true; return c; }), cs = [1, -1].flatMap((s) => [0, 1].map((i) => { const c = corredera(mats, gu.u); c.userData.s = s; c.userData.i = i; return c; })), car = new THREE.Group(); car.add(...tr, ...cs);
+      return [{ obj: car, upd: (p, A) => {
+        const nP = A.nPecho, b = A.pecho.clone().addScaledVector(nP, -(M.dzEspalda || 0.13) - 0.07);
+        tr.forEach((t, i) => { const q = b.clone().addScaledVector(A.uPecho, i ? -0.28 : 0.08), s = q.clone().sub(gu.P).dot(gu.u), k = gu.P.clone().addScaledVector(gu.u, s); t.position.set(0, k.y, k.z); t.rotation.x = -gu.a; cs.filter((c) => c.userData.i === i).forEach((c) => c.position.set(c.userData.s * gu.x, k.y, k.z)); });
+      }, anilla: () => V(-gu.x - 0.03, tr[0].position.y, tr[0].position.z) }, { obj: g, upd: (p, A) => {
         colocarRespaldo(resp, A, M, { hasta: 0.22, hueco: 0.02 });
         // hombreras sobre los trapecios (entre el cuello y el hombro) y mangos a los lados
         g.children.slice(1).forEach((h) => {
@@ -352,13 +358,16 @@ function hack(o = {}) {
         });
       } }];
     },
+    // guías: rectas paralelas al tronco, por detrás de la espalda, del bastidor hasta un marco trasero
+    guias() { const a = ang * RAD * 0.98, u = V(0, Math.cos(a), -Math.sin(a)), P = V(0, 1.0, -0.35); return { a, u, P, x: 0.32, bajo: P.clone().addScaledVector(u, -(P.y - 0.05) / u.y), alto: P.clone().addScaledVector(u, 0.95) }; },
     props(mats, A0, M) {
       const g = new THREE.Group();
       // plataforma inclinada: la cara de arriba pasa por las suelas; debajo, un soporte en cuña hasta la base
       const pl = apoyo(caja(mats, 'marco', 0.72, 0.04, 0.56, 0, 0, 0, 0.01)); pl.rotation.x = -inc * RAD; pl.position.copy(suela(0).addScaledVector(nP, -0.02)).add(V(0, 0, 0.04)); g.add(pl);
-      const cu = caja(mats, 'acero', 0.6, 0.05, 0.42, 0, 0.05, zT + 0.02, 0.01); g.add(cu);
-      for (const s of [1, -1]) { const pa = caja(mats, 'acero', 0.04, 0.16, 0.04, s * 0.3, 0.08, zT + 0.2, 0.005); g.add(pa); }
-      for (const s of [1, -1]) { const r = caja(mats, 'acero', 0.04, 1.9, 0.04, s * 0.32, 0, 0, 0.01); r.position.set(s * 0.32, 1.0, -0.35); r.rotation.x = -ang * RAD * 0.98; g.add(r); }
+      const cu = caja(mats, 'marco', 0.6, 0.05, 0.42, 0, 0.05, zT + 0.02, 0.01); g.add(cu);
+      for (const s of [1, -1]) { const pa = caja(mats, 'marco', 0.05, 0.16, 0.05, s * 0.3, 0.08, zT + 0.2, 0.005); g.add(pa); }
+      for (const s of [1, -1]) { const gu = this.guias(), b = gu.bajo, t = gu.alto, X = V(s * gu.x, 0, 0); { const q = tubo(mats, b.clone().add(X), t.clone().add(X), 0.022); q.material = mats.aceroMate; g.add(q); }
+        g.add(caja(mats, 'marco', 0.06, t.y - 0.03, 0.06, s * gu.x, (t.y - 0.03) / 2 + 0.02, t.z - 0.02)); if (s > 0) g.add(caja(mats, 'marco', gu.x * 2 + 0.06, 0.06, 0.06, 0, t.y - 0.02, t.z - 0.02), viga(mats, V(0, 0.05, t.z - 0.02), V(0, 0.05, -1.05), 0.06, 0.05)); }
       g.add(caja(mats, 'marco', 0.8, 0.05, 1.6, 0, 0.025, -0.3));
       return g;
     },
@@ -416,6 +425,10 @@ function prensa(o = {}) {
       const g = new THREE.Group(); const pl = caja(mats, 'marco', 0.62, 0.04, 0.52, 0, 0, 0, 0.01); pl.rotation.x = 45 * RAD; g.add(pl);
       const bt = caja(mats, 'acero', 0.74, 0.06, 0.06, 0, 0, 0, 0.01); bt.position.copy(r.clone().multiplyScalar(0.14).add(V(0, -0.05, 0))); g.add(bt);
       for (const sx of [1, -1]) { const br = caja(mats, 'acero', 0.05, 0.05, 0.2, sx * 0.36, 0, 0, 0.01); br.rotation.x = 45 * RAD; br.position.copy(r.clone().multiplyScalar(0.08).add(V(sx * 0.36, -0.03, 0))); g.add(br); }
+      { // v260: casquillos sobre las guías y puntales a la plataforma
+        const h = A0.caderaM, G = V(0, h.y + 0.5, h.z + 0.9), u = V(0, Math.SQRT1_2, Math.SQRT1_2), o0 = this.plataforma(0, A0, M).addScaledVector(r, 0.02);
+        for (const s of [1, -1]) for (const e of [-0.13, 0.13]) { const q = o0.clone().addScaledVector(r, 0.05), k = G.clone().addScaledVector(u, q.sub(G).dot(u) + e).sub(o0); const c = corredera(mats, u, 0.026, 0.1); c.position.set(s * 0.35, k.y, k.z); g.add(c); if (e > 0) { const v = viga(mats, V(s * 0.35, k.y - u.y * 0.13, k.z - u.z * 0.13), V(s * 0.29, 0.02, 0), 0.05, 0.05); g.add(v); } }
+      }
       return [{ obj: g, upd: (p, A) => g.position.copy(this.plataforma(p, A, M).addScaledVector(r, 0.02)) }];
     },
     props(mats, A0, M) {
@@ -425,7 +438,11 @@ function prensa(o = {}) {
       g.add(respaldo(mats, A0, M, { ancho: 0.45, hasta: 0.3 }));
       g.add(caja(mats, 'marco', 0.2, 0.36, 0.4, 0, 0.18, h.z));
       g.add(asasAsiento(mats, this, A0, M, 0.42));
-      for (const s of [1, -1]) { const gr = caja(mats, 'acero', 0.04, 0.04, 1.6, s * 0.35, 0, 0); gr.position.copy(h.clone().add(V(s * 0.35, 0.5, 0.9))); gr.rotation.x = -45 * RAD; g.add(gr); }
+      for (const s of [1, -1]) { // v260: guías del bastidor al marco delantero
+        const G = V(s * 0.35, h.y + 0.5, h.z + 0.9), u = V(0, Math.SQRT1_2, Math.SQRT1_2), a = G.clone().addScaledVector(u, -0.8), b = G.clone().addScaledVector(u, 0.8);
+        { const q = tubo(mats, a, b, 0.022); q.material = mats.aceroMate; g.add(q); } g.add(caja(mats, 'marco', 0.06, a.y, 0.06, s * 0.35, a.y / 2 + 0.02, a.z), caja(mats, 'marco', 0.06, b.y, 0.06, s * 0.35, b.y / 2 + 0.02, b.z));
+        if (s > 0) g.add(caja(mats, 'marco', 0.76, 0.06, 0.06, 0, b.y - 0.01, b.z), caja(mats, 'marco', 0.76, 0.05, 0.05, 0, 0.32, b.z));
+      }
       g.add(caja(mats, 'marco', 0.9, 0.05, 2.2, 0, 0.025, h.z + 0.6));
       return g;
     },
@@ -645,6 +662,7 @@ function curlTumbado(o = {}) {
       const g = new THREE.Group(), h = A0.caderaM;
       const b = banco(mats, 1.0, hB); b.position.set(0, 0, h.z + 0.4); b.children[0].userData.apoyo = true; g.add(b);
       for (const s of [1, -1]) g.add(caja(mats, 'marco', 0.04, 0.04, 0.16, s * 0.2, hB - 0.04, A0.hombroM.z + 0.18));
+      if (!o.mancuerna) { const kn = this.rod(A0, M, 'L'); g.add(caja(mats, 'marco', 0.06, kn.y - 0.06, 0.06, 0.3, (kn.y - 0.06) / 2, kn.z), viga(mats, V(0.3, kn.y - 0.03, kn.z), V(0.26, kn.y - 0.0, kn.z), 0.05, 0.05), caja(mats, 'marco', 0.36, 0.05, 0.06, 0.15, 0.03, kn.z)); } // v260: poste del eje de la palanca
       return g;
     },
     pies: [], vistas: VISTAS.tumbado, rom: [{ art: 'rodilla', lado: 'L', p0: [160, 180], p1: [55, 90] }]
@@ -862,7 +880,10 @@ function patada(o = {}) {
     pies: [['RightFoot', 0.08, 0.13]], vistas: VISTAS.pie, rom: [{ art: 'cadera', lado: 'L', p0: [140, 160], p1: [150, 175] }]
   };
   if (o.maquina) {
-    sp.partes = function (mats, A0, M) { const h = A0.cadera.L; const pal = palanca(mats, V(h.x, h.y, h.z), (p, A) => { const a = this.ang(p) * RAD; return this.tob(p, A, M).add(V(0, Math.sin(a) * 0.105 + 0.1, -Math.cos(a) * 0.105)); /* 10,5 cm: el rodillo no se hunde en un gemelo grueso */ }, { largo: 0.6, ancho: 0.16, x: 0.15 }); apoyo(pal.obj.children[1]); return [pal]; };
+    sp.partes = function (mats, A0, M) { const h = A0.cadera.L; const pal = palanca(mats, V(h.x, h.y, h.z), (p, A) => { const a = this.ang(p) * RAD; return this.tob(p, A, M).add(V(0, Math.sin(a) * 0.105 + 0.1, -Math.cos(a) * 0.105)); /* 10,5 cm: el rodillo no se hunde en un gemelo grueso */ }, { largo: 0.6, ancho: 0.16, x: 0.15 }); apoyo(pal.obj.children[1]); return [pal, leva(mats, V(-0.36, 0.62, h.z + 0.02))]; };
+    const pr = sp.props; sp.props = function (mats, A0, M) { // v260: poste del eje de la palanca y bastidor hasta el manillar
+      const g = pr.call(this, mats, A0, M), h = A0.cadera.L, zP = this.barraApoyo(A0).z + 0.16, x = h.x + 0.26;
+      g.add(caja(mats, 'marco', 0.065, h.y + 0.05, 0.065, x, (h.y + 0.05) / 2, h.z), viga(mats, V(x, 0.045, h.z), V(x, 0.045, zP), 0.06, 0.05), viga(mats, V(x, 0.045, zP), V(0, 0.045, zP), 0.06, 0.05), viga(mats, V(-0.36, 0.045, zP), V(0, 0.045, zP), 0.06, 0.05), viga(mats, V(-0.36, 0.045, h.z), V(-0.36, 0.045, zP), 0.06, 0.05), caja(mats, 'marco', 0.06, 0.6, 0.06, -0.36, 0.32, h.z)); return g; };
     return conPila(sp, -0.7, -0.4, V(-0.7, 0.9, -0.1));
   }
   sp.partes = function (mats) { const t = contacto(caja(mats, 'tapiz', 0.1, 0.05, 0.12, 0, 0, 0, 0.02)); return [{ obj: t, upd: (p, A) => t.position.copy(this.tob(p, A, this.M)) }]; };
@@ -995,11 +1016,13 @@ function pantorrilla(o = {}) {
   if (o.maquina || o.sentado) {
     sp.puntoCable = o.sentado ? function (p, A, M) { return A.caderaM.clone().add(V(0, M.musloDelante + 0.06, M.muslo * 0.75)); } : function (p, A) { return A.hombroM.clone().add(V(0, 0.08, -0.25)); };
     sp.partes = function (mats, A0, M) {
-      if (o.sentado) { const pad = apoyo(new THREE.Group()); pad.add(caja(mats, 'tapiz', 0.42, 0.07, 0.16, 0, 0, 0, 0.03), caja(mats, 'marco', 0.05, 0.1, 0.03, 0, 0.075, -0.03, 0.008), tubo(mats, V(-0.2, 0.125, -0.03), V(0.2, 0.125, -0.03))); return [{ obj: pad, upd: (p) => pad.position.copy(this.cojin(p, M)) }]; }
+      if (o.sentado) { const pad = apoyo(new THREE.Group()); pad.add(caja(mats, 'tapiz', 0.42, 0.07, 0.16, 0, 0, 0, 0.03), caja(mats, 'marco', 0.05, 0.1, 0.03, 0, 0.075, -0.03, 0.008), tubo(mats, V(-0.2, 0.125, -0.03), V(0.2, 0.125, -0.03))); const c0 = this.cojin(0, M), piv = V(0, c0.y + 0.06, c0.z + 0.5), bz = caja(mats, 'marco', 0.05, 0.05, 1, 0, 1, 0, 0.008), g = new THREE.Group(), lv = leva(mats, piv); g.add(pad, bz);
+        return [{ obj: g, upd: (p) => { const c = this.cojin(p, M); pad.position.copy(c); const e = c.clone().add(V(0, 0.05, 0)); bz.position.copy(e).lerp(piv, 0.5); bz.scale.z = e.distanceTo(piv); bz.quaternion.setFromUnitVectors(V(0, 0, 1), piv.clone().sub(e).normalize()); }, anilla: () => piv.clone().add(V(-0.04, -0.03, 0)) }, { obj: lv.obj, upd: () => {} }]; }
       const g = new THREE.Group();
       for (const s of [1, -1]) { const h = apoyo(caja(mats, 'tapiz', 0.09, 0.08, 0.2, 0, 0, 0, 0.03)); h.userData.s = s; h.add(tubo(mats, V(s * 0.035, 0, 0.08), V(s * 0.035, 0, 0.27))); g.add(h); }
       const tr = caja(mats, 'marco', 0.5, 0.05, 0.05, 0, 0, 0); g.add(tr);
-      return [{ obj: g, upd: (p, A) => { g.children.forEach((h) => { if (!h.userData.s) return; h.position.copy(this.hombrera(A, h.userData.s > 0 ? 'L' : 'R')); h.quaternion.copy(A.qPecho); }); tr.position.copy(A.hombroM.clone().addScaledVector(A.uPecho, 0.14).addScaledVector(A.nPecho, -0.12)); } }];
+      const zc = -0.55, br = [1, -1].map((s) => { const b = caja(mats, 'marco', 0.045, 0.05, 1, 0, 1, 0, 0.008), c = corredera(mats, V(0, 1, 0), 0.05, 0.16); g.add(b, c); return { s, b, c }; }), y2 = caja(mats, 'marco', 0.4, 0.05, 0.05, 0, 1, 0, 0.008); g.add(y2); // v260: brazos hasta los casquillos de la columna
+      return [{ obj: g, upd: (p, A) => { g.children.forEach((h) => { if (!h.userData.s) return; h.position.copy(this.hombrera(A, h.userData.s > 0 ? 'L' : 'R')); h.quaternion.copy(A.qPecho); }); tr.position.copy(A.hombroM.clone().addScaledVector(A.uPecho, 0.14).addScaledVector(A.nPecho, -0.12)); for (const { s, b, c } of br) { b.position.set(s * 0.2, tr.position.y, (tr.position.z + zc) / 2); b.scale.z = tr.position.z - zc; c.position.set(s * 0.2, tr.position.y, zc); } y2.position.set(0, tr.position.y, -0.4); }, anilla: () => V(0, tr.position.y + 0.03, -0.4) }];
     };
     // ronda 5: sentado, la pila va delante y a un lado y el cable baja del rodillo a una polea en el suelo delante de las
     // rodillas (antes iba a una polea detrás de la espalda y atravesaba el tronco y la cabeza)

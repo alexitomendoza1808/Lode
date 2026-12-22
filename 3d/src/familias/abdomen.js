@@ -6,6 +6,7 @@ import {
   altoPuntillas, enPuntillas, manoEnSuelo,
   banco, caja, polea, columnaPolea, esterilla, VISTAS, TEMPO, apoyo, respaldo, dePie, pelvisDe
 } from '../biblioteca.js';
+import { soportePolea, mangos, maneralD, cuerda } from '../agarres.js';
 const RAD = Math.PI / 180;
 const qX = (g) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), g * RAD);
 const PIES = [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]];
@@ -18,19 +19,8 @@ function conPila(sp, xPila, zPila, polea1) {
   sp.cables = sp.cables || function (p, A, M) { return [[this.puntoCable(p, A, M), this._polea1.clone(), V(xPila, 2.23, zPila), null]]; };
   sp.subida = sp.subida || function (p, A, M) { return Math.abs(this.puntoCable(p, A, M).distanceTo(this._polea1) - this.puntoCable(0, anclasEn(this, 0), M).distanceTo(this._polea1)) * (this.ratio || 1); };
   const props = sp.props;
-  sp.props = function (mats, A0, M) { const g = props ? props.call(this, mats, A0, M) : new THREE.Group(); g.add(columnaPolea(mats, zPila, 2.2, xPila)); const pl = polea(mats); pl.position.copy(this._polea1); pl.rotation.y = Math.PI / 2; g.add(pl); return g; };
+  sp.props = function (mats, A0, M) { const g = props ? props.call(this, mats, A0, M) : new THREE.Group(); g.add(columnaPolea(mats, zPila, 2.2, xPila), soportePolea(mats, this._polea1, zPila, xPila)); return g; };
   return sp;
-}
-function mangos(mats, ks = ['L', 'R'], largo = 0.13) {
-  return ks.map((k) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, largo, 12), mats.acero);
-    return { obj: m, upd: (p, A, ag) => { const a = ag[k]; m.position.copy(a.grip); m.quaternion.setFromUnitVectors(V(0, 1, 0), a.eje); } };
-  });
-}
-function cuerda(mats, enganche) {
-  const g = new THREE.Group(), t = [];
-  for (let i = 0; i < 2; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), mats.cable || mats.marco); g.add(c); t.push(c); }
-  return { obj: g, upd: (p, A, ag) => { const e = enganche(p, A, ag); ['L', 'R'].forEach((k, i) => { const h = ag[k].grip, c = t[i]; c.position.copy(e.clone().lerp(h, 0.5)); c.scale.y = Math.max(0.01, e.distanceTo(h)); c.quaternion.setFromUnitVectors(V(0, 1, 0), h.clone().sub(e).normalize()); }); } };
 }
 const largoPierna = (M) => (M.muslo + M.tibia) * 0.985;
 // v255: pie en el aire, relajado: a 90° de la tibia «d» (la punta hacia «punta») y con «g»° de punta. El empeine mira hacia la rodilla
@@ -387,7 +377,7 @@ SPECS.pallof = conPila({
     return r;
   },
   puntoCable(p, A) { return centro(this.manos(p, A)); },
-  partes(mats) { return mangos(mats, ['R'], 0.12); },
+  partes(mats) { return maneralD(mats, ['R'], () => this._polea1, 0.12); },
   piernas() { return { pie: { L: pie(0.22, 0, n(0.15, 0, 1)), R: pie(-0.22, 0, n(-0.15, 0, 1)) }, rodilla: { L: n(0.2, 0, 1), R: n(-0.2, 0, 1) } }; },
   pies: PIES, vistas: { lado: { az: 90, el: 12 }, frente: { az: 0, el: 12 }, atras: { az: 180, el: 18 }, arriba: { az: 30, el: 60 } }, rom: []
 }, -1.1, 0.35, V(-0.88, 1.2, 0.35));

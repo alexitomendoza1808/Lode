@@ -14,6 +14,9 @@
 //   rom: [...]       -> rango de movimiento esperado (lo comprueba la revisión automática)
 import * as THREE from 'three';
 import { banco, rack, polea, caja } from './equipo.js';
+import { barraJalonLux, cuerdaPunos, soportePolea } from './agarres.js';
+import { torno, tuboCurvo, geoCaja, fundir, letrero } from './diseno.js';
+export { cuerdaPunos };
 import { ik2 } from './cuerpo.js';
 export { banco, rack, polea, caja };
 
@@ -149,15 +152,7 @@ export function definir(rig, spec) {
 
 /* ---------- piezas de las poleas ---------- */
 // barra larga de jalón: recta en el centro y los extremos doblados hacia abajo
-export function barraJalon(mats, ancho = 1.2) {
-  const g = new THREE.Group();
-  const cil = (len, r, mat, x, y, rz = 0) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 16), mat); m.rotation.z = Math.PI / 2 + rz; m.position.set(x, y, 0); g.add(m); return m; };
-  const recta = ancho * 0.8;
-  cil(recta, 0.0145, mats.acero, 0, 0);
-  for (const s of [1, -1]) cil(ancho * 0.17, 0.0145, mats.acero, s * (recta / 2 + ancho * 0.075), -0.022, s * 0.3);
-  const ojo = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 8, 16), mats.acero); ojo.position.y = 0.032; g.add(ojo);
-  return g;
-}
+export function barraJalon(mats, ancho = 1.2) { return barraJalonLux(mats, ancho * 0.4, ancho * 0.17, 0.3); }
 
 /* ====================================================================
    HERRAMIENTAS PARA LAS FAMILIAS DEL CATÁLOGO (v207)
@@ -479,17 +474,6 @@ export function asasAsiento(mats, sp, A0, M, asiento, dentro = 0.18) {
   }
   return apoyo(g);
 }
-// v255: cuerda de polea: del enganche a cada puño, atravesándolo a lo largo de su eje, con el tope al final
-export function cuerdaPunos(mats, enganche) {
-  const g = new THREE.Group(), T = [], mt = mats.cable || mats.marco;
-  for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 1, 10), mt); g.add(c); T.push(c); }
-  const B = [0, 1].map(() => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 10), mt); g.add(b); return b; });
-  const pon = (m, a, b) => { m.position.copy(a).lerp(b, 0.5); m.scale.y = Math.max(0.005, a.distanceTo(b)); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); };
-  return { obj: g, upd: (p, A, ag) => {
-    const e = enganche(p, A, ag);
-    ['L', 'R'].forEach((k, i) => { const c = ag[k].grip, x = ag[k].eje.clone().normalize(); if (x.dot(e.clone().sub(c)) > 0) x.negate(); const a = c.clone().addScaledVector(x, -0.05), b = c.clone().addScaledVector(x, 0.06); pon(T[i * 2], e, a); pon(T[i * 2 + 1], a, b); B[i].position.copy(b); });
-  } };
-}
 export const pieSobre = (M, suela, normal, dir) => pieA(suela.clone().addScaledVector(normal, M.tobillo), dir, normal);
 // interpola claves [{p, ...valores numéricos o Vector3}] en p
 export function claves(p, L) {
@@ -577,6 +561,16 @@ export function smith(mats, z = 0, alto = 2.1, incl = 0) {
     g.add(caja(mats, 'marco', 0.1, 0.04, 0.5, s * 0.67, 0.02, z));
   }
   g.add(caja(mats, 'marco', 1.5, 0.07, 0.07, 0, alto, z - 0.1));
+  // v260: guías cromadas con sus soportes, clavijas de seguridad en los postes, topes y cartela con el logo
+  const pz = [], zg = (y) => z + Math.tan(incl) * y;
+  for (const s of [1, -1]) {
+    for (const y of [0.1, alto - 0.07]) pz.push([geoCaja(0.05, 0.05, Math.abs(zg(y) - z + 0.1) + 0.05, 0.006, 1).translate(s * 0.63, y, (zg(y) + z - 0.1) / 2), mats.marco], [geoCaja(0.12, 0.05, 0.05, 0.006, 1).translate(s * 0.67, y, z - 0.1), mats.marco]);
+    for (let y = 0.35; y < alto - 0.25; y += 0.15) pz.push([torno([[0, 0], [0.0095, 0], [0.0095, 0.045], [0.0125, 0.046], [0.0125, 0.052], [0, 0.053]], 14, true).rotateX(Math.PI / 2).translate(s * 0.72, y, z - 0.066), mats.acero]);
+    pz.push([torno([[0.016, 0], [0.032, 0.002], [0.034, 0.012], [0.034, 0.045], [0.028, 0.055], [0.016, 0.056]], 20, true).translate(s * 0.62, 0.125, zg(0.15)), mats.goma]);
+  }
+  pz.push([geoCaja(0.36, 0.1, 0.012, 0.005, 1).translate(0, alto, z - 0.058), mats.marco]);
+  g.add(fundir(pz)); const L = letrero(mats, 0.27); L.position.set(0, alto + 0.002, z - 0.0505); g.add(L);
+  g.userData.smith = { incl };
   return g;
 }
 // barra fija para dominadas / colgarse
@@ -602,10 +596,13 @@ export const esterilla = (mats, z = 0, largo = 1.8) => caja(mats, 'tapiz', 0.6, 
 // columna de polea con su pila: devuelve { grupo, pila (posición de la pila), polea (punto de salida del cable) }
 export function columnaPolea(mats, zPila, yPolea, xPila = 0) {
   const g = new THREE.Group();
-  for (const s of [1, -1]) g.add(caja(mats, 'marco', 0.07, 2.3, 0.07, xPila + s * 0.2, 1.15, zPila + 0.1));
-  g.add(caja(mats, 'marco', 0.47, 0.07, 0.07, xPila, 2.27, zPila + 0.1));
+  for (const s of [1, -1]) g.add(caja(mats, 'marco', 0.07, 2.4, 0.07, xPila + s * 0.2, 1.2, zPila + 0.1));
+  g.add(caja(mats, 'marco', 0.47, 0.07, 0.07, xPila, 2.36, zPila + 0.1));
   g.add(caja(mats, 'marco', 0.5, 0.04, 0.4, xPila, 0.02, zPila));
   const pl = polea(mats); pl.position.set(xPila, 2.18, zPila); pl.rotation.y = Math.PI / 2; g.add(pl);
+  // v260: cabecera con el logo por las dos caras, refuerzos y tope de la pila
+  g.add(fundir([[geoCaja(0.33, 0.13, 0.012, 0.005, 1).translate(xPila, 2.15, zPila + 0.128), mats.marco], [geoCaja(0.47, 0.05, 0.05, 0.008, 1).translate(xPila, 0.075, zPila + 0.1), mats.marco], [geoCaja(0.33, 0.006, 0.013, 0.002, 1).translate(xPila, 2.083, zPila + 0.1285), mats.acento]]));
+  const L = letrero(mats, 0.27); L.position.set(xPila, 2.152, zPila + 0.1355); g.add(L);
   return g;
 }
 // palanca de máquina: un brazo que gira alrededor de «pivote» (eje x) y apunta al punto que devuelve punto(p, A, ag)
@@ -615,6 +612,7 @@ export function palanca(mats, pivote, punto, o = {}) {
   const brazo = caja(mats, 'marco', 0.05, 0.05, largo, o.x || 0, 0, largo / 2); g.add(brazo);
   if (o.rodillo !== false) { const r = new THREE.Mesh(new THREE.CylinderGeometry(o.r || 0.05, o.r || 0.05, o.ancho || 0.3, 20), mats.tapiz); r.rotation.z = Math.PI / 2; r.position.set(0, 0, largo); g.add(r); }
   const eje = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.1, 16), mats.acero); eje.rotation.z = Math.PI / 2; eje.position.x = o.x || 0; g.add(eje);
+  g.add(fundir([[torno([[0, -0.056], [0.03, -0.056], [0.048, -0.046], [0.048, 0.046], [0.03, 0.056], [0, 0.056]], 28).translate(o.x || 0, 0, 0), mats.marco], ...[1, -1].map((s) => [torno([[0, -0.003], [0.02, -0.003], [0.022, 0], [0.02, 0.003], [0, 0.003]], 20).translate((o.x || 0) + s * 0.058, 0, 0), mats.acero])]));
   return { obj: g, upd: (p, A, ag) => { const q = punto(p, A, ag); const d = q.clone().sub(pivote); g.rotation.x = Math.atan2(-d.y, d.z); const s = d.length() / largo; brazo.scale.z = s; brazo.position.z = largo * s / 2; if (g.children[1] && o.rodillo !== false) g.children[1].position.z = largo * s; } };
 }
 // vistas de cámara por defecto según la postura
@@ -773,7 +771,7 @@ SPECS.jalonPecho = {
   },
   partes(mats, A0, M) {
     const g = barraJalon(mats, this.ancho(A0) * 2 + 0.3);
-    return [{ obj: g, upd: (p, A) => { g.position.copy(this.barra(p, A, M).pos); } }];
+    return [{ obj: g, upd: (p, A) => { g.position.copy(this.barra(p, A, M).pos); }, anilla: () => g.position.clone().add(V(0, 0.046, 0)) }];
   },
   props(mats, A0, M) {
     const g = new THREE.Group();
@@ -786,12 +784,7 @@ SPECS.jalonPecho = {
     g.add(caja(mats, 'marco', 0.05, yR - 0.05, 0.05, 0, (yR - 0.05) / 2, zR + 0.06));
     g.add(caja(mats, 'marco', 0.05, 0.05, 0.1, 0, yR, zR + 0.03));
     for (const s of [1, -1]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.2, 20), mats.tapiz); r.rotation.z = Math.PI / 2; r.position.set(s * 0.13, yR, zR); g.add(r); }
-    const zp = this.pila.z + 0.1, p1 = this.polea1(M);
-    g.add(caja(mats, 'marco', 0.07, 2.36, 0.07, 0.2, 1.18, zp), caja(mats, 'marco', 0.07, 2.36, 0.07, -0.2, 1.18, zp)); // columnas
-    g.add(caja(mats, 'marco', 0.47, 0.07, 0.07, 0, 2.33, zp));
-    g.add(caja(mats, 'marco', 0.07, 0.07, zp - p1.z + 0.1, 0, 2.33, (zp + p1.z) / 2)); // brazo superior
-    g.add(caja(mats, 'marco', 0.5, 0.04, 0.4, 0, 0.02, this.pila.z));
-    for (const q of [p1, V(0, 2.22, this.pila.z)]) { const pl = polea(mats); pl.position.copy(q); pl.rotation.y = Math.PI / 2; g.add(pl); }
+    g.add(columnaPolea(mats, this.pila.z, 2.22), soportePolea(mats, this.polea1(M), this.pila.z));
     return g;
   },
   pies: [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]],

@@ -1,6 +1,7 @@
 // Equipo paramétrico: todo con geometría procedural; los discos van en InstancedMesh (una llamada de dibujo por tipo de pieza).
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { geoCaja, torno, cilindro, tuboCurvo, uvMoleta, fundir, rematar, letrero, adorno, AtlasDiscos, geoCaras, materialCaras, tapaNumero } from './diseno.js';
+export { crearMateriales, liberarMateriales } from './diseno.js';
 
 // Medidas reales aproximadas (discos calibrados): diámetro y grosor en metros, color IWF
 export const DISCO_KG = { 25: [0.45, 0.027, 0xd62828], 20: [0.45, 0.023, 0x1f5fd6], 15: [0.40, 0.021, 0xe8b90c], 10: [0.325, 0.021, 0x1ea153],
@@ -20,35 +21,32 @@ export function medidasDisco(k, unidad) {
   return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, (t < 0.5 ? A : B)[2]];
 }
 
-export function crearMateriales() {
-  return {
-    acero: new THREE.MeshStandardMaterial({ color: 0xd4d8de, metalness: 1, roughness: 0.26 }),
-    aceroMate: new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 1, roughness: 0.5 }),
-    disco: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.15, roughness: 0.62 }),
-    marco: new THREE.MeshStandardMaterial({ color: 0x1b1c20, metalness: 0.55, roughness: 0.45 }),
-    tapiz: new THREE.MeshStandardMaterial({ color: 0x141416, metalness: 0, roughness: 0.7 }),
-    placa: new THREE.MeshStandardMaterial({ color: 0x1a1b1e, metalness: 0.4, roughness: 0.48 }),
-    cable: new THREE.MeshStandardMaterial({ color: 0x0c0c0d, metalness: 0.3, roughness: 0.6 }),
-    pin: new THREE.MeshStandardMaterial({ color: 0xff6a2a, metalness: 0.4, roughness: 0.35, emissive: 0xff5a1a, emissiveIntensity: 1.4 })
-  };
-}
-
 /* ---------- geometrías unitarias compartidas ---------- */
 let G = null;
+const fundirUno = (l) => fundir(l.map((g) => [g, 'x'])).children[0].geometry;
+// atlas con el peso de cada disco: uno por motor (se crea la primera vez que hay una barra)
+let atlas = null, matCaras = null;
+const atlasDiscos = () => { if (!atlas) { atlas = new AtlasDiscos(4, gamaAtlas); matCaras = materialCaras(atlas); } return atlas; };
+const gamaAtlas = 256;
 function geos() {
   if (G) return G;
-  // disco: radio 1, grosor 1, eje a lo largo de X; cara con labio exterior y buje
-  const prof = [[0.12, -0.5], [0.2, -0.5], [0.2, -0.38], [0.84, -0.28], [0.9, -0.5], [1, -0.5], [1, 0.5], [0.9, 0.5], [0.84, 0.28], [0.2, 0.38], [0.2, 0.5], [0.12, 0.5]]
-    .map(([r, y]) => new THREE.Vector2(r, y));
-  const disco = new THREE.LatheGeometry(prof, 48).rotateZ(-Math.PI / 2);
-  const canto = new THREE.CylinderGeometry(1.004, 1.004, 0.62, 48, 1, true).rotateZ(-Math.PI / 2);
-  const buje = new THREE.CylinderGeometry(0.2, 0.2, 1.04, 24, 1, true).rotateZ(-Math.PI / 2);
+  // disco: radio 1, grosor 1, eje a lo largo de X. v260: buje, escalón, cara rebajada donde va el peso y labio redondeado
+  const medio = [[0.115, 0.5], [0.19, 0.5], [0.205, 0.46], [0.215, 0.3], [0.25, 0.27], [0.84, 0.27], [0.87, 0.34], [0.885, 0.46], [0.905, 0.5], [0.965, 0.5], [0.99, 0.44], [1, 0.33]];
+  const disco = torno([...medio.map(([r, y]) => [r, -y]), ...medio.slice().reverse()], 56);
+  const canto = torno([[1, -0.2], [1.006, -0.14], [1.006, 0.14], [1, 0.2]], 56);
+  const buje = torno([[0.112, -0.53], [0.17, -0.53], [0.182, -0.48], [0.182, 0.48], [0.17, 0.53], [0.112, 0.53]], 28);
+  const caras = geoCaras();
+  // cabeza de mancuerna: cuerpo de uretano con bisel y ranura; aro de acero embutido en las caras
+  const cabeza = torno([[0.1, -0.5], [0.8, -0.5], [0.93, -0.44], [1, -0.3], [1, -0.07], [0.982, -0.04], [0.982, 0.04], [1, 0.07], [1, 0.3], [0.93, 0.44], [0.8, 0.5], [0.1, 0.5]], 44);
+  const aro = torno([[0.1, -0.512], [0.6, -0.512], [0.64, -0.49], [0.64, 0.49], [0.6, 0.512], [0.1, 0.512]], 36);
   const cil = new THREE.CylinderGeometry(1, 1, 1, 20).rotateZ(-Math.PI / 2); // cilindro unitario a lo largo de X
-  const cilY = new THREE.CylinderGeometry(1, 1, 1, 12); // a lo largo de Y (cables, postes)
-  G = { disco, canto, buje, cil, cilY };
+  const cilY = new THREE.CylinderGeometry(1, 1, 1, 10); // a lo largo de Y (cables, postes)
+  // collarín de apriete: dos anillos y la palanca
+  const collarin = fundirUno([torno([[0.72, -0.5], [0.95, -0.5], [1, -0.42], [1, -0.1], [0.9, -0.04], [0.9, 0.04], [1, 0.1], [1, 0.42], [0.95, 0.5], [0.72, 0.5]], 28), geoCaja(0.72, 0.34, 0.5, 0.08, 1).translate(0, 1.04, 0), geoCaja(0.34, 0.16, 1.1, 0.06, 1).translate(0.05, 1.2, 0.3)]);
+  G = { disco, canto, buje, cil, cilY, caras, cabeza, aro, collarin };
   return G;
 }
-export function liberarGeos() { if (G) { Object.values(G).forEach((g) => g.dispose()); G = null; } }
+export function liberarGeos() { if (G) { Object.values(G).forEach((g) => g.dispose()); G = null; } if (atlas) { atlas.dispose(); matCaras.dispose(); atlas = matCaras = null; } }
 
 const _o = new THREE.Object3D();
 const suave = (dt, v) => 1 - Math.exp(-dt * v);
@@ -78,19 +76,30 @@ function materialAlfa(base) {
 
 /* ---------- cargador: discos sobre un manguito, a los dos lados de x = 0; entran y salen deslizando ---------- */
 class Cargador {
-  constructor(mats, cap, x0, fin) {
+  constructor(mats, cap, x0, fin, cabeza) { // cabeza: mancuerna (uretano y aro de acero, sin caras con peso)
     const g = geos();
     this.x0 = x0; this.fin = fin; this.lista = []; this.estilo = 'negro'; this.mats = mats; this.reloj = 0; this.finAnim = 0; this.morph = false;
-    this.cuerpo = new THREE.InstancedMesh(g.disco, mats.disco, cap);
-    this.canto = new THREE.InstancedMesh(g.canto, mats.acero, cap);
-    this.buje = new THREE.InstancedMesh(g.buje, mats.acero, cap);
-    for (const m of [this.cuerpo, this.canto, this.buje]) { m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
+    this.cuerpo = new THREE.InstancedMesh(cabeza ? g.cabeza : g.disco, mats.disco, cap);
+    this.canto = new THREE.InstancedMesh(g.canto, mats.acero, cap); this.sinCanto = !!cabeza;
+    this.buje = new THREE.InstancedMesh(cabeza ? g.aro : g.buje, mats.acero, cap);
+    this.mallas = [this.cuerpo, this.canto, this.buje];
+    if (!cabeza) { // cara de cada disco con su peso
+      atlasDiscos(); const gc = g.caras.clone(); this.celda = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2); this.celda.setUsage(THREE.DynamicDrawUsage); gc.setAttribute('aCelda', this.celda);
+      this.cara = new THREE.InstancedMesh(gc, matCaras, cap); this.cara.renderOrder = 2; this.cara.userData.adorno = true; this.geoCara = gc; this.mallas.push(this.cara);
+    }
+    for (const m of this.mallas) { m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
     this.cuerpo.setColorAt(0, new THREE.Color());
     this.cap = cap;
     this.grupo = new THREE.Group();
-    this.grupo.add(this.cuerpo, this.canto, this.buje);
+    this.grupo.add(...this.mallas);
     this.color = new THREE.Color();
   }
+  ponerCara(n, v, a) { // celda del atlas y opacidad de la cara del disco n
+    if (!this.cara) return;
+    const oscuro = this.estilo === 'iwf' && ((v.color >> 16 & 255) * 0.3 + (v.color >> 8 & 255) * 0.59 + (v.color & 255) * 0.11) > 165;
+    this.celda.setXY(n, v.kg ? atlasDiscos().celda(v.kg, v.u || 'kg', oscuro) : 0, v.kg && v.d > 0.12 ? a : 0);
+  }
+  colorDisco(v) { return this.estilo === 'iwf' ? v.color : this.estilo === 'goma' ? 0x0f1012 : 0x1a1b1f; }
   // discos: [{d, g, color}] de dentro hacia fuera (por lado)
   poner(discos, animar = true) {
     if (ESTUDIO.on) return this.ponerEstudio(discos, animar);
@@ -102,8 +111,8 @@ class Cargador {
       x += d.g + 0.0015;
       for (const lado of [1, -1]) {
         const v = viejos.find((o) => !o.usado && o.lado === lado && o.i === i && o.d === d.d && o.g === d.g);
-        if (v) { v.usado = true; v.xObj = xc; v.color = d.color; v.kg = d.kg; nuevos.push(v); }
-        else nuevos.push({ i, lado, kg: d.kg, d: d.d, g: d.g, color: d.color, x: animar ? this.fin + 0.12 : xc, xObj: xc, e: animar ? 0.35 : 1, eObj: 1, usado: true });
+        if (v) { v.usado = true; v.xObj = xc; v.color = d.color; v.kg = d.kg; v.u = d.u; nuevos.push(v); }
+        else nuevos.push({ i, lado, kg: d.kg, u: d.u, d: d.d, g: d.g, color: d.color, x: animar ? this.fin + 0.12 : xc, xObj: xc, e: animar ? 0.35 : 1, eObj: 1, usado: true });
       }
     });
     viejos.forEach((v) => { if (!v.usado) { v.sale = true; v.xObj = this.fin + 0.14; v.eObj = 0; nuevos.push(v); } v.usado = false; });
@@ -136,8 +145,8 @@ class Cargador {
       for (const lado of [1, -1]) {
         // mancuerna (morph): se reutiliza el disco de esa posición aunque cambie de tamaño; barra: solo si es el mismo disco
         const v = viejos.find((o) => !o.usado && o.lado === lado && o.i === i && (this.morph || (o.d === d.d && o.g === d.g)));
-        if (v) { v.usado = true; v.xObj = xc; v.dObj = d.d; v.gObj = d.g; v.color = d.color; v.kg = d.kg; nuevos.push(v); continue; }
-        const n = { i, lado, kg: d.kg, d: d.d, g: d.g, dObj: d.d, gObj: d.g, color: d.color, x: xc, xObj: xc, e: 1, eObj: 1, a: 1, y: 0, z: 0, rot: 0, usado: true };
+        if (v) { v.usado = true; v.xObj = xc; v.dObj = d.d; v.gObj = d.g; v.color = d.color; v.kg = d.kg; v.u = d.u; nuevos.push(v); continue; }
+        const n = { i, lado, kg: d.kg, u: d.u, d: d.d, g: d.g, dObj: d.d, gObj: d.g, color: d.color, x: xc, xObj: xc, e: 1, eObj: 1, a: 1, y: 0, z: 0, rot: 0, usado: true };
         if (animar) { n.anim = 'entra'; n.a = 0; entran.push(n); }
         nuevos.push(n);
       }
@@ -202,16 +211,17 @@ class Cargador {
       _o.scale.set(gr, r, r);
       _o.updateMatrix();
       this.cuerpo.setMatrixAt(n, _o.matrix); this.canto.setMatrixAt(n, _o.matrix); this.buje.setMatrixAt(n, _o.matrix);
-      this.color.setHex(this.estilo === 'iwf' ? v.color : this.estilo === 'goma' ? 0x0a0a0b : 0x161618);
+      this.color.setHex(this.colorDisco(v));
       this.cuerpo.setColorAt(n, this.color);
-      this.alfa.setX(n, a);
+      this.alfa.setX(n, a); if (this.cara) { this.cara.setMatrixAt(n, _o.matrix); this.ponerCara(n, v, a); }
       n++;
     }
     _o.rotation.set(0, 0, 0);
-    for (const m of [this.cuerpo, this.canto, this.buje]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+    for (const m of this.mallas) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+    if (this.celda) this.celda.needsUpdate = true;
     if (this.cuerpo.instanceColor) this.cuerpo.instanceColor.needsUpdate = true;
     this.alfa.needsUpdate = true;
-    this.canto.visible = this.estilo !== 'goma';
+    this.canto.visible = this.estilo !== 'goma' && !this.sinCanto;
     return mov;
   }
   actualizar(dt) {
@@ -229,17 +239,18 @@ class Cargador {
       this.cuerpo.setMatrixAt(n, _o.matrix);
       _o.scale.set(gr, r, r); _o.updateMatrix();
       this.canto.setMatrixAt(n, _o.matrix);
-      this.buje.setMatrixAt(n, _o.matrix);
-      this.color.setHex(this.estilo === 'iwf' ? v.color : this.estilo === 'goma' ? 0x0a0a0b : 0x161618);
+      this.buje.setMatrixAt(n, _o.matrix); if (this.cara) { this.cara.setMatrixAt(n, _o.matrix); this.ponerCara(n, v, Math.min(1, v.e)); }
+      this.color.setHex(this.colorDisco(v));
       this.cuerpo.setColorAt(n, this.color);
       n++;
     }
-    for (const m of [this.cuerpo, this.canto, this.buje]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+    for (const m of this.mallas) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+    if (this.celda) this.celda.needsUpdate = true;
     if (this.cuerpo.instanceColor) this.cuerpo.instanceColor.needsUpdate = true;
-    this.canto.visible = this.estilo !== 'goma';
+    this.canto.visible = this.estilo !== 'goma' && !this.sinCanto;
     return this.lista.some((v) => Math.abs(v.xObj - v.x) > 1e-4 || Math.abs(v.eObj - v.e) > 1e-3);
   }
-  dispose() { [this.cuerpo, this.canto, this.buje].forEach((m) => m.dispose()); (this.propios || []).forEach((x) => x.dispose()); }
+  dispose() { this.mallas.forEach((m) => m.dispose()); if (this.geoCara) this.geoCara.dispose(); (this.propios || []).forEach((x) => x.dispose()); }
 }
 
 /* ---------- barra olímpica (2,2 m; manguitos de 41,5 cm) ---------- */
@@ -250,22 +261,35 @@ export class Barra {
     const g = geos();
     this.grupo = new THREE.Group();
     const add = (geo, mat, sx, sy, sz, x = 0) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.x = x; this.grupo.add(m); return m; };
+    // cuerpo de la barra para la revisión y los toques (no se dibuja: lo que se ve son las piezas de abajo)
     const x0 = o.cuernos || 0.655;
+    const pz = [], eje = V3(1, 0, 0);
     if (o.ez) {
-      // ronda 3 #153: barra Z (EZ): tramo central con dos «uves» simétricas donde agarran las manos (agarre semisupino)
-      const pts = [[0.655, 0], [0.31, 0], [0.255, 0.032], [0.175, -0.004], [0.12, 0.03], [0, 0.03]];
-      for (const sg of [1, -1]) for (let i = 0; i < pts.length - 1; i++) {
-        const [xa, za] = pts[i], [xb, zb] = pts[i + 1], dx = (xb - xa) * sg, dz = zb - za, L = Math.hypot(dx, dz) + 0.004;
-        const m = add(g.cil, mats.aceroMate, L, 0.0145, 0.0145, sg * (xa + xb) / 2); m.position.z = (za + zb) / 2; m.rotation.y = -Math.atan2(dz, dx);
-      }
-    } else if (!o.cuernos) add(g.cil, mats.aceroMate, 1.31, 0.0145, 0.0145);
-    for (const s of [1, -1]) {
-      add(g.cil, mats.acero, 0.415, 0.025, 0.025, s * (x0 + 0.2075));
-      add(g.cil, mats.acero, 0.02, 0.039, 0.039, s * (x0 - 0.01));
+      // ronda 3 #153: barra Z (EZ): tramo central con dos «uves» simétricas donde agarran las manos (agarre semisupino). v260: un solo tubo curvo
+      const pts = [[0.655, 0], [0.31, 0], [0.255, 0.032], [0.175, -0.004], [0.12, 0.03]];
+      for (const m of [...pts.map(([x, z]) => [-x, z]), ...pts.slice().reverse()].reduce((l, q, i, a) => (i ? [...l, [a[i - 1], q]] : l), [])) pz.push([uvMoleta(cilindro(V3(m[0][0], 0, m[0][1]), V3(m[1][0], 0, m[1][1]), 0.0145, 0.0145, 18), 0.0145, Math.hypot(m[0][0] - m[1][0], m[0][1] - m[1][1])), mats.moleta]);
+      for (const [x, z] of pts.slice(1)) for (const s of [1, -1]) pz.push([new THREE.SphereGeometry(0.0145, 14, 10).translate(s * x, 0, z), mats.moleta]);
+    } else if (!o.cuernos) {
+      // eje: grafilado en las zonas de agarre y en el centro, tramos lisos entre medias y anillos de marca (como una barra olímpica)
+      const tramo = (a, b, mat) => pz.push([uvMoleta(cilindro(V3(a, 0, 0), V3(b, 0, 0), 0.0145, 0.0145, 20), 0.0145, b - a), mat]);
+      tramo(-0.06, 0.06, mats.moleta);
+      for (const s of [1, -1]) { tramo(...[s * 0.06, s * 0.16].sort((a, b) => a - b), mats.acero); tramo(...[s * 0.16, s * 0.6].sort((a, b) => a - b), mats.moleta); tramo(...[s * 0.6, s * 0.655].sort((a, b) => a - b), mats.acero); pz.push([torno([[0.0142, -0.005], [0.0147, -0.004], [0.0147, 0.004], [0.0142, 0.005]], 20).translate(s * 0.405, 0, 0), mats.acero]); }
     }
+    for (const s of [1, -1]) {
+      // manga: tope escalonado, buje, tubo con ranuras y tapa en la punta
+      const L = [[0, 0.417], [0.017, 0.417], [0.0235, 0.413], [0.025, 0.408], [0.025, 0.396], [0.0235, 0.395], [0.0235, 0.391], [0.025, 0.39], [0.025, 0.004], [0.0385, 0.003], [0.039, 0.0], [0.039, -0.014], [0.036, -0.02], [0.024, -0.022], [0.022, -0.034], [0.0145, -0.036]].map(([r, x]) => [r, s * (x0 + x)]).sort((a, b) => a[1] - b[1]);
+      pz.push([torno(L, 28), mats.acero]);
+      pz.push([torno([[0, 0.4178], [0.0155, 0.4178], [0.0165, 0.4168]].map(([r, x]) => [r, s * (x0 + x)]).sort((a, b) => a[1] - b[1]), 24), mats.goma]);
+      pz.push([torno([[0.0392, -0.0095], [0.0396, -0.0085], [0.0396, -0.0055], [0.0392, -0.0045]].map(([r, x]) => [r, s * (x0 + x)]).sort((a, b) => a[1] - b[1]), 28), mats.acento]);
+    }
+    if (o.smith) for (const s of [1, -1]) { // carro del Smith: rodamiento lineal en la guía y gancho de seguridad
+      const q = [[geoCaja(0.07, 0.13, 0.07, 0.012, 2), mats.marco], ...[1, -1].map((k) => [torno([[0.02, -0.008], [0.031, -0.008], [0.031, 0.006], [0.028, 0.009], [0.02, 0.009]], 22, true).translate(0, k * 0.068, 0), mats.acero]), [geoCaja(0.022, 0.075, 0.016, 0.004, 1).translate(0.045, 0.02, -0.042), mats.acento], [geoCaja(0.022, 0.016, 0.045, 0.004, 1).translate(0.045, 0.05, -0.06), mats.acento]];
+      for (const [ge, m] of q) pz.push([ge.rotateX(o.smith.incl).translate(s * 0.62, 0, 0), m]);
+    }
+    this.grupo.add(fundir(pz));
     this.carga = new Cargador(mats, 28, x0 + 0.002, x0 + 0.415);
     this.grupo.add(this.carga.grupo);
-    this.collar = [1, -1].map((s) => { const m = add(g.cil, mats.marco, 0.032, 0.036, 0.036); m.userData.s = s; return m; });
+    this.collar = [1, -1].map((s) => { const m = add(g.collarin, mats.goma, 0.032, 0.036, 0.036); m.userData.adorno = true; m.userData.s = s; return m; });
     this.cxObj = x0 + 0.035; this.cx = x0 + 0.035;
   }
   poner(discos, animar) {
@@ -301,37 +325,42 @@ export class Mancuerna {
   constructor(mats) {
     const g = geos();
     this.grupo = new THREE.Group();
-    const mango = new THREE.Mesh(g.cil, mats.aceroMate); mango.scale.set(0.15, 0.0145, 0.0145); this.grupo.add(mango);
-    this.tope = [1, -1].map((s) => { const m = new THREE.Mesh(g.cil, mats.acero); m.scale.set(0.012, 0.027, 0.027); m.position.x = s * 0.078; this.grupo.add(m); return m; });
-    this.eje = [1, -1].map((s) => { const m = new THREE.Mesh(g.cil, mats.acero); m.scale.set(0.1, 0.0125, 0.0125); this.grupo.add(m); m.userData.s = s; return m; });
-    this.tuerca = [1, -1].map((s) => { const m = new THREE.Mesh(g.cil, mats.marco); m.scale.set(0.022, 0.03, 0.03); this.grupo.add(m); m.userData.s = s; return m; });
-    this.carga = new Cargador(mats, 16, 0.086, 0.24);
-    this.carga.morph = true; // estudio: los discos cambian de tamaño suavemente en vez de cambiarse
+    // mango cromado con vientre: grafilado al centro y ensanchado junto a las cabezas
+    const mango = fundir([
+      [uvMoleta(torno([[0.0137, -0.05], [0.0142, -0.034], [0.0146, -0.014], [0.0146, 0.014], [0.0142, 0.034], [0.0137, 0.05]], 20), 0.0145, 0.1), mats.moleta],
+      ...[1, -1].map((s) => [torno([[0.0137, 0.05], [0.0138, 0.058], [0.0165, 0.066], [0.0215, 0.072], [0.027, 0.0745], [0.0275, 0.084], [0, 0.0845]].map(([r, x]) => [r, s * x]).sort((a, b) => a[1] - b[1]), 24), mats.acero])
+    ], false); this.grupo.add(mango);
+    this.tuerca = [1, -1].map((s) => { const m = new THREE.Mesh(torno([[0, -0.006], [0.0275, -0.006], [0.031, -0.003], [0.031, 0.002], [0.028, 0.005], [0, 0.005]].map(([r, x]) => [r, s * x]).sort((a, b) => a[1] - b[1]), 28), mats.goma); this.grupo.add(m); m.userData.s = s; return m; });
+    // el peso escrito en las dos puntas
+    this.num = tapaNumero();
+    this.tuerca.forEach((m) => { const c = new THREE.Mesh(new THREE.CircleGeometry(0.0265, 24).rotateY(m.userData.s * Math.PI / 2).translate(m.userData.s * 0.0056, 0, 0), this.num.mat); c.renderOrder = 2; c.userData.adorno = true; m.add(c); });
+    this.eje = [];
+    this.carga = new Cargador(mats, 16, 0.086, 0.24, true);
+    this.carga.morph = true; // estudio: las cabezas cambian de tamaño suavemente en vez de cambiarse
     this.grupo.add(this.carga.grupo);
     this.tx = 0.1; this.txObj = 0.1;
   }
-  poner(kg, animar) {
+  poner(kg, animar, texto) {
     const w = Math.max(0, kg);
     const discos = [];
-    if (w > 0) {
-      const n = Math.min(6, Math.max(1, Math.ceil(w / 5)));
+    if (w > 0) { // una cabeza por lado; el diámetro y el largo crecen con el peso
       const r = 0.05 + 0.055 * Math.sqrt(Math.min(w, 50) / 50);
-      const largo = Math.min(0.12, Math.max(0.028, 0.018 + w * 0.0026));
-      for (let i = 0; i < n; i++) discos.push({ d: 2 * r * (i === n - 1 && n > 1 ? 0.9 : 1), g: largo / n, color: 0x1a1a1c });
+      discos.push({ d: 2 * r, g: Math.min(0.12, Math.max(0.028, 0.018 + w * 0.0026)), color: 0x1a1a1c });
     }
+    const t = texto != null ? texto : String(Math.round(w * 100) / 100).replace('.', ',');
+    if (t !== this.txt) { this.txt = t; this.num.poner(t); }
     this.carga.poner(discos, animar);
-    this.txObj = this.carga.borde + 0.011;
+    this.txObj = this.carga.borde + 0.005;
     if (!animar) this.tx = this.txObj;
   }
   actualizar(dt) {
     const mov = this.carga.actualizar(dt);
     this.tx += (this.txObj - this.tx) * suave(dt, ESTUDIO.on ? 9 : 16);
     this.tuerca.forEach((m) => { m.position.x = m.userData.s * this.tx; });
-    this.eje.forEach((m) => { m.scale.x = Math.max(0.02, this.tx - 0.08); m.position.x = m.userData.s * (0.08 + m.scale.x / 2); });
     return mov;
   }
   ancla(out) { return out.set(0, 0.11, 0).applyMatrix4(this.grupo.matrixWorld); }
-  dispose() { this.carga.dispose(); }
+  dispose() { this.carga.dispose(); this.num.dispose(); }
 }
 
 /* ---------- revisión #49: kettlebell (pesa rusa) de hierro fundido: el diámetro de la bola crece con la raíz cúbica del peso
@@ -349,19 +378,23 @@ export class Kettlebell {
     for (const c of [...this.grupo.children]) { this.grupo.remove(c); c.geometry.dispose(); }
     const d = 0.165 * Math.cbrt(w / 8), R = d / 2, hw = Math.max(0.12, 0.62 * d), hh = 0.05 + 0.25 * d, ra = 0.0165 + 0.004 * Math.cbrt(w / 8);
     this.radio = ra; // los dedos del avatar se cierran con este radio
-    const m = this.mats.hierro || this.mats.marco;
-    const asa = new THREE.Mesh(new THREE.CylinderGeometry(ra, ra, hw, 14), m); asa.rotation.z = Math.PI / 2; this.grupo.add(asa);
-    for (const s of [1, -1]) {
-      const cu = new THREE.Mesh(new THREE.CylinderGeometry(ra, ra * 1.15, hh + R * 0.35, 12), m);
-      cu.position.set(s * (hw / 2 - ra * 0.3), (hh + R * 0.35) / 2, 0); cu.rotation.z = s * 0.18; this.grupo.add(cu);
-    }
-    const bola = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 20), m); bola.scale.y = 0.96; bola.position.y = hh + R * 0.85; this.grupo.add(bola);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.55, 0.01, 24), m); base.position.y = hh + R * 0.85 + R * 0.92; this.grupo.add(base);
+    const m = this.mats.hierro || this.mats.marco, cy = hh + R * 0.85;
+    // asa de una pieza: recta donde agarran las manos y con los hombros redondos que bajan a la bola
+    const asa = new THREE.Mesh(tuboCurvo([V3(-hw / 2 - 0.004, cy - R * 0.62, 0), V3(-hw / 2 - 0.006, hh * 0.62, 0), V3(-hw / 2 + ra * 0.9, ra * 0.35, 0), V3(-hw / 2 + ra * 3, 0, 0), V3(0, 0, 0), V3(hw / 2 - ra * 3, 0, 0), V3(hw / 2 - ra * 0.9, ra * 0.35, 0), V3(hw / 2 + 0.006, hh * 0.62, 0), V3(hw / 2 + 0.004, cy - R * 0.62, 0)], ra, 40, 14, false, 0.35), m); this.grupo.add(asa);
+    // bola fundida con base plana
+    const P = []; for (let i = 0; i <= 22; i++) { const a = -Math.PI / 2 + Math.PI * i / 22; P.push([Math.cos(a) * R, Math.sin(a) * R * 0.96]); }
+    const base = P.map(([r, y]) => [r, Math.min(y, R * 0.86)]); base[22][0] = 0;
+    const bola = new THREE.Mesh(torno(base, 36, true).translate(0, cy, 0), m); this.grupo.add(bola);
+    const pie = new THREE.Mesh(torno([[0, 0], [R * 0.5, 0], [R * 0.52, 0.004], [R * 0.52, 0.01], [0, 0.01]], 28, true).translate(0, cy + R * 0.85, 0), this.mats.goma); pie.userData.adorno = true; this.grupo.add(pie);
+    // banda de color de competición según el peso
+    const col = w >= 32 ? 0xc62834 : w >= 28 ? 0xe07b1c : w >= 24 ? 0x1d8f4e : w >= 20 ? 0x7a3fb0 : w >= 16 ? 0xe0b21c : w >= 12 ? 0x2b5fe0 : 0xd45fa0;
+    if (!this.banda) this.banda = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.1 }); this.banda.color.setHex(col);
+    for (const s of [1, -1]) { const b = new THREE.Mesh(torno([[ra + 0.0002, -0.007], [ra + 0.0014, -0.005], [ra + 0.0014, 0.005], [ra + 0.0002, 0.007]], 18, true), this.banda); b.position.set(s * (hw / 2 + 0.005), hh * 0.66, 0); b.userData.adorno = true; this.grupo.add(b); }
     this.alto = hh + R * 1.85;
   }
   actualizar() { return false; }
   ancla(out) { return out.set(0, this.alto, 0).applyMatrix4(this.grupo.matrixWorld); }
-  dispose() { for (const c of this.grupo.children) c.geometry.dispose(); }
+  dispose() { for (const c of this.grupo.children) c.geometry.dispose(); if (this.banda) this.banda.dispose(); }
 }
 
 /* ---------- disco suelto sostenido con las manos (crunch con peso, russian twist): tamaño real según el peso ---------- */
@@ -369,9 +402,12 @@ export class DiscoSuelto {
   constructor(mats) {
     const g = geos();
     this.grupo = new THREE.Group();
-    this.cuerpo = new THREE.Mesh(g.disco, mats.placa);
+    this.cuerpo = new THREE.Mesh(g.disco, mats.hierro);
     this.canto = new THREE.Mesh(g.canto, mats.acero);
-    this.grupo.add(this.cuerpo, this.canto);
+    this.buje = new THREE.Mesh(g.buje, mats.acero);
+    atlasDiscos(); this.gc = g.caras.clone(); this.celda = new THREE.InstancedBufferAttribute(new Float32Array(2), 2); this.gc.setAttribute('aCelda', this.celda);
+    this.cara = new THREE.InstancedMesh(this.gc, matCaras, 1); this.cara.setMatrixAt(0, new THREE.Matrix4()); this.cara.frustumCulled = false; this.cara.renderOrder = 2; this.cara.userData.adorno = true;
+    this.grupo.add(this.cuerpo, this.canto, this.buje, this.cara);
     this.carga = { lista: [] };
     this.poner(10);
   }
@@ -380,12 +416,13 @@ export class DiscoSuelto {
     const k = ks.find((x) => x >= kg - 1e-6) || ks[ks.length - 1];
     const [d, gr] = DISCO_KG[k];
     this.r = d / 2; this.g = gr;
-    for (const m of [this.cuerpo, this.canto]) m.scale.set(gr, d / 2, d / 2);
+    for (const m of [this.cuerpo, this.canto, this.buje, this.cara]) m.scale.set(gr, d / 2, d / 2);
+    this.celda.setXY(0, atlasDiscos().celda(k, 'kg', false), Math.abs(k - kg) < 0.01 ? 1 : 0); this.celda.needsUpdate = true; // sin número si el disco dibujado no es exactamente ese peso
     this.carga.lista = [{ lado: 0, x: 0, d, g: gr }];
   }
   actualizar() { return false; }
   ancla(out) { return out.set(0, this.r + 0.04, 0).applyMatrix4(this.grupo.matrixWorld); }
-  dispose() {}
+  dispose() { this.cara.dispose(); this.gc.dispose(); }
 }
 
 /* ---------- pila de placas con pin; las placas elegidas suben con el cable ---------- */
@@ -395,17 +432,21 @@ export class Pila {
     this.grupo = new THREE.Group();
     this.grupo.position.copy(pos);
     this.n = nPlacas; this.alto = 0.03; this.base = 0.1;
-    this.geoPlaca = new RoundedBoxGeometry(0.32, 0.026, 0.15, 2, 0.006);
+    this.geoPlaca = geoCaja(0.32, 0.027, 0.15, 0.005, 1);
     this.placas = new THREE.InstancedMesh(this.geoPlaca, mats.placa, nPlacas);
     this.placas.frustumCulled = false;
     this.placas.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.grupo.add(this.placas);
-    for (const s of [1, -1]) { // guías
-      const r = new THREE.Mesh(g.cilY, mats.acero); r.scale.set(0.009, 1.75, 0.009); r.position.set(s * 0.1, 0.95, 0); this.grupo.add(r);
-    }
+    // guías cromadas con topes de goma, y bajo la pila su zócalo
+    const pz = [];
+    for (const s of [1, -1]) { pz.push([cilindro(V3(s * 0.1, 0.05, 0), V3(s * 0.1, 1.83, 0), 0.0095, 0.0095, 14), mats.acero]); pz.push([torno([[0.0095, 0.05], [0.024, 0.052], [0.026, 0.06], [0.026, 0.086], [0.022, 0.094], [0.0095, 0.096]], 18, true).translate(s * 0.1, 0, 0), mats.goma]); }
+    pz.push([geoCaja(0.36, 0.03, 0.19, 0.006, 1).translate(0, 0.055, 0), mats.marco]);
+    this.grupo.add(fundir(pz));
     this.vastago = new THREE.Mesh(g.cilY, mats.acero); this.vastago.scale.set(0.008, 0.5, 0.008); this.grupo.add(this.vastago);
-    this.tapa = new THREE.Mesh(new RoundedBoxGeometry(0.33, 0.04, 0.16, 2, 0.008), mats.marco); this.grupo.add(this.tapa);
-    this.pin = new THREE.Mesh(g.cil, mats.pin); this.pin.scale.set(0.09, 0.006, 0.006); this.grupo.add(this.pin);
+    this.tapa = new THREE.Mesh(geoCaja(0.33, 0.04, 0.16, 0.008, 1), mats.marco); this.grupo.add(this.tapa);
+    this.tapa.add(fundir([[torno([[0, 0.02], [0.02, 0.02], [0.02, 0.034], [0.012, 0.04], [0.0085, 0.052], [0, 0.052]], 16, true), mats.acero], ...[1, -1].map((s) => [torno([[0.0095, 0.02], [0.018, 0.02], [0.018, 0.03], [0.0095, 0.032]], 16, true).translate(s * 0.1, 0, 0), mats.acento])]));
+    this.pin = new THREE.Mesh(g.cil, mats.pin); this.pin.scale.set(0.09, 0.006, 0.006); this.grupo.add(this.pin); // el pomo va dentro del cilindro unitario: se escala con él
+    { const po = new THREE.Mesh(torno([[0, 0.5], [2.1, 0.5], [2.5, 0.54], [2.5, 0.7], [1.8, 0.78], [0, 0.78]], 18), mats.pin); po.userData.adorno = true; this.pin.add(po); }
     this.sel = 0; this.subida = 0;
     this.poner(0);
   }
@@ -443,9 +484,16 @@ export class Cable {
     const g = geos();
     this.grupo = new THREE.Group();
     this.seg = Array.from({ length: nSeg }, () => { const m = new THREE.Mesh(g.cilY, mats.cable); this.grupo.add(m); return m; });
+    // v260: remate del cable: mosquetón, casquillo y bola de tope (crece hacia la polea)
+    this.fin = fundir([
+      [tuboCurvo([V3(0, -0.006, 0), V3(0.0115, 0.002, 0), V3(0.0125, 0.022, 0), V3(0.009, 0.041, 0), V3(0, 0.048, 0), V3(-0.009, 0.041, 0), V3(-0.0125, 0.022, 0), V3(-0.0115, 0.002, 0)], 0.0034, 28, 7, true), mats.acero],
+      [torno([[0, 0.046], [0.0085, 0.046], [0.0085, 0.068], [0.006, 0.072], [0, 0.072]], 14, true), mats.acero],
+      [new THREE.SphereGeometry(0.0185, 16, 12).translate(0, 0.086, 0), mats.goma]]);
+    this.grupo.add(this.fin);
   }
   poner(puntos) {
     const up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
+    if (puntos[0] && puntos[1]) { d.subVectors(puntos[1], puntos[0]); this.fin.visible = d.length() > 0.14; this.fin.position.copy(puntos[0]); this.fin.quaternion.setFromUnitVectors(up, d.normalize()); }
     this.seg.forEach((m, i) => {
       const a = puntos[i], b = puntos[i + 1];
       if (!a || !b) { m.visible = false; return; }
@@ -459,39 +507,53 @@ export class Cable {
   }
 }
 
-/* ---------- utilería ---------- */
+/* ---------- utilería (v260: diseño de sala comercial) ---------- */
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export function banco(mats, largo = 1.2, alto = 0.44, ancho = 0.29) {
   const g = new THREE.Group();
-  const pad = new THREE.Mesh(new RoundedBoxGeometry(ancho, 0.07, largo, 3, 0.03), mats.tapiz);
-  pad.position.y = alto - 0.035; g.add(pad);
-  const base = new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.05, largo * 0.9, 2, 0.01), mats.marco); base.position.y = alto - 0.095; g.add(base);
-  for (const z of [-largo * 0.38, largo * 0.38]) {
-    const p = new THREE.Mesh(new RoundedBoxGeometry(0.07, alto - 0.1, 0.07, 2, 0.01), mats.marco); p.position.set(0, (alto - 0.1) / 2, z); g.add(p);
-    const pie = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.04, 0.08, 2, 0.01), mats.marco); pie.position.set(0, 0.02, z); g.add(pie);
+  g.add(caja(mats, 'tapiz', ancho, 0.07, largo, 0, alto - 0.035, 0, 0.028)); // el primero es siempre el acolchado
+  g.add(caja(mats, 'marco', 0.075, 0.05, largo * 0.86, 0, alto - 0.105, 0, 0.01));
+  const pz = [[geoCaja(ancho * 0.8, 0.012, largo * 0.95, 0.004, 1).translate(0, alto - 0.075, 0), mats.marco]];
+  const zz = largo * 0.36;
+  for (const z of [-zz, zz]) {
+    g.add(caja(mats, 'marco', 0.07, alto - 0.13, 0.07, 0, (alto - 0.13) / 2, z, 0.01));
+    g.add(caja(mats, 'marco', 0.42, 0.045, 0.07, 0, 0.0245, z, 0.01));
+    for (const s of [1, -1]) { // escuadras del poste a la viga
+      const e = new THREE.Shape(); e.moveTo(0, 0); e.lineTo(0.085, 0); e.lineTo(0, -0.085); e.closePath();
+      pz.push([new THREE.ExtrudeGeometry(e, { depth: 0.006, bevelEnabled: false }).rotateY(z > 0 ? Math.PI / 2 : -Math.PI / 2).translate(s * 0.03 - (z > 0 ? 0.003 : -0.003), alto - 0.13, z + (z > 0 ? -0.035 : 0.035)), mats.marco]);
+    }
   }
+  // ruedas en un extremo y asa para moverlo en el otro
+  for (const s of [1, -1]) { pz.push([torno([[0.006, -0.012], [0.028, -0.012], [0.032, -0.008], [0.032, 0.008], [0.028, 0.012], [0.006, 0.012]], 20).translate(s * 0.13, 0.034, -zz - 0.062), mats.goma]); pz.push([torno([[0, -0.0135], [0.012, -0.0135], [0.012, 0.0135], [0, 0.0135]], 14).translate(s * 0.13, 0.034, -zz - 0.062), mats.acero]); pz.push([geoCaja(0.008, 0.03, 0.06, 0.003, 1).translate(s * 0.112, 0.034, -zz - 0.04), mats.marco]); }
+  pz.push([tuboCurvo([V3(-0.055, alto - 0.1, largo * 0.43), V3(-0.055, alto - 0.1, largo * 0.43 + 0.05), V3(-0.035, alto - 0.1, largo * 0.43 + 0.075), V3(0.035, alto - 0.1, largo * 0.43 + 0.075), V3(0.055, alto - 0.1, largo * 0.43 + 0.05), V3(0.055, alto - 0.1, largo * 0.43)], 0.0095, 24, 8), mats.acero]);
+  g.add(fundir(pz));
   return g;
 }
 export function rack(mats, z, alto = 1.25) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), pz = [];
   for (const s of [1, -1]) {
-    const p = new THREE.Mesh(new RoundedBoxGeometry(0.06, alto, 0.06, 2, 0.008), mats.marco); p.position.set(s * 0.56, alto / 2, z); g.add(p);
-    const h = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.06, 0.12, 2, 0.008), mats.marco); h.position.set(s * 0.56, 1.06, z + 0.05); g.add(h);
-    const pie = new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.04, 0.5, 2, 0.01), mats.marco); pie.position.set(s * 0.56, 0.02, z); g.add(pie);
+    g.add(caja(mats, 'marco', 0.065, alto, 0.065, s * 0.56, alto / 2, z, 0.008));
+    g.add(caja(mats, 'marco', 0.05, 0.05, 0.11, s * 0.56, 1.045, z + 0.07, 0.008)); // gancho
+    pz.push([geoCaja(0.046, 0.012, 0.075, 0.004, 1).translate(s * 0.56, 1.074, z + 0.078), mats.acento], [geoCaja(0.05, 0.085, 0.014, 0.004, 1).translate(s * 0.56, 1.085, z + 0.127), mats.marco], [geoCaja(0.078, 0.11, 0.078, 0.005, 1).translate(s * 0.56, 1.05, z), mats.marco]);
+    g.add(caja(mats, 'marco', 0.075, 0.045, 0.5, s * 0.56, 0.0245, z, 0.01));
   }
+  g.add(caja(mats, 'marco', 1.05, 0.06, 0.06, 0, 0.36, z - 0.005, 0.01));
+  g.add(fundir(pz));
   return g;
 }
-// polea: disco de acero con aro oscuro
+// polea: rueda de nylon acanalada con rodamiento, entre dos placas
 export function polea(mats, r = 0.05) {
-  const g = geos();
-  const grupo = new THREE.Group();
-  const d = new THREE.Mesh(g.cil, mats.acero); d.scale.set(0.022, r, r); grupo.add(d);
-  const c = new THREE.Mesh(g.cil, mats.marco); c.scale.set(0.04, r * 0.35, r * 0.35); grupo.add(c);
-  return grupo;
+  const g = new THREE.Group(), pz = [];
+  pz.push([torno([[r * 0.3, -0.0125], [r * 0.92, -0.0125], [r, -0.011], [r, -0.0085], [r * 0.84, -0.002], [r * 0.84, 0.002], [r, 0.0085], [r, 0.011], [r * 0.92, 0.0125], [r * 0.3, 0.0125]], 32), mats.goma]);
+  pz.push([torno([[0, -0.0145], [r * 0.34, -0.0145], [r * 0.36, -0.012], [r * 0.36, 0.012], [r * 0.34, 0.0145], [0, 0.0145]], 22), mats.acero]);
+  for (const s of [1, -1]) { const e = new THREE.Shape(); e.absarc(0, 0, r * 0.5, Math.PI, 0, false); e.lineTo(r * 0.42, r * 1.35); e.lineTo(-r * 0.42, r * 1.35); e.closePath(); pz.push([new THREE.ExtrudeGeometry(e, { depth: 0.005, bevelEnabled: false, curveSegments: 14 }).rotateY(Math.PI / 2).translate(s * 0.0185 - 0.0025, 0, 0), mats.marco]); pz.push([new THREE.CylinderGeometry(0.0085, 0.0085, 0.008, 6).rotateZ(Math.PI / 2).translate(s * 0.024, 0, 0), mats.acero]); }
+  g.add(fundir(pz));
+  return g;
 }
 export function caja(mats, mat, w, h, d, x, y, z, r = 0.01) {
-  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, r), mats[mat] || mat);
+  const m = new THREE.Mesh(geoCaja(w, h, d, r), mats[mat] || mat);
   m.position.set(x, y, z);
-  return m;
+  return typeof mat === 'string' ? rematar(m, mats, mat, w, h, d, y) : m;
 }
 export function liberar(obj) {
   obj.traverse((o) => { if (o.geometry && !Object.values(G || {}).includes(o.geometry)) o.geometry.dispose(); });
