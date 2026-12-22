@@ -373,7 +373,7 @@ elif METODO == 'cilindro':
     print('liso: cilindro, máscara', len(nuevos), 'caras', len(caras), 'ocultos', int(oculto.sum()))
     bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
     P, wh, f, g = campo()
-else:
+elif METODO != 'cabeza':
     c = np.array([0.0, g['yc'], (g['z0'] + g['z1']) / 2 + 0.01])
     D = P - c; R = np.linalg.norm(D, axis=1); U = D / R[:, None]
     ex = [e for e in itertools.product(range(5), repeat=3) if sum(e) <= 4]
@@ -472,6 +472,8 @@ else:
     bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
     P, wh, f, g = campo()
 
+if METODO == 'cabeza': exec(compile(open('../av4/cabeza.py').read(), 'cabeza.py', 'exec'))
+
 # mapa normal: la zona de la cara en UV se lleva a «plano» (128,128,255) conservando el alfa (id de músculo)
 img = None
 for m in ob.data.materials:
@@ -508,12 +510,14 @@ for nm_ in ('fijo', 'borde0'):
 NV_FIN = len(bm.verts)
 bm.normal_update(); bm.to_mesh(ob.data); bm.free(); ob.data.update()
 # normales: los vértices movidos o nuevos toman la normal geométrica (la normal propia guardada era la de la cara original)
-if METODO in ('mascara', 'cilindro'):
+if METODO in ('mascara', 'cilindro', 'cabeza'):
     me = ob.data; mod_ = np.zeros(NV_FIN, bool); mod_[nv0:] = True
     for k in globals().get('MODIF', []): mod_[k] = True
     cv = np.zeros(len(me.loops), np.int64); me.loops.foreach_get('vertex_index', cv)
     cn = np.array([n.vector[:] for n in me.corner_normals]); vn = np.array([v.vector[:] for v in me.vertex_normals])
     sel_ = mod_[cv]; cn[sel_] = vn[cv[sel_]]
+    for k_, n_ in globals().get('NORM_CAB', {}).items(): vn[k_] = n_
+    if globals().get('NORM_CAB'): cn[sel_] = vn[cv[sel_]]
     me.normals_split_custom_set([tuple(x) for x in cn]); me.update()
     print('liso: normales nuevas en', int(sel_.sum()), 'esquinas')
 if METODO in ('mascara', 'cilindro'):
@@ -546,4 +550,6 @@ if AX_ > 0 or AY_ > 0:
     for v, q in zip(me.vertices, P): v.co = MI @ Vector(q)
     me.update()
     print('liso: muslos estrechados', AX_, AY_)
+if img and os.path.exists('relieve.json'):
+    exec(compile(open('../av4/relieve.py').read(), 'relieve.py', 'exec')); relieve(ob, img, 'relieve.json', (uv0.x, uv0.y))
 bpy.ops.wm.save_as_mainfile(filepath=bpy.path.abspath('//fuente.blend'))

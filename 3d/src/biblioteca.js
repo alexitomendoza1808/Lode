@@ -236,15 +236,19 @@ export function frentePierna(sp, p, A, M, k, y) {
   for (const [p0, p1, off] of [[h, rod, M.musloDelante], [rod, t, M.tibiaDelante]]) {
     const sg = p1.clone().sub(p0), L = sg.length(), u0 = sg.clone().normalize();
     const e1 = Math.abs(u0.x) < 0.9 ? V(1, 0, 0).cross(u0).normalize() : V(0, 1, 0).cross(u0).normalize(), e2 = u0.clone().cross(e1);
-    for (let i = 0; i < 32; i++) {
-      const a = (i / 32) * Math.PI * 2, uu = e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2, Math.sin(a));
-      if (p0 === h) zTop = Math.max(zTop, h.z + uu.z * off);
-      let tt;
-      if (Math.abs(u0.y) > 1e-4) tt = (y - p0.y - off * uu.y) / u0.y; else { if (Math.abs(y - p0.y - off * uu.y) > 0.01) continue; tt = L; }
-      tt = Math.max(0, Math.min(L, tt));
-      const pt = p0.clone().addScaledVector(u0, tt).addScaledVector(uu, off);
-      if (Math.abs(pt.y - y) < 0.012) z = Math.max(z, pt.z);
-    }
+    // v252: corte exacto del cilindro a la altura y: en cada punto t del segmento, los dos ángulos cuya superficie está a esa altura
+    // (antes: 32 ángulos sueltos a ± 12 mm; con un muslo grueso quedaban huecos y el frente saltaba 5 cm de un cuadro a otro)
+    const Ay = Math.hypot(e1.y, e2.y), a0 = Math.atan2(e2.y, e1.y), Az = Math.hypot(e1.z, e2.z);
+    if (p0 === h) zTop = Math.max(zTop, h.z + Az * off);
+    const corte = (t) => {
+      if (!(t >= 0 && t <= L)) return;
+      const c = (y - p0.y - t * u0.y) / (off * Ay); if (!(Math.abs(c) <= 1 + 1e-9)) return;
+      const q = Math.acos(Math.max(-1, Math.min(1, c)));
+      for (const a of [a0 + q, a0 - q]) z = Math.max(z, p0.z + t * u0.z + off * (e1.z * Math.cos(a) + e2.z * Math.sin(a)));
+    };
+    let t0 = 0, t1 = L;      // tramo del segmento que corta esa altura
+    if (Math.abs(u0.y) > 1e-4) { const x0 = (y - p0.y - off * Ay) / u0.y, x1 = (y - p0.y + off * Ay) / u0.y; t0 = Math.max(0, Math.min(x0, x1)); t1 = Math.min(L, Math.max(x0, x1)); }
+    if (t1 >= t0) for (let i = 0; i <= 16; i++) corte(t0 + (t1 - t0) * i / 16);
   }
   // v248: por encima del muslo (brazos cortos: la barra arriba queda a la altura de la ingle) vale el frente del muslo
   // en su raíz; antes devolvía −∞ y la barra se metía en la pelvis y saltaba al cruzar esa altura
@@ -328,8 +332,10 @@ export function noAtravesarCadera(sp, p, A, M, r) {
   for (const k of ['L', 'R']) {
     const m = r[k]; if (!m || !m.grip || (m.cierre != null && m.cierre < 0.5)) continue;
     const dyH = m.grip.y - A.pelvis.y; if (Math.abs(dyH) > 0.16) continue;
-    const dy = dyH - M.dyPecho, F = M.frenteAncho.filter(([q]) => Math.abs(q - dy) <= 0.025); if (!F.length) continue;
-    const fr = A.pelvis.z + Math.max(...F.map(([, f]) => f)) + M.dzPecho + 0.035;
+    // v252: ventana de bordes suaves (cada altura del perfil entra y sale poco a poco): con el corte seco a ± 2,5 cm el frente
+    // bajaba 6 mm de golpe y el codo saltaba (curl con cuerda e inverso en polea)
+    const dy = dyH - M.dyPecho, F = M.frenteAncho.filter(([q]) => Math.abs(q - dy) <= 0.06); if (!F.length) continue;
+    const fr = A.pelvis.z + Math.max(...F.map(([q, f]) => f - Math.max(0, Math.abs(q - dy) - 0.02) * 1.2)) + M.dzPecho + 0.035;
     const wx = barra ? 1 : Math.max(0, Math.min(1, (ancho - Math.abs(m.grip.x - A.pelvis.x)) / 0.05));
     const wy = Math.max(0, Math.min(1, (0.16 - Math.abs(dyH)) / 0.05));
     const wz = Math.max(0, Math.min(1, (m.grip.z - (A.pelvis.z - 0.02)) / 0.06));   // solo lo que va por delante
@@ -343,12 +349,16 @@ export function noAtravesarCadera(sp, p, A, M, r) {
 export function pegarAPiernas(sp, p, A, M, r, rad = 0.0145, holgura = 0.006, piernas = ['L', 'R'], frenteFijo = null) {
   const ks = ['L', 'R'].filter((k) => r[k]), g = ks.map((k) => r[k].grip.clone());
   let y = g.reduce((s, v) => s + v.y, 0) / g.length, z0 = g.reduce((s, v) => s + v.z, 0) / g.length, z = z0;
-  for (let it = 0; it < 4; it++) {
-    const fr = frenteFijo != null ? frenteFijo : Math.max(...piernas.map((q) => frentePierna(sp, p, A, M, q, y)));
+  // v252: con el brazo en su límite, subir la barra la acerca y acercarla la baja: en 4 vueltas sin freno iba y venía 4 cm de un
+  // cuadro a otro (sumo con brazos cortos). Desde la 3.ª se avanza a medias y se termina al estabilizarse
+  for (let it = 0; it < 16; it++) {
+    const yA = y, fr = frenteFijo != null ? frenteFijo : Math.max(...piernas.map((q) => frentePierna(sp, p, A, M, q, y)));
     z = Math.max(z0, fr + rad + holgura);
     let yMin = -Infinity;
     for (const [i, k] of ks.entries()) { const S = A.hombro[k], R = M.alc(174), dx = g[i].x - S.x, dz = z - S.z; yMin = Math.max(yMin, S.y - Math.sqrt(Math.max(0, R * R - dx * dx - dz * dz))); }
     y = Math.max(g.reduce((s, v) => s + v.y, 0) / g.length, yMin);
+    if (Math.abs(y - yA) < 2e-4) break;
+    if (it > 1) y = (y + yA) / 2;
   }
   const dy = y - g.reduce((s, v) => s + v.y, 0) / g.length, dz = z - z0;
   for (const [i, k] of ks.entries()) {
@@ -775,7 +785,7 @@ export function crearDefs(rig) {
 // v248: mancuernas colgando junto a la cadera y los muslos: la mano se aparta lo que pida el ancho medido del cuerpo
 // (M.ladoX, por cm de altura) en la franja que ocupa el disco (±R en vertical) más «medial» (lo que el disco o el mango
 // sobresalen hacia dentro desde el centro del puño) → el empuje en vivo, que medía por tramos y daba saltos, ya no actúa
-export function manosFueraMuslos(A, M, r, R = 0.08, medial = 0.03) {
+export function manosFueraMuslos(A, M, r, R = 0.08, medial = 0.03, desde = 0.06) {
   if (!r || !M || !M.ladoX || !A.pelvis) return r;
   for (const [k, s] of [['L', 1], ['R', -1]]) {
     const m = r[k]; if (!m || !m.grip) continue;
@@ -783,7 +793,7 @@ export function manosFueraMuslos(A, M, r, R = 0.08, medial = 0.03) {
     for (let j = -R; j <= R + 1e-6; j += 0.01) need = Math.max(need, M.ladoX(dy + j));
     need += medial;
     // se apaga de forma suave al subir la mano (el perfil solo cubre cadera y muslos: sin esto la mano saltaba al salir de él)
-    const u = Math.min(1, Math.max(0, (dy - 0.06) / 0.14)), w = 1 - u * u * (3 - 2 * u);
+    const u = Math.min(1, Math.max(0, (dy - desde) / 0.14)), w = 1 - u * u * (3 - 2 * u);
     const dx = s * (m.grip.x - A.pelvis.x), falta = Math.max(0, need - dx) * w;
     if (falta > 0) r[k] = Object.assign({}, m, { grip: m.grip.clone().add(V(s * falta, 0, 0)) });
   }

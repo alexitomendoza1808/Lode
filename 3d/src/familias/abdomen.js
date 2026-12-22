@@ -336,19 +336,22 @@ SPECS.russianTwistDisco = twist({ disco: true });
 // leñador en polea alta: de arriba (derecha) a abajo (izquierda) girando el tronco, brazos casi rectos
 SPECS.lenador = conPila({
   musculos: [['oblicuos'], ['abs_sup']], tempo: { con: 0.9, arriba: 0.3, exc: 1.5, abajo: 0.3 }, lineas: [],
-  P(p) { const q = suave(p); return V(lerp(-0.3, 0.2, q), lerp(1.52, 1.1, q), lerp(0.36, 0.4, q) + 0.08 * Math.sin(q * Math.PI)); },
+  // v252: las dos manos en el MISMO maneral y los brazos casi rectos en todo el arco (antes el punto final quedaba pegado al
+  // abdomen: codos a 90°, manos cruzadas y, con brazos cortos, el maneral dentro del antebrazo). El centro del maneral va de
+  // arriba a la derecha a la cadera izquierda, a la distancia en que el brazo más lejano queda a ~160°
+  P(p, A) {
+    const q = suave(p), D = V(lerp(-0.51, 0.59, q), lerp(0.26, -0.7, q), lerp(0.82, 0.4, q)).normalize(), L = this.M.alc(168);
+    const R = ['L', 'R'].map((k) => { const w = A.hombroM.clone().sub(A.hombro[k]), b = D.dot(w); return -b + Math.sqrt(Math.max(0, b * b - w.lengthSq() + L * L)); });
+    return A.hombroM.clone().addScaledVector(D, -0.02 * Math.log(Math.exp(-R[0] / 0.02) + Math.exp(-R[1] / 0.02))); // el menor de los dos, sin quiebre
+  },
   cuerpo(p, M) { const q = suave(p); return { pelvis: dePie(M, lerp(4, 20, q), lerp(10, 28, q)), pitch: lerp(4, 20, q), giro: lerp(-34, 38, q), roll: lerp(-6, 5, q), curva: lerp(0, 8, q), cabeza: 0 }; },
   manos(p, A) {
-    // v248: con brazos cortos el recorrido se acerca a los hombros en proporción (las manos no llegaban arriba)
-    const kk = 1 - (1 - Math.min(1, this.M.alcance / 0.608 + 0.03)) * (1 - suave(p)), P = A.hombroM.clone().lerp(this.P(p), kk), r = {};
-    for (const [k, s] of [['L', 1], ['R', -1]]) {
-      const g = P.clone().add(V(s * 0.035, -s * 0.03, 0)), d = g.clone().sub(A.hombroM).normalize();
-      r[k] = mano(g, d, V(0, -1, -0.4).addScaledVector(d, 0.3), V(s * 0.6, -0.6, 0.3));
-    }
+    const P = this.P(p, A), d = P.clone().sub(A.hombroM).normalize(), palma = V(0, -1, -0.4).addScaledVector(d, 0.3), eje = d.clone().cross(palma).normalize(), r = {};
+    for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(P.clone().addScaledVector(eje, s * 0.047), d, palma, V(s * 0.7, -0.7, -0.1));
     return r;
   },
   puntoCable(p, A) { return centro(this.manos(p, A)); },
-  partes(mats) { return mangos(mats, ['R'], 0.14); },
+  partes(mats) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.21, 12), mats.acero); return [{ obj: m, upd: (p, A, ag) => { m.position.copy(centro(ag)); m.quaternion.setFromUnitVectors(V(0, 1, 0), ag.R.eje); } }]; },
   piernas() { return { pie: { L: pie(0.24, 0, n(0.3, 0, 1)), R: pie(-0.24, 0, n(-0.3, 0, 1)) }, rodilla: { L: n(0.3, 0, 1), R: n(-0.3, 0, 1) } }; },
   pies: PIES, vistas: { lado: { az: 40, el: 12 }, frente: { az: 0, el: 12 }, atras: { az: 180, el: 18 }, arriba: { az: 30, el: 60 } }, rom: []
 }, -1.0, 0.15, V(-0.78, 2.0, 0.22));

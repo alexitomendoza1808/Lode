@@ -159,7 +159,8 @@ SPECS.lateralPolea = conPila({
   manos(p, A) {
     const q = suave(p);
     const r = manosLibres(this, A, 'cintura');
-    const L = brazosP(this, A, V(lerp(-0.25, 1, q), lerp(-1, 0.02, q), 0.15), V(lerp(-0.3, 0.95, q), lerp(-1, -0.05, q), 0.25), V(lerp(-1, 0, q), lerp(0, -1, q), 0), { cierre: 1 }).L;
+    // v252: abajo la mano pasa por DELANTE del muslo por sí sola (con el avatar musculoso empezaba dentro de él)
+    const L = brazosP(this, A, V(lerp(-0.25, 1, q), lerp(-1, 0.02, q), lerp(0.42, 0.15, q)), V(lerp(-0.3, 0.95, q), lerp(-1, -0.05, q), lerp(0.45, 0.25, q)), V(lerp(-1, 0, q), lerp(0, -1, q), 0), { cierre: 1 }).L;
     r.L = L; return r;
   },
   piernas() { return piernasPie(0.15); },
@@ -278,9 +279,9 @@ SPECS.facePull = conPila({
   manos(p, A) {
     const q = suave(p), r = Math.max(0, (q - 0.35) / 0.65), rr = r * r * (3 - 2 * r); // la rotación externa llega en la 2.ª mitad
     // brazo: delante a la altura de la cara → abierto a los lados a la altura del hombro (codo alto y algo por detrás)
-    const dB = V(lerp(0.2, 1, q), lerp(0.22, 0.1, q), lerp(1, -0.22, q));
+    const dB = V(lerp(0.2, 1, q), lerp(0.22, 0.1, q), lerp(1, -0.1, q));   // v252: 6 cm más adelante al final: la cuerda entraba en la cara
     // antebrazo: sigue al brazo → hacia arriba, hacia dentro y algo adelante: manos a la altura de las orejas y por delante de la cara
-    const dA = V(lerp(0.12, -0.55, rr), lerp(0.18, 0.6, rr), lerp(1, 0.58, rr));
+    const dA = V(lerp(0.12, -0.55, rr), lerp(0.18, 0.6, rr), lerp(1, 0.8, rr));
     // palma: mirándose (agarre neutro de la cuerda) → hacia delante y hacia dentro (rotación externa)
     return brazosP(this, A, dB, dA, V(lerp(-1, -0.45, rr), lerp(-0.25, 0, rr), lerp(0.1, 1, rr)), { cierre: 1, dedos: V(lerp(0.05, -0.15, rr), lerp(-0.1, 1, rr), lerp(1, 0.1, rr)) });
   },

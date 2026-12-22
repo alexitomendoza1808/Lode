@@ -28,6 +28,7 @@ if arm.animation_data: arm.animation_data.action = None
 arm.data.pose_position = 'REST'
 for pb in arm.pose.bones: pb.matrix_basis.identity()  # sin restos de pose: el GLB sale en reposo exacto
 bpy.context.view_layer.update()
+exec(open('../av4/limpiar.py').read()); limpiar(me)
 print('malla', me.name, 'tris', sum(len(p.vertices) - 2 for p in me.data.polygons), 'huesos', len(arm.data.bones))
 
 AW = arm.matrix_world
@@ -115,6 +116,15 @@ md = me.data
 def attr(nombre, arr):
     at = md.attributes.get(nombre) or md.attributes.new(nombre, 'FLOAT', 'POINT')
     at.data.foreach_set('value', arr.astype(np.float32))
+if os.path.exists('mapa.npy'):
+    # v252: músculo y distancia (mm) a su borde por VÉRTICE, leídos del mapa pintado. El abultamiento del músculo los usa en
+    # el vertex shader: con la textura, los vértices duplicados de una costura UV se movían distinto y se abría una rendija.
+    _mp, _ds = np.load('mapa.npy'), np.load('dist.npy'); _R = _mp.shape[0]
+    _uv = np.zeros(len(md.loops) * 2); md.uv_layers.active.data.foreach_get('uv', _uv); _uv = _uv.reshape(-1, 2)
+    _vi = np.zeros(len(md.loops), int); md.loops.foreach_get('vertex_index', _vi)
+    _px = np.clip((_uv * _R).astype(int), 0, _R - 1); _m = _mp[_px[:, 1], _px[:, 0]]; _d = _ds[_px[:, 1], _px[:, 0]]
+    _v = np.zeros((len(co), int(_mp.max()) + 1)); np.add.at(_v, (_vi, _m), 1); mus = _v.argmax(1).astype(float)
+    fib = np.full(len(co), 1e9); np.minimum.at(fib, _vi, _d); fib = np.where(fib > 1e8, 0, fib)
 attr('_MUSCULO', mus); attr('_FIBRA', fib); attr('_SHORT', sho)
 if md.attributes.get('_FINO'): md.attributes.remove(md.attributes['_FINO'])
 # material: solo el mapa normal (color, brillo y glow los pone el motor)
@@ -261,9 +271,16 @@ if os.environ.get('PESOS_CADERA', '1') == '1':
         ed = np.array([e.vertices[:] for e in me.data.edges])
         Ad = csr_matrix((np.ones(2 * len(ed)), (np.r_[ed[:, 0], ed[:, 1]], np.r_[ed[:, 1], ed[:, 0]])), shape=(nv, nv))
         Wn = diags(1 / np.maximum(Ad.sum(1).A1, 1)) @ Ad
-        zona = sm((y + 0.28) / 0.06) * (1 - sm((y - 0.03) / 0.05)) * (1 - sm((ax - 0.3) / 0.05)) * (s0 > 1e-4)
-        for _ in range(int(os.environ.get('IT_PESOS', 14))):
+        zona = sm((y + 0.36) / 0.06) * (1 - sm((y - 0.03) / 0.05)) * (1 - sm((ax - 0.3) / 0.05)) * (s0 > 1e-4)
+        for _ in range(int(os.environ.get('IT_PESOS', 20))):
             Wg = Wg + (0.5 * zona)[:, None] * (Wn @ Wg - Wg)
+        # v252: la pelvis no tira de la cara interna del muslo por debajo de la entrepierna (al abrir las rodillas el muslo gira
+        # ~40° y esa mezcla, distinta en cada vértice, ondulaba la piel): su peso se apaga en 9 cm y pasa al muslo de su lado
+        linea = ax < 0.008; yc = max(-0.13, float(np.sort(y[linea & (y > -0.3) & (y < 0.0)])[:4].mean())) if (linea & (y > -0.3) & (y < 0.0)).any() else -0.12
+        fuera = (1 - sm((y - yc + 0.085) / 0.09)) * sm((ax - 0.004) / 0.02) * Wg[:, 0]
+        Wg[:, 0] -= fuera; izq = sm((co[:, 0] + 0.01) / 0.02); Wg[:, 1] += fuera * izq; Wg[:, 2] += fuera * (1 - izq)
+        for _ in range(10): Wg = Wg + (0.5 * zona)[:, None] * (Wn @ Wg - Wg)
+        print('pesos de cadera: entrepierna a', round(yc, 3))
         Wg = np.clip(Wg, 0, None); t = Wg.sum(1); Wg *= np.where(t > 1e-6, s0 / np.maximum(t, 1e-6), 0)[:, None]
         for j, nm in enumerate(nombres):
             vg = me.vertex_groups[nm]
@@ -300,7 +317,34 @@ if os.environ.get('PESOS_SUELTOS', '1') == '1':
                 if W[i, j] > 1e-3: vg.add([int(i)], float(W[i, j]), 'REPLACE')
                 else: vg.remove([int(i)])
     print('pesos sueltos corregidos', tot)
+# v252: glTF guarda 4 huesos por vértice. Cortar sin más los pequeños hacía un diente de sierra donde se juntan 5 (cintura: pelvis,
+# muslos y dos vértebras): al agacharse, vecinos con pesos algo distintos se separaban 1-2 cm. Se resta el quinto peso a todos
+# (corte continuo) y antes se difunde la zona de la cintura.
+def cuatro(W, de=None):
+    if W.shape[1] < 5: return W
+    t = -np.sort(-W, axis=1)[:, 4:5]; Q = np.clip(W - t, 0, None); return Q / np.maximum(Q.sum(1), 1e-9)[:, None]
+def leerPesos(ob):
+    W = np.zeros((len(ob.data.vertices), len(ob.vertex_groups)))
+    for v in ob.data.vertices:
+        for g in v.groups: W[v.index, g.group] = g.weight
+    return W / np.maximum(W.sum(1), 1e-9)[:, None]
+def ponerPesos(ob, W, antes):
+    for j in range(W.shape[1]):
+        vg = ob.vertex_groups[j]; fuera = np.nonzero((W[:, j] <= 1e-4) & (antes[:, j] > 0))[0]
+        if len(fuera): vg.remove([int(i) for i in fuera])
+        for i in np.nonzero((W[:, j] > 1e-4) & (np.abs(W[:, j] - antes[:, j]) > 1e-6))[0]: vg.add([int(i)], float(W[i, j]), 'REPLACE')
+_W0 = leerPesos(me); _W = _W0.copy(); _sm = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1)); _y = co[:, 1] - hip
+# la cintura es de la pelvis: el muslo deja de tirar de ella por encima de la ingle (al agacharse la cinturilla se torcía)
+_n = {g.name.split(':')[-1]: g.index for g in me.vertex_groups}; _c = (json.load(open('ropa.json')) if os.path.exists('ropa.json') else {}).get('pelvis', [-0.01, 0.11])
+_f = _sm((_y - _c[0]) / (_c[1] - _c[0])) * (np.abs(co[:, 0]) < 0.3)
+for k in ('LeftUpLeg', 'RightUpLeg'): _q = _W[:, _n[k]] * _f; _W[:, _n[k]] -= _q; _W[:, _n['Hips']] += _q
+_z = _sm((_y + 0.02) / 0.05) * (1 - _sm((_y - 0.24) / 0.08)) * (1 - _sm((np.abs(co[:, 0]) - 0.2) / 0.04))
+_ed = np.array([e.vertices[:] for e in me.data.edges]); from scipy.sparse import csr_matrix, diags
+_A = csr_matrix((np.ones(2 * len(_ed)), (np.r_[_ed[:, 0], _ed[:, 1]], np.r_[_ed[:, 1], _ed[:, 0]])), shape=(len(co), len(co))); _A = diags(1 / np.maximum(_A.sum(1).A1, 1)) @ _A
+for _ in range(int(os.environ.get('IT_CINTURA', 24))): _W = _W + (0.5 * _z)[:, None] * (_A @ _W - _W)
+_W = cuatro(_W); ponerPesos(me, _W, _W0); print('pesos: cintura', int((_z > .01).sum()), 'con más de 4 huesos', int(((_W0 > 0).sum(1) > 4).sum()))
 if os.path.exists('ropa.json'): exec(open('__S__/av4/ropa.py').read())
+if bpy.data.objects.get('Ropa'): _r = bpy.data.objects['Ropa']; _w = leerPesos(_r); ponerPesos(_r, cuatro(_w), _w)
 acciones = [a for a in bpy.data.actions]
 # 1) avatar sin animaciones
 bpy.ops.export_scene.gltf(filepath=SAL_AV, export_format='GLB', export_animations=False, export_attributes=True, export_skins=True,

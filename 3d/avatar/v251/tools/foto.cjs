@@ -14,6 +14,7 @@ const [clip, out, faseA = '0.4', camsA = '0,10,1.2,0,1.3,0'] = process.argv.slic
   await pag.evaluate((op) => window.preparar(op), { cfg: { clip: e.clip, focos: e.focos }, carga: cargaDemo(e), avatar: process.env.AVATAR, vistas: [0], ancho: +(process.env.W||640), alto: +(process.env.H||640) });
   await pag.evaluate(([h, mr, pu]) => { window.__hueso = h; window.__marco = mr; window.__pulso = pu; }, [process.env.HUESO || 'Spine2', !!process.env.MARCO, process.env.PULSO != null ? +process.env.PULSO : null]);
   if (process.env.DQS != null) await pag.evaluate((k) => { const a = window.motor._dbg.avatar; if (a) a.mat.userData.dqs.uDQS.value = k; }, +process.env.DQS);
+  if (process.env.OCULTA) await pag.evaluate((re) => window.motor._dbg.escena.traverse((o) => { if (o.isSkinnedMesh) { console.log('malla', o.name, o.material.name); if (new RegExp(re).test(o.name)) o.visible = false; } }), process.env.OCULTA);   // OCULTA='Object_0': esconde mallas por nombre
   const cams = camsA.split(';').map((s) => s.split(',').map(Number));
   const shots = [];
   for (let i = 0; i < cams.length; i++) {

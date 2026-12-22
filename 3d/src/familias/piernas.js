@@ -92,7 +92,8 @@ function sentadilla(o = {}) {
       }
       return r;
     },
-    piernas() { return { pie: { L: pie(this.stance, 0, dirAng(22, -6)), R: pie(-this.stance, 0, dirAng(-22, -6)) }, rodilla: { L: dirAng(24, 0), R: dirAng(-24, 0) } }; },
+    // v252: abajo las rodillas siguen las puntas; al estirar las piernas el fémur rota hacia dentro y las rótulas miran casi al frente
+    piernas(p) { const a = lerp(24, 7, suave(p)); return { pie: { L: pie(this.stance, 0, dirAng(22, -6)), R: pie(-this.stance, 0, dirAng(-22, -6)) }, rodilla: { L: dirAng(a, 0), R: dirAng(-a, 0) } }; },
     props(mats) { const g = new THREE.Group(); if (!o.smith) g.add(rack(mats, -0.4, 1.5)); return g; },
     pies: PIES, sombrasFijas: [[0, 0, 0, 0.5, 0.4, 0.5]], vistas: VB,
     rom: rodROM(62, 100)
@@ -572,9 +573,10 @@ SPECS.pullThrough = conPila({
     // detrás de la línea de la cadera; arriba quedan delante de la cadera. Se interpola la dirección hombro → objetivo.
     const c = A.cadera.L.clone().add(A.cadera.R).multiplyScalar(0.5), r = {};
     for (const [k, s] of [['L', 1], ['R', -1]]) {
-      const h = A.hombro[k], abajo = c.clone().add(V(s * 0.035, -0.2, 0.06)).sub(h).normalize(), arriba = n(-s * 0.02, -1, 0.15 + Math.max(0, 0.608 - this.M.alcance) * 1.5); // v248: brazos cortos: arriba la cuerda queda a la altura de la pelvis, algo más adelante
+      const h = A.hombro[k], abajo = c.clone().add(V(s * 0.035, -0.2, 0.06)).sub(h).normalize(), arriba = n(-s * 0.02, -1, 0.17 + Math.max(0, 0.608 - this.M.alcance) * 1.5); // v248: brazos cortos: arriba la cuerda queda a la altura de la pelvis, algo más adelante
       const d = abajo.clone().lerp(arriba, q).normalize();
       r[k] = brazoFK(this, A, k, d, d, V(-s, 0, 0), { dedos: d.clone().add(V(0, 0, -0.15)) });
+      r[k].polo = n(s, 0.15, 0.2);   // v252: codos hacia fuera (casi rectos; hacia dentro tocaban el tronco)
     }
     return r;
   },
@@ -784,6 +786,7 @@ function hipThrust(o = {}) {
       const b = this.barra(p, A).pos, r = {};
       // v208: manos sobre la barra con la muñeca neutra (los dedos siguen al antebrazo), codos hacia fuera y abajo
       for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * (Math.abs(A.hombro[k].x) + (o.smith ? 0.035 : 0.06)), b.y, b.z), enPelvis(A, V(s * 0.1, -0.35, -1)), enPelvis(A, V(0, -1, 0.3)), V(s * 0.8, 0.2, -1), 0.9);
+      if (!o.smith) r.L.estira = r.R.estira = 0.014;
       return r;
     },
     piernas(p, A, M) { const z = this.zTob(M); return { pie: { L: pie(0.17, z, dirAng(12, -6)), R: pie(-0.17, z, dirAng(-12, -6)) }, rodilla: { L: n(0.2, 1, 0.4), R: n(-0.2, 1, 0.4) } }; },
@@ -926,7 +929,7 @@ function pantorrilla(o = {}) {
     tobillo(p, M, s) { const a = this.a(p), bola = V(s * 0.12, hS + 0.02 + (o.sentado ? 0.03 : 0), 0.1); /* ronda 5: sentado, la planta quedaba 2-3 cm dentro del escalón */ return bola.add(V(0, Math.sin(a) * M.pieLargo + (M.tobillo - 0.03) * Math.cos(a), -Math.cos(a) * M.pieLargo + Math.sin(a) * (M.tobillo - 0.03) * 0.3)); },
     cuerpo(p, M) {
       const t = this.tobillo(p, M, 1);
-      if (o.sentado) return { pelvis: V(0, 0.5 + M.sentado, t.z - M.muslo - 0.0), pitch: 4, curva: 2, cabeza: 6 };
+      if (o.sentado) return { pelvis: V(0, 0.506 + M.sentado, t.z - M.muslo - 0.0), pitch: 4, curva: 2, cabeza: 6 };
       const L2 = distRod(M, 177), hy = t.y + Math.sqrt(L2 * L2 - 0.0016), pitch = o.smith ? 2 : 4;
       return { pelvis: pelvisDe(M, hy, t.z - 0.02, pitch), pitch, curva: -2, cabeza: -4 };
     },

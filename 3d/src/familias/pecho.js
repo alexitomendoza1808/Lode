@@ -39,15 +39,18 @@ function bancoPostura(mats, A0, M, ang) {
     return g;
   }
   if (ang < 0) {
-    // banco declinado: el tablero sigue la espalda, rodillo para los tobillos en el extremo alto
-    const r = respaldo(mats, A0, M, { ancho: 0.29, desde: -M.dyPecho - 0.19, hasta: 0.3, extra: 0.12, hueco: 0.004 });
-    g.add(r);
+    // banco declinado, rodillo para los tobillos en el extremo alto. v252: es el banco plano girado con el cuerpo alrededor de la
+    // pelvis (glúteos, espalda y cabeza apoyan igual que en plano). Antes seguía solo el pecho: con otra curva de espalda la
+    // cadera o los hombros quedaban en el aire y el poste atravesaba el tablero
+    const t = tumbado(M, 0.44), P = postura(M, ang).pelvis, a = ang * RAD;
+    const u = V(0, Math.sin(a), -Math.cos(a)), nr = V(0, Math.cos(a), Math.sin(a)), alto = t.pelvis.y - 0.44;   // u: hacia la cabeza; nr: sale del tablero
+    const s0 = -0.13, s1 = t.pelvis.z + 0.73, en = (s, h) => P.clone().addScaledVector(u, s).addScaledVector(nr, h - alto);
+    const tab = apoyo(caja(mats, 'tapiz', 0.29, 0.07, s1 - s0, 0, 0, 0, 0.025));
+    tab.position.copy(en((s0 + s1) / 2, -0.035)); tab.rotation.x = a; g.add(tab);
+    for (const s of [0.02, s1 - 0.2]) { const q = en(s, -0.06); g.add(caja(mats, 'marco', 0.07, q.y, 0.07, 0, q.y / 2, q.z)); }
     const pz = A0.caderaM.z + M.muslo * 0.9;
     const rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 16), mats.tapiz)); rod.rotation.z = Math.PI / 2;
-    rod.position.set(0, A0.caderaM.y + Math.sin(-ang * RAD) * M.muslo * 0.9 - M.tibia * 0.97 + 0.06, pz + 0.21); rod.userData.rodillo = true; g.add(rod);
-    const hP = A0.caderaM.y - Math.max(0.1, M.atrasHips + 0.03);   // v248: el poste no entra en unos glúteos grandes
-    g.add(caja(mats, 'marco', 0.07, hP, 0.07, 0, hP / 2, A0.caderaM.z - 0.05));
-    g.add(caja(mats, 'marco', 0.07, 0.4, 0.07, 0, 0.2, A0.caderaM.z - 0.75));
+    rod.position.set(0, A0.caderaM.y + Math.sin(-a) * M.muslo * 0.9 - M.tibia * 0.97 + 0.06, pz + 0.21); rod.userData.rodillo = true; g.add(rod);
     g.add(caja(mats, 'marco', 0.42, 0.04, 1.4, 0, 0.02, A0.caderaM.z - 0.3));
     return g;
   }
@@ -187,7 +190,8 @@ SPECS.pullover = {
     const q = suave(p);
     // p = 0 brazos estirados detrás de la cabeza (casi en línea con el tronco), p = 1 sobre el pecho
     const corto = this.M && this.M.alcance < 0.56; // v248: brazos cortos: detrás de la cabeza la mancuerna se coge por dentro (hacia fuera, lejos de la cara)
-    const d = V(-0.12, lerp(0.95, 0.05, q), lerp(0.25, 1, q)), da = V(corto ? -0.12 : -0.36, lerp(1, 0.1, q), lerp(0.15, 1, q)); // v248: brazos cortos: antebrazos casi paralelos (si convergen, el disco de abajo los atraviesa). v208: antebrazos convergen, las dos manos juntas bajo el disco de arriba
+    const alto = Math.sin(Math.PI * Math.pow(q, 0.7));
+    const d = V(-0.12, lerp(0.95, 0.05, q), lerp(0.25, 1, q) + 0.32 * alto /* v252: a mitad del recorrido pasa algo más alta: el disco rozaba la cabeza */), da = V(corto ? -0.12 : -0.36, lerp(1, 0.1, q), lerp(0.15, 1, q) + 0.22 * alto); // v248: brazos cortos: antebrazos casi paralelos (si convergen, el disco de abajo los atraviesa). v208: antebrazos convergen, las dos manos juntas bajo el disco de arriba
     const r = brazosP(this, A, d, da, V(-1, 0, 0), { cierre: 0.75 });
     // ronda 5: mientras la mancuerna pasa por encima de la cara, las manos la cogen por la parte de DENTRO y la mancuerna sigue
     // la línea de los brazos hacia fuera; ya sobre el pecho cuelga hacia abajo como siempre. Antes colgaba hacia la cabeza todo

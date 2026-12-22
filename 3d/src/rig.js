@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { baseQ, baseQX, ik2, ejeEstable } from './cuerpo.js';
 import { crearManos } from './manos.js';
+import { repartirGiro } from './giro.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const Y = V(0, 1, 0), Z = V(0, 0, 1);
@@ -20,7 +21,9 @@ export async function cargarAvatar(url, cfg) {
   const mallas = [], ropa = [];
   // v248: la tela (nodo «Ropa») es otra malla con skin; el cuerpo es lo demás
   raiz.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; (/^Ropa/.test(o.name) || (o.parent && /^Ropa/.test(o.parent.name)) ? ropa : mallas).push(o); } });
-  return { raiz, mallas, ropa, rig: crearRig(raiz, cfg) };
+  const rig = crearRig(raiz, cfg);
+  repartirGiro([...mallas, ...ropa], rig);   // v252: el giro del brazo se reparte del hombro al codo
+  return { raiz, mallas, ropa, rig };
 }
 
 export function crearRig(raiz, cfg) {
@@ -166,6 +169,14 @@ export function crearRig(raiz, cfg) {
     const ye = [...espalda.keys()].sort((a, b) => a - b);
     M.espalda = ye.map((k) => [k / 100 - R.Spine2.p.y, R.Spine2.p.z - espalda.get(k)]); // cuánto sobresale la espalda por detrás
     M.espaldaZ = (dy) => interp(M.espalda, dy);
+    // v252: tumbado boca arriba la cabeza DESCANSA en el banco: el ángulo del cuello (medio en Neck, entero en Head) que deja la nuca
+    // a 2 cm del plano de la espalda (el banco queda algo por encima de él). Antes 12° fijos: con un cuello adelantado la cabeza flotaba 9 cm sobre el banco
+    {
+      let zB = 9; for (const [k, z] of espalda) { const y = k / 100; if (y > R.Spine2.p.y - 0.12 && y < R.Neck.p.y - 0.02) zB = Math.min(zB, z); }
+      const N = R.Neck.p, D = R.Head.p.clone().sub(N), nuca = cab.filter((q) => q.z < R.Head.p.z + 0.02).map((q) => [q.y - R.Head.p.y, q.z - R.Head.p.z]);
+      const atras = (g) => { const a = g * Math.PI / 180, z0 = N.z + D.y * Math.sin(a / 2) + D.z * Math.cos(a / 2); let m = 9; for (const [y, z] of nuca) m = Math.min(m, z0 + y * Math.sin(a) + z * Math.cos(a)); return m; };
+      if (nuca.length && zB < 9) { let g = 14; while (g > -14 && atras(g - 0.5) >= zB + 0.022) g -= 0.5; M.cabezaTumbado = g; }
+    }
     const pc = (a, q) => { a.sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0.06; };
     // v248: 0,98 (muslos gruesos: la barra los rozaba)
     M.musloDelante = pc(muslo.d, 0.98); M.musloAtras = pc(muslo.a, 0.95);
@@ -194,6 +205,7 @@ export function crearRig(raiz, cfg) {
     b.parent.getWorldQuaternion(_qp);
     b.quaternion.copy(_q.copy(_qp).invert().multiply(w));
     b.updateMatrixWorld(true);
+    if (b.userData.sinGiro) b.userData.sinGiro.updateMatrixWorld(true);
   }
   const LARGO = {};
   function brazo(l, k, m, polo) {
@@ -204,6 +216,13 @@ export function crearRig(raiz, cfg) {
     const muneca = m.grip.clone().sub(g.clone().applyQuaternion(qM));
     const zM = V(0, 0, 1).applyQuaternion(qM);
     const lb = LARGO[l] || (LARGO[l] = [dist(l + 'Arm', l + 'ForeArm'), dist(l + 'ForeArm', l + 'Hand')]); // cada brazo con sus propios largos
+    // v252: estirar el brazo del todo sin tirones: los últimos «estira» metros antes del largo máximo se acercan de forma suave. Con el
+    // corte seco, cerca del brazo recto 2 mm de mano movían el codo 2 cm en un cuadro (hip thrust, curl con barra Z, frontales).
+    // Con el brazo del todo estirado la mano queda como mucho a 4 mm del centro del agarre
+    {
+      const s = m.estira || 0.01, L = lb[0] + lb[1] - 1e-3, dm = muneca.clone().sub(hombro), d = dm.length();
+      if (d > L - s) muneca.copy(hombro).addScaledVector(dm, (L - s * Math.exp(-(d - L + s) / s)) / d);
+    }
     const { medio: codo, fin, plano } = ik2(hombro, muneca, lb[0], lb[1], polo);
     const dB = codo.clone().sub(hombro);
     fijar(l + 'Arm', baseQ(dB, ejeEstable(dB, ant, plano.clone().negate())));
@@ -281,8 +300,8 @@ export function crearRig(raiz, cfg) {
     };
   }
   // en vivo (después del mixer): la mano vuelve exacta a su agarre aunque el clip venga de otra fuente
-  function agarrar(l, grip, dirM, eje, polo, cierreM, radio) {
-    brazo(l, l[0], { grip, dir: dirM, eje, cierre: cierreM, radio }, polo);
+  function agarrar(l, grip, dirM, eje, polo, cierreM, radio, estira) {
+    brazo(l, l[0], { grip, dir: dirM, eje, cierre: cierreM, radio, estira }, polo);
   }
   // punto del agarre (centro del puño) de una mano en la pose actual
   function puntoAgarre(l, out = V(0, 0, 0)) {

@@ -9,7 +9,7 @@ import { crearApoyo } from './apoyo.js';
 import { crearDefs } from './biblioteca.js';
 import CFG_AVATAR from '../avatar/avatar.config.json';
 import { conDQS, dqsCPU, CLIPS_LBS } from './dqs.js';
-import { materialPiel, materialShort, materialPielAvatar, crearLinea, crearSombra, liberarSombra } from './materiales.js';
+import { materialPiel, materialShort, materialPielAvatar, ponerCuadriceps, crearLinea, crearSombra, liberarSombra } from './materiales.js';
 import { crearMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, medidasDisco, liberarGeos, liberar, ESTUDIO } from './equipo.js';
 import { CLIPS, fase, duracion } from './ejercicios.js';
 
@@ -64,11 +64,11 @@ export function crearMotor(cont, op = {}) {
     return g;
   };
   escena.add(luces());
-  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.96, metalness: 0 }));
+  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.044, 0.047, 0.066) })); // v252: gris azulado parejo, como la referencia
   suelo.rotation.x = -Math.PI / 2;
   escena.add(suelo);
-  // v248 (DESPUÉS): sin tapete con bordes: un charco de luz redondo que se funde con el suelo (sin borde visible)
-  // y una sombra de contacto suave bajo el cuerpo (textura de degradado: casi gratis en iPhone, sin mapas de sombra)
+  // v252 (referencia): plataforma clara de gimnasio con el borde a la vista, y una sombra de contacto suave bajo el
+  // cuerpo (textura de degradado: casi gratis en iPhone, sin mapas de sombra)
   const degradado = (stops) => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128;
     const x = cv.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -76,12 +76,11 @@ export function crearMotor(cont, op = {}) {
     x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
   };
-  const tapete = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({
-    map: degradado([[0, 'rgba(58,61,68,1)'], [0.45, 'rgba(40,42,47,.75)'], [1, 'rgba(24,25,28,0)']]), transparent: true, depthWrite: false, fog: false }));
-  tapete.rotation.x = -Math.PI / 2; tapete.position.y = 0.002; tapete.renderOrder = -2;
+  const tapete = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.1), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.059, 0.066, 0.096) }));
+  tapete.rotation.x = -Math.PI / 2; tapete.position.set(0, 0.002, 0.2); tapete.renderOrder = -2;
   escena.add(tapete);
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
-    map: degradado([[0, 'rgba(0,0,0,.7)'], [0.5, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, fog: false }));
+    map: degradado([[0, 'rgba(0,0,0,.5)'], [0.5, 'rgba(0,0,0,.2)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, fog: false }));
   sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.004; sombra.renderOrder = -1;
   escena.add(sombra);
   const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pc = new THREE.Vector3();
@@ -137,12 +136,13 @@ export function crearMotor(cont, op = {}) {
       // v248: skinning con cuaterniones duales (conserva el volumen de hombros, cadera y glúteos); la CPU deforma igual
       const kDQS = CFG_AVATAR.dqs != null ? CFG_AVATAR.dqs : 0.75; // 0,75: conserva el volumen sin que el hombro redondo empuje la barra de la espalda
       conDQS(mat, kDQS);
+      if (typeof op.avatar === 'string') ponerCuadriceps(mat, mallas[0], rig, op.avatar.replace(/[^/]*$/, '') + 'cuadriceps.webp' + (op.avatar.match(/\?.*$/) || [''])[0]);
       mallas.forEach((o) => { o.material.dispose(); o.material = mat; dqsCPU(o, mat.userData.dqs); });
       // v248: tela (short, top): mismo mapa de músculos (las UV son las de la piel de debajo) y los mismos uniformes
       if (ropa.length) {
         const cfgR = Object.assign({ altura: rig.M.altura }, CFG_AVATAR.piel, (rig.extra && rig.extra.piel) || {}, { ropa: true, normal: 0.12 }, (rig.extra && rig.extra.tela) || {});
         const matR = materialPielAvatar(ropa[0].material.normalMap, cfgR, ropa[0].material.emissiveMap, ropa[0].geometry);
-        for (const k of ['uInt', 'uCol', 'uPulso', 'uT', 'uCen', 'uEsc', 'uMuslo', 'uMuslo2']) matR.userData.u[k] = mat.userData.u[k];
+        for (const k of ['uInt', 'uCol', 'uPulso', 'uT', 'uCen', 'uEsc', 'uMuslo', 'uMuslo2', 'uHayCuad']) matR.userData.u[k] = mat.userData.u[k];
         conDQS(matR, kDQS);
         matR.userData.dqs.uDQS = mat.userData.dqs.uDQS; ropa.forEach((o) => { o.material.dispose(); o.material = matR; dqsCPU(o, mat.userData.dqs); });
       }
@@ -598,7 +598,7 @@ export function crearMotor(cont, op = {}) {
     const dB = empujeBarra(def, p);
     if (dB) for (const k of ['L', 'R']) if (ag[k]) ag[k] = Object.assign({}, ag[k], { grip: ag[k].grip.clone().add(dB) });
     empujeMancuernas(def, p, ag);
-    for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre, ag[k].radio || radioMano(act.eq, k, def));
+    for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre, ag[k].radio || radioMano(act.eq, k, def), ag[k].estira);
     cuerpo.raiz.updateMatrixWorld(true);
     // el equipo va donde de verdad quedó el puño: si el brazo no llega del todo (≤ 2 cm), la barra o el mango se acercan
     // a la mano en vez de quedar los dedos hundidos o flotando (la revisión sigue avisando si pasa de 2 cm)

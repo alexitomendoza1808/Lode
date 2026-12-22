@@ -437,7 +437,7 @@ SPECS.extensionLumbarMaquina = conPila({
   },
   props(mats, A0, M) {
     const g = new THREE.Group(), h = A0.caderaM;
-    g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.07, 0.4, 0, 0.48 - 0.035, h.z + 0.06, 0.025)));
+    g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.07, 0.36, 0, 0.48 - 0.035, h.z + 0.03, 0.025)));   // v252: 5 cm menos por delante (tocaba la corva)
     g.add(caja(mats, 'marco', 0.25, 0.41, 0.3, 0, 0.205, h.z));
     return g;
   },

@@ -1,1 +1,45 @@
-{"short": {"cintura": 0.165, "caidaFrente": 0.02, "dobladillo": 0.16, "holgura": [0.0035, 0.0045], "suave": 6}, "top": {"abajo": 0.275, "banda": 0.31, "escote": 0.418, "escoteLados": 0.045, "anchoDelante": 0.17, "tiranteX": 0.066, "tiranteAncho": 0.017, "racer": 0.055, "holgura": 0.004, "suave": 6, "escoteAncho": 0.085, "sisa": 0.07, "tiranteArriba": 0.09}, "suavePesos": 8, "suaveBorde": 14}
+{
+ "short": {
+  "cintura": 0.165,
+  "caidaFrente": 0.02,
+  "dobladillo": 0.16,
+  "holgura": [
+   0.0035,
+   0.0045
+  ],
+  "suave": 10,
+  "membrana": 36,
+  "solape": 0.006
+ },
+ "top": {
+  "abajo": 0.275,
+  "holgura": 0.004,
+  "suave": 10,
+  "membrana": 15,
+  "brazo": 0.2,
+  "centro": [
+   0.38,
+   -0.04
+  ],
+  "forma": 2.8,
+  "escote": {
+   "x": 0.074,
+   "delante": 22,
+   "detras": 126,
+   "estrecha": 0.026
+  },
+  "sisa": {
+   "x": 0.185,
+   "radio": 0.082,
+   "nadador": 0.07,
+   "delante": 8,
+   "detras": 220
+  },
+  "solape": 0.0025
+ },
+ "suavePesos": 8,
+ "pelvis": [
+  -0.01,
+  0.11
+ ]
+}

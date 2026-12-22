@@ -3,7 +3,7 @@
 // extensiones tras nuca, patadas, máquina, fondos en banco y en máquina). p = 0 estirado … 1 contraído.
 import * as THREE from 'three';
 import {
-  SPECS, V, n, lerp, suave, mano, pie, pieA, brazoFK, brazosP, manosFueraMuslos, centro, sentado, tumbado, anclasEn, colgando, manosLibres,
+  SPECS, V, n, lerp, suave, mano, pie, pieA, brazoFK, brazosP, manosFueraMuslos, centro, sentado, tumbado, anclasEn, colgando, manosLibres, frentePierna, enPecho,
   banco, caja, polea, columnaPolea, VISTAS, TEMPO, apoyo, respaldo, pechera, dePie, caderaRod, pelvisDe
 } from '../biblioteca.js';
 const RAD = Math.PI / 180;
@@ -75,7 +75,15 @@ function curl(o = {}) {
     cuerpo(p, M) { return { pelvis: dePie(M, -1, 6), pitch: -1, curva: -2, cabeza: 0 }; },
     manos(p, A) {
       const pr = ag === 'prono' && !o.polea; // ronda 4: curl invertido con barra
-      const q = suave(p), t = lerp(pr ? 14 : manc ? 26 : 16, ag === 'prono' ? 124 : 136, q) * RAD; // ronda 4b: 8° → 16°: con el brazo casi recto el IK movía el codo 4 cm en dos cuadros
+      // v252: curl invertido: el antebrazo empieza en el ángulo justo para que la barra quede delante de los muslos de cada cuerpo
+      // (con muslos gruesos la apartaba la corrección automática y, al soltarla, el codo daba un tirón)
+      let t0 = 14;
+      if (pr) {
+        const M = this.M, F = M.alc(180) - M.brazo, c = enPecho(A, V(0.07, -1, 0.07)).normalize().multiplyScalar(M.brazo).add(A.hombro.L);
+        const f = Math.max(...['L', 'R'].map((k) => frentePierna(this, 0, A, M, k, c.y - F * 0.93))) + 0.032;
+        if (f > -1) t0 = Math.max(14, Math.min(40, Math.asin(Math.max(-1, Math.min(1, (f - c.z) / F))) / RAD - 1));
+      }
+      const q = suave(p), t = lerp(pr ? t0 : manc ? 26 : o.polea === 'cuerda' ? 24 : 16, ag === 'prono' ? 124 : 136, q) * RAD; // ronda 4b: 8° → 16°: con el brazo casi recto el IK movía el codo 4 cm en dos cuadros; v252: cuerda 24° (tocaba el muslo grueso del hombre al soltarse)
       const x = manc ? 0.2 : o.polea === 'cuerda' ? 0.0 : pr ? 0.07 : 0.12; // ronda 3 #163: con cuerda las manos van juntas (agarre martillo en los extremos)
       // ronda 4: curl invertido: codos pegados al tronco y quietos (el brazo apenas avanza 3°), la barra empieza unos cm por
       // delante de los muslos para no atravesarlos; muñeca recta (los dedos siguen al antebrazo)
@@ -120,7 +128,7 @@ SPECS.curlInclinado = {
   manos(p, A) {
     const q = suave(p), t = lerp(4, 122, q) * RAD;
     const r = brazosW(this, A, V(0.3, -1, -0.12), V(0.16, -Math.cos(t), Math.sin(t)), V(-0.5, 0, 0.2).lerp(supina(t), Math.min(1, 0.4 + q)), { cierre: 1 });
-    return manosFueraMuslos(A, this.M, r, 0.08, 0.14); // v248: abajo, las mancuernas por fuera de unas caderas anchas
+    return manosFueraMuslos(A, this.M, r, 0.08, 0.165, 0.18); // v248: abajo, las mancuernas por fuera de unas caderas anchas; v252: desde más arriba (el disco tocaba el muslo antes de que la mano se apartara y daba un tirón)
   },
   piernas(p, A, M) { return piernasSentado(A, M, 0.17); },
   props(mats, A0, M) {
@@ -377,8 +385,10 @@ function empuje(o = {}) {
     manos(p, A) {
       // ronda 4: codos FIJOS pegados al costado (antes el brazo iba de 0,18 a 0,06 hacia atrás: el codo se desplazaba) y
       // extensión casi completa abajo (~170°). v247: los codos 12 cm por delante (antes 6) y el antebrazo acaba a 10° (antes 3°): la barra termina delante de la cadera de los avatares nuevos
-      const q = suave(p), t = lerp(96, 10, q) * RAD;
-      const dB = V(0.06, -1, 0.12), dA = V(cu ? lerp(-0.12, 0.24, q) : lerp(-0.14, -0.04, q), -Math.cos(t), Math.sin(t));
+      const q = suave(p), t = lerp(96, cu ? 10 : 17, q) * RAD;
+      // v252: con barra, el codo 16° por delante del costado: la barra acaba delante de los muslos por sí sola (con caderas anchas
+      // la corrección automática se apagaba abajo y la barra entraba en el muslo)
+      const dB = V(0.06, -1, cu ? 0.12 : 0.29), dA = V(cu ? lerp(-0.12, 0.24, q) : lerp(-0.14, -0.04, q), -Math.cos(t), Math.sin(t));
       const palma = cu ? V(-1, 0, 0) : V(0, -Math.sin(t), -Math.cos(t));
       return brazosP(this, A, dB, dA, palma, { cierre: 1 });
     },
