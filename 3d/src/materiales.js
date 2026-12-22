@@ -185,7 +185,6 @@ export function materialPielAvatar(normalMap, cfg = {}, pintura = null, geo = nu
   if (ropa) { m.side = THREE.DoubleSide; u.uShort.value.set(cfg.colorTela || '#1f2024'); } // v249: negro algo levantado: se leen pliegues y cinturilla
   if (pintura && premium && !ropa) { pintura.colorSpace = THREE.SRGBColorSpace; pintura.anisotropy = 4; pintura.needsUpdate = true; }
   u.uPin = { value: pintura };
-  u.uDef = { value: cfg.definicion != null ? cfg.definicion : 1 }; // cuánto dibuja la musculatura en gris donde no se trabaja
   // uEsc = unidades de la malla por metro
   u.uEsc = { value: 1 };
   if (geo && geo.attributes._musculo) {
@@ -205,7 +204,7 @@ attribute float _musculo; attribute float _fibra; attribute float _short; attrib
 uniform float uInt[${NP}]; uniform vec3 uCol[${NP}];
 varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort; varying vec3 vRest;
 #ifdef LUZ
-attribute vec3 luz; varying vec3 vLuz;
+attribute vec4 luz; varying vec4 vLuz;
 #endif
 #ifdef PREMIUM
 #define QUAD ${MUSCULOS.ids.indexOf('cuadriceps')}
@@ -238,13 +237,13 @@ varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort;
 uniform float uPulso; uniform vec3 uRim; uniform float uRimFuerza; uniform vec3 uShort;
 varying vec3 vRest;
 #ifdef LUZ
-varying vec3 vLuz;
+varying vec4 vLuz;
 #endif
 #ifdef ROPA
 uniform float uEsc;
 #endif
 #ifdef PREMIUM
-uniform sampler2D uPin; uniform float uDef;
+uniform sampler2D uPin;
 // inversa de ACES (la misma curva del postproceso): el color pintado en la ilustración sale tal cual en pantalla
 vec3 sinACES(vec3 c) {
   c = clamp(mat3(.64304, .05927, .00596, .31119, .93144, .06393, .04578, .00929, .93012) * c, 0., .97);
@@ -283,20 +282,17 @@ float enShort = 1.;
 float enShort = smoothstep(-.004, .004, vShort);
 #endif
 #ifdef LUZ
-// v261: sombra propia. En el teléfono el cuerpo se veía blanco plano: los surcos entre músculos y los pliegues se oscurecen y los vientres
-// quedan claros, así la musculatura se lee con cualquier luz y aunque no se esté trabajando
-float hondo = clamp(vLuz.y * 1.9 + vLuz.z * 1.5 + .12, -1., 1.);
-float sombraP = mix(.30, 1., smoothstep(.15, 1., vLuz.x)) * (1. - .62 * smoothstep(0., .75, hondo)) * (1. + .16 * smoothstep(0., .7, -hondo));
-diffuseColor.rgb *= mix(vec3(sombraP), pow(vec3(max(sombraP, .02)), vec3(.86, 1., 1.1)), .5);   // sombra apenas cálida
+// v261: sombra propia. En el teléfono el cuerpo se veía blanco plano: los pliegues y los huecos entre músculos se oscurecen y los vientres quedan
+// claros, así la musculatura se lee por su volumen aunque no se trabaje. Solo la forma: sin dibujar las divisiones (a Alejandro le parecían venas)
+// vLuz = oclusión, surco fino, surco medio y relieve respecto de la redondez de la zona (corr/luz.py, corr/relieve.py)
+float hondo = clamp(vLuz.y * 1.3 + vLuz.z * 1.5 + .10, -1., 1.);
+float surcoP = max(.54 * smoothstep(0., .8, hondo), .34 * smoothstep(0., .85, -vLuz.w));
+float vientreP = max(.14 * smoothstep(0., .7, -hondo), .10 * smoothstep(0., .8, vLuz.w));
+float sombraP = mix(.36, 1., smoothstep(.15, 1., vLuz.x)) * (1. - surcoP) * (1. + vientreP);
+diffuseColor.rgb *= mix(vec3(sombraP), pow(vec3(max(sombraP, .02)), vec3(.95, 1., 1.04)), .5);
 #endif
 #if defined(PREMIUM) && !defined(ROPA)
-vec3 pin = texture2D(uPin, vNormalMapUv).rgb;
-{
-  // v261: la misma anatomía, en gris, donde no se trabaja: separaciones oscuras entre cabezas y fibras apenas insinuadas
-  float lp = sqrt(dot(pin, vec3(.35, .5, .15)));
-  float surco = 1. - smoothstep(.30, .52, lp);
-  diffuseColor.rgb *= 1. + uDef * (-.34 * surco + .5 * (clamp(lp, .5, .78) - .62));
-}
+vec3 pin = texture2D(uPin, vNormalMapUv).rgb;                     // la pintura anatómica solo se ve en el músculo encendido
 #endif
 diffuseColor.rgb = mix(diffuseColor.rgb, uShort, enShort);
 #ifdef ROPA
@@ -323,6 +319,9 @@ roughnessFactor = mix(.86, .84, banda);                          // v252: tela m
   vec3 Vv = normalize(vViewPosition);
   float ndv = clamp(dot(normal, Vv), 0., 1.);
   float fr = pow(1. - ndv, 3.);
+#if defined(LUZ) && !defined(ROPA)
+  diffuseColor.rgb *= mix(.66, 1., smoothstep(.05, .8, ndv));     // los costados se oscurecen: brazos y piernas se leen redondos con luz de frente
+#endif
   float arriba = clamp(normal.y * .5 + .55, 0., 1.);
   totalEmissiveRadiance += uRim * fr * uRimFuerza * (.25 + .75 * arriba) * (1. - .7 * enShort);
   totalEmissiveRadiance += vec3(.9, .92, .96) * pow(1. - ndv, 1.6) * .02 * (1. - enShort); // satinado

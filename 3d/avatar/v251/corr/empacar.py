@@ -18,7 +18,7 @@ for i in range(nm):
     if len(q):
         a=np.zeros((len(q),12),np.uint8); a[:,:6]=np.round(b[q]*1e5).astype('<i2').view(np.uint8).reshape(-1,6); a[:,8:11]=np.clip(np.round(z[f'baseN_{i}'][q]*127/2),-127,127).astype(np.int8).view(np.uint8); m['base']=[flujo(np.diff(q,prepend=0).astype('<u4'),4),flujo(a,12)]
     if i==0:
-        L=np.load(f'corr/{f}_luz.npz')['c0']; a=np.zeros((len(L),4),np.int8); a[:,0]=np.round(np.clip(L[:,0],0,1)*127); a[:,1:3]=np.round(np.clip(L[:,1:]/.4,-1,1)*127); m['luz']=flujo(a,4)
+        Lz=np.load(f'corr/{f}_luz.npz'); L=Lz['c0']; a=np.zeros((len(L),4),np.int8); a[:,3]=np.round(Lz['rel']*127); a[:,0]=np.round(np.clip(L[:,0],0,1)*127); a[:,1:3]=np.round(np.clip(L[:,1:]/.4,-1,1)*127); m['luz']=flujo(a,4)
     for j,k in enumerate(Z):
         for l in (0,1):
             p=Z[k][f'{k}_{i}_{l}_p']; n=Z[k][f'{k}_{i}_{l}_n']; g=np.linalg.norm(p,axis=2); q=np.flatnonzero((g.max(1)>4e-4)&VE[i])

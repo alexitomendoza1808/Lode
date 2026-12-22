@@ -81,7 +81,7 @@ sus divisiones anatómicas, como su imagen de los dos cuerpos encendidos (pedír
 - **Ritmo del hombro** (`biblioteca.js`): `spec.alza(q)` = metros que sube el hombro; `prepara()` da dos pasadas porque el cuerpo depende de ella.
 - **Formas correctivas** (`corr/`): se simula la piel del hombro, codo y cadera en unas posturas clave y se guarda la diferencia con el esqueleto.
   `tools/expo.cjs <avatar> corr/<h|m>.json` → `hombro_sim.py` y `cadera_sim.py` (`ronda.sh`, `rondac.sh`, `todo_m.sh`) → `hornear.py`,
-  `hornear_c.py`, `codo.py`, `luz.py` → `empacar.py <h|m> <salida>.corr.bin`. **Depende del orden de los vértices del GLB.**
+  `hornear_c.py`, `codo.py`, `luz.py`, `relieve.py` → `empacar.py <h|m> <salida>.corr.bin`. **Depende del orden de los vértices del GLB.**
 - **Pintura muscular** (`mus/`): `cabezas.py` describe cada cabeza muscular con un trazo desde el origen hasta la inserción; `partir.py` reparte la
   superficie por crecimiento geodésico frenado en los surcos esculpidos; `pintar.py` dibuja fibras, tendones y separaciones; `alglb.py` lo mete en el
   GLB de `base/` (los de la v260) sin tocar la geometría. Necesita `tools/uv.cjs <avatar> mus/uv_<h|m>.json` y `corr/<h|m>_luz.npz`. Comprobar con
@@ -92,6 +92,9 @@ sus divisiones anatómicas, como su imagen de los dos cuerpos encendidos (pedír
 - **Salir y llegar** (`viaje.js`, `main.js`): el final de la repetición dura según lo que se mueva el cuerpo (`brio`; `salidas` en una spec = puntos
   del recorrido desde los que se puede ir, como en los burpees); las rodillas giran poco a poco al dar el primer paso (`apuntar`); una pierna que baja
   de un banco no arrastra la punta.
+- **Cuerpo que no se trabaja** (corrección de Alejandro, 22 dic 2026): el gris le gusta, pero las divisiones dibujadas en gris le parecían venas o
+  grietas. Ahora la pintura anatómica solo sale en el músculo encendido y el resto se lee por volumen: `corr/relieve.py <h|m>` guarda en el 4.º canal de
+  `luz` cuánto sobresale cada punto respecto de la redondez de su zona (después, `empacar.py`), y el sombreador oscurece un poco los costados.
 - `corr/lunares.py <h|m> [vértices]`: puntos oscuros sueltos de la sombra propia (había uno bajo cada codo del hombre).
 - **Medidas finales** (`todo_final.sh`): 174 de 174 ejercicios sin fallos con los dos avatares; 346 caminatas y 100 cadenas de cambios a mitad de
   camino sin errores ni saltos (nada pasa de 8 m/s; duran 5,4 s de media, 8 s como máximo); app a tamaño iPhone y actualización v260 → v261, también sin

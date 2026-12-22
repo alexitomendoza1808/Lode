@@ -170,7 +170,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 **v261 (`claude/avatar4-prueba`): cuerpo, músculos y caminata de los avatares nuevos** (sigue solo para el creador, `nuevo3d()`). Detalle en `3d/avatar/v251/TRASPASO.md`.
 - **Caminata** (`3d/src/marcha.js`): el paso sale de capturas de movimiento reales (CMU, crédito en Acerca de). Si se cambia de ejercicio mientras camina, el avatar se da la vuelta y va a la máquina nueva desde donde está, las veces que haga falta.
 - **Articulaciones** (`3d/src/correctivos.js` + `assets/3d/avatar_*.corr.bin`): formas correctivas de hombros, codos, cadera y glúteos según la postura; el hombro sube con el brazo (`biblioteca.js`, `alza`).
-- **Músculos** (`3d/src/materiales.js`): pintura anatómica propia dentro de cada GLB. El músculo trabajado se enciende con sus cabezas, fibras y tendones; el resto del cuerpo la usa en gris con sombras más marcadas, para que se lea también en el iPhone. La tela sigue negra.
+- **Músculos** (`3d/src/materiales.js`): pintura anatómica propia dentro de cada GLB. El músculo trabajado se enciende con sus cabezas, fibras y tendones; el resto del cuerpo queda en gris liso: **nunca se dibujan ahí las divisiones** (Alejandro: parecían venas o grietas), la musculatura se lee solo por su forma con sombra suave. La tela sigue negra.
 - **Gimnasio** siempre visible, también durante el ejercicio.
 - El avatar de siempre (`ejercicio3d.js`, los demás usuarios) no cambia.
 - Comprobado: 174/174 con los dos avatares, 346 caminatas y 100 cambios a mitad de camino sin errores. **Sin publicar: espera el permiso de Alejandro.**

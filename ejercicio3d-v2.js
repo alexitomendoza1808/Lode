@@ -4599,12 +4599,12 @@ void main() {
   float flujo = .65 + .35 * sin(vT * 14. - uTiempo * 5.);
   vec3 c = uColor * (pow(borde, 1.6) * 1.6 + nucleo * 3.) * flujo * extremos * uAlfa;
   gl_FragColor = vec4(c, 1.);
-}`,transparent:!0,depthWrite:!1,blending:nu,toneMapped:!1}),l=new Ge(o,c);return l.frustumCulled=!1,l.renderOrder=5,l}var qc=null;function z0(i,e,t=.55){if(!qc){let r=document.createElement("canvas");r.width=r.height=64;let a=r.getContext("2d"),s=a.createRadialGradient(32,32,0,32,32,32);s.addColorStop(0,"rgba(0,0,0,1)"),s.addColorStop(.45,"rgba(0,0,0,.55)"),s.addColorStop(1,"rgba(0,0,0,0)"),a.fillStyle=s,a.fillRect(0,0,64,64),qc=new Ai(r)}let n=new Ge(new di(1,1),new ti({map:qc,transparent:!0,depthWrite:!1,opacity:t,color:0}));return n.rotation.x=-Math.PI/2,n.scale.set(i*2,e*2,1),n.renderOrder=1,n}function Rx(){qc&&(qc.dispose(),qc=null)}function Cx(i,e,t){let n=i.userData.u,r=e.skeleton,a=new dt,s=new j,o=n.uEsc.value,c=L=>{let W=r.bones.indexOf(L);return a.multiplyMatrices(r.boneInverses[W],e.bindMatrix).invert(),s.setFromMatrixPosition(a).multiplyScalar(1/o).clone()},l=c(t.H.LeftUpLeg),u=c(t.H.LeftLeg),h=e.geometry.attributes.position,d=9,f=Array.from({length:d},()=>[1e9,-1e9,1e9,-1e9]),p=u.y+.02,g=(l.y-u.y)*.62/d,v=l.y-u.y;for(let L=0;L<h.count;L++){let W=h.getX(L)/o,I=h.getY(L)/o,q=h.getZ(L)/o;if(W<=.005||W>.3)continue;let Y=Math.floor((I-p)/g);if(Y>=0&&Y<d){let G=f[Y];G[0]=Math.min(G[0],W),G[1]=Math.max(G[1],W),G[2]=Math.min(G[2],q),G[3]=Math.max(G[3],q)}}let m=0,y=0,E=0,_=0,A=0,M=0;f.forEach((L,W)=>{let I=p+g*(W+.5),q=(L[0]+L[1])/2,Y=(L[2]+L[3])/2;m+=I,y+=I*I,E+=q,_+=q*I,A+=Y,M+=Y*I});let x=d*y-m*m,S=(d*_-E*m)/x,P=(d*M-A*m)/x,C=(E-S*m)/d,T=(A-P*m)/d;n.uMuslo.value.set(C,T,u.y,l.y),n.uMuslo2.value.set(S,P,0,0),n.uHayCuad.value=1}function tg(i,e={},t=null,n=null){let r=Uu+2,a={uInt:{value:new Float32Array(r)},uCol:{value:Array.from({length:r},()=>new ct(1,.3,.12))},uPulso:{value:0},uRim:{value:new ct(8826623)},uRimFuerza:{value:.3},uShort:{value:new ct(723725)}},s=new ni({color:new ct(e.color||"#d3d5d8"),roughness:e.rugosidad!=null?e.rugosidad:.45,metalness:0,envMapIntensity:.55,normalMap:i||null}),o=e.normal!=null?e.normal:1.6;s.normalScale.set(o,-o);let c=!!(e.mascara&&i),l=e.estilo==="fibra",u=e.estilo==="premium",h=!!e.ropa;return h&&(s.side=fi,a.uShort.value.set(e.colorTela||"#1f2024")),t&&u&&!h&&(t.colorSpace=Ct,t.anisotropy=4,t.needsUpdate=!0),a.uPin={value:t},a.uDef={value:e.definicion!=null?e.definicion:1},a.uEsc={value:1},n&&n.attributes._musculo&&(n.computeBoundingBox(),a.uEsc.value=(n.boundingBox.max.y-n.boundingBox.min.y)/(e.altura||1.8)),a.uMuslo={value:new tn(.1,0,.48,.88)},a.uMuslo2={value:new tn(0,0,-45,105)},a.uHayCuad={value:0},(c||l||u||n&&n.attributes.luz)&&(s.defines=Object.assign({},s.defines,c?{MASCARA:""}:{},l?{FIBRA_ROJA:""}:{},u&&c?{PREMIUM:""}:{},n&&n.attributes.luz?{LUZ:""}:{},h?{ROPA:""}:{},h&&e.fruncido?{FRUNCIDO:""}:{})),s.onBeforeCompile=d=>{Object.assign(d.uniforms,a),d.vertexShader=d.vertexShader.replace("#include <common>",`#include <common>
+}`,transparent:!0,depthWrite:!1,blending:nu,toneMapped:!1}),l=new Ge(o,c);return l.frustumCulled=!1,l.renderOrder=5,l}var qc=null;function z0(i,e,t=.55){if(!qc){let r=document.createElement("canvas");r.width=r.height=64;let a=r.getContext("2d"),s=a.createRadialGradient(32,32,0,32,32,32);s.addColorStop(0,"rgba(0,0,0,1)"),s.addColorStop(.45,"rgba(0,0,0,.55)"),s.addColorStop(1,"rgba(0,0,0,0)"),a.fillStyle=s,a.fillRect(0,0,64,64),qc=new Ai(r)}let n=new Ge(new di(1,1),new ti({map:qc,transparent:!0,depthWrite:!1,opacity:t,color:0}));return n.rotation.x=-Math.PI/2,n.scale.set(i*2,e*2,1),n.renderOrder=1,n}function Rx(){qc&&(qc.dispose(),qc=null)}function Cx(i,e,t){let n=i.userData.u,r=e.skeleton,a=new dt,s=new j,o=n.uEsc.value,c=L=>{let W=r.bones.indexOf(L);return a.multiplyMatrices(r.boneInverses[W],e.bindMatrix).invert(),s.setFromMatrixPosition(a).multiplyScalar(1/o).clone()},l=c(t.H.LeftUpLeg),u=c(t.H.LeftLeg),h=e.geometry.attributes.position,d=9,f=Array.from({length:d},()=>[1e9,-1e9,1e9,-1e9]),p=u.y+.02,g=(l.y-u.y)*.62/d,v=l.y-u.y;for(let L=0;L<h.count;L++){let W=h.getX(L)/o,I=h.getY(L)/o,q=h.getZ(L)/o;if(W<=.005||W>.3)continue;let Y=Math.floor((I-p)/g);if(Y>=0&&Y<d){let G=f[Y];G[0]=Math.min(G[0],W),G[1]=Math.max(G[1],W),G[2]=Math.min(G[2],q),G[3]=Math.max(G[3],q)}}let m=0,y=0,E=0,_=0,A=0,M=0;f.forEach((L,W)=>{let I=p+g*(W+.5),q=(L[0]+L[1])/2,Y=(L[2]+L[3])/2;m+=I,y+=I*I,E+=q,_+=q*I,A+=Y,M+=Y*I});let x=d*y-m*m,S=(d*_-E*m)/x,P=(d*M-A*m)/x,C=(E-S*m)/d,T=(A-P*m)/d;n.uMuslo.value.set(C,T,u.y,l.y),n.uMuslo2.value.set(S,P,0,0),n.uHayCuad.value=1}function tg(i,e={},t=null,n=null){let r=Uu+2,a={uInt:{value:new Float32Array(r)},uCol:{value:Array.from({length:r},()=>new ct(1,.3,.12))},uPulso:{value:0},uRim:{value:new ct(8826623)},uRimFuerza:{value:.3},uShort:{value:new ct(723725)}},s=new ni({color:new ct(e.color||"#d3d5d8"),roughness:e.rugosidad!=null?e.rugosidad:.45,metalness:0,envMapIntensity:.55,normalMap:i||null}),o=e.normal!=null?e.normal:1.6;s.normalScale.set(o,-o);let c=!!(e.mascara&&i),l=e.estilo==="fibra",u=e.estilo==="premium",h=!!e.ropa;return h&&(s.side=fi,a.uShort.value.set(e.colorTela||"#1f2024")),t&&u&&!h&&(t.colorSpace=Ct,t.anisotropy=4,t.needsUpdate=!0),a.uPin={value:t},a.uEsc={value:1},n&&n.attributes._musculo&&(n.computeBoundingBox(),a.uEsc.value=(n.boundingBox.max.y-n.boundingBox.min.y)/(e.altura||1.8)),a.uMuslo={value:new tn(.1,0,.48,.88)},a.uMuslo2={value:new tn(0,0,-45,105)},a.uHayCuad={value:0},(c||l||u||n&&n.attributes.luz)&&(s.defines=Object.assign({},s.defines,c?{MASCARA:""}:{},l?{FIBRA_ROJA:""}:{},u&&c?{PREMIUM:""}:{},n&&n.attributes.luz?{LUZ:""}:{},h?{ROPA:""}:{},h&&e.fruncido?{FRUNCIDO:""}:{})),s.onBeforeCompile=d=>{Object.assign(d.uniforms,a),d.vertexShader=d.vertexShader.replace("#include <common>",`#include <common>
 attribute float _musculo; attribute float _fibra; attribute float _short; attribute float _ropa; attribute float _cara; varying float vRopa;
 uniform float uInt[${r}]; uniform vec3 uCol[${r}];
 varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort; varying vec3 vRest;
 #ifdef LUZ
-attribute vec3 luz; varying vec3 vLuz;
+attribute vec4 luz; varying vec4 vLuz;
 #endif
 #ifdef PREMIUM
 #define QUAD ${Ax.ids.indexOf("cuadriceps")}
@@ -4634,13 +4634,13 @@ varying float vInt; varying vec3 vCol; varying float vFib; varying float vShort;
 uniform float uPulso; uniform vec3 uRim; uniform float uRimFuerza; uniform vec3 uShort;
 varying vec3 vRest;
 #ifdef LUZ
-varying vec3 vLuz;
+varying vec4 vLuz;
 #endif
 #ifdef ROPA
 uniform float uEsc;
 #endif
 #ifdef PREMIUM
-uniform sampler2D uPin; uniform float uDef;
+uniform sampler2D uPin;
 // inversa de ACES (la misma curva del postproceso): el color pintado en la ilustraci\xF3n sale tal cual en pantalla
 vec3 sinACES(vec3 c) {
   c = clamp(mat3(.64304, .05927, .00596, .31119, .93144, .06393, .04578, .00929, .93012) * c, 0., .97);
@@ -4676,20 +4676,17 @@ float enShort = 1.;
 float enShort = smoothstep(-.004, .004, vShort);
 #endif
 #ifdef LUZ
-// v261: sombra propia. En el tel\xE9fono el cuerpo se ve\xEDa blanco plano: los surcos entre m\xFAsculos y los pliegues se oscurecen y los vientres
-// quedan claros, as\xED la musculatura se lee con cualquier luz y aunque no se est\xE9 trabajando
-float hondo = clamp(vLuz.y * 1.9 + vLuz.z * 1.5 + .12, -1., 1.);
-float sombraP = mix(.30, 1., smoothstep(.15, 1., vLuz.x)) * (1. - .62 * smoothstep(0., .75, hondo)) * (1. + .16 * smoothstep(0., .7, -hondo));
-diffuseColor.rgb *= mix(vec3(sombraP), pow(vec3(max(sombraP, .02)), vec3(.86, 1., 1.1)), .5);   // sombra apenas c\xE1lida
+// v261: sombra propia. En el tel\xE9fono el cuerpo se ve\xEDa blanco plano: los pliegues y los huecos entre m\xFAsculos se oscurecen y los vientres quedan
+// claros, as\xED la musculatura se lee por su volumen aunque no se trabaje. Solo la forma: sin dibujar las divisiones (a Alejandro le parec\xEDan venas)
+// vLuz = oclusi\xF3n, surco fino, surco medio y relieve respecto de la redondez de la zona (corr/luz.py, corr/relieve.py)
+float hondo = clamp(vLuz.y * 1.3 + vLuz.z * 1.5 + .10, -1., 1.);
+float surcoP = max(.54 * smoothstep(0., .8, hondo), .34 * smoothstep(0., .85, -vLuz.w));
+float vientreP = max(.14 * smoothstep(0., .7, -hondo), .10 * smoothstep(0., .8, vLuz.w));
+float sombraP = mix(.36, 1., smoothstep(.15, 1., vLuz.x)) * (1. - surcoP) * (1. + vientreP);
+diffuseColor.rgb *= mix(vec3(sombraP), pow(vec3(max(sombraP, .02)), vec3(.95, 1., 1.04)), .5);
 #endif
 #if defined(PREMIUM) && !defined(ROPA)
-vec3 pin = texture2D(uPin, vNormalMapUv).rgb;
-{
-  // v261: la misma anatom\xEDa, en gris, donde no se trabaja: separaciones oscuras entre cabezas y fibras apenas insinuadas
-  float lp = sqrt(dot(pin, vec3(.35, .5, .15)));
-  float surco = 1. - smoothstep(.30, .52, lp);
-  diffuseColor.rgb *= 1. + uDef * (-.34 * surco + .5 * (clamp(lp, .5, .78) - .62));
-}
+vec3 pin = texture2D(uPin, vNormalMapUv).rgb;                     // la pintura anat\xF3mica solo se ve en el m\xFAsculo encendido
 #endif
 diffuseColor.rgb = mix(diffuseColor.rgb, uShort, enShort);
 #ifdef ROPA
@@ -4714,6 +4711,9 @@ roughnessFactor = mix(.86, .84, banda);                          // v252: tela m
   vec3 Vv = normalize(vViewPosition);
   float ndv = clamp(dot(normal, Vv), 0., 1.);
   float fr = pow(1. - ndv, 3.);
+#if defined(LUZ) && !defined(ROPA)
+  diffuseColor.rgb *= mix(.66, 1., smoothstep(.05, .8, ndv));     // los costados se oscurecen: brazos y piernas se leen redondos con luz de frente
+#endif
   float arriba = clamp(normal.y * .5 + .55, 0., 1.);
   totalEmissiveRadiance += uRim * fr * uRimFuerza * (.25 + .75 * arriba) * (1. - .7 * enShort);
   totalEmissiveRadiance += vec3(.9, .92, .96) * pow(1. - ndv, 1.6) * .02 * (1. - enShort); // satinado
