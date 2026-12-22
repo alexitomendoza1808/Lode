@@ -11837,7 +11837,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v257'; // igual que APP en sw.js
+  const VERSION_APP = 'v258'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -14450,12 +14450,22 @@ void main(){
       aplicarDatos();
     } finally { CTA.aplicando = false; }
   }
+  /* v258 · Freno contra pérdidas: si a un lado le faltan de golpe muchos datos de un tipo (memoria del navegador borrada o
+     dañada, no un borrado a mano), eso NO se copia como borrado: se recupera del otro lado. Ante la duda, se conserva. */
+  function ctaPerdidos(base, m) {
+    const tot = {}, falta = {};
+    Object.keys(base || {}).forEach((k) => { const t = k.slice(0, k.indexOf(':')); tot[t] = (tot[t] || 0) + 1; if (!m.has(k)) falta[t] = (falta[t] || 0) + 1; });
+    return new Set(['r', 't', 's', 'c', 'e'].filter((t) => falta[t] && (falta[t] === tot[t] || (falta[t] >= 10 && falta[t] > tot[t] * .3))));
+  }
   function ctaCombinar(base, aqui, alla) { // base: huellas de la última vez (null = primera vez en este dispositivo)
     const out = new Map(), claves = new Set([...aqui.keys(), ...alla.keys()]);
+    const pa = ctaPerdidos(base, aqui), pb = ctaPerdidos(base, alla);
     claves.forEach((k) => {
       const a = aqui.get(k), b = alla.get(k), h = base ? base[k] : undefined;
       const ca = a === undefined ? '' : huella(canon(a)), cb = b === undefined ? '' : huella(canon(b));
       if (ca === cb) { out.set(k, a); return; }
+      const t = k.slice(0, k.indexOf(':'));
+      if ((a === undefined && pa.has(t)) || (b === undefined && pb.has(t))) { out.set(k, a !== undefined ? a : b); return; }
       if (h === undefined) { out.set(k, b !== undefined ? b : a); return; } // nuevo en un lado (o en los dos: manda la cuenta)
       if (ca === h) { if (b !== undefined) out.set(k, b); return; }          // aquí no cambió: vale lo de la cuenta (también si lo borró)
       if (cb === h) { if (a !== undefined) out.set(k, a); return; }          // en la cuenta no cambió: vale lo de aquí
