@@ -181,7 +181,7 @@
        m.cara.material.opacity += ((junta ? 1 : 0) - m.cara.material.opacity) * (1 - Math.exp(-dt * 9));
 -      const y = o.base + (o.n - Math.max(1, o.selF)) * o.alto + o.alto / 2, saca = Math.min(1, Math.abs(o.sel - o.selF) * 1.5);
 -      m.pin.visible = o.sel > 0; m.pin.position.set(0, y, 0.075 + saca * 0.05);
-+      const y = o.yP, saca = Math.min(1, Math.abs(o.yPin() - o.yP) / o.alto * 1.5);
++      const y = o.pin.visible ? o.pin.position.y : o.yP, saca = Math.min(1, Math.abs(o.yPin() - o.yP) / o.alto * 1.5);
 +      m.pin.visible = o.sel > 0 || o.extra > 0; m.pin.position.set(0, y, 0.075 + saca * 0.05);
        o.pin.scale.setScalar(0.0001); // el pasador pequeño de lejos se cambia por el de la cara
      },

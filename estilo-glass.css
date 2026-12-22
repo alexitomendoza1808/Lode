@@ -1336,5 +1336,6 @@ html body:not(#_):not(#__):not(#___) .pv-otro { display: block; width: calc(100%
 .peso-vivo.sin3d { background: rgba(8, 9, 12, .55); }
 /* teclado dentro de este modo: sin su cabecera ni sus botones (el valor y ✓ están en el recuadro) */
 html body.peso3d:not(#_):not(#__):not(#___) #teclado :is(.tc-cab, .tc-acc) { display: none !important; }
-@media (max-height: 740px) { html body.peso3d:not(#_) #teclado .tc-teclas button { height: 40px; } }
+@media (max-height: 740px) { html body.peso3d:not(#_) #teclado .tc-teclas button { height: 40px; }
+  html body:not(#_):not(#__):not(#___) .pv-otro { height: 34px; margin-top: 7px; } .pv-caja { padding-top: 4px; padding-bottom: 9px; } }
 @media (prefers-reduced-motion: reduce) { .peso-pista i { animation: none; } }

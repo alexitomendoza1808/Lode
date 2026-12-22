@@ -168,7 +168,7 @@ export function crearPesos(k) {
       m.g.rotation.y = s > 0 ? 0 : Math.PI;
       m.fondo.visible = junta; m.fondo.scale.y = o.topY() - o.base - 0.006; m.fondo.position.y = o.base + m.fondo.scale.y / 2; m.cara.position.set(0, o.base + (o.n + 1) * o.alto / 2, 0.0765);
       m.cara.material.opacity += ((junta ? 1 : 0) - m.cara.material.opacity) * (1 - Math.exp(-dt * 9));
-      const y = o.yP, saca = Math.min(1, Math.abs(o.yPin() - o.yP) / o.alto * 1.5);
+      const y = o.pin.visible ? o.pin.position.y : o.yP, saca = Math.min(1, Math.abs(o.yPin() - o.yP) / o.alto * 1.5);
       m.pin.visible = o.sel > 0 || o.extra > 0; m.pin.position.set(0, y, 0.075 + saca * 0.05);
       o.pin.scale.setScalar(0.0001); // el pasador pequeño de lejos se cambia por el de la cara
     },
