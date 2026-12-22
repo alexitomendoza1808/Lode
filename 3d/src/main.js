@@ -14,6 +14,8 @@ import { crearMateriales, liberarMateriales, Barra, Mancuerna, Kettlebell, Disco
 import { CLIPS, fase, duracion } from './ejercicios.js';
 import { crearPesos } from './pesos.js';
 import { vestir, fundirFijo } from './diseno.js';
+import { crearViaje } from './viaje.js';
+import { crearGimnasio } from './gimnasio.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ROJO = new THREE.Color(0xff3d1c);
@@ -81,6 +83,7 @@ export function crearMotor(cont, op = {}) {
   const tapete = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.1), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.059, 0.066, 0.096) }));
   tapete.rotation.x = -Math.PI / 2; tapete.position.set(0, 0.002, 0.2); tapete.renderOrder = -2;
   escena.add(tapete);
+  const tapeteA = new THREE.Mesh(tapete.geometry, tapete.material); tapeteA.rotation.copy(tapete.rotation); tapeteA.position.copy(tapete.position); tapeteA.renderOrder = -2; tapeteA.visible = false; escena.add(tapeteA); // el de la máquina que se deja atrás
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
     map: degradado([[0, 'rgba(0,0,0,.5)'], [0.5, 'rgba(0,0,0,.2)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, fog: false }));
   sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.004; sombra.renderOrder = -1;
@@ -172,6 +175,7 @@ export function crearMotor(cont, op = {}) {
   sombrasPies.forEach((s) => escena.add(s));
 
   /* ---------- estado ---------- */
+  let viaje = null, taller = null, gim = null; // v260: caminata entre máquinas en curso, su calculadora y el gimnasio de fondo
   let act = null, pedido = null; // pedido: último ejercicio pedido (aunque el maniquí no lo tenga: se monta al llegar el avatar)           // ejercicio actual { cfg, def, T, accion, props, eq, sombras }
   let carga = null;         // última carga recibida
   let estilo = { discos: 'negro', etiqueta: true };
@@ -429,10 +433,12 @@ export function crearMotor(cont, op = {}) {
     const aspecto = Math.max(0.3, (W - reserva) / H);
     const ajuste = tp || tomas[iToma].auto ? 1 : Math.max(1, Math.pow(0.98 / aspecto, 0.85)) * (H / altoLibre());
     const dolly = reducido || tp ? 1 : 1 - 0.035 * p;
-    const r = cam.dist * ajuste * dolly;
+    ponerCamara(cam.dist * ajuste * dolly);
+  }
+  function ponerCamara(r, lejos = 0) {
     // v244: con el lienzo a pantalla completa la cámara se aleja para encuadrar en el hueco libre; la niebla la sigue
     // para que el avatar no se oscurezca (el piso sigue fundiéndose a lo lejos igual que antes)
-    escena.fog.near = Math.max(5.5, r + 2.2); escena.fog.far = Math.max(12, r + 8.7);
+    escena.fog.near = Math.max(5.5, r + 2.2); escena.fog.far = Math.max(12, r + 8.7) + lejos;
     const a = THREE.MathUtils.degToRad(cam.az), e = THREE.MathUtils.degToRad(cam.el);
     camara.position.set(cam.obj.x + r * Math.cos(e) * Math.sin(a), cam.obj.y + r * Math.sin(e), cam.obj.z + r * Math.cos(e) * Math.cos(a));
     camara.lookAt(cam.obj);
@@ -535,7 +541,7 @@ export function crearMotor(cont, op = {}) {
     renderer.info.reset();
     composer.render(dt);
     msCPU += (performance.now() - c0 - msCPU) * 0.05;
-    if (pendientes.length && act && act.accion.time > (act.T.con + act.T.arriba) * 0.5 + 0.3) { // tras unos cuadros: pose y equipo ya colocados
+    if (pendientes.length && act && !viaje && act.accion.time > (act.T.con + act.T.arriba) * 0.5 + 0.3) { // tras unos cuadros: pose y equipo ya colocados
       const v = pendientes.shift();
       try { v.img = fotoVista(v); const b = pista.children[vistas.indexOf(v)]; if (b) b.firstChild.src = v.img; } catch (e) { /* sin foto: el resto sigue */ }
     }
@@ -552,7 +558,8 @@ export function crearMotor(cont, op = {}) {
   // desplazamiento de la barra por la piel, guardado por tramos de la fase (se mide la primera vez que pasa por cada tramo:
   // la pose de una fase es siempre la misma, así que tras la primera repetición no cuesta nada)
   const N_EMP = 160;
-  function empujeBarra(def, p) {
+  function empujeBarra(act, p) {
+    const def = act.def;
     if (!avatarReal || !cuerpo.real || !def.barra || !act.eq || act.eq.tipo !== 'barra') return null;
     if (def.barraFija && !def.barraEnCadera) return null; // apoyada en la espalda o en guías: ya va donde debe
     return porTramos(act.emp || (act.emp = new Map()), p, () => {
@@ -574,7 +581,7 @@ export function crearMotor(cont, op = {}) {
     const v = tab.get(k); return v ? v.clone() : null;
   }
   // mancuernas: los discos no se meten en los muslos ni en el tronco; la mancuerna (y la mano que la lleva) se separa lo justo
-  function empujeMancuernas(def, p, ag) {
+  function empujeMancuernas(act, p, ag) {
     if (!avatarReal || !cuerpo.real || !act.eq || !act.eq.manc) return;
     const tabs = act.empM || (act.empM = {});
     for (const { k, o } of act.eq.manc) {
@@ -591,30 +598,20 @@ export function crearMotor(cont, op = {}) {
       if (d) for (const j of new Set([k, 'L', 'R'])) if (ag[j] && (j === k || ag[j].grip.distanceTo(a.grip) < 0.15)) ag[j] = Object.assign({}, ag[j], { grip: ag[j].grip.clone().add(d) });
     }
   }
-  function paso(dt, ahora) {
-    const { def, T, accion } = act;
-    mixer.update(dt * pesos.ritmo(dt));
-    const f = fase(accion.time, T);
-    const p = f.p;
-    // pulso del músculo: sube al contraer y baja al estirar
-    pulso += (f.q - pulso) * Math.min(1, dt * 10);
-    uPiel.uPulso.value = pulso;
-    const foco = focos[iFoco];
-    const activos = new Set(foco ? foco.m.map((m) => MID[m]) : []);
-    for (let id = 1; id < uPiel.uInt.value.length; id++) {
-      const obj = activos.has(id) ? 1 : 0;
-      uPiel.uInt.value[id] += (obj - uPiel.uInt.value[id]) * Math.min(1, dt * 3.5);
-      if (activos.has(id)) uPiel.uCol.value[id].lerp(ROJO, Math.min(1, dt * 0.9));
-    }
+  // manos y equipo de un montaje en la fase p, con el cuerpo ya posado
+  function colocar(act, p, dt) {
+    const def = act.def;
     cuerpo.raiz.updateMatrixWorld(true);
     // manos al agarre (IK en vivo) y equipo siguiendo la fase
-    const ag = def.agarres(p);
+    let ag = def.agarres(p);
     // la barra no atraviesa la cadera ni el tronco (medido en la piel del avatar ya posado); las manos que la agarran la siguen
-    const dB = empujeBarra(def, p);
+    const dB = empujeBarra(act, p);
     if (dB) for (const k of ['L', 'R']) if (ag[k]) ag[k] = Object.assign({}, ag[k], { grip: ag[k].grip.clone().add(dB) });
-    empujeMancuernas(def, p, ag);
+    empujeMancuernas(act, p, ag);
     for (const k of ['L', 'R']) if (ag[k]) cuerpo.agarrar(k === 'L' ? 'Left' : 'Right', ag[k].grip, ag[k].dir, ag[k].eje, ag[k].polo, ag[k].cierre, ag[k].radio || radioMano(act.eq, k, def), ag[k].estira, ag[k].fija);
     cuerpo.raiz.updateMatrixWorld(true);
+    act.agMano = ag; // lo que de verdad se le pidió a cada mano (la caminata sale de aquí)
+    ag = Object.assign({}, ag);
     // el equipo va donde de verdad quedó el puño: si el brazo no llega del todo (≤ 2 cm), la barra o el mango se acercan
     // a la mano en vez de quedar los dedos hundidos o flotando (la revisión sigue avisando si pasa de 2 cm)
     let corr = null;
@@ -652,6 +649,24 @@ export function crearMotor(cont, op = {}) {
       eq.obj.actualizar(def.barraY[0] - b.y);
       eq.cable.poner([b.clone().add(V(0, 0.035, 0)), def.poleas[0].clone().add(V(0, -0.05, 0)), def.poleas[1].clone().add(V(0, 0.05, 0)), eq.obj.arriba(tmp.clone())]);
     }
+  }
+  function paso(dt, ahora) {
+    if (viaje) return pasoViaje(dt, ahora);
+    const { def, T, accion } = act;
+    mixer.update(dt * pesos.ritmo(dt));
+    const f = fase(accion.time, T);
+    const p = f.p;
+    // pulso del músculo: sube al contraer y baja al estirar
+    pulso += (f.q - pulso) * Math.min(1, dt * 10);
+    uPiel.uPulso.value = pulso;
+    const foco = focos[iFoco];
+    const activos = new Set(foco ? foco.m.map((m) => MID[m]) : []);
+    for (let id = 1; id < uPiel.uInt.value.length; id++) {
+      const obj = activos.has(id) ? 1 : 0;
+      uPiel.uInt.value[id] += (obj - uPiel.uInt.value[id]) * Math.min(1, dt * 3.5);
+      if (activos.has(id)) uPiel.uCol.value[id].lerp(ROJO, Math.min(1, dt * 0.9));
+    }
+    colocar(act, p, dt);
     // líneas neón: suben en la concéntrica y se apagan al terminar la repetición
     const alfa = (f.etapa === 0 ? Math.min(1, f.k * 1.6) : f.etapa === 1 ? 1 : f.etapa === 2 ? Math.max(0, 1 - f.k * 1.4) : 0) * (pesos.activo ? Math.min(1, pesos.vel) : 1);
     cuerpo.H.Spine1.getWorldPosition(centro);
@@ -687,18 +702,128 @@ export function crearMotor(cont, op = {}) {
     const ver = estilo.etiqueta && etiqueta.textContent ? '1' : '0';
     if (etiqueta.style.opacity !== ver) etiqueta.style.opacity = ver;
   }
+  /* ---------- v260: caminata hasta la otra máquina (posturas, ruta y paso: viaje.js; sala de fondo: gimnasio.js) ----------
+     Mundo durante la caminata: la máquina nueva (act) está en el origen, como siempre; la anterior, D metros por detrás (z = −D). */
+  const sua = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, sua5 = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
+  const giro = (a, b) => ((b - a + 540) % 360 + 360) % 360 - 180;
+  const agrupar = (a) => { // todo lo de un montaje bajo un mismo grupo, para poder correrlo entero
+    if (a.grupo) return a.grupo;
+    const g = a.grupo = new THREE.Group(), eq = a.eq; escena.add(g);
+    g.add(a.props, a.fijo, ...a.sombras, ...(eq.manc ? eq.manc.map((m) => m.o.grupo) : eq.obj ? [eq.obj.grupo] : []), ...(eq.cables || []).map((c) => c.grupo), ...(eq.partes || []).map((x) => x.obj));
+    return g;
+  };
+  // fase en la que se suelta (y se toma) el equipo: de pie, con la barra en los ganchos, el peso abajo…
+  function faseReposo(a) {
+    const { def, T, eq } = a; if (T.ciclo || (eq.tipo === 'barra' && def.eq.cuernos)) return 0;
+    const P0 = def.pose(0), P1 = def.pose(1), s = (P) => P.up.y + 2 * P.pelvis.y, dif = s(P1) - s(P0), y = (P) => (P.mano.L.grip.y + P.mano.R.grip.y) / 2;
+    if (eq.tipo === 'pila') return dif > 0.4 && P1.pelvis.y > 0.8 && P1.pelvis.y - P0.pelvis.y > 0.15 ? 1 : 0;
+    if (Math.min(P1.pie.L.tobillo.y, P1.pie.R.tobillo.y) > 0.15 && Math.min(P0.pie.L.tobillo.y, P0.pie.R.tobillo.y) < Math.min(P1.pie.L.tobillo.y, P1.pie.R.tobillo.y) - 0.05 || eq.obj && eq.obj.alto) return 0; // acaba en el aire o subido a un cajón, o es una kettlebell: se suelta abajo
+    if (eq.tipo === 'corporal') return P0.pelvis.y > 0.95 && P0.pie.L.tobillo.y > 0.2 && y(P0) > 1.6 ? 0 : dif > 0.02 ? 1 : 0;
+    let gancho = !!def._smith; a.props.traverse((x) => { if (x.userData.ganchos) gancho = true; });
+    if (eq.tipo === 'barra' && y(P0) < 0.45) return 0;
+    if (P1.pelvis.y > 0.74) return dif > 0.3 && y(P1) < 1.8 ? 1 : 0;
+    return gancho ? 1 : 0;
+  }
+  function estacionDe(a, p) {
+    a.pR = p; a.pose = a.def.pose(p); cuerpo.posar(a.pose); cuerpo.raiz.updateMatrixWorld(true); colocar(a, p, 0);
+    a.agFin = {}; for (const k of ['L', 'R']) { const g = a.agMano[k]; if (g) a.agFin[k] = Object.assign({}, g, (g.cierre == null || g.cierre >= 0.5) && cuerpo.rig.manos ? { grip: cuerpo.rig.puntoAgarre(k === 'L' ? 'Left' : 'Right') } : {}); }
+    a.radio = (k) => radioMano(a.eq, k, a.def);
+    return taller.estacion(a);
+  }
+  function empezarViaje(previo) {
+    if (!taller) taller = crearViaje(cuerpo.rig);
+    if (!gim) prepararGimnasio();
+    const v = viaje, x = v && v.plan ? v.t - v.tf : -1;
+    if (v && (!v.plan || x <= v.plan.tw0)) { // aún no ha empezado a andar: solo cambia el destino
+      desmontar(previo); if (v.plan) { if (x >= 0) v.x0 = v.plan.x0 + x; else v.p0 = v.pV; }
+      v.plan = null; v.t = 0; v.B = null; v.verB = false; v.mez = v.e ? { e: v.e, t: 0 } : null; v.reA = true; return;
+    }
+    const n = { actA: previo, A: null, B: null, plan: null, t: 0, tf: 0, tC: 0, p0: 0, x0: 0, verA: true, verB: false, e: null, mez: null, cam0: null, seg: null, gk: 0, dqs0: previo.dqs || 0 };
+    if (v) { // en plena caminata: la máquina a la que iba queda atrás y sigue hasta la nueva; si ya se estaba acomodando, se levanta
+      desmontar(v.actA); n.A = v.B; n.verA = v.verB; n.gk = v.gk; n.e = v.e; n.mez = { e: v.e, t: 0 };
+      if (x > v.plan.te0 + v.plan.ovB + 0.2) n.x0 = Math.max(0, v.B.sal.dur - (x - v.plan.te0)); else n.suelto = taller.parada(v.e);
+      if (v.grupoA) v.grupoA.removeFromParent();
+    } else { n.p0 = fase(previo.tAcc, previo.T).p; }
+    viaje = n;
+  }
+  function prepararViaje() {
+    const v = viaje, a = v.actA; cuerpo.raiz.position.z = 0; cuerpo.raiz.updateMatrixWorld(true);
+    v.B = estacionDe(act, faseReposo(act)); agrupar(act).visible = false;
+    if (!v.A) { v.pR = a.T.ciclo ? v.p0 : faseReposo(a); v.A = estacionDe(a, v.pR); }
+    const dp = v.suelto || v.x0 > 0 || v.reA && v.x0 > 0 ? 0 : Math.abs(v.p0 - v.pR); v.tf = dp > 0.01 ? 0.2 + 0.45 * dp : 0;
+    v.plan = taller.plan(v.A, v.B, { tf: v.tf, x0: v.x0, suelto: v.suelto, D: v.reA ? v.D : null });
+    const D = v.plan.D, corre = v.reA ? 0 : D; v.D = D; agrupar(a).position.z = -D; tapeteA.position.z = tapete.position.z - D;
+    if (corre) { cam.obj.z -= D; if (v.mez) v.mez.e = taller.trasladar(v.mez.e, -D); }
+    if (!v.cam0) { const k = vistas.length && !reducido ? 1 - 0.035 * v.p0 : 1; v.cam0 = { az: cam.az, el: cam.el, r: cam.dist * (v.camR ? 1 : k), obj: cam.obj.clone() }; v.seg = null; }
+    v.reA = false; v.caja = new THREE.Box3(V(-1.15, 0, v.B.mapa.lim.z0 - 0.1), V(1.15, 2.3, v.B.mapa.lim.z1 + 0.1)); v.cajaA = new THREE.Box3(V(-1.15, 0, v.A.mapa.lim.z0 - 0.1 - D), V(1.15, 2.3, v.A.mapa.lim.z1 + 0.1 - D));
+    v.T = v.tf + v.plan.T;
+  }
+  const _fru = new THREE.Frustum(), _mv = new THREE.Matrix4();
+  function pasoViaje(dt, ahora) {
+    const v = viaje, raiz = cuerpo.raiz; if (!v.plan) prepararViaje();
+    v.t += dt; v.tC += dt; if (v.t >= v.T) { terminarViaje(true); return paso(0, ahora); }
+    const pl = v.plan, D = pl.D, a = v.actA, t = v.t - v.tf;
+    if (t < 0) { // termina la repetición hasta la postura de reposo
+      const p = v.pV = v.p0 + (v.pR - v.p0) * sua(v.t / v.tf); raiz.position.z = 0; cuerpo.posar(a.def.pose(p)); raiz.updateMatrixWorld(true); colocar(a, p, dt); raiz.position.z = -D; raiz.updateMatrixWorld(true);
+    } else {
+      raiz.position.z = 0; let e = pl.en(t); if (v.mez) { v.mez.t += dt; const k = v.mez.t / 0.4; if (k >= 1) v.mez = null; else e = taller.mezcla(v.mez.e, e, sua(k)); }
+      v.e = e; taller.poner(e); raiz.updateMatrixWorld(true); pl.cosas();
+      if (a.eq.obj && a.eq.tipo !== 'pila') for (const o of a.eq.manc ? a.eq.manc.map((m) => m.o) : [a.eq.obj]) o.actualizar(dt);
+    }
+    if (act.eq.obj) { if (act.eq.tipo === 'pila') act.eq.obj.actualizar(Math.max(0, act.def.subida(act.pR))); else for (const o of act.eq.manc ? act.eq.manc.map((m) => m.o) : [act.eq.obj]) o.actualizar(dt); }
+    // el músculo se apaga durante el camino
+    pulso += (0 - pulso) * Math.min(1, dt * 8); uPiel.uPulso.value = pulso; for (let id = 1; id < uPiel.uInt.value.length; id++) uPiel.uInt.value[id] *= Math.max(0, 1 - dt * 5);
+    if (avatarReal) avatarReal.mat.userData.dqs.uDQS.value = v.dqs0 + ((act.dqs || 0) - v.dqs0) * sua((t - pl.dA * 0.6) / Math.max(0.4, pl.Tw * 0.7));
+    for (const k in lineas) lineas[k].visible = false;
+    ['LeftFoot', 'RightFoot'].forEach((h, i) => { cuerpo.H[h].getWorldPosition(tmp); const s = sombrasPies[i]; s.position.set(tmp.x, 0.016, tmp.z + 0.06); s.material.opacity = 0.6 * Math.max(0, 1 - (tmp.y - 0.08) * 4); });
+    camaraViaje(dt);
+    // sala de fondo: entra al empezar y se va mientras se acomoda
+    v.gk = Math.min(1, v.gk + dt / 0.8); gim.ver(Math.min(v.gk, (v.T - 0.05 - v.t) / 0.9));
+    // cada máquina aparece o desaparece fuera de cuadro
+    camara.updateMatrixWorld(); _fru.setFromProjectionMatrix(_mv.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse));
+    if (!v.verB && (!_fru.intersectsBox(v.caja) || t > pl.tw0 + 0.5)) v.verB = true;
+    if (v.verA && t > pl.tw0 + 0.8 && !_fru.intersectsBox(v.cajaA)) v.verA = false;
+    act.grupo.visible = v.verB; a.grupo.visible = v.verA; tapeteA.visible = v.verA; tapete.visible = v.verB;
+    const ver = estilo.etiqueta && etiqueta.textContent ? '1' : '0'; if (etiqueta.style.opacity !== ver) etiqueta.style.opacity = ver;
+  }
+  function camaraViaje(dt) {
+    const v = viaje, M = cuerpo.rig.M, c0 = v.cam0, P = cuerpo.H.Hips.getWorldPosition(tmp), fh = altoLibre() / H, asp = aspectoLibre(), tv = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * fh * 0.9;
+    const an = v.xAnt != null && dt > 0 ? [(P.x - v.xAnt[0]) / dt, (P.z - v.xAnt[1]) / dt] : [0, 0]; v.xAnt = [P.x, P.z];
+    const meta = V(P.x * 0.7 + an[0] * 0.12, M.altura * 0.53, P.z + an[1] * 0.12); if (!v.seg) v.seg = meta.clone(); else v.seg.lerp(meta, 1 - Math.exp(-dt * 5));
+    const az1 = asp > 0.95 ? 82 : 60, r1 = Math.max(M.altura * 1.2 / 2 / tv, 0.82 / (tv * asp)) + 0.2;
+    const tm = tomas[iToma], f = tm.auto ? encuadre(tm, asp, { az: tm.az, el: tm.el }, fh) : tm, objB = f.obj.isVector3 ? f.obj : V(...f.obj), rB = f.dist * (1 - 0.035 * act.pR), k = sua5(v.tC / 1.7), q = sua5((v.t - (v.T - 1.9)) / 1.9);
+    // si cambia la vista elegida a mitad de camino, el destino se desliza
+    if (!v.camB) v.camB = { az: f.az, el: f.el, r: rB, obj: objB.clone() }; else { const j = q > 0 ? 1 - Math.exp(-dt * 6) : 1; v.camB.az += giro(v.camB.az, f.az) * j; v.camB.el += (f.el - v.camB.el) * j; v.camB.r += (rB - v.camB.r) * j; v.camB.obj.lerp(objB, j); }
+    const b = v.camB, mix = (x, y, z) => { const m = x + (y - x) * k; return m + (z - m) * q; }, azK = c0.az + giro(c0.az, az1) * k;
+    cam.az = azK + giro(azK, b.az) * q; cam.el = mix(c0.el, 8, b.el); cam.dist = mix(c0.r, r1, b.r); cam.obj.copy(c0.obj).lerp(v.seg, k).lerp(b.obj, q);
+    if (zoomT > 0) { zoomT -= dt; off[0] = offT[0]; off[1] = offT[1]; ponerOff(); }
+    ponerCamara(cam.dist, 5 * k * (1 - q));
+  }
+  function terminarViaje(llego) {
+    const v = viaje; if (!v) return; viaje = null;
+    cuerpo.raiz.position.z = 0; const pR = act.pR || 0;
+    desmontar(v.actA); if (act.grupo) act.grupo.visible = true; tapeteA.visible = false; tapete.visible = true; gim.ver(0);
+    if (avatarReal && avatarReal.mat.userData.dqs) avatarReal.mat.userData.dqs.uDQS.value = act.dqs || 0;
+    // el mezclador recuerda valores de antes del camino y no reescribe lo que cree igual: se vuelve a enlazar desde cero
+    { const clip = act.accion.getClip(); mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz); act.accion = mixer.clipAction(clip); }
+    act.accion.reset().setLoop(THREE.LoopRepeat, Infinity).play(); act.accion.time = act.T.ciclo ? 0 : pR ? act.T.con : act.T.con + act.T.arriba + act.T.exc; mixer.update(0);
+    act.agFin = act.agMano = null; if (v.camB) { cam.dist /= reducido ? 1 : 1 - 0.035 * pR; } ponerFoco(0, true); // la cámara ya está en su sitio; si se cortó, se desliza hasta él
+    if (llego) desde = null; else irToma(iToma);
+  }
+  const prepararGimnasio = () => { if (gim || !vivo) return; gim = crearGimnasio(); escena.add(gim.grupo); gim.ver(1); renderer.compile(gim.grupo, camara, escena); gim.ver(0); };
   function seguir() {
     const activo = vivo && visible && !pausado && !document.hidden;
     if (activo && !raf) { t0 = performance.now(); raf = requestAnimationFrame(cuadro); }
     else if (!activo && raf) { cancelAnimationFrame(raf); raf = 0; }
   }
 
-  function desmontar() {
-    pesos.soltar();
-    quitarEquipo(act.eq);
-    act.props.removeFromParent(); liberar(act.props); act.fijo.removeFromParent(); liberar(act.fijo);
-    act.sombras.forEach((s) => { s.removeFromParent(); s.geometry.dispose(); s.material.dispose(); });
-    act = null;
+  function desmontar(a = act) {
+    if (a === act) pesos.soltar();
+    quitarEquipo(a.eq);
+    a.props.removeFromParent(); liberar(a.props); a.fijo.removeFromParent(); liberar(a.fijo);
+    a.sombras.forEach((s) => { s.removeFromParent(); s.geometry.dispose(); s.material.dispose(); });
+    if (a.grupo) a.grupo.removeFromParent();
+    if (a === act) act = null;
   }
   /* ---------- encuadre automático (avatar real): la cámara se aleja lo justo para que quepan el cuerpo y el equipo ---------- */
   let puntos = [];
@@ -738,15 +863,23 @@ export function crearMotor(cont, op = {}) {
     pedido = cfg;
     const def = defs[cfg.clip];
     if (!def) return false;
+    // en plena caminata el cuerpo está corrido hacia atrás: todo lo que se hornea y se mide aquí va en el origen
+    if (cuerpo.raiz.position.z) { cuerpo.raiz.position.z = 0; cuerpo.raiz.updateMatrixWorld(true); }
     const T = Object.assign({}, def.tempo, cfg.tempo || {});
     if (reducido) for (const k in T) T[k] *= 1.5;
     const clip = hornear(cfg.clip, def, T);
     const mismo = act && act.cfg.clip === cfg.clip;
+    // v260: si se está viendo la escena, el avatar camina hasta la otra máquina; si no (o con «reducir movimiento»), cambio directo
+    const camina = !mismo && op.viaje && !reducido && act && cuerpo.real && act.def.nuevo && def.nuevo && (op.viaje === 'siempre' || (visible && !pausado && !document.hidden));
+    if (!mismo && viaje && !camina) terminarViaje();
     if (!mismo) {
-      // otro montaje: fundido breve del lienzo y cambio limpio
-      canvas.classList.add('cambio');
-      setTimeout(() => canvas.classList.remove('cambio'), 60);
-      if (act) desmontar();
+      let previo = null;
+      if (camina) { pesos.soltar(); previo = act; previo.tAcc = act.accion.time; act = null; } else {
+        // otro montaje: fundido breve del lienzo y cambio limpio
+        canvas.classList.add('cambio');
+        setTimeout(() => canvas.classList.remove('cambio'), 60);
+        if (act) desmontar();
+      }
       mixer.stopAllAction();
       const accion = mixer.clipAction(clip);
       accion.reset().setLoop(THREE.LoopRepeat, Infinity).play();
@@ -760,17 +893,21 @@ export function crearMotor(cont, op = {}) {
       // DQS (volumen) en los ejercicios libres; skinning lineal donde el cuerpo se apoya en algo acolchado (asiento, banco,
       // almohadilla: material «tapiz») o en CLIPS_LBS: ahí la piel se comprime y con DQS el glúteo o el hombro se meten en él
       if (avatarReal && avatarReal.mat.userData.dqs) {
+        const dqs0 = avatarReal.mat.userData.dqs.uDQS.value;
         let tapiz = false;
         const ver = (o) => o && o.traverse((x) => { if (x.isMesh && x.material === mats.tapiz) tapiz = true; });
         ver(props); for (const x of act.eq.partes || []) ver(x.obj);
-        avatarReal.mat.userData.dqs.uDQS.value = def.dqs != null ? def.dqs : tapiz || CLIPS_LBS.has(cfg.clip) ? 0 : avatarReal.kDQS;
+        act.dqs = def.dqs != null ? def.dqs : tapiz || CLIPS_LBS.has(cfg.clip) ? 0 : avatarReal.kDQS;
+        avatarReal.mat.userData.dqs.uDQS.value = previo ? dqs0 : act.dqs;
       }
       if (cuerpo.real) medirPuntos(def);
       vistas = ['lado', 'frente', 'atras', 'arriba'].filter((k) => def.vistas[k]).map((k) => ({ k, t: NOMBRES_VISTA[k], ...def.vistas[k], auto: cuerpo.real }));
       tomas = vistas;
-      const t = tomas[0].auto ? encuadre(tomas[0], aspectoLibre(), { az: tomas[0].az, el: tomas[0].el }, altoLibre() / H) : tomas[0];
-      cam.az = t.az; cam.el = t.el; cam.dist = t.dist; cam.obj.copy(t.obj.isVector3 ? t.obj : V(...t.obj));
       iToma = 0; iVista = 0; tToma = 0; desde = null;
+      if (previo) empezarViaje(previo); else {
+        const t = tomas[0].auto ? encuadre(tomas[0], aspectoLibre(), { az: tomas[0].az, el: tomas[0].el }, altoLibre() / H) : tomas[0];
+        cam.az = t.az; cam.el = t.el; cam.dist = t.dist; cam.obj.copy(t.obj.isVector3 ? t.obj : V(...t.obj));
+      }
       pendientes.length = 0; pendientes.push(...vistas);
     } else {
       const accion = mixer.clipAction(clip);
@@ -778,29 +915,30 @@ export function crearMotor(cont, op = {}) {
       act.cfg = cfg; act.T = T;
     }
     focos = (cfg.focos || []).map((f) => ({ ...f }));
-    ponerFoco(0, true); // brilla el músculo principal
+    if (!viaje) ponerFoco(0, true); // brilla el músculo principal (con caminata, al llegar)
     pintarTira();
     aplicarNivel(nivel);
     aplicarCarga();
     seguir();
+    if (op.viaje && cuerpo.real && !reducido && !gim) setTimeout(prepararGimnasio, 2500); // la sala se arma y se compila con el ejercicio ya en marcha
     return true;
   }
 
   return {
-    _dbg: { escena, camara, renderer, get cuerpo() { return cuerpo; }, get defs() { return defs; }, composer, get act() { return act; }, get piel() { return uPiel; }, get avatar() { return avatarReal; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; } },
+    _dbg: { escena, camara, renderer, get cuerpo() { return cuerpo; }, get defs() { return defs; }, composer, get act() { return act; }, get piel() { return uPiel; }, get avatar() { return avatarReal; }, get cam() { return cam; }, get toma() { return [iToma, tToma, !!desde]; }, get viaje() { return viaje; }, get gim() { return gim; }, terminarViaje: () => terminarViaje() },
     ejercicio,
-    carga(c) { carga = c; aplicarCarga(); },
+    carga(c) { carga = c; aplicarCarga(); if (viaje && viaje.B) viaje.B.pesar(); },
     estudio(b) { ESTUDIO.on = !!b; },
     estilo(e) { estilo = Object.assign(estilo, e); etiqueta.hidden = !estilo.etiqueta; aplicarCarga(); },
     pausar(b) { pausado = !!b; seguir(); },
     vista(i) { if (vistas[i]) ponerVista(i); },
     // v254 · peso en la animación: x, y en px dentro del lienzo
     peso: {
-      tocar: (x, y) => pesos.tocar(x, y),
+      tocar: (x, y) => (viaje ? null : pesos.tocar(x, y)),
       ancla: () => pesos.ancla(),
       placa: (x, y, arr) => pesos.placa(x, y, arr),
       paso: (v) => pesos.paso(v),
-      enfocar(o) { if (!pesos.enfocar(o)) return false; irToma(iToma); zoomT = 1; return true; },
+      enfocar(o) { if (viaje) terminarViaje(); if (!pesos.enfocar(o)) return false; irToma(iToma); zoomT = 1; return true; },
       soltar() { if (pesos.soltar() && tomas.length) { irToma(iToma); zoomT = 1; } }
     },
     reservar(el) { elReserva = el || null; medirReserva(); camara.updateProjectionMatrix(); },
@@ -819,16 +957,19 @@ export function crearMotor(cont, op = {}) {
     // vistas previas: avanza la animación a mano (sin requestAnimationFrame) para grabar cuadros exactos
     avanzar(dt) { if (act) paso(dt, performance.now()); renderer.info.reset(); composer.render(dt); },
     // vistas previas / revisión: fase exacta (0 estirado … 1 contraído, en la concéntrica) y toma de cámara libre
-    fase(p) { if (!act) return; const T = act.T; const pp = Math.min(1, Math.max(0, p)); act.accion.time = T.ciclo ? Math.min(pp, 0.9999) * duracion(T) : (Math.acos(1 - 2 * pp) / Math.PI) * T.con; act.accion.paused = false; mixer.update(0); paso(0, performance.now()); renderer.info.reset(); composer.render(0); },
+    fase(p) { if (!act) return; if (viaje) terminarViaje(); const T = act.T; const pp = Math.min(1, Math.max(0, p)); act.accion.time = T.ciclo ? Math.min(pp, 0.9999) * duracion(T) : (Math.acos(1 - 2 * pp) / Math.PI) * T.con; act.accion.paused = false; mixer.update(0); paso(0, performance.now()); renderer.info.reset(); composer.render(0); },
     toma(c) { tomas = [Object.assign({ auto: !c.dist }, c)]; iToma = 0; desde = null; },
     get avatar() { return cuerpo.real ? 'real' : 'maniqui'; },
+    get caminando() { return !!viaje; },
     destruir() {
       vivo = false;
       if (raf) cancelAnimationFrame(raf);
       ro.disconnect(); io.disconnect();
       document.removeEventListener('visibilitychange', alVisib);
       mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz);
+      if (viaje) quitarEquipo(viaje.actA.eq);
       if (act) quitarEquipo(act.eq);
+      if (gim) gim.liberar();
       if (avatarReal && !cuerpo.real) escena.add(avatarReal.raiz);
       if (cuerpo.real) escena.add(maniqui.raiz);
       escena.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); });

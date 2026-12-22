@@ -32,7 +32,7 @@
       if (op.ancho) { cont.style.width = op.ancho + 'px'; cont.style.height = op.alto + 'px'; }
       if (vistas.length > 1) { const t = document.createElement('div'); t.className = 'vista'; t.textContent = NOMBRES[v]; cont.append(t); }
       rej.append(cont);
-      const motor = m.crearMotor(cont, { calidadFija: true, avatar: op.avatar || null, alAvatar: (b) => ok(b) });
+      const motor = m.crearMotor(cont, { calidadFija: true, avatar: op.avatar || null, viaje: op.viaje ? 'siempre' : false, alAvatar: (b) => ok(b) });
       window.motores.push(motor);
       motor.pausar(true);
       motor.estilo({ discos: op.estilo || 'negro', etiqueta: true });

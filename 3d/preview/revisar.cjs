@@ -35,7 +35,7 @@ function revisarEnPagina(op) {
     const r = [];
     raiz.updateMatrixWorld(true);
     raiz.traverse((o) => {
-      if (!o.isMesh || !o.visible || o.isInstancedMesh) return;
+      if (!o.isMesh || !o.visible || o.isInstancedMesh || o.userData.adorno) return;
       let vis = true, ap = !!o.userData.apoyo, ct = !!o.userData.contacto; o.traverseAncestors((a) => { if (a.visible === false) vis = false; if (a.userData.apoyo) ap = true; if (a.userData.contacto) ct = true; }); if (!vis || ct) return;
       const tp = ap ? 'mueble' : tipo, mrg = ap ? Math.max(margen, 0.018) : margen;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
@@ -189,7 +189,7 @@ function revisarEnPagina(op) {
       if (!(G.L && G.R && G.L.distanceTo(G.R) < 0.1)) for (const k in G) {
         let dm = 9;
         for (const o of [act.props, ...(eq.partes || []).map((x) => x.obj), ...(eq.manc || []).map((x) => x.o.grupo), eq.obj && eq.obj.grupo]) if (o) o.traverse((x) => {
-          if (!x.isMesh || !x.visible || x.isInstancedMesh) return;
+          if (!x.isMesh || !x.visible || x.isInstancedMesh || x.userData.adorno) return;
           if (!x.geometry.boundingBox) x.geometry.computeBoundingBox();
           const c = G[k].clone().applyMatrix4(x.matrixWorld.clone().invert()).clamp(x.geometry.boundingBox.min, x.geometry.boundingBox.max).applyMatrix4(x.matrixWorld);
           dm = Math.min(dm, c.distanceTo(G[k]));

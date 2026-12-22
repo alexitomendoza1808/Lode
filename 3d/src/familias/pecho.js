@@ -121,7 +121,7 @@ function press(o = {}) {
     piernas(p, A, M) { return piernasPostura(p, A, M, ang); },
     props(mats, A0, M) {
       const g = bancoPostura(mats, A0, M, ang);
-      if (!o.smith && !o.manc) g.add(rack(mats, ang > 0 ? A0.hombroM.z - 0.25 : -0.62));
+      if (!o.smith && !o.manc) { const yB = this.tray(1, anclasEn(this, 1), M).pos.y - 0.045; g.add(rack(mats, ang > 0 ? A0.hombroM.z - 0.25 : -0.62, Math.max(1.25, yB + 0.17), yB)); }
       if (o.smith) { const b0 = this.tray(0, A0, M).pos; g.add(smith(mats, b0.z, 2.1, 0)); }
       return g;
     },

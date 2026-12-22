@@ -32,7 +32,7 @@ export function maneralD(mats, ks, polo, largo = 0.13) {
     pz.push([new THREE.TorusGeometry(0.0125, 0.0034, 8, 20).rotateY(Math.PI / 2).translate(0, 0, LARGO_D - 0.008), mats.acero]);
     g.add(fundir(pz));
     const X = V(0, 0, 0), M = new THREE.Matrix4(), y = V(0, 0, 0), z = V(0, 0, 0);
-    return { obj: g, upd: (p, A, ag) => {
+    return { obj: g, suelta: true, upd: (p, A, ag) => { // suelta: al dejarlo, se recoge hacia la polea (caminata)
       const a = ag[k]; g.position.copy(a.grip); y.copy(a.eje).normalize();
       z.copy(polo(p, A, ag, k)).sub(a.grip); z.addScaledVector(y, -z.dot(y)); if (z.lengthSq() < 1e-6) z.copy(a.dir); z.normalize();
       if (y.dot(g.userData.y || y) < 0) y.negate(); (g.userData.y || (g.userData.y = V(0, 0, 0))).copy(y);
@@ -51,13 +51,13 @@ function cinta(c, a, e, n) {
 export function barraCorta(mats, largo = 0.5) {
   const m = cil(mats, 0.0145, largo, 20); m.rotation.z = Math.PI / 2;
   const g = new THREE.Group(); g.add(m); g.add(casquillo(mats));
-  return { obj: g, upd: (p, A, ag) => { g.position.copy(ag.L.grip).add(ag.R.grip).multiplyScalar(0.5); } };
+  return { obj: g, suelta: true, upd: (p, A, ag) => { g.position.copy(ag.L.grip).add(ag.R.grip).multiplyScalar(0.5); } };
 }
 export const casquillo = (mats, r = 0.0145) => fundir([[torno([[r, -0.03], [r + 0.004, -0.028], [r + 0.0065, -0.02], [r + 0.0065, 0.02], [r + 0.004, 0.028], [r, 0.03]], 22), mats.acero], ...[1, -1].map((s) => [torno([[r, -0.004], [r + 0.0052, -0.003], [r + 0.0052, 0.003], [r, 0.004]], 22).translate(s * 0.036, 0, 0), mats.goma])]);
 // triángulo de remo / jalón (agarre cerrado neutro): dos mangos paralelos a «sep» y las pletinas que suben a la argolla.
 // Los mangos van a lo largo de Z y la argolla queda en +Y (a «alto»)
 export function triangulo(mats, sep = 0.07, alto = 0.11, largo = 0.13) {
-  const g = new THREE.Group(), pz = [];
+  const g = new THREE.Group(), pz = []; g.userData.suelta = true;
   for (const s of [1, -1]) {
     const m = cil(mats, 0.016, largo); m.position.x = s * sep; m.rotation.x = Math.PI / 2; g.add(m);
     for (const z of [1, -1]) pz.push([tuboCurvo([V(s * sep, 0, z * largo / 2), V(s * sep, 0.012, z * largo / 2), V(s * sep * 0.86, alto * 0.42, z * largo * 0.36), V(s * 0.012, alto - 0.014, z * 0.01)], 0.0062, 16, 8), mats.acero]);
@@ -67,7 +67,7 @@ export function triangulo(mats, sep = 0.07, alto = 0.11, largo = 0.13) {
 }
 // barra de jalón ancha: recta en el centro y puntas inclinadas hacia abajo, con puños de goma
 export function barraJalonLux(mats, medio = 0.42, punta = 0.2, caida = 0.25) {
-  const g = new THREE.Group(), pz = [], c = Math.cos(caida), s0 = Math.sin(caida);
+  const g = new THREE.Group(); g.userData.suelta = true; const pz = [], c = Math.cos(caida), s0 = Math.sin(caida);
   pz.push([tuboCurvo([V(-medio - punta * c, -punta * s0, 0), V(-medio - 0.03 * c, -0.03 * s0, 0), V(-medio + 0.03, 0, 0), V(0, 0, 0), V(medio - 0.03, 0, 0), V(medio + 0.03 * c, -0.03 * s0, 0), V(medio + punta * c, -punta * s0, 0)], 0.0142, 40, 16, false, 0.2), mats.moleta]);
   for (const s of [1, -1]) { const a = V(s * (medio + punta * c * 0.99), -punta * s0 * 0.99, 0), d = V(s * c, -s0, 0); pz.push([cilindro(a.clone().addScaledVector(d, -0.01), a.clone().addScaledVector(d, 0.008), 0.018, 0.018, 18), mats.goma]); }
   pz.push([geoCaja(0.05, 0.03, 0.02, 0.006, 1).translate(0, 0.016, 0), mats.acero], [new THREE.TorusGeometry(0.0125, 0.0038, 8, 18).translate(0, 0.036, 0), mats.acero]);
@@ -81,7 +81,7 @@ const horquilla = (mats) => fundir([[torno([[0, -0.012], [0.017, -0.012], [0.019
 const tender = (m, a, b) => { m.position.copy(a).lerp(b, 0.5); m.scale.y = Math.max(0.005, a.distanceTo(b)); m.quaternion.setFromUnitVectors(Y, b.clone().sub(a).normalize()); };
 // del enganche a cada mano en línea recta, 6 cm más allá del puño
 export function cuerda(mats, enganche) {
-  const g = new THREE.Group(), T = [0, 1].map(() => { const m = trozo(mats); g.add(m); return m; }), B = [0, 1].map(() => { const b = tope(mats); g.add(b); return b; }), H = horquilla(mats); g.add(H);
+  const g = new THREE.Group(); g.userData.suelta = true; const T = [0, 1].map(() => { const m = trozo(mats); g.add(m); return m; }), B = [0, 1].map(() => { const b = tope(mats); g.add(b); return b; }), H = horquilla(mats); g.add(H);
   return { obj: g, upd: (p, A, ag) => {
     const e = enganche(p, A, ag), m = V(0, 0, 0); H.position.copy(e);
     ['L', 'R'].forEach((k, i) => { const h = ag[k].grip, d = h.clone().sub(e).normalize(), fin = h.clone().addScaledVector(d, 0.06); tender(T[i], e, fin); B[i].position.copy(fin); B[i].quaternion.setFromUnitVectors(Y, d.clone().negate()); m.add(d); });
@@ -90,7 +90,7 @@ export function cuerda(mats, enganche) {
 }
 // del enganche a cada puño, atravesándolo a lo largo de su eje, con el tope al final
 export function cuerdaPunos(mats, enganche) {
-  const g = new THREE.Group(), T = [0, 1, 2, 3].map(() => { const m = trozo(mats); g.add(m); return m; }), B = [0, 1].map(() => { const b = tope(mats); g.add(b); return b; }), H = horquilla(mats); g.add(H);
+  const g = new THREE.Group(); g.userData.suelta = true; const T = [0, 1, 2, 3].map(() => { const m = trozo(mats); g.add(m); return m; }), B = [0, 1].map(() => { const b = tope(mats); g.add(b); return b; }), H = horquilla(mats); g.add(H);
   const N = [0, 1].map(() => { const n = adorno(new THREE.Mesh(new THREE.SphereGeometry(0.0125, 12, 10), mats.trenza)); g.add(n); return n; });
   return { obj: g, upd: (p, A, ag) => {
     const e = enganche(p, A, ag), m = V(0, 0, 0); H.position.copy(e);

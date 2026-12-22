@@ -663,7 +663,7 @@ SPECS.pressBanca = {
   props(mats) {
     const g = new THREE.Group();
     const b = banco(mats, 1.22); b.position.z = -0.12; g.add(b);
-    g.add(rack(mats, -0.62));
+    g.add(rack(mats, -0.62)); // ganchos a la altura de siempre
     return g;
   },
   pies: [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]],

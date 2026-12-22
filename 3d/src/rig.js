@@ -236,7 +236,7 @@ export function crearRig(raiz, cfg) {
     let r = resolver(qM);
     // v255: muñeca natural. La mano cerrada gira alrededor del mango (el agarre no se mueve) hasta quedar en línea con el antebrazo: como
     // mucho ~38° hacia atrás y ~28° hacia la palma. Antes llegaba a 90° en los press, el hip thrust o el remo invertido
-    const kG = manos && m.eje && !m.fija ? Math.max(0, Math.min(1, ((m.cierre != null ? m.cierre : 1) - 0.6) / 0.3)) : 0;
+    const libre = m.fija === true ? 0 : 1 - (m.fija || 0), kG = manos && m.eje && libre > 0 ? libre * Math.max(0, Math.min(1, ((m.cierre != null ? m.cierre : 1) - 0.6) / 0.3)) : 0;
     if (kG > 0) {
       const q0 = qM.clone(), y0 = V(0, 1, 0).applyQuaternion(q0), z0 = V(0, 0, 1).applyQuaternion(q0);
       const tope = (x, a, b) => (x <= a ? x : a + (b - a) * (1 - Math.exp(-(x - a) / (b - a))));
@@ -306,8 +306,8 @@ export function crearRig(raiz, cfg) {
     fijar('Spine1', baseQ(sp.clone().add(ch), P.fwd.clone().add(cf)));
     const qC = baseQ(ch, cf);
     fijar('Spine2', qC);
-    fijar('Neck', baseQ(ch.clone().add(P.head.clone().normalize()), cf));
-    fijar('Head', baseQ(P.head, cf));
+    fijar('Neck', baseQ(ch.clone().add(P.head.clone().normalize()), P.headFwd ? cf.clone().add(P.headFwd) : cf));
+    fijar('Head', baseQ(P.head, P.headFwd || cf)); // v260: headFwd = hacia dónde mira (caminata)
     for (const [l, s, k] of LADOS) {
       const cl = (P.clav && P.clav[k]) || V(s, 0.1, -0.15);
       fijar(l + 'Shoulder', baseQ(cl.clone().normalize().applyQuaternion(qC), Z.clone().applyQuaternion(qC)));
@@ -337,6 +337,11 @@ export function crearRig(raiz, cfg) {
   function agarrar(l, grip, dirM, eje, polo, cierreM, radio, estira, fija) {
     brazo(l, l[0], { grip, dir: dirM, eje, cierre: cierreM, radio, estira, fija }, polo);
   }
+  // v260: brazo por giros locales (caminata: manos libres); los dedos se cierran como siempre
+  function brazoFK(l, k, qs, radio, cierreM) {
+    ['Arm', 'ForeArm', 'Hand'].forEach((h, i) => H[l + h].quaternion.copy(qs[i])); H[l + 'Arm'].updateMatrixWorld(true);
+    const w = H[l + 'Hand'].getWorldQuaternion(new THREE.Quaternion()); if (manos) manos.cerrar(l, k, w.clone().multiply(O[l + 'Hand'].clone().invert()), w, radio, cierreM != null ? cierreM : 1);
+  }
   // punto del agarre (centro del puño) de una mano en la pose actual
   function puntoAgarre(l, out = V(0, 0, 0)) {
     const h = H[l + 'Hand'];
@@ -346,7 +351,7 @@ export function crearRig(raiz, cfg) {
   }
   const huesos = [];
   raiz.traverse((o) => { if (o.isBone) huesos.push(o); });
-  return { raiz, H, huesos, M, posar, tronco, agarrar, puntoAgarre, conForma, G, formas, dedos, manos, extra };
+  return { raiz, H, huesos, M, posar, tronco, agarrar, brazoFK, puntoAgarre, conForma, G, formas, dedos, manos, extra };
 }
 
 function interp(f, x) {

@@ -98,7 +98,7 @@ function sentadilla(o = {}) {
     },
     // v252: abajo las rodillas siguen las puntas; al estirar las piernas el fémur rota hacia dentro y las rótulas miran casi al frente
     piernas(p) { const a = lerp(24, 7, suave(p)); return { pie: { L: pie(this.stance, 0, dirAng(22, -6)), R: pie(-this.stance, 0, dirAng(-22, -6)) }, rodilla: { L: dirAng(a, 0), R: dirAng(-a, 0) } }; },
-    props(mats) { const g = new THREE.Group(); if (!o.smith) g.add(rack(mats, -0.4, 1.5)); return g; },
+    props(mats, A0, M) { const g = new THREE.Group(); if (!o.smith) { const yB = this.barra(1, anclasEn(this, 1), M).pos.y - 0.035; g.add(rack(mats, -0.4, yB + 0.32, yB)); } return g; },
     pies: PIES, sombrasFijas: [[0, 0, 0, 0.5, 0.4, 0.5]], vistas: VB,
     rom: rodROM(62, 100)
   };
@@ -343,7 +343,7 @@ function hack(o = {}) {
       for (const s of [1, -1]) { const h = apoyo(caja(mats, 'tapiz', 0.09, 0.08, 0.2, 0, 0, 0, 0.03)); h.userData.s = s; g.add(h); }
       for (const s of [1, -1]) { const m = caja(mats, 'acero', 0.03, 0.03, 0.14, 0, 0, 0, 0.01); m.userData.s = s; m.userData.mango = true; g.add(m); }
       // v260: carro: dos travesaños detrás del respaldo con casquillos que corren por las guías
-      const gu = this.guias(), tr = [0, 1].map(() => { const c = caja(mats, 'marco', gu.x * 2 + 0.02, 0.045, 0.045, 0, 1, 0, 0.008); c.userData.tr = true; return c; }), cs = [1, -1].flatMap((s) => [0, 1].map((i) => { const c = corredera(mats, gu.u); c.userData.s = s; c.userData.i = i; return c; })), car = new THREE.Group(); car.add(...tr, ...cs);
+      const gu = this.guias(A0, M), tr = [0, 1].map(() => { const c = caja(mats, 'marco', gu.x * 2 + 0.02, 0.045, 0.045, 0, 1, 0, 0.008); c.userData.tr = true; return c; }), cs = [1, -1].flatMap((s) => [0, 1].map((i) => { const c = corredera(mats, gu.u); c.userData.s = s; c.userData.i = i; return c; })), car = new THREE.Group(); car.add(...tr, ...cs);
       return [{ obj: car, upd: (p, A) => {
         const nP = A.nPecho, b = A.pecho.clone().addScaledVector(nP, -(M.dzEspalda || 0.13) - 0.07);
         tr.forEach((t, i) => { const q = b.clone().addScaledVector(A.uPecho, i ? -0.28 : 0.08), s = q.clone().sub(gu.P).dot(gu.u), k = gu.P.clone().addScaledVector(gu.u, s); t.position.set(0, k.y, k.z); t.rotation.x = -gu.a; cs.filter((c) => c.userData.i === i).forEach((c) => c.position.set(c.userData.s * gu.x, k.y, k.z)); });
@@ -359,14 +359,14 @@ function hack(o = {}) {
       } }];
     },
     // guías: rectas paralelas al tronco, por detrás de la espalda, del bastidor hasta un marco trasero
-    guias() { const a = ang * RAD * 0.98, u = V(0, Math.cos(a), -Math.sin(a)), P = V(0, 1.0, -0.35); return { a, u, P, x: 0.32, bajo: P.clone().addScaledVector(u, -(P.y - 0.05) / u.y), alto: P.clone().addScaledVector(u, 0.95) }; },
+    guias(A0, M) { const a = ang * RAD * 0.98, u = V(0, Math.cos(a), -Math.sin(a)); let sale = 0; for (let dy = -0.45; dy <= 0.2; dy += 0.05) sale = Math.max(sale, M.espaldaZ(dy)); const P = A0.pecho.clone().setX(0).addScaledVector(V(0, Math.sin(a), Math.cos(a)), -(sale + (o.arco ? 0.19 : 0.125))); P.addScaledVector(u, (1 - P.y) / u.y); return { a, u, P, x: 0.32, bajo: P.clone().addScaledVector(u, -(P.y - 0.05) / u.y), alto: P.clone().addScaledVector(u, 0.95) }; },
     props(mats, A0, M) {
       const g = new THREE.Group();
       // plataforma inclinada: la cara de arriba pasa por las suelas; debajo, un soporte en cuña hasta la base
       const pl = apoyo(caja(mats, 'marco', 0.72, 0.04, 0.56, 0, 0, 0, 0.01)); pl.rotation.x = -inc * RAD; pl.position.copy(suela(0).addScaledVector(nP, -0.02)).add(V(0, 0, 0.04)); g.add(pl);
       const cu = caja(mats, 'marco', 0.6, 0.05, 0.42, 0, 0.05, zT + 0.02, 0.01); g.add(cu);
       for (const s of [1, -1]) { const pa = caja(mats, 'marco', 0.05, 0.16, 0.05, s * 0.3, 0.08, zT + 0.2, 0.005); g.add(pa); }
-      for (const s of [1, -1]) { const gu = this.guias(), b = gu.bajo, t = gu.alto, X = V(s * gu.x, 0, 0); { const q = tubo(mats, b.clone().add(X), t.clone().add(X), 0.022); q.material = mats.aceroMate; g.add(q); }
+      for (const s of [1, -1]) { const gu = this.guias(A0, M), b = gu.bajo, t = gu.alto, X = V(s * gu.x, 0, 0); { const q = tubo(mats, b.clone().add(X), t.clone().add(X), 0.022); q.material = mats.aceroMate; g.add(q); }
         g.add(caja(mats, 'marco', 0.06, t.y - 0.03, 0.06, s * gu.x, (t.y - 0.03) / 2 + 0.02, t.z - 0.02)); if (s > 0) g.add(caja(mats, 'marco', gu.x * 2 + 0.06, 0.06, 0.06, 0, t.y - 0.02, t.z - 0.02), viga(mats, V(0, 0.05, t.z - 0.02), V(0, 0.05, -1.05), 0.06, 0.05)); }
       g.add(caja(mats, 'marco', 0.8, 0.05, 1.6, 0, 0.025, -0.3));
       return g;

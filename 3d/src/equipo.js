@@ -264,6 +264,9 @@ export class Barra {
     // cuerpo de la barra para la revisión y los toques (no se dibuja: lo que se ve son las piezas de abajo)
     const x0 = o.cuernos || 0.655;
     const pz = [], eje = V3(1, 0, 0);
+    const cuerpoR = (a, b, r) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 12), mats.acero); m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(V3(0, 1, 0), b.clone().sub(a).normalize()); m.layers.set(1); m.userData.oculto = true; this.grupo.add(m); };
+    if (o.ez) { const q = [[0.655, 0], [0.31, 0], [0.255, 0.032], [0.175, -0.004], [0.12, 0.03], [0, 0.03]]; for (const s of [1, -1]) for (let i = 0; i < 5; i++) cuerpoR(V3(s * q[i][0], 0, q[i][1]), V3(s * q[i + 1][0], 0, q[i + 1][1]), 0.0145); } else if (!o.cuernos) cuerpoR(V3(-0.655, 0, 0), V3(0.655, 0, 0), 0.0145);
+    for (const s of [1, -1]) { cuerpoR(V3(s * x0, 0, 0), V3(s * (x0 + 0.415), 0, 0), 0.025); cuerpoR(V3(s * (x0 - 0.02), 0, 0), V3(s * x0, 0, 0), 0.039); }
     if (o.ez) {
       // ronda 3 #153: barra Z (EZ): tramo central con dos «uves» simétricas donde agarran las manos (agarre semisupino). v260: un solo tubo curvo
       const pts = [[0.655, 0], [0.31, 0], [0.255, 0.032], [0.175, -0.004], [0.12, 0.03]];
@@ -529,12 +532,13 @@ export function banco(mats, largo = 1.2, alto = 0.44, ancho = 0.29) {
   g.add(fundir(pz));
   return g;
 }
-export function rack(mats, z, alto = 1.25) {
-  const g = new THREE.Group(), pz = [];
+// yB: altura del centro de la barra apoyada en los ganchos
+export function rack(mats, z, alto = 1.25, yB = 1.0945) {
+  const g = new THREE.Group(), pz = [], dy = yB - 1.0945; g.userData.ganchos = { y: yB, z: z + 0.078 };
   for (const s of [1, -1]) {
     g.add(caja(mats, 'marco', 0.065, alto, 0.065, s * 0.56, alto / 2, z, 0.008));
-    g.add(caja(mats, 'marco', 0.05, 0.05, 0.11, s * 0.56, 1.045, z + 0.07, 0.008)); // gancho
-    pz.push([geoCaja(0.046, 0.012, 0.075, 0.004, 1).translate(s * 0.56, 1.074, z + 0.078), mats.acento], [geoCaja(0.05, 0.085, 0.014, 0.004, 1).translate(s * 0.56, 1.085, z + 0.127), mats.marco], [geoCaja(0.078, 0.11, 0.078, 0.005, 1).translate(s * 0.56, 1.05, z), mats.marco]);
+    g.add(caja(mats, 'marco', 0.05, 0.05, 0.11, s * 0.56, 1.045 + dy, z + 0.07, 0.008)); // gancho
+    pz.push([geoCaja(0.046, 0.012, 0.075, 0.004, 1).translate(s * 0.56, 1.074 + dy, z + 0.078), mats.acento], [geoCaja(0.05, 0.085, 0.014, 0.004, 1).translate(s * 0.56, 1.085 + dy, z + 0.127), mats.marco], [geoCaja(0.078, 0.11, 0.078, 0.005, 1).translate(s * 0.56, 1.05 + dy, z), mats.marco]);
     g.add(caja(mats, 'marco', 0.075, 0.045, 0.5, s * 0.56, 0.0245, z, 0.01));
   }
   g.add(caja(mats, 'marco', 1.05, 0.06, 0.06, 0, 0.36, z - 0.005, 0.01));
