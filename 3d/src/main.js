@@ -142,7 +142,7 @@ export function crearMotor(cont, op = {}) {
       if (ropa.length) {
         const cfgR = Object.assign({ altura: rig.M.altura }, CFG_AVATAR.piel, (rig.extra && rig.extra.piel) || {}, { ropa: true, normal: 0.12 }, (rig.extra && rig.extra.tela) || {});
         const matR = materialPielAvatar(ropa[0].material.normalMap, cfgR, ropa[0].material.emissiveMap, ropa[0].geometry);
-        for (const k of ['uInt', 'uCol', 'uPulso', 'uT', 'uCen', 'uEsc']) matR.userData.u[k] = mat.userData.u[k];
+        for (const k of ['uInt', 'uCol', 'uPulso', 'uT', 'uCen', 'uEsc', 'uMuslo', 'uMuslo2']) matR.userData.u[k] = mat.userData.u[k];
         conDQS(matR, kDQS);
         matR.userData.dqs.uDQS = mat.userData.dqs.uDQS; ropa.forEach((o) => { o.material.dispose(); o.material = matR; dqsCPU(o, mat.userData.dqs); });
       }
