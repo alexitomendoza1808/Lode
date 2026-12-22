@@ -32,8 +32,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 | `sw.js` | Service worker: caché por versión (`APP = 'lode-app-vNNN'`) y notificaciones. |
 | `secciones-lux.js/.css`, `secciones-datos.js`, `pulido.js/.css`, `estilo-glass.css`, `boton-liquido*.js`, `fondo-*.js`, `adn-*.js`, `inicio-hero.js` | Secciones y efectos visuales. |
 | `tecnica.js` | Técnica de cada ejercicio, con alias. |
-| `ejercicio3d.js` | Motor 3D **publicado para todos**, compilado de la v254. No se recompila ni se edita (va con `assets/3d/avatar.glb`). |
-| `ejercicio3d-v2.js` | **Compilado** de `3d/src` (v261): motor con los avatares nuevos, el equipo rediseñado y la caminata. Solo lo carga el creador (`nuevo3d()`). |
+| `ejercicio3d.js` | Motor 3D **publicado para todos**: fuentes de la v254 (commit `cf1a073`) + `3d/v254/pesos.patch` (pesos exactos, v262). No se edita a mano; cómo recompilarlo, en `3d/LEEME.md`. Va con `assets/3d/avatar.glb`. |
+| `ejercicio3d-v2.js` | **Compilado** de `3d/src` (v262): motor con los avatares nuevos, el equipo rediseñado y la caminata. Solo lo carga el creador (`nuevo3d()`). |
 | `3d/` | Fuente del 3D: `src/`, `avatar/` y `preview/` (sección 3). |
 | `assets/3d/` | `avatar.glb`, `avatar_prueba.glb` (hombre nuevo), `avatar_mujer.glb`, sus formas correctivas (`avatar_*.corr.bin`), `clips.glb` y `anatomia/` (modelo fuente con rig). |
 | `servidor/worker.js` | Cloudflare Worker `lode-avisos` con base de datos D1. |
@@ -46,6 +46,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
+- v262 (rama `claude/avatar4-prueba`): gimnasio con más de 30 máquinas distintas (solo el creador), **cualquier peso es posible** (placa o disco a medida), botón «Peso personalizado» y sin el aviso rojo (para todos). Ver «v262» en la sección 4.
 - v261 (publicada): caminata natural (captura de movimiento), media vuelta al cambiar de ejercicio en pleno camino, hombros, codos y glúteos sin deformarse, cuerpo con sus músculos definidos y cada cabeza muscular iluminada, y el gimnasio siempre de fondo. **Solo para el creador** (ver «v261» en la sección 4).
 - v260 (rama `claude/avatar4-prueba`): avatares nuevos (hombre y mujer), gimnasio 3D con caminata entre ejercicios y equipo rediseñado, **solo para el creador** (ver «v260» en la sección 4).
 - v259 (rama `claude/segundo-almacen`): lo que no cabe en localStorage va a IndexedDB (`RESP`, base `lode-respaldo`) y se recupera al abrir, antes de sincronizar.
@@ -55,8 +56,8 @@ Cada publicación sube **a la vez**:
 - v255 (rama `claude/telefono-1`): diseño de teléfono aprobado por Alejandro (`telefono.css`, condición contraria a la de `escritorio.css`): menos cajas, un solo estilo de título, azul y plata en Gráficas. `pulido.js`: el conteo de cifras lee números en español.
 - v254 (rama `claude/peso-3d`): el peso del entreno en vivo se cambia tocando el equipo en la animación («EL PESO SE CAMBIA EN LA ANIMACIÓN» en `index.html`: `abrirPeso`, `cerrarPeso`, `cambiarPeso`, `px`; capa `#pesoVivo`; clase `body.peso3d`). La cámara y la pila numerada están en `3d/src/pesos.js` (API `motor3d.peso`). Barra, mancuernas y discos: recuadro flotante con el teclado propio; polea y máquinas: se elige la placa. Las filas ya no tienen campo de peso (`.serie-peso` es texto). Al fusionar la rama del avatar hay que recompilar `ejercicio3d.js` con `pesos.js` incluido.
 - v253 (rama `claude/escritorio-2`): computadora por escenas (`escritorio.css`), `escritorio.js` nuevo (en `<head>`: mantiene las animaciones aunque Windows pida «reducir movimiento», con botón para quitarlas al pie de Perfil; barras de píldoras que se deslizan con rueda, arrastre y flechas) e inicio de sesión con usuario y código de recuperación. La cuenta se sincroniza entre dispositivos (sección «CUENTA EN VARIOS DISPOSITIVOS» de `index.html`): bloque cifrado en el dispositivo con una llave derivada del código, combinación de tres vías y ruta `/perfil/datos` (tabla `cuentas`) en el worker. Worker desplegado el 22 dic 2026. Se enciende en el teléfono en Editar perfil → «Usar mi cuenta en otros dispositivos».
-- `VERSION_APP` en `index.html` (ahora `'v261'`);
-- `APP` en `sw.js` (`'lode-app-v261'`).
+- `VERSION_APP` en `index.html` (ahora `'v262'`);
+- `APP` en `sw.js` (`'lode-app-v262'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar. El motor nuevo lleva además el sufijo `m261` en `cargarModulo3d()`, y sus GLB `VERSION_AVATARES`.
 
@@ -137,7 +138,11 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 | Pila | Lo que marca el pin |
 | Corporal | Lastre |
 
-- **Reparto de discos (`mejoresDiscos`):** busca la combinación por lado más cercana al objetivo sin pasarse y, a igualdad, con menos discos. Si no cuadra, avisa y en la barra solo se ve lo que sí se puede cargar; nunca un peso falso.
+- **Ningún peso es imposible (v262, pedido de Alejandro).** Se carga con lo de siempre y lo que falta va en una pieza a medida; no hay avisos de «no cuadra»:
+  - barra, Smith y máquinas de discos: `mejoresDiscos` busca la combinación por lado más cercana sin pasarse y con menos discos, y se añade un disco de acero con el resto. Menos que la barra = «Barra de 30 lb»;
+  - pila: las placas enteras se encienden y la siguiente es una placa clara más fina con el resto (53 lb con placas de 10 = 5 placas y una de 3). Si el peso no cabe en 20 placas, cada placa sube a la medida siguiente (`pasoDe`);
+  - mancuernas: si no es un múltiplo de 2,5 lb o 0,5 kg por mano, un disco pequeño en cada punta;
+  - disco suelto y kettlebell: del peso exacto.
 - **Inventario por defecto:**
   - kg: 25, 20, 15, 10, 5, 2,5 y 1,25;
   - lb: 45, 35, 25, 10, 5 y 2,5.
@@ -165,7 +170,14 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos** (en la app: Perfil → Acerca de): «Male Anatomy» de leofinearts, CC BY 4.0, modificado; avatares nuevos: hombre de varvarwork y mujer de ren752 (Sketchfab), CC BY 4.0, modificados. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v261, 22 dic 2026)
+## 4. Estado actual (v262, 22 dic 2026)
+
+**v262 (`claude/avatar4-prueba`): gimnasio variado y pesos exactos.** Pendiente del permiso de Alejandro para publicarla.
+- **Gimnasio** (`3d/src/gimnasio.js`, solo con los avatares nuevos): 29 máquinas nuevas (Smith, prensa, hack, extensión y curl de piernas, abductora, aductora, predicador, contractora, remos, glúteo, escaladora, bici…) repartidas por las cuatro paredes (`REPARTO`), para que desde cualquier vista se vean equipos distintos. Mismo estilo oscuro y mismo coste (53.500 triángulos).
+- **Pesos exactos** (para todos): `calcularCarga` devuelve `extra` (lo que va en la pieza a medida) y `paso` (peso de cada placa). Regla completa en la sección 3.
+- **«Peso personalizado»** (`#pvOtro`, `pesoPersonalizado()`): solo sale al cambiar el peso. En poleas y máquinas abre el teclado («Elegir en las placas» vuelve); en lo demás el teclado ya está y empieza de cero. Vale coma o punto y dos decimales.
+- **Fuera el aviso rojo** (`#e3dAviso`), en todas partes.
+- Lo anotado en libras vuelve tal cual al historial (`aLibras`): antes se redondeaba a media libra.
 
 **v261 (`claude/avatar4-prueba`): cuerpo, músculos y caminata de los avatares nuevos** (sigue solo para el creador, `nuevo3d()`). Detalle en `3d/avatar/v251/TRASPASO.md`.
 - **Caminata** (`3d/src/marcha.js`): el paso sale de capturas de movimiento reales (CMU, crédito en Acerca de). Si se cambia de ejercicio mientras camina, el avatar se da la vuelta y va a la máquina nueva desde donde está, las veces que haga falta.
@@ -398,7 +410,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - **Malla comprimida con meshopt y no Draco.** El decoder es más pequeño y más rápido.
 - **Animaciones procedurales con IK propio, en lugar de mocap.** Mixamo casi no tiene ejercicios de gimnasio. Las specs son independientes del avatar y el peso real manda: las manos siguen a la barra o al maneral en cada cuadro.
 - **Horneado a 40 poses por segundo o más.** Con 90 poses por repetición, la interpolación movía las piernas casi rectas.
-- **El dato de peso es el TOTAL** (ver la tabla de la sección 3). Si no cuadra con los discos, se avisa; nunca se muestra un peso falso.
+- **El dato de peso es el TOTAL** (ver la tabla de la sección 3) y siempre se dibuja exacto: lo que no cuadra con los discos o las placas va en una pieza a medida (v262).
 - **Cómo se reconoce al administrador:**
   - en el cliente, `esCreador()` = perfil público con usuario `alejandro_mendoza` y código de recuperación guardado;
   - el panel de estadísticas exige además la clave `X-Clave-Creador`, que el worker compara con el secreto `CLAVE_CREADOR` usando hash y tiempo constante, con un límite de 10 intentos fallidos por hora.

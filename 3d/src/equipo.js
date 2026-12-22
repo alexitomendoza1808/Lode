@@ -15,7 +15,7 @@ export function medidasDisco(k, unidad) {
   if (T[k]) return T[k];
   const ks = Object.keys(T).map(Number).sort((a, b) => a - b), min = ks[0], max = ks[ks.length - 1];
   if (k > max) { const [d, g, c] = T[max]; return [d, Math.min(0.08, g * k / max), c]; }
-  if (k < min) { const [d, g] = T[min], f = Math.sqrt(k / min); return [Math.max(0.1, d * f), Math.max(0.008, g * f), 0xa7adb5]; }
+  if (k < min) { const [d, g] = T[min], f = Math.sqrt(k / min); return [Math.max(0.13, d * f), Math.max(0.008, g * f), 0xa7adb5]; }
   let i = 0; while (ks[i + 1] < k) i++;
   const A = T[ks[i]], B = T[ks[i + 1]], t = (k - ks[i]) / (ks[i + 1] - ks[i]);
   return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, (t < 0.5 ? A : B)[2]];
@@ -96,10 +96,10 @@ class Cargador {
   }
   ponerCara(n, v, a) { // celda del atlas y opacidad de la cara del disco n
     if (!this.cara) return;
-    const oscuro = this.estilo === 'iwf' && ((v.color >> 16 & 255) * 0.3 + (v.color >> 8 & 255) * 0.59 + (v.color & 255) * 0.11) > 165;
+    const oscuro = v.esp || this.estilo === 'iwf' && ((v.color >> 16 & 255) * 0.3 + (v.color >> 8 & 255) * 0.59 + (v.color & 255) * 0.11) > 165;
     this.celda.setXY(n, v.kg ? atlasDiscos().celda(v.kg, v.u || 'kg', oscuro) : 0, v.kg && v.d > 0.12 ? a : 0);
   }
-  colorDisco(v) { return this.estilo === 'iwf' ? v.color : this.estilo === 'goma' ? 0x0f1012 : 0x1a1b1f; }
+  colorDisco(v) { return v.esp ? 0x99a3b3 : this.estilo === 'iwf' ? v.color : this.estilo === 'goma' ? 0x0f1012 : 0x1a1b1f; }
   // discos: [{d, g, color}] de dentro hacia fuera (por lado)
   poner(discos, animar = true) {
     if (ESTUDIO.on) return this.ponerEstudio(discos, animar);
@@ -111,8 +111,8 @@ class Cargador {
       x += d.g + 0.0015;
       for (const lado of [1, -1]) {
         const v = viejos.find((o) => !o.usado && o.lado === lado && o.i === i && o.d === d.d && o.g === d.g);
-        if (v) { v.usado = true; v.xObj = xc; v.color = d.color; v.kg = d.kg; v.u = d.u; nuevos.push(v); }
-        else nuevos.push({ i, lado, kg: d.kg, u: d.u, d: d.d, g: d.g, color: d.color, x: animar ? this.fin + 0.12 : xc, xObj: xc, e: animar ? 0.35 : 1, eObj: 1, usado: true });
+        if (v) { v.usado = true; v.xObj = xc; v.color = d.color; v.kg = d.kg; v.u = d.u; v.esp = d.esp; nuevos.push(v); }
+        else nuevos.push({ i, lado, kg: d.kg, u: d.u, esp: d.esp, d: d.d, g: d.g, color: d.color, x: animar ? this.fin + 0.12 : xc, xObj: xc, e: animar ? 0.35 : 1, eObj: 1, usado: true });
       }
     });
     viejos.forEach((v) => { if (!v.usado) { v.sale = true; v.xObj = this.fin + 0.14; v.eObj = 0; nuevos.push(v); } v.usado = false; });
@@ -145,8 +145,8 @@ class Cargador {
       for (const lado of [1, -1]) {
         // mancuerna (morph): se reutiliza el disco de esa posición aunque cambie de tamaño; barra: solo si es el mismo disco
         const v = viejos.find((o) => !o.usado && o.lado === lado && o.i === i && (this.morph || (o.d === d.d && o.g === d.g)));
-        if (v) { v.usado = true; v.xObj = xc; v.dObj = d.d; v.gObj = d.g; v.color = d.color; v.kg = d.kg; v.u = d.u; nuevos.push(v); continue; }
-        const n = { i, lado, kg: d.kg, u: d.u, d: d.d, g: d.g, dObj: d.d, gObj: d.g, color: d.color, x: xc, xObj: xc, e: 1, eObj: 1, a: 1, y: 0, z: 0, rot: 0, usado: true };
+        if (v) { v.usado = true; v.xObj = xc; v.dObj = d.d; v.gObj = d.g; v.color = d.color; v.kg = d.kg; v.u = d.u; v.esp = d.esp; nuevos.push(v); continue; }
+        const n = { i, lado, kg: d.kg, u: d.u, esp: d.esp, d: d.d, g: d.g, dObj: d.d, gObj: d.g, color: d.color, x: xc, xObj: xc, e: 1, eObj: 1, a: 1, y: 0, z: 0, rot: 0, usado: true };
         if (animar) { n.anim = 'entra'; n.a = 0; entran.push(n); }
         nuevos.push(n);
       }
@@ -348,14 +348,15 @@ export class Mancuerna {
     const u = new THREE.Vector3(0, 1, 0).applyQuaternion(q.clone().invert()); if (Math.hypot(u.y, u.z) < 0.35) return false;
     this.tapas.forEach((c) => { c.rotation.x = Math.atan2(u.z, u.y); }); return true;
   }
-  poner(kg, animar, texto) {
-    const w = Math.max(0, kg);
+  poner(kg, animar, texto, extra = 0) { // extra: kilos que se salen de una mancuerna de fábrica; van en un disco a medida en cada punta
+    const w = Math.max(0, kg - extra);
     const discos = [];
     if (w > 0) { // una cabeza por lado; el diámetro y el largo crecen con el peso
       const r = 0.05 + 0.055 * Math.sqrt(Math.min(w, 50) / 50);
       discos.push({ d: 2 * r, g: Math.min(0.12, Math.max(0.028, 0.018 + w * 0.0026)), color: 0x1a1a1c });
+      if (extra > 0) discos.push({ d: Math.max(0.082, 1.3 * r), g: 0.011, color: 0xa7adb5, esp: true });
     }
-    const t = texto != null ? texto : String(Math.round(w * 100) / 100).replace('.', ',');
+    const t = texto != null ? texto : String(Math.round(kg * 100) / 100).replace('.', ',');
     if (t !== this.txt) { this.txt = t; this.num.poner(t); }
     this.carga.poner(discos, animar);
     this.txObj = this.carga.borde + 0.005;
@@ -419,13 +420,11 @@ export class DiscoSuelto {
     this.carga = { lista: [] };
     this.poner(10);
   }
-  poner(kg) {
-    const ks = Object.keys(DISCO_KG).map(Number).sort((a, b) => a - b);
-    const k = ks.find((x) => x >= kg - 1e-6) || ks[ks.length - 1];
-    const [d, gr] = DISCO_KG[k];
+  poner(kg, peso = kg, u = 'kg') { // el disco es del peso exacto, en su unidad
+    const [d, gr] = medidasDisco(peso, u);
     this.r = d / 2; this.g = gr;
     for (const m of [this.cuerpo, this.canto, this.buje, this.cara]) m.scale.set(gr, d / 2, d / 2);
-    this.celda.setXY(0, atlasDiscos().celda(k, 'kg', false), Math.abs(k - kg) < 0.01 ? 1 : 0); this.celda.needsUpdate = true; // sin número si el disco dibujado no es exactamente ese peso
+    this.celda.setXY(0, peso > 0 ? atlasDiscos().celda(peso, u, false) : 0, peso > 0 ? 1 : 0); this.celda.needsUpdate = true;
     this.carga.lista = [{ lado: 0, x: 0, d, g: gr }];
   }
   actualizar() { return false; }
@@ -434,6 +433,7 @@ export class DiscoSuelto {
 }
 
 /* ---------- pila de placas con pin; las placas elegidas suben con el cable ---------- */
+const PLACA_ON = new THREE.Color(3.4, 6.2, 13), PLACA_OFF = new THREE.Color(1, 1, 1), EXTRA_ON = new THREE.Color(14, 19, 25), EXTRA_OFF = new THREE.Color(11, 12, 14);
 export class Pila {
   constructor(mats, pos, nPlacas = 20) {
     const g = geos();
@@ -441,7 +441,8 @@ export class Pila {
     this.grupo.position.copy(pos);
     this.n = nPlacas; this.alto = 0.03; this.base = 0.1;
     this.geoPlaca = geoCaja(0.32, 0.027, 0.15, 0.005, 1);
-    this.placas = new THREE.InstancedMesh(this.geoPlaca, mats.placa, nPlacas);
+    this.placas = new THREE.InstancedMesh(this.geoPlaca, mats.placa, nPlacas + 1); // la última es la placa a medida
+    this.iE = -1; this.hE = this.hObj = 0; this.hRef = this.alto; this.tenir();
     this.placas.frustumCulled = false;
     this.placas.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.grupo.add(this.placas);
@@ -458,30 +459,42 @@ export class Pila {
     this.sel = 0; this.subida = 0;
     this.poner(0);
   }
-  topY() { return this.base + this.n * this.alto; }
-  poner(sel) { this.sel = Math.max(0, Math.min(this.n, sel)); if (!ESTUDIO.on || this.selF == null) this.selF = this.sel; }
+  topY() { return this.base + this.n * this.alto + this.hE; }
+  /* v262 · cualquier peso: extra = lo que falta para llegar al peso exacto. Va en una placa más, hecha a medida, justo debajo de las
+     enteras (53 lb con placas de 10 = cinco de 10 y una de 3); su grosor depende de cuánto pesa. paso = peso de cada placa entera */
+  poner(sel, extra = 0, paso = 0) {
+    this.sel = Math.max(0, Math.min(this.n, sel)); this.paso = paso; this.extra = extra > 0 ? extra : 0;
+    this.hObj = this.extra ? this.alto * (0.55 + 0.4 * Math.min(1, extra / (paso || extra))) : 0; if (this.hObj) this.hRef = this.hObj;
+    if (this.extra && this.iE !== this.sel) { this.iE = this.sel; this.hE = 0; }
+    if (!ESTUDIO.on) this.hE = this.hObj;
+    if (!ESTUDIO.on || this.yP == null) this.yP = this.yPin();
+  }
+  yPlaca(i) { return this.base + (this.n - 1 - i) * this.alto + this.alto / 2 + (i < this.iE ? this.hE : 0); } // i = 0 es la placa de arriba
+  yExtra() { return this.base + (this.n - this.iE) * this.alto + this.hE / 2; }
+  yPin() { return this.extra ? this.yExtra() : this.sel ? this.yPlaca(this.sel - 1) : this.topY() + this.alto / 2; }
+  // color de cada placa: on = cuántas van encendidas al cambiar el peso; null = como siempre. La placa a medida es de acero
+  tenir(on = null) {
+    for (let i = 0; i < this.n; i++) this.placas.setColorAt(i, on != null && i < on ? PLACA_ON : PLACA_OFF);
+    this.placas.setColorAt(this.n, on != null ? EXTRA_ON : EXTRA_OFF); this.placas.instanceColor.needsUpdate = true;
+  }
   actualizar(subida) {
     this.subida = subida;
-    // estudio: el pin sale, viaja a la placa nueva y vuelve a entrar
+    // estudio: el pin sale, viaja a la placa nueva y vuelve a entrar; la placa a medida entra deslizándose por un lado
     const ahora = performance.now() / 1000, dt = Math.min(0.1, this.tPrev ? ahora - this.tPrev : 0); this.tPrev = ahora;
-    if (this.selF == null) this.selF = this.sel;
-    const lejos = Math.abs(this.sel - this.selF);
-    if (ESTUDIO.on) this.selF += (this.sel - this.selF) * suave(dt, 7); else this.selF = this.sel;
-    if (Math.abs(this.sel - this.selF) < 0.02) this.selF = this.sel;
-    const selVis = Math.round(this.selF), saca = ESTUDIO.on ? Math.min(1, lejos * 1.5) : 0;
-    for (let i = 0; i < this.n; i++) { // i = 0 es la placa de arriba
-      const y = this.base + (this.n - 1 - i) * this.alto + this.alto / 2 + (i < selVis ? subida : 0);
-      _o.position.set(0, y, 0); _o.scale.set(1, 1, 1); _o.updateMatrix();
-      this.placas.setMatrixAt(i, _o.matrix);
-    }
+    if (ESTUDIO.on) this.hE += (this.hObj - this.hE) * suave(dt, 9); if (!ESTUDIO.on || Math.abs(this.hObj - this.hE) < 2e-4) this.hE = this.hObj;
+    const yO = this.yPin(), lejos = Math.abs(yO - this.yP) / this.alto;
+    if (ESTUDIO.on) this.yP += (yO - this.yP) * suave(dt, 7); if (!ESTUDIO.on || lejos < 0.02) this.yP = yO;
+    const top0 = this.topY(), corte = this.yP - this.alto * 0.45, alguna = this.yP < top0, saca = ESTUDIO.on ? Math.min(1, lejos * 1.5) : 0, poner = (i, x, y, e) => { _o.position.set(x, y + (y > corte ? subida : 0), 0); _o.scale.set(1, e, 1); _o.updateMatrix(); this.placas.setMatrixAt(i, _o.matrix); };
+    for (let i = 0; i < this.n; i++) poner(i, 0, this.yPlaca(i), 1);
+    const hay = this.hE > 1e-4; this.placas.count = this.n + (hay ? 1 : 0); if (hay) poner(this.n, 0.26 * (1 - Math.min(1, this.hE / this.hRef)), this.yExtra(), this.hE / this.alto);
     this.placas.instanceMatrix.needsUpdate = true;
-    const top = this.topY() + (selVis > 0 ? subida : 0);
+    const top = top0 + (alguna ? subida : 0);
     this.tapa.position.set(0, top + 0.02, 0);
     this.vastago.position.set(0, top - 0.25, 0);
-    this.pin.visible = this.selF > 0.05;
-    if (this.pin.visible) this.pin.position.set(0.12 + saca * 0.09, this.base + (this.n - Math.max(1, this.selF)) * this.alto + this.alto / 2 + (selVis > 0 ? subida : 0), 0.0);
+    this.pin.visible = this.yP < top0 + this.alto * 0.45;
+    if (this.pin.visible) this.pin.position.set(0.12 + saca * 0.09, this.yP + (alguna ? subida : 0), 0.0);
   }
-  arriba(out) { return out.set(0, this.topY() + (this.sel > 0 ? this.subida : 0) + 0.04, 0).add(this.grupo.position); }
+  arriba(out) { return out.set(0, this.topY() + (this.sel > 0 || this.extra ? this.subida : 0) + 0.04, 0).add(this.grupo.position); }
   ancla(out) { return out.set(0.2, this.topY() + 0.06, 0).add(this.grupo.position); }
   dispose() { this.placas.dispose(); this.geoPlaca.dispose(); this.tapa.geometry.dispose(); }
 }

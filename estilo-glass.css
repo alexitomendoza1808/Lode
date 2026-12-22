@@ -1024,7 +1024,7 @@ html body.estudio:not(#_) .est-escena.est-cubierta :is(.est-pie, .est-lado, .e3d
 
 /* --- receta de cristal líquido --- */
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .estudio-raiz :is(.est-ico, .e3d-aj-btn, .unidad-sel, .e3d-etiqueta, .serie-num, .serie-fila input, .est-ok, .est-borrar, .est-boton,
-  .chips-ej button, .est-caja, .e3d-panel, .e3d-panel button, .caja.coach, .vivo-ajustes > summary, .e3d-aviso),
+  .chips-ej button, .est-caja, .e3d-panel, .e3d-panel button, .caja.coach, .vivo-ajustes > summary),
 html body:not(#_):not(#__):not(#___) #teclado :is(button, .tc-cab) {
   border: 0 !important; color: #eef0f4;
   background: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .035) 42%, rgba(255, 255, 255, .012) 62%, rgba(255, 255, 255, .08) 100%), rgba(12, 13, 17, .28) !important;
@@ -1084,8 +1084,6 @@ html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-nombre small { color: v
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .e3d-tecnica > span { color: var(--v-azul-t) !important; text-shadow: 0 0 10px rgba(var(--v-azul), .7) !important; }
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .e3d-tecnica li::before { background: rgb(var(--v-azul)) !important; box-shadow: 0 0 6px rgba(var(--v-azul), .9) !important; }
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .e3d-etiqueta { color: #eef0f4 !important; border-radius: 999px !important; }
-html body:not(#_):not(#__):not(#___) #vistaEntrenar .estudio-raiz .e3d-aviso { color: #ffc2c7 !important;
-  box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .6), inset 0 0 0 1px rgba(var(--v-rojo), .45) !important; background: rgba(40, 8, 12, .6) !important; }
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .estudio-raiz .e3d-panel button[aria-pressed="true"] { color: #fff !important; box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .8), inset 0 0 0 1px rgba(var(--v-azul), .6) !important;
   background: rgba(var(--v-azul), .24) !important; }
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .estudio-raiz .caja.coach { border-left: 0 !important; }
@@ -1139,7 +1137,6 @@ html body.estudio:not(#_) .est-escena .est-velo { display: none; }
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .e3d-etiqueta { bottom: calc(11px + var(--ext, 0px)); }
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .est-slot .e3d-aj-btn { bottom: calc(12px + var(--ext, 0px)); }
 html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .e3d-tecnica { bottom: calc(64px + var(--ext, 0px)); }
-html body:not(#_):not(#__):not(#___) #vistaEntrenar .est-escena .e3d-aviso { bottom: auto; }
 /* el fondo de la página continúa el color del ambiente 3D (#121316) */
 html body.estudio:not(#_) #vistaEntrenar { background: #121316 !important; }
 html body.estudio:not(#_) { background: #121316; }
@@ -1331,6 +1328,10 @@ html body:not(#_):not(#__):not(#___) .pv-listo { align-self: center; flex: none;
 .pv-det { margin: 2px 8px 0 0; text-align: center; font: 500 .84rem/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #c3c9d4; }
 .pv-det.aviso { color: #ffc2c7; }
 .pv-paso { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 10px 8px 0 0; } .pv-paso:empty { display: none; }
+/* v262 · «Peso personalizado»: cualquier número, con decimales */
+html body:not(#_):not(#__):not(#___) .pv-otro { display: block; width: calc(100% - 8px); height: 40px; min-height: 0; margin: 10px 8px 0 0; padding: 0 14px; border: 0 !important; border-radius: 999px !important; font: 600 .9rem/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  letter-spacing: 0; text-transform: none; color: #fff !important; background: rgba(var(--v-azul), .26) !important; box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .5), inset 0 0 0 1px rgba(var(--v-azul), .45) !important; cursor: pointer; }
+.peso-vivo.pila.escribe .pv-caja { bottom: calc(var(--tec, 0px) + 12px); }
 /* sin 3D no hay acercamiento: se oscurece lo de detrás */
 .peso-vivo.sin3d { background: rgba(8, 9, 12, .55); }
 /* teclado dentro de este modo: sin su cabecera ni sus botones (el valor y ✓ están en el recuadro) */

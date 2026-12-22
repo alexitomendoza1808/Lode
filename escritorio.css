@@ -115,7 +115,6 @@ html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .e3d-etiqueta { filter: opacity(calc(1 - var(--k, 0) * 1.8)); }
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena.est-cubierta .e3d-etiqueta { visibility: hidden; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto :is(.tabs, #miniVivo) { visibility: visible; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro .e3d-aviso { position: static; margin: 0 0 10px; }
 /* sin 3D (mientras carga, o en un equipo que no lo admite): técnica y barra centradas, no a todo el ancho */
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .est-slot > :is(.como-fila, .vista-previa) { width: min(620px, calc(100vw - 180px)); margin: 0 0 0 max(116px, calc(var(--centro) - 310px)); padding: 0; box-sizing: border-box; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .est-slot > .como-fila { grid-template-columns: minmax(0, 1fr); padding-top: 120px; }
