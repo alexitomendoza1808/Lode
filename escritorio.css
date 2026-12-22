@@ -129,6 +129,12 @@ html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto :is(.tabs, #m
 html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips { flex-wrap: wrap; justify-content: center; margin: 0 calc((100% - min(1100px, 100vw - 300px)) / 2) 14px; padding: 4px 0 8px; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips::before, html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips::after { display: none; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro .e3d-aviso { position: static; margin: 0 0 10px; }
+/* sin 3D (mientras carga, o en un equipo que no lo admite): técnica y barra centradas, no a todo el ancho */
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .est-slot > :is(.como-fila, .vista-previa) { width: min(620px, calc(100vw - 180px)); margin: 0 0 0 max(116px, calc(var(--centro) - 310px)); padding: 0; box-sizing: border-box; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .est-slot > .como-fila { grid-template-columns: minmax(0, 1fr); padding-top: 120px; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .est-slot > .vista-previa { margin-top: 22px; padding: 14px; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena > .est-slot { position: absolute; inset: 0 0 calc(-1 * var(--asoma)) 0; padding: 0; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .est-slot > .como-fila { display: grid; }
 /* teclado en pantalla: al lado de las series, sin taparlas */
 html body:not(#_):not(#__):not(#___):not(#____) .teclado { left: auto; right: 22px; bottom: 22px; margin: 0; width: 272px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 26px; padding: 14px; }
 html body:not(#_):not(#__):not(#___):not(#____) .teclado.oculto { transform: translateY(calc(100% + 30px)); }
