@@ -90,7 +90,7 @@
       if (!mascara.complete || !mascara.naturalWidth || !W) return;
       // el nombre va centrado en el espacio libre entre lo tapado arriba y el botón de abajo
       const libre = Math.max(60, H - 108 - tapado), rel = mascara.naturalWidth / mascara.naturalHeight;
-      const ancho = Math.min(W * .74, 380, libre * .62 * rel), alto = ancho / rel;
+      const ancho = window.LODE_PC ? Math.min(W * .62, 860, libre * .92 * rel) : Math.min(W * .74, 380, libre * .62 * rel), alto = ancho / rel;
       const ox = (W - ancho) / 2, oy = tapado + libre * .5 - alto / 2;
       const paso = Math.max(1.1, ancho / 250); // puntos muy finos y muy juntos: casi no se nota que es una matriz
       const cw = Math.ceil(ancho / paso), ch = Math.ceil(alto / paso);
