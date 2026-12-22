@@ -69,10 +69,10 @@
     if (!nodo) return;
     var txt = nodo.nodeValue, m = txt.match(/^(\s*)([\d.,]+)(.*)$/);
     if (!m) return;
-    var limpio = m[2].replace(/,/g, ''), fin = parseFloat(limpio);
+    var limpio = m[2].replace(/\./g, '').replace(',', '.'), fin = parseFloat(limpio);
     if (!isFinite(fin) || fin === 0) return;
-    var dec = (limpio.split('.')[1] || '').length, miles = m[2].indexOf(',') >= 0, t0 = null, dur = Math.min(1100, 500 + Math.log10(fin + 1) * 220);
-    function fmt(v) { var s = v.toFixed(dec); return miles ? Number(s).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : s; }
+    var dec = (limpio.split('.')[1] || '').length, miles = m[2].indexOf('.') >= 0, t0 = null, dur = Math.min(1100, 500 + Math.log10(fin + 1) * 220);
+    function fmt(v) { var p = v.toFixed(dec).split('.'); return (miles ? p[0].replace(/\B(?=(\d{3})+$)/g, '.') : p[0]) + (p[1] ? ',' + p[1] : ''); } // números en español: 12.532.800 y 3,5
     function paso(t) {
       if (!nodo.isConnected) return;
       if (t0 === null) t0 = t;

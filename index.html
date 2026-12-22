@@ -2727,6 +2727,7 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 <link rel="stylesheet" href="secciones-lux.css">
 <link rel="stylesheet" href="pulido.css">
 <link rel="stylesheet" href="escritorio.css" media="(min-width: 960px) and (hover: hover) and (pointer: fine)">
+<link rel="stylesheet" href="telefono.css" media="not all and (min-width: 960px) and (hover: hover) and (pointer: fine)">
 <style id="estilo-catalogo">
 /* ==========================================================================
    v218 · Catálogo de ejercicios (hoja #hoja) y filas del editor de rutinas.
@@ -3529,7 +3530,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           </div>
           <div class="campo">
             <label for="pRestr">Alergias o preferencias</label>
-            <input type="text" id="pRestr" maxlength="200" placeholder="Ej. vegetariano, sin lactosa, alergia a nueces">
+            <input type="text" id="pRestr" maxlength="200" placeholder="Ej. vegetariano, sin lactosa">
           </div>
           <p class="error" id="errorPerfil" role="alert"></p>
           <button type="submit" class="btn-anotar">Calcular mis metas</button>
@@ -9171,7 +9172,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const tile = (etiqueta, valor, unidad) => {
       const t = el('div', null, 'marcador');
       const st = el('strong');
-      st.append(valor);
+      st.append(valor); st.style.setProperty('--n', String(valor).length); // telefono.css ajusta la cifra grande a su largo
       if (unidad) { st.append(' '); st.append(el('small', unidad)); }
       t.append(el('span', etiqueta), st);
       tiles.append(t);
@@ -11155,7 +11156,7 @@ void main(){
     const heroArriba = arribaDe(heroSec), heroAbajo = heroArriba + heroSec.offsetHeight, fb = arribaDe(fr) + fr.offsetHeight;
     let tope = innerHeight;
     if (tabs) { const t = innerHeight - (parseFloat(getComputedStyle(tabs).bottom) || 0) - tabs.offsetHeight; if (t > innerHeight * .5 && t < innerHeight) tope = t; }
-    const h = Math.round(Math.max(200, Math.min(600, tope - 14 - heroArriba - (fb - heroAbajo))));
+    const h = Math.round(Math.max(330, Math.min(600, tope - 14 - heroArriba - (fb - heroAbajo))));
     if (Math.abs(h - heroSec.offsetHeight) > 2) { heroSec.style.height = h + 'px'; if (heroLx && heroLx.ajustar) heroLx.ajustar(); }
   }
   window.addEventListener('resize', () => requestAnimationFrame(ajustarHero));
@@ -11836,7 +11837,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v254'; // igual que APP en sw.js
+  const VERSION_APP = 'v255'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
