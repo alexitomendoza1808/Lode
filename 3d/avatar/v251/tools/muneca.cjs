@@ -1,0 +1,12 @@
+// lo que atraviesa el suelo o flota: vértice más bajo de pies, manos y resto en cada ejercicio. AVATAR PARTE=i/n node tools/suelo.cjs [clips]
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'); const { cargaDemo } = require('__LODE__/3d/preview/carga.cjs');
+(async () => { const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const pag = await nav.newPage({ viewport: { width: 200, height: 200 } });
+  await pag.goto('http://localhost:8766/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d()); const vis = new Set(); let L = reg.lista.filter((e) => !vis.has(e.clip) && vis.add(e.clip)); if (process.argv[2]) L = L.filter((e) => process.argv[2].split(',').includes(e.clip));
+  const [PI, PN] = (process.env.PARTE || '0/1').split('/').map(Number); L = L.filter((_, i) => i % PN === PI);
+  await pag.evaluate((op) => window.preparar(op), { cfg: { clip: L[0].clip, focos: L[0].focos }, carga: cargaDemo(L[0]), avatar: process.env.AVATAR, vistas: [0], ancho: 200, alto: 200 });
+  for (const e of L) { const r = await pag.evaluate(([c, k]) => { const mo = window.motor; mo.ejercicio(c); mo.carga(k); const d = mo._dbg, rig = d.cuerpo.rig, H = rig.H, V3 = d.avatar.mallas[0].position.constructor, o = [];
+    const sk = d.avatar.mallas[0].skeleton;
+    for (const l of ['Left', 'Right']) for (const p of [0, 0.5, 1]) { mo.fase(p); d.escena.updateMatrixWorld(true); const P = (n) => H[l + n].getWorldPosition(new V3()); const f = P('Hand').sub(P('ForeArm')).normalize(); const i = sk.bones.indexOf(H[l + 'Hand']); const M4 = H[l + 'Hand'].matrixWorld.clone().multiply(sk.boneInverses[i]); const s = l === 'Left' ? 1 : -1; const dir = new V3(s, 0, 0).transformDirection(M4), palma = new V3(0, -1, 0).transformDirection(M4), lat = dir.clone().cross(palma);
+      const flex = Math.atan2(f.dot(palma) * -1, f.dot(dir)) * 57.3, desv = Math.asin(Math.max(-1, Math.min(1, f.dot(lat)))) * 57.3; o.push([l[0] + p, flex, desv]); }
+    return o; }, [{ clip: e.clip, focos: e.focos }, cargaDemo(e)]); const m = r.filter((x) => Math.abs(x[1]) > 55 || Math.abs(x[2]) > 38); if (m.length) console.log(e.clip, m.map((x) => x[0] + ' flex ' + x[1].toFixed(0) + ' desv ' + x[2].toFixed(0)).join(' | ')); }
+  await nav.close(); })().catch((x) => { console.error(x); process.exit(1); });

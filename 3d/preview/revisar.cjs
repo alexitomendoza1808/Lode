@@ -10,6 +10,7 @@
 //   7. (v208) barra por la cara: ningún punto de la cabeza dentro de una barra, mango o barra fija (también los muebles)
 //   9. (ronda 4) cable: la ruta del cable de la polea no pasa por la cabeza ni por el tronco (a menos de 6 mm de la piel)
 //   8. (v212) saltos de un fotograma: cambios bruscos de pose entre cuadros consecutivos y en el punto de bucle (huesos y equipo)
+//  10-13. (v255) nada bajo el suelo; tobillos del derecho y en rango; las palmas de apoyo tocan la superficie; ningún puño cerrado en el aire
 // Uso: node 3d/preview/revisar.cjs <salida.json> [SOLO=clip1,clip2] [GRUPO=pecho]
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -19,7 +20,7 @@ const out = process.argv[2] || 'revision.json';
 
 function revisarEnPagina(op) {
   const m = window.motor, d = m._dbg, act = d.act, def = act.def, rig = d.cuerpo.rig, H = rig.H;
-  const malla = rig.formas[0] || (() => { let o; d.cuerpo.raiz.traverse((x) => { if (x.isSkinnedMesh) o = x; }); return o; })();
+  const malla = rig.formas[0] || (() => { let o; d.cuerpo.raiz.traverse((x) => { if (x.isSkinnedMesh && !/^Ropa/.test(x.name) && !o) o = x; }); return o; })();
   const T = malla.position.constructor, Q = malla.quaternion.constructor;
   const v = new T(), w = new T();
   const g = malla.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, huesos = malla.skeleton.bones;
@@ -34,7 +35,7 @@ function revisarEnPagina(op) {
     const r = [];
     raiz.updateMatrixWorld(true);
     raiz.traverse((o) => {
-      if (!o.isMesh || !o.visible || o.isInstancedMesh) return;
+      if (!o.isMesh || !o.visible || o.isInstancedMesh || o.userData.adorno) return;
       let vis = true, ap = !!o.userData.apoyo, ct = !!o.userData.contacto; o.traverseAncestors((a) => { if (a.visible === false) vis = false; if (a.userData.apoyo) ap = true; if (a.userData.contacto) ct = true; }); if (!vis || ct) return;
       const tp = ap ? 'mueble' : tipo, mrg = ap ? Math.max(margen, 0.018) : margen;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
@@ -64,7 +65,7 @@ function revisarEnPagina(op) {
   }
   const ang = (a, b, c) => { const u = a.clone().sub(b).normalize(), t = c.clone().sub(b).normalize(); return Math.acos(Math.max(-1, Math.min(1, u.dot(t)))) * 180 / Math.PI; };
   const P = (k) => H[k].getWorldPosition(new T());
-  const fases = [0, 0.15, 0.35, 0.5, 0.65, 0.85, 1];
+  const fases = window.__fases ? window.__fases : [0, 0.15, 0.35, 0.5, 0.65, 0.85, 1]; // FASES=0.6,0.7: probar más fases
   const angulos = {};
   for (const p of fases) {
     m.fase(p);
@@ -76,9 +77,23 @@ function revisarEnPagina(op) {
       const a = ag[k];
       if (!a || (a.cierre != null && a.cierre < 0.5)) continue;
       agarran.push(k);
-      const e = rig.puntoAgarre(k === 'L' ? 'Left' : 'Right').distanceTo(a.grip);
+      const gU = d.act.agUsado && d.act.agUsado[k] ? d.act.agUsado[k].grip : a.grip; // donde quedó el agarre de verdad (la barra se aparta del cuerpo)
+      const e = rig.puntoAgarre(k === 'L' ? 'Left' : 'Right').distanceTo(gU);
       medidas['agarre' + k] = Math.max(medidas['agarre' + k] || 0, +e.toFixed(3));
       if (e > 0.02) add({ tipo: 'agarre', que: 'mano ' + k, p, dist: +e.toFixed(3) });
+      // dedos de verdad: cada falange debe quedar pegada al mango (ni dentro ni flotando)
+      if (rig.manos && a.eje && (a.cierre == null || a.cierre >= 0.9)) { // con la mano entreabierta (rack, goblet) no se exige el cierre
+        const l = k === 'L' ? 'Left' : 'Right', eje = a.eje.clone().normalize(), r = rig.manos.ultimo[k];
+        const g0 = rig.puntoAgarre(l), dd = (b) => { const w = b.getWorldPosition(new T()).sub(g0); w.addScaledVector(eje, -w.dot(eje)); return w.length(); };
+        let dentro = 0, lejos = 0;
+        for (const d of ['Index', 'Middle', 'Ring', 'Pinky']) {
+          const c = rig.manos.cad[l][d];
+          for (const j of [1, 2, 3]) { const x = dd(c[j]) - r; if (x < 0.002) dentro = Math.max(dentro, +(0.002 - x).toFixed(3)); if (x > 0.03) lejos = Math.max(lejos, +x.toFixed(3)); }
+        }
+        medidas['dedos' + k] = Math.max(medidas['dedos' + k] || 0, lejos);
+        if (dentro) add({ tipo: 'dedos', que: 'falange dentro del mango ' + k, p, dist: dentro });
+        if (lejos) add({ tipo: 'dedos', que: 'dedos sin cerrar ' + k, p, dist: lejos });
+      }
     }
     // 2. colisiones
     const eq = act.eq;
@@ -104,9 +119,11 @@ function revisarEnPagina(op) {
     let cab = 0, cabDet = {};
     let pen = 0, penDet = {}, cara = 0, caraDet = {};
     const cuenta = {}, detalle = {};
+    let yMin = 0, nMin = 0;
     for (let n = 0; n < idx.length; n++) {
       const z = zona[n];
       malla.getVertexPosition(idx[n], v).applyMatrix4(malla.matrixWorld);
+      if (v.y < yMin) { yMin = v.y; nMin = n; }
       const agarrando = (z === 'manoL' && agarran.includes('L')) || (z === 'manoR' && agarran.includes('R'));
       for (const c of piezas) {
         if (agarrando && c.tipo === 'equipo') continue;
@@ -153,6 +170,32 @@ function revisarEnPagina(op) {
         if (dr.clone().normalize().dot(dE.clone().normalize()) > 0.97) rMax = Math.max(rMax, dr.length());
       }
       if (rMax && dE.length() < rMax - 0.025) add({ tipo: 'colision', que: 'codo ' + k + ' dentro del tronco', p, hueco: +(rMax - dE.length()).toFixed(3) });
+    }
+    // 10. (v255) nada del cuerpo por debajo del suelo (1,2 cm de margen: la piel se aplasta al apoyar)
+    {
+      if (yMin < -0.012) add({ tipo: 'suelo', que: hueso[nMin] + ' bajo el suelo', p, hueco: +(-yMin).toFixed(3) });
+    }
+    // 11. (v255) tobillo: el pie, del derecho y sin doblarse más de lo que da un tobillo (+: punta hacia la espinilla)
+    for (const l of ['Left', 'Right']) {
+      const iF = huesos.indexOf(H[l + 'Foot']), M4 = H[l + 'Foot'].matrixWorld.clone().multiply(malla.skeleton.boneInverses[iF]), sh = P(l + 'Foot').sub(P(l + 'Leg')).normalize();
+      const f = Math.atan2(-new T(0, 0, 1).transformDirection(M4).dot(sh), new T(0, -1, 0).transformDirection(M4).dot(sh)) * 180 / Math.PI;
+      if (f > 46 || f < -88) add({ tipo: 'tobillo', que: 'pie ' + l[0] + (Math.abs(f) > 95 ? ' del revés' : ' demasiado doblado'), p, angulo: Math.round(f) });
+    }
+    // 12. (v255) mano plana de apoyo: la palma llega a la superficie (antes flotaba hasta 19 cm)
+    for (const k of ['L', 'R']) { const a = ag[k]; if (!a || a.cierre !== -1) continue; const h = P((k === 'L' ? 'Left' : 'Right') + 'Hand').y - a.grip.y - rig.M.apoyo; if (Math.abs(h) > 0.02) add({ tipo: 'apoyo', que: 'mano ' + k + ' sin apoyar', p, dist: +h.toFixed(3) }); }
+    // 13. (v255) puño cerrado con algo dentro: equipo, asa o mueble a menos de 2 cm del centro del agarre (o la otra mano)
+    {
+      const G = {}; for (const k of ['L', 'R']) { const a = ag[k]; if (a && (a.cierre == null || a.cierre >= 0.9)) G[k] = rig.puntoAgarre(k === 'L' ? 'Left' : 'Right').clone(); }
+      if (!(G.L && G.R && G.L.distanceTo(G.R) < 0.1)) for (const k in G) {
+        let dm = 9;
+        for (const o of [act.props, ...(eq.partes || []).map((x) => x.obj), ...(eq.manc || []).map((x) => x.o.grupo), eq.obj && eq.obj.grupo]) if (o) o.traverse((x) => {
+          if (!x.isMesh || !x.visible || x.isInstancedMesh || x.userData.adorno) return;
+          if (!x.geometry.boundingBox) x.geometry.computeBoundingBox();
+          const c = G[k].clone().applyMatrix4(x.matrixWorld.clone().invert()).clamp(x.geometry.boundingBox.min, x.geometry.boundingBox.max).applyMatrix4(x.matrixWorld);
+          dm = Math.min(dm, c.distanceTo(G[k]));
+        });
+        if (dm > 0.025) add({ tipo: 'puno', que: 'mano ' + k + ' cerrada en el aire', p, dist: +dm.toFixed(3) });
+      }
     }
     // 5. ángulos
     const up = P('Neck').sub(P('Hips')).normalize();
@@ -215,7 +258,7 @@ function revisarEnPagina(op) {
     }
   }
   const resumen = {};
-  for (const ph of [0, 1]) for (const [k, a] of Object.entries(angulos[ph])) resumen[k + '@' + ph] = Math.round(a);
+  for (const ph of [0, 1]) for (const [k, a] of Object.entries(angulos[ph] || {})) resumen[k + '@' + ph] = Math.round(a);
   medidas.angulos = resumen;
   return { fallos, medidas };
 }
@@ -230,14 +273,16 @@ function revisarEnPagina(op) {
   let lista = reg.lista;
   if (process.env.SOLO) { const s = process.env.SOLO.split(','); lista = lista.filter((e) => s.includes(e.clip)); }
   if (process.env.GRUPO) lista = lista.filter((e) => e.grupo === process.env.GRUPO);
+  if (process.env.PARTE) { const [i, n] = process.env.PARTE.split('/').map(Number); lista = lista.filter((e, j) => j % n === i); } // PARTE=0/4: para correr en paralelo
   const vistos = new Set(); lista = lista.filter((e) => (vistos.has(e.clip) ? false : vistos.add(e.clip)));
   const res = [];
   for (const e of lista) {
     const carga = cargaDemo(e);
     if (carga.tipo === 'barra') carga.barra = e.e === 'B' ? 20 : 0;
-    await pag.goto(URL + '/3d/preview/index.html');
-    await pag.waitForFunction(() => window.preparar);
-    await pag.evaluate((op) => { window.__carga = op.carga; return window.preparar(op); }, { cfg: { clip: e.clip, focos: [] }, carga, avatar: '../../assets/3d/avatar.glb', vistas: [0], ancho: 200, alto: 200 });
+    await pag.goto(URL + '/3d/preview/index.html', { timeout: 240000 });
+    await pag.waitForFunction(() => window.preparar, null, { timeout: 240000 });
+    await pag.evaluate((op) => { window.__carga = op.carga; window.__fases = op.fases; return window.preparar(op); }, { cfg: { clip: e.clip, focos: [] }, carga, avatar: process.env.AVATAR || '../../assets/3d/avatar.glb', vistas: [0], ancho: 200, alto: 200, fases: process.env.FASES ? process.env.FASES.split(',').map(Number) : null });
+    if (process.env.DQS != null) await pag.evaluate((k) => { const a = window.motor._dbg.avatar; if (a && a.mat.userData.dqs) a.mat.userData.dqs.uDQS.value = k; }, +process.env.DQS);
     // el equipo termina de colocar los discos (animación de carga)
     await pag.evaluate(() => { for (let i = 0; i < 30; i++) window.motor.avanzar(0.05); });
     const r = await pag.evaluate(revisarEnPagina);

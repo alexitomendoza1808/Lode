@@ -53,7 +53,7 @@ export function crearPesos(k) {
   const HUESOS = ['Head', 'Spine2', 'Hips', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
   function despejada(centro, dirs, dist, blancos, estorban) {
     const act = k.act(), H = k.cuerpo().H, cuerpo = HUESOS.map((h) => H[h]).filter(Boolean).map((b) => b.getWorldPosition(V(0, 0, 0))).concat(estorban || []);
-    const obst = [act.props, ...(act.eq.partes || []).map((p) => p.obj)].filter(Boolean), ray = new THREE.Raycaster();
+    const obst = [act.props, ...(act.eq.partes || []).map((p) => p.obj)].filter(Boolean), ray = new THREE.Raycaster(); ray.layers.enableAll();
     let mejor = dirs[0], nota = -1e9;
     dirs.forEach((d, i) => {
       const u = d.clone().normalize(), cam = centro.clone().addScaledVector(u, dist);

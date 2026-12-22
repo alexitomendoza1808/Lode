@@ -1,0 +1,14 @@
+// puños cerrados sin nada dentro: distancia del agarre real a la pieza de equipo o mueble más cercana. AVATAR PARTE=i/n node tools/puno.cjs [clips]
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'); const { cargaDemo } = require('__LODE__/3d/preview/carga.cjs');
+(async () => { const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const pag = await nav.newPage({ viewport: { width: 200, height: 200 } });
+  await pag.goto('http://localhost:8766/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d()); const vis = new Set(); let L = reg.lista.filter((e) => !vis.has(e.clip) && vis.add(e.clip)); if (process.argv[2]) L = L.filter((e) => process.argv[2].split(',').includes(e.clip));
+  const [PI, PN] = (process.env.PARTE || '0/1').split('/').map(Number); L = L.filter((_, i) => i % PN === PI);
+  await pag.evaluate((op) => window.preparar(op), { cfg: { clip: L[0].clip, focos: L[0].focos }, carga: cargaDemo(L[0]), avatar: process.env.AVATAR, vistas: [0], ancho: 200, alto: 200 });
+  for (const e of L) { const r = await pag.evaluate(([c, k]) => { const mo = window.motor; mo.ejercicio(c); mo.carga(k); const d = mo._dbg, rig = d.cuerpo.rig, H = rig.H, V3 = d.avatar.mallas[0].position.constructor, o = [];
+    for (const p of [0, 0.5, 1]) { mo.fase(p); d.escena.updateMatrixWorld(true); const ag = d.act.def.agarres(p), eq = d.act.eq, G = {}; const objs = [d.act.props, ...(eq.partes || []).map((x) => x.obj), ...(eq.manc || []).map((x) => x.o.grupo)]; if (eq.obj && eq.obj.grupo) objs.push(eq.obj.grupo);
+      for (const k of ['L', 'R']) { const a = ag[k]; if (!a || (a.cierre != null && a.cierre < 0.9)) continue; G[k] = rig.puntoAgarre(k === 'L' ? 'Left' : 'Right'); }
+      for (const k in G) { let m = 9, nom = '-'; for (const ob of objs) if (ob) ob.traverse((x) => { if (!x.isMesh || !x.visible) return; const g = x.geometry; if (!g.boundingBox) g.computeBoundingBox(); const Ms = x.isInstancedMesh ? [...Array(x.count).keys()].map((i) => { const q = x.matrixWorld.clone(); x.getMatrixAt(i, q); return q.premultiply(x.matrixWorld); }) : [x.matrixWorld];
+          for (const M of Ms) { const q = G[k].clone().applyMatrix4(M.clone().invert()); const c = q.clone().clamp(g.boundingBox.min, g.boundingBox.max).applyMatrix4(M); const dd = c.distanceTo(G[k]); if (dd < m) { m = dd; nom = g.type; } } });
+        const juntas = G.L && G.R ? G.L.distanceTo(G.R) : 9; o.push([k + p, m, nom, juntas]); } }
+    return o; }, [{ clip: e.clip, focos: e.focos }, cargaDemo(e)]); const m = r.filter((x) => x[1] > 0.02 && x[3] > 0.1); if (m.length) console.log(e.clip, m.map((x) => x[0] + ' ' + (x[1] * 100).toFixed(1) + 'cm ' + x[2].replace('Geometry', '')).join(' | ')); }
+  await nav.close(); })().catch((x) => { console.error(x); process.exit(1); });

@@ -32,9 +32,10 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 | `sw.js` | Service worker: caché por versión (`APP = 'lode-app-vNNN'`) y notificaciones. |
 | `secciones-lux.js/.css`, `secciones-datos.js`, `pulido.js/.css`, `estilo-glass.css`, `boton-liquido*.js`, `fondo-*.js`, `adn-*.js`, `inicio-hero.js` | Secciones y efectos visuales. |
 | `tecnica.js` | Técnica de cada ejercicio, con alias. |
-| `ejercicio3d.js` | **Compilado** del módulo 3D. Se genera; no se edita a mano. |
+| `ejercicio3d.js` | Motor 3D **publicado para todos**, compilado de la v254. No se recompila ni se edita (va con `assets/3d/avatar.glb`). |
+| `ejercicio3d-v2.js` | **Compilado** de `3d/src` (v260): motor con los avatares nuevos, el equipo rediseñado y la caminata. Solo lo carga el creador (`nuevo3d()`). |
 | `3d/` | Fuente del 3D: `src/`, `avatar/` y `preview/` (sección 3). |
-| `assets/3d/` | `avatar.glb`, `clips.glb` y `anatomia/` (modelo fuente con rig). |
+| `assets/3d/` | `avatar.glb`, `avatar_prueba.glb` (hombre nuevo), `avatar_mujer.glb`, `cuadriceps.webp`, `clips.glb` y `anatomia/` (modelo fuente con rig). |
 | `servidor/worker.js` | Cloudflare Worker `lode-avisos` con base de datos D1. |
 
 **Rutas del worker.** `https://lode-avisos.alexitomendoza1808.workers.dev`, con estas rutas:
@@ -45,6 +46,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
+- v260 (rama `claude/avatar4-prueba`): avatares nuevos (hombre y mujer), gimnasio 3D con caminata entre ejercicios y equipo rediseñado, **solo para el creador** (ver «v260» en la sección 4).
 - v259 (rama `claude/segundo-almacen`): lo que no cabe en localStorage va a IndexedDB (`RESP`, base `lode-respaldo`) y se recupera al abrir, antes de sincronizar.
 - v258 (rama `claude/proteger-entrenos`): freno en la sincronización (`ctaPerdidos`): si a un dispositivo le faltan de golpe todos los datos de un tipo, o más del 30 % (10 o más), no se propaga como borrado; se recupera del otro lado.
 - v257: los tres recuadros de Inicio vuelven a ser iguales y alineados en teléfono y computadora (se conserva el título legible).
@@ -52,10 +54,10 @@ Cada publicación sube **a la vez**:
 - v255 (rama `claude/telefono-1`): diseño de teléfono aprobado por Alejandro (`telefono.css`, condición contraria a la de `escritorio.css`): menos cajas, un solo estilo de título, azul y plata en Gráficas. `pulido.js`: el conteo de cifras lee números en español.
 - v254 (rama `claude/peso-3d`): el peso del entreno en vivo se cambia tocando el equipo en la animación («EL PESO SE CAMBIA EN LA ANIMACIÓN» en `index.html`: `abrirPeso`, `cerrarPeso`, `cambiarPeso`, `px`; capa `#pesoVivo`; clase `body.peso3d`). La cámara y la pila numerada están en `3d/src/pesos.js` (API `motor3d.peso`). Barra, mancuernas y discos: recuadro flotante con el teclado propio; polea y máquinas: se elige la placa. Las filas ya no tienen campo de peso (`.serie-peso` es texto). Al fusionar la rama del avatar hay que recompilar `ejercicio3d.js` con `pesos.js` incluido.
 - v253 (rama `claude/escritorio-2`): computadora por escenas (`escritorio.css`), `escritorio.js` nuevo (en `<head>`: mantiene las animaciones aunque Windows pida «reducir movimiento», con botón para quitarlas al pie de Perfil; barras de píldoras que se deslizan con rueda, arrastre y flechas) e inicio de sesión con usuario y código de recuperación. La cuenta se sincroniza entre dispositivos (sección «CUENTA EN VARIOS DISPOSITIVOS» de `index.html`): bloque cifrado en el dispositivo con una llave derivada del código, combinación de tres vías y ruta `/perfil/datos` (tabla `cuentas`) en el worker. Worker desplegado el 22 dic 2026. Se enciende en el teléfono en Editar perfil → «Usar mi cuenta en otros dispositivos».
-- `VERSION_APP` en `index.html` (ahora `'v259'`);
-- `APP` en `sw.js` (`'lode-app-v252'`).
+- `VERSION_APP` en `index.html` (ahora `'v260'`);
+- `APP` en `sw.js` (`'lode-app-v260'`).
 
-Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar.
+Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar. El motor nuevo lleva además el sufijo `m260` en `cargarModulo3d()`, y sus GLB `VERSION_AVATARES`.
 
 ### Flujo de trabajo
 1. `git fetch` y comprobar `HEAD..origin/gh-pages` antes de hacer commit: otra sesión puede haber publicado.
@@ -66,7 +68,7 @@ Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es 
 ```bash
 cd 3d && npm install && npm run build
 ```
-Eso escribe `../ejercicio3d.js` con esbuild. En el contenedor de Claude, `npm i` dentro del repo puede estar bloqueado: instala las dependencias en el scratchpad y compila con el mismo comando de esbuild desde `3d/`, con `NODE_PATH=<scratchpad>/node_modules`.
+Eso escribe `../ejercicio3d-v2.js` con esbuild (`ejercicio3d.js` se queda como está hasta que el motor nuevo sea para todos). En el contenedor de Claude, `npm i` dentro del repo puede estar bloqueado: instala las dependencias en el scratchpad y compila con el mismo comando de esbuild desde `3d/`, con `NODE_PATH=<scratchpad>/node_modules`.
 
 ### Pruebas
 - **Herramienta:** Playwright con el Chromium preinstalado.
@@ -160,9 +162,15 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - `node 3d/preview/grabar.cjs <carpeta> 12 1` graba MP4, GIF y hoja de contacto de cada ejercicio en 4 vistas: lado, frente, atrás y arriba.
 - La galería de revisión es un artifact privado de Claude: «Revisión 3D LODE · ronda 4» (https://claude.ai/artifact/Y9DjpvT5DekW1mTpGifBKX), con numeración 1–174 y una nota por ejercicio corregido.
 
-**Créditos:** «Male Anatomy» de leofinearts, CC BY 4.0, modificado. El crédito está en `avatar.config.json` → `credito`.
+**Créditos** (en la app: Perfil → Acerca de): «Male Anatomy» de leofinearts, CC BY 4.0, modificado; avatares nuevos: hombre de varvarwork y mujer de ren752 (Sketchfab), CC BY 4.0, modificados. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v252, 22 dic 2026)
+## 4. Estado actual (v260, 22 dic 2026)
+
+**v260 (`claude/avatar4-prueba`): avatares nuevos y gimnasio 3D, en prueba para el creador.** Detalle y herramientas en `3d/avatar/v251/TRASPASO.md`.
+- `nuevo3d()` = creador y `localStorage 'lode.nuevo3d' !== '0'` (encendido por defecto; interruptor «Avatares nuevos y gimnasio 3D» en Perfil → Administrador). Con él se carga `ejercicio3d-v2.js`; los demás usuarios siguen con `ejercicio3d.js` y `avatar.glb`, sin ningún cambio. **Para abrirlo a todos:** que `nuevo3d()` devuelva `true`.
+- Avatar: ⚙ de la vista 3D → «Avatar: Hombre / Mujer» (`ajustes.v3d.avatar`; por defecto, el sexo del perfil). También cambia las vistas previas del catálogo (`carpetaPrevias()`).
+- **Caminata** (`3d/src/viaje.js`, `3d/src/gimnasio.js`; opción `viaje: true` del motor): al cambiar de ejercicio en el entreno en vivo, el avatar suelta el equipo, se levanta, camina por un gimnasio equipado y se acomoda en la máquina nueva en unos 5 s (entre 4,3 y 6,8 s según la distancia). Se puede interrumpir con otro cambio, y tocar el peso durante el camino la termina al momento. Sin caminata si el sistema pide «reducir movimiento».
+- **Equipo rediseñado** (`equipo.js`, `diseno.js`, `agarres.js`): barra, discos, mancuernas, bancos, racks, prensas, poleas y cada maneral.
 
 **v252 (`claude/escritorio`): diseño de computadora.** (v247–v251 son números usados por la rama del avatar, `claude/avatar4-prueba`.)
 - `escritorio.css` se carga solo con `(min-width: 960px) and (hover: hover) and (pointer: fine)`; la misma condición es `PC` en `index.html`. El celular no cambia.
@@ -338,7 +346,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - v216 (PR `claude/ronda5-fusiones`; incluye v215): ejercicios repetidos. Además de `FUSIONADOS`, `equivalenteCatalogo` une solo los nombres que son el mismo ejercicio escrito de otra forma (clave sin acentos, plurales, palabras vacías ni orden, con sinónimos de México) y con el mismo equipo; `FUSIONADOS_EQ` añade nombres comunes que solo se unen si el equipo coincide; `reg3dDe` y `tecnicaDe` buscan por el ejercicio unido; los propios repetidos se ocultan. En Perfil → Administrador, «Ejercicios repetidos» lista lo que queda suelto y lo une a mano (`lode.fusionesPropias.v1`).
 - v215 (rama `claude/animaciones-ronda5`, dentro del PR de v216): ronda 5, los 13 fallos conocidos corregidos (press de banca y variantes, pullover, cruce de poleas bajo, crunch en polea, pantorrilla sentado, flexiones y declinadas, hip thrust y abducción en máquina), dedos del pie en el rig y `3d/LEEME.md` actualizado.
 
-**Interruptor de administrador**: ya no hay. Desde v234–v237 el perfil, la búsqueda, el estudio y el 3D son para todos (`luxActivo()`, `estudioActivo()` y `avatarNuevo()` devuelven `true`). El worker sigue aceptando `publico3d` en `/config`, pero la app ya no lo usa.
+**Interruptor de administrador**: solo «Avatares nuevos y gimnasio 3D» (v260, `nuevo3d()`). Lo demás es para todos: desde v234–v237 el perfil, la búsqueda, el estudio y el 3D son para todos (`luxActivo()`, `estudioActivo()` y `avatarNuevo()` devuelven `true`). El worker sigue aceptando `publico3d` en `/config`, pero la app ya no lo usa.
 
 **Servidor**
 - El worker está al día con el repo (v253, desplegado el 22 dic 2026 con `/perfil/datos`). El anterior (v230) lo desplegó Claude el 12 dic 2026 con permiso de Alejandro, por la API de Cloudflare (entorno «lode», que tiene el token como secreto de red), conservando los bindings (`DB`, `CLAVE_CREADOR`, `VAPID_*`). Incluye `renombrar` (v220), índices y caché de la búsqueda (v222), el medio `foto` (v226) y `tema` (v230).
@@ -353,7 +361,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - **Fusiones de ejercicios:** las dudas («Dominadas lastradas», «Fondos» / «Fondos en paralelas») las resolvió Alejandro a mano desde la app (Administrador → «Catálogo de ejercicios»), el 12 dic 2026. Los cambios del catálogo viven en el servidor (`/config` → `catalogo`), no en `FUSIONADOS`.
 - **Entreno en vivo «estudio»**: publicado para todos en v236.
 - **Perfil público y búsqueda**: publicados para todos en v234.
-- **Avatares definitivos:** uno masculino y uno femenino. Hacen falta modelos con licencia comercial y rig de Mixamo; se cambian con `avatar.config.json` + `rehacer.sh` sin tocar las animaciones. Para el femenino hay que revisar medidas, agarres y zonas de músculo, y añadir un selector en la app.
+- **Avatares nuevos y gimnasio 3D (v260):** Alejandro los prueba en su iPhone. Si los aprueba: `nuevo3d()` → `true`, quitar el interruptor y retirar `ejercicio3d.js` y `avatar.glb`.
 - **Rendimiento del 3D en un iPhone real:** medirlo con el medidor de rendimiento de los ajustes ⚙ de la vista 3D, que solo ve el creador (`lode.fps3d`).
 
 ## 6. Reglas de trabajo de Alejandro

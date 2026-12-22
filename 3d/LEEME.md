@@ -1,6 +1,6 @@
 # Vista 3D de los ejercicios
 
-El código fuente está en `src/`. Se compila a `../ejercicio3d.js`, que la app carga con `import()` solo al abrir un ejercicio que tenga vista 3D. La carga inicial de la app no cambia.
+El código fuente está en `src/`. Se compila a `../ejercicio3d-v2.js`, que la app carga con `import()` solo al abrir un ejercicio que tenga vista 3D (la carga inicial no cambia) y solo para el creador (`nuevo3d()` en `index.html`). El resto de usuarios usa `../ejercicio3d.js`, el compilado de la v254, que no se toca: el motor nuevo solo enciende los músculos de los avatares nuevos.
 
 ```bash
 cd 3d && npm install && npm run build
@@ -17,7 +17,11 @@ En el contenedor de Claude, si `npm install` dentro del repo está bloqueado, in
   - Calidad adaptativa (primero baja el bloom y luego la resolución) y liberación de memoria.
   - Hornea cada spec en un `AnimationClip` con al menos 40 poses por segundo.
 - `src/pesos.js` (v254): cambiar el peso tocando el equipo: qué pieza se toca, acercamiento de cámara y pila con placas numeradas. API en `motor.peso` (`tocar`, `ancla`, `placa`, `paso`, `enfocar`, `soltar`).
-- `src/rig.js`: carga el avatar (`assets/3d/avatar.glb`, meshopt) y aplica las poses a cualquier rig de Mixamo.
+- `src/viaje.js` (v260): la caminata entre ejercicios. Planea la ruta (salir del equipo, girar, andar, llegar y acomodarse), los pasos con los pies clavados en el suelo, el braceo y la entrada a cada postura. `main.js` lo mueve con `empezarViaje`, `pasoViaje` y `terminarViaje`; se activa con `crearMotor(…, { viaje: true })`.
+- `src/gimnasio.js` (v260): el gimnasio que se ve durante la caminata (racks, poleas, mancuernero, espejos, luces). Se oculta al llegar.
+- `src/diseno.js` (v260): materiales y piezas comunes del equipo rediseñado. `src/agarres.js`: barras y manerales de polea, cuerda, asas y tobillera (`suelta: true` = pieza que el avatar deja al irse; `anilla()` = de dónde sale el cable).
+- `src/giro.js`: hueso auxiliar que reparte el giro del brazo y del muslo. `src/apoyo.js`: la barra no atraviesa el cuerpo (mide la piel ya posada). `src/dqs.js`: piel con cuaterniones duales. `src/manos.js`: forma de la mano en cada agarre.
+- `src/rig.js`: carga el avatar (`assets/3d/avatar_prueba.glb` o `avatar_mujer.glb`, meshopt) y aplica las poses a cualquier rig de Mixamo.
   - IK analítico de dos huesos para brazos y piernas, con `ejeEstable` para que el codo o la rodilla no giren de golpe cuando el polo se alinea con el hueso.
   - Los dedos se cierran alrededor del mango; el centro del puño sale de la malla real.
   - Pies: `pie.tobillo`, `pie.dir` y `pie.arriba`. Con `pie.punta` (y `pie.puntaArriba`) también se orientan los dedos del pie (`ToeBase`), por ejemplo para apoyar las puntas en las flexiones.
@@ -53,7 +57,7 @@ En `index.html`, `avatarNuevo()` decide qué se ve:
 - con el avatar nuevo (interruptor de administrador o `publico3d`), la app usa `registro3d()` de este módulo para los 174 ejercicios;
 - sin él, sigue el piloto antiguo: `REGISTRO_3D` de `index.html` (3 ejercicios) con el maniquí procedural.
 
-Si cambia el 3D, sube `VERSION_3D` en `index.html`: es el parámetro de caché de `ejercicio3d.js` y del avatar.
+Si cambia el motor nuevo, sube su sufijo (`m260`) en `cargarModulo3d()`; si cambian los GLB nuevos, `VERSION_AVATARES`. `VERSION_3D` es la caché del motor y el avatar de siempre.
 
 ## Revisión y vistas previas
 
@@ -62,3 +66,6 @@ Necesitan la app servida en `URL` (por defecto `http://localhost:8765`), Playwri
 - `node 3d/preview/revisar.cjs salida.json` (con `SOLO=clip1,clip2` o `GRUPO=pecho`): revisión automática de agarres, rangos articulares, colisiones con equipo y muebles, barra por la cara, cables que atraviesan el cuerpo, discos y saltos de un fotograma. Córrela después de cada cambio en animaciones.
 - `node 3d/preview/grabar.cjs <carpeta> 12 1`: graba un MP4 2×2 por ejercicio con las 4 vistas, una repetición con su tempo real y el peso de ejemplo del registro.
 - `preview/carga.cjs`: el peso de ejemplo de cada ejercicio convertido en la carga que recibe el motor (igual que `calcularCarga` de `index.html`).
+- Variables de `revisar.cjs`: `AVATAR=../../assets/3d/avatar_mujer.glb` elige el avatar y `PARTE=0/2` reparte los 174 clips entre varios procesos. Hay que pasarla con los dos avatares.
+- Piezas para la revisión: `userData.adorno` = la revisión la ignora; `userData.oculto` + `layers.set(1)` = pieza invisible que solo existe para la revisión.
+- Caminata, app y rendimiento: `viaje.cjs`, `interr.cjs`, `app.cjs` y `perf.cjs` en `avatar/v251/tools/` (uso en `avatar/v251/TRASPASO.md`).

@@ -23,6 +23,8 @@
   { "m": "oblicuos", "zona": "torso", "cara": "espalda", "h": [ 0.05, 0.2 ], "a": [ 0.5, 1.0 ], "fibra": [ 0.5, 1, 0 ] },
   { "m": "gluteos", "zona": "torso", "cara": "espalda", "h": [ -0.6, -0.02 ], "a": [ 0.08, 1.0 ], "fibra": [ 1, -1, 0 ] },
   { "m": "gluteos", "zona": "muslo", "t": [ -0.2, 0.2 ], "ang": [ 120, 250 ], "fibra": [ 1, -1, 0 ] },
+  { "m": "cuadriceps", "zona": "muslo", "t": [ 0.3, 0.95 ], "ang": [ -95, 20 ], "fibra": [ 0, 1, 0 ], "forzar": true },
+  { "m": "cuadriceps", "zona": "muslo", "t": [ 0.08, 0.3 ], "ang": [ -60, 20 ], "fibra": [ 0, 1, 0 ], "forzar": true },
   { "m": "aductores", "zona": "muslo", "t": [ 0.05, 0.75 ], "ang": [ -125, -45 ], "fibra": [ 0, 1, 0 ] },
   { "m": "cuadriceps", "zona": "muslo", "t": [ 0.08, 0.95 ], "ang": [ -45, 105 ], "fibra": [ 0, 1, 0 ] },
   { "m": "isquios", "zona": "muslo", "t": [ 0.15, 0.95 ], "ang": [ 105, 235 ], "fibra": [ 0, 1, 0 ] },

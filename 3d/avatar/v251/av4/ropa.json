@@ -1,0 +1,47 @@
+{
+ "short": {
+  "cintura": 0.062,
+  "caidaFrente": 0.02,
+  "dobladillo": 0.5,
+  "solape": 0.014,
+  "solapeBajo": 0.05,
+  "suelto": {
+   "entrepierna": 0.138,
+   "cadera": [
+    0.004,
+    0.0045,
+    0.0065,
+    0.009,
+    0.011
+   ],
+   "entra": 0.05,
+   "puente": 0.012,
+   "pernera": [
+    0.018,
+    0.01,
+    0.006,
+    0.018,
+    0.02,
+    0.02,
+    0.02,
+    0.018
+   ],
+   "abertura": [
+    0.013,
+    0.011,
+    100
+   ],
+   "pliegues": {
+    "frunce": 0.0045,
+    "caida": 0.008,
+    "tirantes": 0.009
+   },
+   "pesos": 24
+  },
+  "solapeDentro": 0.001
+ },
+ "pelvis": [
+  -0.075,
+  0.03
+ ]
+}

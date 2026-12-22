@@ -1,0 +1,9 @@
+// LODE · qué clips cambian entre dos compilaciones: A=url B=url AVATAR=… node tools/difspec.cjs  → lista «clip mm» (agarres y polos, 60 fases)
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'); const { cargaDemo } = require('__LODE__/3d/preview/carga.cjs');
+(async () => { const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const R = [];
+  for (const url of [process.env.A, process.env.B]) { const pag = await nav.newPage(); await pag.goto(url + '/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar);
+    const reg = await pag.evaluate(() => window.__m.registro3d()); const e = reg.lista[0], clips = [...new Set(reg.lista.map((x) => x.clip))];
+    await pag.evaluate((op) => window.preparar(op), { cfg: { clip: e.clip, focos: [] }, carga: cargaDemo(e), avatar: process.env.AVATAR, vistas: [0], ancho: 100, alto: 100 }); const o = {};
+    for (const c of clips) { const x = reg.lista.find((y) => y.clip === c); o[c] = await pag.evaluate(([cfg, carga]) => { const mo = window.motor; mo.ejercicio(cfg); mo.carga(carga); const d = mo._dbg.act.def, v = []; if (!d.agarres) return v; for (let i = 0; i <= 60; i++) { const g = d.agarres(i / 60); for (const k of ['L', 'R']) if (g[k] && g[k].grip) v.push(g[k].grip.x, g[k].grip.y, g[k].grip.z, ...(g[k].polo ? [g[k].polo.x * 0.1, g[k].polo.y * 0.1, g[k].polo.z * 0.1] : [0, 0, 0])); } return v; }, [{ clip: c, focos: [] }, cargaDemo(x)]).catch((er) => { console.error(c, String(er).slice(0, 120)); return []; }); }
+    R.push(o); await pag.close(); }
+  for (const c in R[0]) { const a = R[0][c], b = R[1][c] || []; let m = a.length === b.length ? 0 : 99; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); if (m > 1e-4) console.log(c, (m * 1000).toFixed(1)); } await nav.close(); })();

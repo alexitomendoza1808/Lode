@@ -2,22 +2,16 @@
 // pec deck, cruces de polea, press en máquina, flexiones y fondos. p = 0 estirado (abajo) … 1 contraído.
 import * as THREE from 'three';
 import {
+  altoPuntillas, enPuntillas,
   SPECS, V, n, lerp, suave, mano, pie, pieA, mir, enPecho, brazosP, brazoFK, brazoHacia, centro, tumbado, sentado, alturaBloqueo, anclasEn,
   banco, rack, caja, smith, smithGuia, paralelas, esterilla, cajon, palanca, polea, columnaPolea, VISTAS, TEMPO,
   apoyo, respaldo, largoTronco, dePie
 } from '../biblioteca.js';
+import { soportePolea, mangos, maneralD, brazoMaquina, yugo, leva, aColumna } from '../agarres.js';
 const RAD = Math.PI / 180;
 const qX = (g) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), g * RAD);
 const VT = { lado: { az: 62, el: 22 }, frente: { az: 12, el: 24 }, atras: { az: 200, el: 30 }, arriba: { az: 90, el: 72 } };
 const codosROM = (a = [45, 100], b = [155, 180]) => [{ art: 'codo', lado: 'L', p0: a, p1: b }, { art: 'codo', lado: 'R', p0: a, p1: b }];
-
-// mango suelto (polea, máquina): un cilindro en el puño a lo largo del agarre
-function mangos(mats, ks = ['L', 'R'], largo = 0.13) {
-  return ks.map((k) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, largo, 12), mats.acero);
-    return { obj: m, upd: (p, A, ag) => { const a = ag[k]; m.position.copy(a.grip); m.quaternion.setFromUnitVectors(V(0, 1, 0), a.eje); } };
-  });
-}
 
 /* ---------- postura en el banco: plano, inclinado (ang > 0, sentado y recostado) o declinado (ang < 0) ---------- */
 function postura(M, ang) {
@@ -39,14 +33,18 @@ function bancoPostura(mats, A0, M, ang) {
     return g;
   }
   if (ang < 0) {
-    // banco declinado: el tablero sigue la espalda, rodillo para los tobillos en el extremo alto
-    const r = respaldo(mats, A0, M, { ancho: 0.29, desde: -M.dyPecho - 0.16, hasta: 0.3, extra: 0.12, hueco: 0.004 });
-    g.add(r);
+    // banco declinado, rodillo para los tobillos en el extremo alto. v252: es el banco plano girado con el cuerpo alrededor de la
+    // pelvis (glúteos, espalda y cabeza apoyan igual que en plano). Antes seguía solo el pecho: con otra curva de espalda la
+    // cadera o los hombros quedaban en el aire y el poste atravesaba el tablero
+    const t = tumbado(M, 0.44), P = postura(M, ang).pelvis, a = ang * RAD;
+    const u = V(0, Math.sin(a), -Math.cos(a)), nr = V(0, Math.cos(a), Math.sin(a)), alto = t.pelvis.y - 0.44;   // u: hacia la cabeza; nr: sale del tablero
+    const s0 = -0.13, s1 = t.pelvis.z + 0.73, en = (s, h) => P.clone().addScaledVector(u, s).addScaledVector(nr, h - alto);
+    const tab = apoyo(caja(mats, 'tapiz', 0.29, 0.07, s1 - s0, 0, 0, 0, 0.025));
+    tab.position.copy(en((s0 + s1) / 2, -0.035)); tab.rotation.x = a; g.add(tab);
+    for (const s of [0.02, s1 - 0.2]) { const q = en(s, -0.06); g.add(caja(mats, 'marco', 0.07, q.y, 0.07, 0, q.y / 2, q.z)); }
     const pz = A0.caderaM.z + M.muslo * 0.9;
     const rod = apoyo(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 16), mats.tapiz)); rod.rotation.z = Math.PI / 2;
-    rod.position.set(0, A0.caderaM.y + Math.sin(-ang * RAD) * M.muslo * 0.9 - M.tibia * 0.97 + 0.06, pz + 0.21); rod.userData.rodillo = true; g.add(rod);
-    g.add(caja(mats, 'marco', 0.07, A0.caderaM.y - 0.1, 0.07, 0, (A0.caderaM.y - 0.1) / 2, A0.caderaM.z - 0.05));
-    g.add(caja(mats, 'marco', 0.07, 0.4, 0.07, 0, 0.2, A0.caderaM.z - 0.75));
+    rod.position.set(0, A0.caderaM.y + Math.sin(-a) * M.muslo * 0.9 - M.tibia * 0.97 + 0.06, pz + 0.21); rod.userData.rodillo = true; g.add(rod);
     g.add(caja(mats, 'marco', 0.42, 0.04, 1.4, 0, 0.02, A0.caderaM.z - 0.3));
     return g;
   }
@@ -74,7 +72,7 @@ function press(o = {}) {
     equipo: o.manc ? { tipo: 'mancuernas' } : { tipo: 'barra' },
     musculos: ang > 0 ? [['pecho_sup'], ['delt_ant'], ['triceps']] : ang < 0 ? [['pecho_inf', 'pecho_med'], ['triceps']] : [['pecho_med', 'pecho_inf'], ['triceps'], ['delt_ant']],
     tempo: { con: 1, arriba: 0.3, exc: 1.8, abajo: 0.25 },
-    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3 - 2 * p, cabeza: ang > 0 ? 0 : 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
+    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: M.giroHombros, curva: -3 - 2 * p, cabeza: ang > 0 ? 0 : 4, esc: { L: [0, -0.012 * p], R: [0, -0.012 * p] } }; },
     // abajo (ronda 5): la barra toca el pecho (media-baja) o la mancuerna queda a la altura del pecho, al lado. El agarre es
     // ~1,5× el ancho de hombros y la muñeca va algo extendida (la barra en la base de la palma, sobre el antebrazo), y el codo
     // se resuelve con IK a «abd»° del tronco y algo por debajo del plano del pecho. Antes el antebrazo se forzaba vertical con la
@@ -113,7 +111,7 @@ function press(o = {}) {
     manos(p, A, M) {
       const b = this.tray(p, A, M || this.M).pos, ancho = this.ancho(A), r = {}, f = this.fondo(M || this.M);
       for (const [k, s] of [['L', 1], ['R', -1]]) {
-        const x = o.manc ? s * lerp(ancho, ancho * 0.72, suave(p)) : s * ancho;
+        const x = o.manc ? s * (lerp(ancho, ancho * 0.72, Math.pow(suave(p), 1.8)) + 0.05 * Math.sin(Math.PI * p)) : s * ancho; // v255: suben en arco, abiertas a mitad del recorrido, con el antebrazo casi vertical
         // el codo sigue el plano de abajo (45-70° del tronco) y se abre algo al bloquear
         const polo = f ? V(s * f.polo.x, f.polo.y, f.polo.z).lerp(n(s * 0.8, -1, 0.35), suave(p) * 0.6).normalize() : n(s * 0.8, -1, 0.5);
         r[k] = mano(V(x, b.y, b.z), this.dedos(p, A), this.palma(p, A), polo);
@@ -123,7 +121,7 @@ function press(o = {}) {
     piernas(p, A, M) { return piernasPostura(p, A, M, ang); },
     props(mats, A0, M) {
       const g = bancoPostura(mats, A0, M, ang);
-      if (!o.smith && !o.manc) g.add(rack(mats, ang > 0 ? A0.hombroM.z - 0.25 : -0.62));
+      if (!o.smith && !o.manc) { const yB = this.tray(1, anclasEn(this, 1), M).pos.y - 0.045; g.add(rack(mats, ang > 0 ? A0.hombroM.z - 0.25 : -0.62, Math.max(1.25, yB + 0.17), yB)); }
       if (o.smith) { const b0 = this.tray(0, A0, M).pos; g.add(smith(mats, b0.z, 2.1, 0)); }
       return g;
     },
@@ -147,7 +145,7 @@ SPECS.pressDeclinadoMancuernas = press({ manc: true, ang: -15 });
 function cerrado(o = {}) {
   const P = press(o);
   return Object.assign(P, {
-    musculos: [['triceps'], ['pecho_med'], ['delt_ant']], ancho(A) { return Math.abs(A.hombro.L.x) * 1.05; },
+    musculos: [['triceps'], ['pecho_med'], ['delt_ant']], rom: codosROM([45, 120]), ancho(A) { return Math.abs(A.hombro.L.x) * 1.05; },
     puntos(A, M) { const r = press(o).puntos.call(this, A, M); r.abajo = A.frente(-0.15, 0.0205); if (o.smith) { r.arriba.z = r.abajo.z; r.arriba.y -= 0.035; } return r; }
   });
 }
@@ -161,7 +159,7 @@ function aperturas(o = {}) {
     equipo: { tipo: 'mancuernas' },
     musculos: ang > 0 ? [['pecho_sup'], ['delt_ant']] : ang < 0 ? [['pecho_inf', 'pecho_med']] : [['pecho_med'], ['delt_ant']],
     tempo: TEMPO.aislado,
-    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3, cabeza: ang > 0 ? 0 : 4 }; },
+    cuerpo(p, M) { const t = postura(M, ang); return { pelvis: t.pelvis, pitch: t.pitch, giro: M.giroHombros, curva: -3, cabeza: ang > 0 ? 0 : 4 }; },
     manos(p, A) {
       const q = suave(p);
       // en el marco del pecho: z = fuera del pecho (hacia arriba tumbado), x = lado
@@ -181,17 +179,21 @@ SPECS.aperturasDeclinadas = aperturas({ ang: -15 });
 /* ---------- PULLOVER: una mancuerna con las dos manos, de encima del pecho a detrás de la cabeza ---------- */
 SPECS.pullover = {
   equipo: { tipo: 'mancuernas', manos: ['G'] }, musculos: [['pecho_med', 'dorsal'], ['triceps']], tempo: TEMPO.lento,
-  cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, giro: -2.4, curva: -3, cabeza: 4 }; },
+  cuerpo(p, M) { const t = tumbado(M, 0.44); return { pelvis: t.pelvis, pitch: t.pitch, giro: M.giroHombros, curva: -3, cabeza: 4 }; },
   manos(p, A) {
     const q = suave(p);
     // p = 0 brazos estirados detrás de la cabeza (casi en línea con el tronco), p = 1 sobre el pecho
-    const d = V(-0.12, lerp(0.95, 0.05, q), lerp(0.25, 1, q)), da = V(-0.36, lerp(1, 0.1, q), lerp(0.15, 1, q)); // v208: antebrazos convergen, las dos manos juntas bajo el disco de arriba
+    const corto = this.M && this.M.alcance < 0.56; // v248: brazos cortos: detrás de la cabeza la mancuerna se coge por dentro (hacia fuera, lejos de la cara)
+    const alto = Math.sin(Math.PI * Math.pow(q, 0.7));
+    const d = V(-0.12, lerp(0.95, 0.05, q), lerp(0.25, 1, q) + 0.32 * alto /* v252: a mitad del recorrido pasa algo más alta: el disco rozaba la cabeza */), da = V(corto ? -0.12 : -0.36, lerp(1, 0.1, q), lerp(0.15, 1, q) + 0.22 * alto); // v248: brazos cortos: antebrazos casi paralelos (si convergen, el disco de abajo los atraviesa). v208: antebrazos convergen, las dos manos juntas bajo el disco de arriba
     const r = brazosP(this, A, d, da, V(-1, 0, 0), { cierre: 0.75 });
     // ronda 5: mientras la mancuerna pasa por encima de la cara, las manos la cogen por la parte de DENTRO y la mancuerna sigue
     // la línea de los brazos hacia fuera; ya sobre el pecho cuelga hacia abajo como siempre. Antes colgaba hacia la cabeza todo
     // el recorrido y el disco de abajo tocaba la cara (con los brazos del avatar la cabeza queda a 34 cm del hombro).
-    const m = centro(r), ax = enPecho(A, da.clone().setX(0).normalize());
-    const t = Math.min(1, Math.max(0, (q - 0.6) / 0.4)), off = lerp(0.075, -0.07, t * t * (3 - 2 * t));
+    // avatar 4: ya no se desliza entre las manos (el disco de abajo atravesaba los antebrazos a mitad del recorrido): cuelga
+    // siempre bajo las palmas, como en el pullover real; detrás de la cabeza su eje se inclina hacia el suelo (lejos de la cara)
+    const m = centro(r), ax = enPecho(A, da.clone().setX(0).normalize().lerp(V(0, 0, 1), (this._rig.manos ? Math.min(1, (corto ? 0.9 : 1.35) * (1 - q)) : 0)).normalize());
+    const t = this._rig.manos && !corto ? 1 : Math.min(1, Math.max(0, (q - 0.6) / 0.4)), off = lerp(corto ? 0.1 : 0.075, -0.07, t * t * (3 - 2 * t));
     r.G = { grip: m.addScaledVector(ax, off), dir: enPecho(A, V(0, -1, 0)), eje: ax, polo: enPecho(A, V(0, 0, -1)) };
     return r;
   },
@@ -206,12 +208,15 @@ function conPilaPecho(sp, xPila, zPila, polea1) {
   sp.cables = function (p, A, M) { return [[this.puntoCable(p, A, M), this._polea1.clone(), V(xPila, 2.23, zPila), null]]; };
   sp.subida = function (p, A, M) { return Math.abs(this.puntoCable(p, A, M).distanceTo(this._polea1) - this.puntoCable(0, anclasEn(this, 0), M).distanceTo(this._polea1)) * (this.ratio || 1); };
   const props = sp.props;
-  sp.props = function (mats, A0, M) { const g = props ? props.call(this, mats, A0, M) : new THREE.Group(); g.add(columnaPolea(mats, zPila, 2.2, xPila)); const pl = polea(mats); pl.position.copy(this._polea1); pl.rotation.y = Math.PI / 2; g.add(pl); return g; };
+  sp.props = function (mats, A0, M) { const g = props ? props.call(this, mats, A0, M) : new THREE.Group(); g.add(columnaPolea(mats, zPila, 2.2, xPila), soportePolea(mats, this._polea1, zPila, xPila)); return g; };
   return sp;
 }
 function asientoErguido(mats, A0, M, alto = 0.48) {
   const g = new THREE.Group();
-  g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.07, 0.36, 0, alto - 0.035, A0.caderaM.z + 0.08, 0.025)));
+  // v248: el borde delantero del asiento no pasa de media pierna: con la tibia corta la rodilla queda más baja que la cadera
+  // y el muslo baja hacia delante (el canto del asiento se le clavaba)
+  const zf = Math.min(0.26, M.muslo * 0.5 + Math.max(0, M.tibia + M.tobillo - alto) * 1.5);
+  g.add(apoyo(caja(mats, 'tapiz', 0.42, 0.07, 0.1 + zf, 0, alto - 0.035, A0.caderaM.z + (zf - 0.1) / 2, 0.025)));
   g.add(respaldo(mats, A0, M, { hasta: 0.26 }));
   g.add(caja(mats, 'marco', 0.25, alto - 0.07, 0.3, 0, (alto - 0.07) / 2, A0.caderaM.z));
   return g;
@@ -230,12 +235,12 @@ SPECS.pecDeck = conPilaPecho({
     const r = mangos(mats, ['L', 'R'], 0.18);
     // brazos de la máquina: del eje sobre cada hombro al mango
     for (const [k, s] of [['L', 1], ['R', -1]]) {
-      const b = caja(mats, 'marco', 0.04, 0.04, 1, 0, 0, 0, 0.01), piv = A0.hombro[k].clone().add(V(0, 0.22, -0.02));
-      r.push({ obj: b, upd: (p, A, ag) => { const h = ag[k].grip.clone().add(V(0, 0.1, 0)); b.position.copy(piv.clone().lerp(h, 0.5)); b.scale.z = piv.distanceTo(h); b.lookAt(h); } });
+      r.push(brazoMaquina(mats, A0.hombro[k].clone().add(V(0, 0.22, -0.02)), k, V(0, 0.12, 0), 0.18));
     }
+    r.push(leva(mats, V(0, Math.max(A0.hombroM.y + 0.25, A0.cabezaC.y + A0.cabezaR + 0.07) + 0.075, A0.hombroM.z - 0.05)));
     return r;
   },
-  props(mats, A0, M) { const g = asientoErguido(mats, A0, M); g.add(caja(mats, 'marco', 0.9, 0.06, 0.06, 0, A0.hombroM.y + 0.25, A0.hombroM.z - 0.05)); return g; },
+  props(mats, A0, M) { const g = asientoErguido(mats, A0, M); g.add(caja(mats, 'marco', 0.9, 0.06, 0.06, 0, Math.max(A0.hombroM.y + 0.25, A0.cabezaC.y + A0.cabezaR + 0.07), A0.hombroM.z - 0.05), ...aColumna(mats, Math.max(A0.hombroM.y + 0.25, A0.cabezaC.y + A0.cabezaR + 0.07), A0.hombroM.z - 0.05, -0.75)); return g; }, // v248: por encima de la cabeza
   pies: [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]], vistas: VISTAS.sentado, rom: codosROM([120, 175], [110, 175])
 }, 0, -0.75, V(0, 2.2, -0.35));
 
@@ -256,10 +261,10 @@ function cruce(o = {}) {
     // ronda 5: cada cable baja por SU columna (el de la izquierda iba de su columna a la pila de la derecha, cruzando el cuerpo)
     cables(p, A, M, ag) { return [['L', 1], ['R', -1]].map(([k, s]) => [ag[k].grip.clone(), V(s * xP, yP, -0.05), V(s * (xP + 0.25), 2.23, -0.15), s < 0 ? null : V(s * (xP + 0.25), 1.2, -0.15)]); },
     subida(p, A, M) { const ag0 = this.manos(0, anclasEn(this, 0)), ag = this.manos(p, A); return Math.max(0, ag[ 'L'].grip.distanceTo(V(xP, yP, -0.05)) - ag0.L.grip.distanceTo(V(xP, yP, -0.05))) * this.ratio; },
-    partes(mats) { return mangos(mats); },
+    partes(mats) { return maneralD(mats, ['L', 'R'], (p, A, ag, k) => V(k === 'L' ? xP : -xP, yP, -0.05)); },
     props(mats) {
       const g = new THREE.Group();
-      for (const s of [1, -1]) { g.add(columnaPolea(mats, -0.15, 2.2, s * (xP + 0.25))); const pl = polea(mats); pl.position.set(s * xP, yP, -0.05); g.add(pl); }
+      for (const s of [1, -1]) g.add(columnaPolea(mats, -0.15, 2.2, s * (xP + 0.25)), soportePolea(mats, V(s * xP, yP, -0.05), -0.15, s * (xP + 0.25)));
       return g;
     },
     pies: [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]], vistas: { lado: { az: 70, el: 12 }, frente: { az: 15, el: 14 }, atras: { az: 195, el: 20 }, arriba: { az: 60, el: 60 } },
@@ -285,12 +290,12 @@ function pressMaquina(o = {}) {
     partes(mats, A0, M) {
       const r = mangos(mats, ['L', 'R'], 0.15);
       for (const [k, s] of [['L', 1], ['R', -1]]) {
-        const b = caja(mats, 'marco', 0.04, 0.04, 1, 0, 0, 0, 0.01), piv = A0.hombro[k].clone().add(V(s * 0.12, 0.55, -0.1));
-        r.push({ obj: b, upd: (p, A, ag) => { const h = ag[k].grip.clone().add(V(s * 0.05, 0.08, 0)); b.position.copy(piv.clone().lerp(h, 0.5)); b.scale.z = piv.distanceTo(h); b.lookAt(h); } });
+        r.push(brazoMaquina(mats, A0.hombro[k].clone().add(V(s * 0.12, 0.55, -0.1)), k, V(s * 0.09, 0.08, 0), 0.15));
       }
+      r.push(yugo(mats, r.slice(2, 4), 0.1));
       return r;
     },
-    props(mats, A0, M) { const g = asientoErguido(mats, A0, M); g.add(caja(mats, 'marco', 1.0, 0.06, 0.06, 0, A0.hombroM.y + 0.55, A0.hombroM.z - 0.1)); return g; },
+    props(mats, A0, M) { const g = asientoErguido(mats, A0, M); g.add(caja(mats, 'marco', 1.0, 0.06, 0.06, 0, A0.hombroM.y + 0.55, A0.hombroM.z - 0.1), ...aColumna(mats, A0.hombroM.y + 0.55, A0.hombroM.z - 0.1, -0.8)); return g; },
     pies: [['LeftFoot', 0.08, 0.13], ['RightFoot', 0.08, 0.13]], vistas: VISTAS.sentado, rom: codosROM([50, 110], [150, 180])
   }, 0, -0.8, V(0, 2.2, -0.4));
 }
@@ -306,11 +311,18 @@ function flexiones(o = {}) {
       // largo tobillo → hombro con el cuerpo recto; altura del hombro arriba (brazos rectos) y abajo (pecho a 5 cm del suelo)
       // ronda 5: el tobillo sube para que la bola del pie apoye y los dedos se doblan sobre el apoyo (antes las puntas
       // atravesaban el suelo 11 cm, o el cajón en las declinadas)
-      const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = yPie + 0.155;
-      const yBot = M.frenteZ(M.hombro.y - M.dyPecho) + 0.13;
-      const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + (o.diamante ? -0.09 : 0.02); // ronda 3 #192: en diamante las manos van bajo el esternón
+      const Lb = M.pierna + Math.hypot(M.hombro.y - M.cadera.y, M.hombro.z - M.cadera.z) - 0.02, yT = altoPuntillas(M, 98, yPie);
+      // abajo apoya lo que más sobresale del pecho (no la altura del hombro: en un avatar con el hombro alto el pecho sobresale más abajo)
+      const hY = M.hombro.y - M.dyPecho; let fr = 0; for (let dy = hY - 0.2; dy <= hY + 1e-6; dy += 0.02) fr = Math.max(fr, M.frenteZ(dy));
+      const yBot = fr + 0.13;
+      // las manos bajan hacia los pies lo necesario para que abajo el codo quede a ~70° (con el brazo largo y el antebrazo corto
+      // quedaba a 33°, con el brazo arrugado); hasta 12 cm, a la altura de la parte baja del pecho
+      const yW0 = M.apoyo + 0.013, dx0 = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), a = M.brazo, b = M.antebrazo;
+      const dNec = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(70 * RAD)), dzNec = Math.sqrt(Math.max(0, dNec ** 2 - (yBot - yW0) ** 2 - dx0 ** 2));
+      const baja = o.diamante ? 0 : Math.min(0.12, Math.max(0, dzNec + 0.02));
+      const zDe = (y) => Lb * Math.cos(Math.asin(Math.min(0.99, (y - yT) / Lb))), zH = zDe(yBot) + (o.diamante ? -0.09 : 0.02 - baja); // ronda 3 #192: en diamante las manos van bajo el esternón
       // v208: arriba el hombro no puede pasar del alcance real del brazo (antes las manos se despegaban del suelo y daban un salto)
-      const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = (o.decl ? 0.99 : 0.998) * (M.brazo + M.antebrazo), yW = M.palma + 0.032; // muñeca con la mano plana en el suelo
+      const dx = Math.abs(M.hombro.x) * (o.diamante ? 0.7 : 0.25), R = (o.decl ? 0.945 : 0.984) * (M.brazo + M.antebrazo), yW = M.apoyo + 0.013; // muñeca con la mano plana en el suelo
       let lo = yBot, hi = yBot + 1;
       for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2, dz = zDe(mid) - zH; if (Math.hypot(dx, mid - yW, dz) < R) lo = mid; else hi = mid; }
       const yTop = lo, y = lerp(yBot, yTop, suave(p)), th = Math.asin(Math.min(0.99, (y - yT) / Lb));
@@ -321,16 +333,16 @@ function flexiones(o = {}) {
       const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch));
       // ronda 5: giro −2,4° como en el press: el tronco del avatar viene algo girado y el hombro derecho quedaba 2 cm más bajo
       // (el brazo derecho no llegaba a estirarse arriba: codo a 138°)
-      return { pelvis: V(0, g.y - off.y, g.zS - 0.5 - off.z), pitch, giro: -2.4, curva: 0, cabeza: -10 };
+      return { pelvis: V(0, g.y - off.y, g.zS - 0.5 - off.z), pitch, giro: M.giroHombros, curva: 0, cabeza: -10 };
     },
     manos(p, A, M) {
       const g = this.geo(0, M), r = {}, x = o.diamante ? 0.07 : Math.abs(A.hombro.L.x) * 1.45;
-      for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * x, M.palma + 0.012, g.zH - 0.5), n(s * (o.diamante ? -0.5 : 0.15), 0, 1), V(0, -1, 0), o.diamante ? V(s, 0.2, -0.6) : V(s, 0.4, -0.6), 0);
+      for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * x, 0.013, g.zH - 0.5), n(s * (o.diamante ? -0.5 : 0.15), 0, 1), V(0, -1, 0), o.diamante ? V(s, 0.2, -0.6) : V(s, 0.4, -0.6), -1);
       return r;
     },
     piernas(p, A, M) {
       const g = this.geo(p, M), r = { pie: {}, rodilla: { L: V(0, -1, 0), R: V(0, -1, 0) } };
-      for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = Object.assign(pieA(V(s * 0.1, g.yT, -0.5), n(0, -1, -0.15), n(0, -0.15, 1)), { punta: V(0, 0, 1), puntaArriba: V(0, 1, 0) });
+      for (const [k, s] of [['L', 1], ['R', -1]]) r.pie[k] = enPuntillas(M, s * 0.1, -0.5, 98, yPie);
       return r;
     },
     props(mats) { const g = new THREE.Group(); g.add(esterilla(mats, -0.1)); if (o.decl) g.add(apoyo(cajon(mats, 0.45, 0, -0.56, 0.5, 0.3))); return g; },
@@ -350,12 +362,12 @@ function fondos(o = {}) {
     cuerpo(p, M) {
       const yS = yB + M.palma + lerp(M.alc(o.triceps ? 72 : 64), M.alc(174) - 0.015, suave(p)) /* ronda 3 #189: recorrido completo */, pitch = inc;
       const off = V(0, M.hombro.y, M.hombro.z).applyQuaternion(qX(pitch));
-      return { pelvis: V(0, yS - off.y, 0.02 - off.z - lerp(0.12, 0.02, suave(p)) * (o.triceps ? 0.3 : 1)), pitch, curva: -2, cabeza: -6 };
+      return { pelvis: V(0, yS - off.y, 0.02 - off.z + lerp(o.triceps ? 0.13 : 0.17, 0.02, suave(p)) /* v255: abajo los hombros van por delante de las manos y el antebrazo queda vertical (iban por detrás, con la muñeca a 60°) */), pitch, curva: -2, cabeza: -6 };
     },
     manos(p, A, M) { const r = {}; for (const [k, s] of [['L', 1], ['R', -1]]) r[k] = mano(V(s * sep, yB, 0.02), n(s * 0.22, -1, 0.12), n(-s, -0.3, 0), V(s * 0.3, 0.2, -1)); /* v208: muñeca neutra, la mano sigue el antebrazo */ return r; },
     piernas(p, A, M) {
       const r = { pie: {}, rodilla: { L: n(0.05, -0.3, 1), R: n(-0.05, -0.3, 1) } };
-      for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r.pie[k] = pieA(h.clone().add(V(-s * 0.03, -M.muslo * 0.85 - M.tibia * 0.3, -M.tibia * 0.85)), n(0, -0.6, -0.5), n(0, 0.5, -0.8)); }
+      for (const [k, s] of [['L', 1], ['R', -1]]) { const h = A.cadera[k]; r.pie[k] = pieA(h.clone().add(V(-s * 0.03, -M.muslo * 0.85 - M.tibia * 0.3, -M.tibia * 0.85)), n(0, -0.6, -0.5), n(0, -0.5, 0.6)); /* v255: el empeine mira adelante y abajo (iba al revés y el pie se retorcía) */ }
       return r;
     },
     props(mats) { return paralelas(mats, yB, sep, 0.02); },

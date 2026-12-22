@@ -1,0 +1,1 @@
+S=__S__; cd __LODE__/3d && D=$S/dep3d/node_modules && NODE_PATH=$D $D/.bin/esbuild src/main.js --bundle --format=esm --minify --target=es2020 --legal-comments=none --outfile=$S/srv/ejercicio3d.js 2>&1 | tail -1

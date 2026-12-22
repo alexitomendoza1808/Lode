@@ -7,14 +7,17 @@
   .esc { position: relative; width: 360px; height: 360px; overflow: hidden; }
   .e3d-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .e3d-tira, .e3d-medidor { display: none; }
-  .e3d-etiqueta { position: absolute; left: 10px; bottom: 10px; z-index: 2; font: 600 11px ui-monospace, Menlo, monospace; color: #eafff3; padding: 4px 9px; border-radius: 999px;
-    background: rgba(8,14,11,.6); border: 1px solid rgba(57,255,136,.6); box-shadow: 0 0 12px rgba(57,255,136,.35), inset 0 0 8px rgba(57,255,136,.15); }
+  /* v255: como en las referencias de los avatares: ~70 % del ancho de la vista, borde y halo verdes */
+  .esc { container-type: size; }
+  .e3d-etiqueta { position: absolute; left: 3.6cqw; bottom: 4.6cqh; z-index: 2; white-space: nowrap; font: 500 4.2cqw/1.25 ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace; color: #eafff3; padding: 2.3cqw 4.2cqw; border-radius: 999px;
+    background: rgba(12,15,15,.72); border: .38cqw solid rgba(96,190,122,.95); box-shadow: 0 0 3.6cqw rgba(74,190,108,.45), inset 0 0 2.4cqw rgba(74,190,108,.12); }
+  .e3d-etiqueta.larga { font-size: 3.6cqw; }
   .esc:not(:first-child) .e3d-etiqueta { display: none; }
   .vista { position: absolute; right: 10px; top: 8px; z-index: 2; font: 600 11px -apple-system, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); }
 </style>
 <div id="rejilla"></div>
 <script type="module">
-  const m = await import('../../ejercicio3d.js?v=' + Date.now());
+  const m = await import('../../ejercicio3d-v2.js?v=' + Date.now());
   window.__m = m;
   const NOMBRES = ['Lado', 'Frente', 'Atrás', 'Arriba'];
   // op: { cfg, carga, avatar, vistas: [0..3] (una escena por vista), ancho, alto }
@@ -29,7 +32,7 @@
       if (op.ancho) { cont.style.width = op.ancho + 'px'; cont.style.height = op.alto + 'px'; }
       if (vistas.length > 1) { const t = document.createElement('div'); t.className = 'vista'; t.textContent = NOMBRES[v]; cont.append(t); }
       rej.append(cont);
-      const motor = m.crearMotor(cont, { calidadFija: true, avatar: op.avatar || null, alAvatar: (b) => ok(b) });
+      const motor = m.crearMotor(cont, { calidadFija: true, avatar: op.avatar || null, viaje: op.viaje ? 'siempre' : false, alAvatar: (b) => ok(b) });
       window.motores.push(motor);
       motor.pausar(true);
       motor.estilo({ discos: op.estilo || 'negro', etiqueta: true });
