@@ -1,0 +1,161 @@
+/* LODE · Versión para computadora (Windows 7 en adelante)
+   El mismo diseño, repartido en horizontal. Solo se carga con pantalla ancha y ratón (ver el <link media> en index.html),
+   así que el teléfono y la tableta no la reciben. La misma condición está en index.html como PC (matchMedia).
+   Los selectores llevan :not(#_) repetido para ganar a los estilos de estilo-glass.css sin tocarlos. */
+
+/* En iPhone las letras son las del sistema (San Francisco), que Windows no tiene: aquí ese nombre apunta a Inter, casi igual */
+@font-face { font-family: '-apple-system'; src: url('inter-pc.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'BlinkMacSystemFont'; src: url('inter-pc.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root { --lado: 236px; --aire: 36px; --tope: 1440px;
+  --margen: max(var(--aire), calc((100vw - var(--lado) - var(--tope)) / 2)); }
+@media (max-width: 1199px) { :root { --lado: 92px; --aire: 24px; } }
+
+html body:not(#_):not(#__):not(#___):not(#____) { padding-bottom: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .wrap { max-width: none; margin: 0 0 0 var(--lado); padding: 28px var(--margen) 48px; }
+html body:not(#_):not(#__):not(#___):not(#____) .wrap > header.top { display: none; }
+
+/* ---------- Barra de secciones: a la izquierda ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .tabs { --pad: 0px; left: 14px; right: auto; top: 14px; bottom: 14px; margin: 0; width: calc(var(--lado) - 14px); height: auto; padding: 118px 0 0;
+  display: grid; grid-template-columns: 1fr; grid-template-rows: repeat(5, 58px); align-content: start; border-radius: 30px; }
+html body:not(#_):not(#__):not(#___):not(#____) .tabs::after { left: 3px; right: 3px; top: 3px; height: 90px; border-radius: 28px 28px 60% 60% / 28px 28px 24px 24px; }
+html body:not(#_):not(#__):not(#___):not(#____) .tabs-luz { top: 118px; bottom: auto; left: 0; width: 100%; height: 58px; transform: translateY(calc(var(--i) * 100%)); }
+html body:not(#_):not(#__):not(#___):not(#____) .tabs-luz::before { top: 7px; bottom: 7px; left: 0; right: auto; width: 6px; height: auto; border-radius: 0 6px 6px 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .tabs-luz::after { top: 4px; bottom: 4px; left: 5px; right: 18%; clip-path: polygon(0 10%, 100% 0, 100% 100%, 0 90%);
+  background: linear-gradient(90deg, rgba(47, 168, 255, .55), rgba(30, 110, 210, .24) 50%, rgba(10, 50, 120, 0) 100%); }
+html body:not(#_):not(#__):not(#___):not(#____) .tabs button { display: flex; align-items: center; justify-content: flex-start; gap: 16px; padding: 0 20px 0 26px; border-radius: 18px; }
+html body:not(#_):not(#__):not(#___):not(#____) .tabs button svg { width: 28px; height: 28px; flex: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .tabs button .sr { position: static; width: auto; height: auto; clip: auto; overflow: visible; font: 600 .98rem/1 -apple-system, system-ui, sans-serif; letter-spacing: -.005em; }
+html body:not(#_):not(#__):not(#___):not(#____) .tabs button:hover { color: #fff; }
+html body:not(#_):not(#__):not(#___):not(#____) .tabs button:hover svg { transform: scale(1.1); }
+html body:not(#_):not(#__):not(#___):not(#____) .tabs button[aria-selected="true"], html body:not(#_):not(#__):not(#___):not(#____) .tabs button[aria-selected="true"]:hover { color: #6cc3ff; }
+html body:not(#_):not(#__):not(#___):not(#____) .tabs button.con-aviso::after { top: 14px; left: 48px; right: auto; }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-logo { position: fixed; z-index: 51; left: 14px; top: 44px; width: calc(var(--lado) - 14px); display: grid; place-items: center; pointer-events: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-logo img { width: 118px; height: auto; display: block; filter: drop-shadow(0 0 1px rgba(255, 255, 255, .25)) drop-shadow(0 0 14px rgba(255, 255, 255, .12)); }
+html body:not(#_):not(#__):not(#___):not(#____).en-editar .pc-logo { display: none; }
+@media (max-width: 1199px) {
+  html body:not(#_):not(#__):not(#___):not(#____) .tabs button { justify-content: center; padding: 0; }
+  html body:not(#_):not(#__):not(#___):not(#____) .tabs button .sr { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); overflow: hidden; }
+  html body:not(#_):not(#__):not(#___):not(#____) .pc-logo img { width: 58px; }
+}
+
+/* Accesos rápidos (avisos, buscar, crear, administrar): siempre a la vista al pie de la barra */
+html body:not(#_):not(#__):not(#___):not(#____) .lat { display: block; left: 14px; right: auto; top: auto; bottom: 26px; width: calc(var(--lado) - 14px); height: auto; z-index: 51; }
+html body:not(#_):not(#__):not(#___):not(#____).en-editar .lat { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .lat .lat-asa { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .lat .lat-svg { inset: auto; width: 0; height: 0; overflow: hidden; } /* sigue en la página: tiene el degradado plateado de los iconos */
+html body:not(#_):not(#__):not(#___):not(#____) .lat-btns { position: static; width: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+html body:not(#_):not(#__):not(#___):not(#____) .lat-b { width: 46px; height: 46px; opacity: 1; transform: none; pointer-events: auto !important; }
+html body:not(#_):not(#__):not(#___):not(#____) .lat-b > svg { width: 20px; height: 20px; }
+html body:not(#_):not(#__):not(#___):not(#____) .lat-b:hover { transform: translateY(-2px); }
+@media (max-width: 1199px) { html body:not(#_):not(#__):not(#___):not(#____) .lat-btns { flex-direction: column; align-items: center; } }
+
+/* Entreno en curso visto desde otra pestaña: abajo, centrado en el contenido */
+html body:not(#_):not(#__):not(#___):not(#____) .mini-vivo { left: var(--lado); bottom: 18px; width: 520px; }
+
+/* ---------- Fondo y ondas del pie: de lado a lado ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .inicio-pie { position: absolute; left: var(--lado); right: 0; bottom: 0; width: auto; height: min(56vh, 520px); margin: 0; aspect-ratio: auto; background: none; opacity: .8; z-index: 0;
+  -webkit-mask: linear-gradient(transparent, #000 70%); mask: linear-gradient(transparent, #000 70%); }
+html body:not(#_):not(#__):not(#___):not(#____) .inicio-pie video { object-position: 50% 78%; }
+html body:not(#_):not(#__):not(#___):not(#____) { position: relative; min-height: 100vh; }
+html body:not(#_):not(#__):not(#___):not(#____) .wrap > [id^="vista"]:not(#vistaInicio) { position: relative; z-index: 1; }
+
+/* ---------- Inicio ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-hero { width: calc(100vw - var(--lado)); height: clamp(270px, 42vh, 470px); aspect-ratio: auto; margin: -28px calc(-1 * var(--margen)) 6px; background: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-hero .lx-video { top: 0; height: 100%; width: min(100%, 1100px); aspect-ratio: auto; object-fit: cover;
+  -webkit-mask: radial-gradient(closest-side, #000 45%, transparent); mask: radial-gradient(closest-side, #000 45%, transparent); }
+html body:not(#_):not(#__):not(#___):not(#____) .hero-acc { flex-direction: row; justify-content: center; top: auto; bottom: 26px; gap: 14px; }
+html body:not(#_):not(#__):not(#___):not(#____) .inicio-cuerpo { max-width: none; margin: 0; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+html body:not(#_):not(#__):not(#___):not(#____) .inicio-cuerpo > .v-activa { grid-column: 1 / -1; }
+
+/* ---------- Encabezado de Entrenar, Progreso y Nutrición: título a la izquierda, arco a la derecha ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2 { width: calc(100vw - var(--lado)); margin: -28px calc(-1 * var(--margen)) 26px; border-radius: 0; padding: 0 var(--margen); height: clamp(250px, 40vh, 380px);
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: 64px 1fr; column-gap: 24px; align-items: center; }
+html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2 .lx-nav { grid-column: 1; grid-row: 1; display: flex; justify-content: flex-start; gap: 10px; padding: 0; align-self: end; height: auto; }
+html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2 .lx-gigante { grid-column: 1; grid-row: 2; margin: 0 !important; padding: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2 .lx-obj { grid-column: 2; grid-row: 1 / 3; width: auto; height: 100%; margin: 0; aspect-ratio: auto; min-height: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2 .lx-frase2 { grid-column: 2; grid-row: 1 / 3; margin: 0 auto !important; align-self: center; }
+
+/* ---------- Entrenar ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas > * { margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #panelRutina { max-width: 980px; margin-left: auto; margin-right: auto; }
+
+/* ---------- Progreso ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .seis-fondo { max-width: none; aspect-ratio: 1069 / 390; border-radius: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador { padding: 6% 7%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador > span { font-size: .72rem; }
+
+/* ---------- Perfil y Nutrición ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) :is(.layout, .nutri-layout) { grid-template-columns: minmax(360px, 5fr) 8fr; gap: 24px; }
+
+/* ---------- Entreno en vivo: avatar a la izquierda, series y coach a la derecha ---------- */
+html body:not(#_):not(#__):not(#___):not(#____).estudio .wrap { padding: 0; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio #vistaEntrenar { min-height: 100vh; margin: 0; padding: 0; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio #estudio { --col: clamp(400px, 36vw, 560px); display: grid; grid-template-columns: minmax(0, 1fr) var(--col); grid-template-rows: auto 1fr; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio #estudio[hidden] { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio #estudio::before { left: auto; width: calc(var(--col) + 8px); height: 92px; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena, html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena { --ext: 0px; grid-column: 1; grid-row: 1 / 3; position: sticky; top: 0; height: 100vh; min-height: 0; margin: 0; z-index: 6; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena::after { content: ''; position: absolute; z-index: 3; top: 0; bottom: 0; right: 0; width: 90px; pointer-events: none; background: linear-gradient(90deg, rgba(13, 14, 17, 0), #0d0e11); }
+html body:not(#_):not(#__):not(#___):not(#____).estudio #estArriba .barra-sesion { top: 0; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio #estArriba { left: auto; right: 22px; top: 16px; width: calc(var(--col) - 36px); }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-registro { grid-column: 2; grid-row: 1; padding: 92px 22px 4px 14px; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-info, html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-info { grid-column: 2; grid-row: 2; padding: 12px 22px 40px 14px; align-content: start; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-slot .e3d-tira { top: 18px; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-pie { top: 26px; left: 26px; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-lado { top: 26px; right: 40px; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .e3d-tecnica { top: 110px; left: 26px; width: 230px; max-width: 30%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-escena .e3d-etiqueta { left: 26px; bottom: 26px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-escena .est-slot .e3d-aj-btn { right: 40px; bottom: 24px; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto :is(.est-lado, .est-pie, .e3d-tira, .e3d-tecnica, .est-slot .e3d-aj-btn) { opacity: 1; pointer-events: auto; }
+html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto :is(.tabs, #miniVivo) { visibility: visible; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips { flex-wrap: wrap; margin: 0 0 10px; padding: 4px 0 8px; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips::before, html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro #vivoChips::after { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro .e3d-aviso { position: static; margin: 0 0 10px; }
+html body:not(#_):not(#__):not(#___):not(#____) .teclado { left: auto; right: 22px; bottom: 18px; margin: 0; width: calc(clamp(400px, 36vw, 560px) - 36px); border: 1px solid rgba(255, 255, 255, .12); border-radius: 26px; padding: 14px; }
+html body:not(#_):not(#__):not(#___):not(#____) .teclado.oculto { transform: translateY(calc(100% + 30px)); }
+
+/* ---------- Ventanas ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .graficas .ancho { grid-column: auto; } /* progresión y mejores marcas, una al lado de la otra */
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja select { padding-right: 34px !important; }
+html body:not(#_):not(#__):not(#___):not(#____) .ej-linea { grid-template-columns: 1.5fr .75fr .75fr 46px 46px 46px; gap: 8px; }
+html body:not(#_):not(#__):not(#___):not(#____) #hoja #hojaBuscar { padding-left: 46px !important; }
+html body:not(#_):not(#__):not(#___):not(#____) #hoja .hoja-lista.cat-rejilla { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px 14px; }
+html body:not(#_):not(#__):not(#___):not(#____) #hoja .chips-ej.filtros, html body:not(#_):not(#__):not(#___):not(#____) .adm-cat-chips { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+html body:not(#_):not(#__):not(#___):not(#____) :is(.adm-cat-cab, .adm-cat-pub, .adm-cat-modo, .adm-cat-buscar, .adm-cat-chips, .adm-cat-lista) { width: min(calc(100% - 64px), 1240px); }
+html body:not(#_):not(#__):not(#___):not(#____) .adm-cat-lista { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .hoja-cab, html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux #comBuscarCaja, html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .com-lista { width: min(calc(100% - 64px), 1180px); max-width: none; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .hoja-cab { justify-content: space-between; }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux #comCerrar { margin: 0; position: static; }
+html body:not(#_):not(#__):not(#___):not(#____) .lx-modal { padding-bottom: 24px; }
+html body:not(#_):not(#__):not(#___):not(#____) .mapa-caja { align-self: center; }
+html body:not(#_):not(#__):not(#___):not(#____) .jg-inv { left: calc(var(--lado) + (100vw - var(--lado)) / 2); }
+html body:not(#_):not(#__):not(#___):not(#____).estudio .jg-inv { left: calc(var(--lado) + (100vw - var(--lado) - clamp(400px, 36vw, 560px)) / 2); }
+html body:not(#_):not(#__):not(#___):not(#____) .hoja { align-items: center; }
+html body:not(#_):not(#__):not(#___):not(#____) #hoja .hoja-caja { width: min(1040px, calc(100vw - 80px)); max-width: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .ep-cab { max-width: 1080px; }
+html body:not(#_):not(#__):not(#___):not(#____) .ep-cuerpo { max-width: 1080px; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+html body:not(#_):not(#__):not(#___):not(#____) .ep-cuerpo > .panel { grid-column: 1; grid-row: 1 / 6; }
+html body:not(#_):not(#__):not(#___):not(#____) .ep-cuerpo > :not(.panel) { grid-column: 2; }
+html body:not(#_):not(#__):not(#___):not(#____) .lode-toast { left: calc(var(--lado) + (100vw - var(--lado)) / 2); bottom: 32px; }
+
+/* ---------- Navegadores sin color-mix (Chrome 109, el último de Windows 7): el mismo color sin mezclar ---------- */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .g-btn { background:
+      radial-gradient(90% 70% at var(--gx) 115%, var(--g1), transparent 70%),
+      linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .02) 38%, rgba(0, 0, 0, .4) 100%), rgba(10, 12, 18, .55); }
+  :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .rango-card { border: 1px solid var(--rango, #6b6b63); }
+  .rangos-lista li.actual { background:rgba(255, 255, 255, 0.10); outline:1px solid var(--rc); }
+  .com-rango { border:1px solid var(--rc); box-shadow:0 0 12px rgba(255, 255, 255, 0.15); }
+  .com-av,.vp-av { border:1.5px solid var(--rc,#888); box-shadow:0 0 14px rgba(255, 255, 255, 0.18); }
+  .vp-rango { border:1px solid var(--rc); background:rgba(255, 255, 255, 0.06); }
+  .vp-rango strong { text-shadow:0 0 16px var(--rc); }
+  #vistaPerfil .rango-card { --rc2:var(--rango,#9a9a8f); }
+  .rg-banda { background:linear-gradient(90deg,transparent 0,rgba(255, 255, 255, 0.08) 35%,var(--rc2) 100%); }
+  .rg-borde::before { background:radial-gradient(ellipse 100% 46% at 100% 50%,var(--rc2) 0%,var(--rc2) 22%,rgba(255, 255, 255, 0.11) 55%,transparent 80%); }
+  .rg-borde::after { background:linear-gradient(90deg,transparent,var(--rc2)); }
+  #vistaPerfil .rango-card .rangos-lista summary { border:1px solid var(--rc2); box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px rgba(255, 255, 255, 0.17); }
+  html body:not(#_):not(#__) .festejo-insignia .gema { filter: drop-shadow(0 0 14px var(--fs-c, #fff)) drop-shadow(0 0 34px rgba(255, 255, 255, 0.27)); }
+  html body:not(#_):not(#__) .festejo-insignia::before { background: radial-gradient(closest-side, var(--fs-c, #fff), rgba(255, 255, 255, 0.21) 45%, transparent); }
+}

@@ -2720,10 +2720,12 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 .lode-toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:9999;max-width:min(88vw,380px);padding:12px 18px;border-radius:18px;background:rgba(20,20,24,.92);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font-size:.9rem;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 .lode-toast.ver{opacity:1;transform:translate(-50%,0)}
 .tabs button.con-aviso::after{content:'';position:absolute;top:22%;right:26%;width:9px;height:9px;border-radius:50%;background:#ff4d7d;box-shadow:0 0 8px #ff4d7d}
+.pc-logo{display:none}
 </style>
 <link rel="stylesheet" href="estilo-glass.css">
 <link rel="stylesheet" href="secciones-lux.css">
 <link rel="stylesheet" href="pulido.css">
+<link rel="stylesheet" href="escritorio.css" media="(min-width: 960px) and (hover: hover) and (pointer: fine)">
 <style id="estilo-catalogo">
 /* ==========================================================================
    v218 · Catálogo de ejercicios (hoja #hoja) y filas del editor de rutinas.
@@ -2998,6 +3000,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
         </section>
   </div>
 </div>
+<div class="pc-logo" aria-hidden="true"><img src="logo-letras-o.webp" alt=""></div>
 <nav class="tabs" role="tablist" aria-label="Secciones" style="--i:0">
     <span class="tabs-luz" aria-hidden="true"></span>
     <button type="button" role="tab" id="tabInicio" aria-selected="true" aria-controls="vistaInicio" aria-label="Inicio">
@@ -3853,6 +3856,11 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
 
   // IA desactivada en esta versión. Para reactivarla, pon IA_ACTIVA = true y conecta un servidor.
   const IA_ACTIVA = false;
+
+  /* Computadora: la misma condición con la que se carga escritorio.css (diseño horizontal). En teléfono y tableta es siempre falso */
+  const PC = matchMedia('(min-width: 960px) and (hover: hover) and (pointer: fine)');
+  const APARATO = PC.matches ? 'esta computadora' : 'este teléfono';
+  if (PC.matches) document.querySelectorAll('#editarPerfil .nota').forEach((n) => n.childNodes.forEach((t) => { if (t.nodeType === 3) t.nodeValue = t.nodeValue.replace('este teléfono', APARATO).replace('se quedan en tu teléfono', 'se quedan en ' + APARATO).replace('cambias de teléfono', 'cambias de computadora'); }));
 
   /* Migración: la app antes se llamaba «Bitácora de Hierro»; sus datos pasan a las claves nuevas sin perder nada */
   try {
@@ -7277,11 +7285,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const t = $('teclado');
     if (t.hidden) { t.hidden = false; t.classList.add('oculto'); requestAnimationFrame(() => t.classList.remove('oculto')); }
     document.body.classList.add('tc-abierto');
-    if (motor3d) { reservar3d(null); setTimeout(margenes3d, 360); } // vista compacta: el texto de técnica se oculta y el avatar con su barra se centran
+    if (motor3d && !PC.matches) { reservar3d(null); setTimeout(margenes3d, 360); } // vista compacta: el texto de técnica se oculta y el avatar con su barra se centran
     if (tc.k === 'peso') actualizarSvgVivo(); // la barra muestra la serie que estás editando
     // que la serie quede a la vista entre el avatar (fijo arriba) y el teclado, sin que el sistema mueva nada
     requestAnimationFrame(() => setTimeout(() => {
-      const r = inp.getBoundingClientRect(), arriba = $('estEscena').getBoundingClientRect().bottom + 8, abajo = window.innerHeight - t.offsetHeight - 8;
+      const r = inp.getBoundingClientRect(), arriba = PC.matches ? 96 : $('estEscena').getBoundingClientRect().bottom + 8, abajo = window.innerHeight - t.offsetHeight - 8;
       if (r.top < arriba) window.scrollBy({ top: r.top - arriba, behavior: 'smooth' });
       else if (r.bottom > abajo) window.scrollBy({ top: r.bottom - abajo, behavior: 'smooth' });
     }, 340));
@@ -7341,6 +7349,19 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (sig && +sig.dataset.i > i && estudioMontado && !(vivo.descansoFin)) abrirTeclado(sig);
   });
   $('tcListo').addEventListener('click', cerrarTeclado);
+  // computadora: con el teclado numérico abierto también se escribe con el teclado físico (Enter = hecha, Tab = reps/peso, Esc = cerrar)
+  document.addEventListener('keydown', (e) => {
+    if (!tc.inp || !PC.matches || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (/^[0-9]$/.test(k)) teclaTc(k);
+    else if (k === '.' || k === ',' || k === 'Decimal') teclaTc(',');
+    else if (k === 'Backspace') teclaTc('⌫');
+    else if (k === 'Enter') $('tcHecha').click();
+    else if (k === 'Tab') $('tcOtro').click();
+    else if (k === 'Escape') cerrarTeclado();
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
   /* v221 · solo un toque de verdad edita. Si el dedo se desliza (o la página se desplaza) no se abre ningún teclado:
      así puedes deslizar la pantalla aunque empieces encima de un recuadro de peso o reps. */
   const TOQUE_MOV = 10, TOQUE_MS = 650;
@@ -7998,7 +8019,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const fondo = Math.max(r0.bottom, ($('estSlotEscena').getBoundingClientRect().bottom) || 0);
     ab = fondo - r0.bottom;
     [esc.querySelector('.e3d-etiqueta'), esc.querySelector('.e3d-aj-btn')].forEach((n) => { if (ve(n)) ab = Math.max(ab, fondo - n.getBoundingClientRect().top); });
-    const tcl = $('teclado'); if (tcl && !tcl.hidden && !tcl.classList.contains('oculto')) ab = Math.max(ab, fondo - tcl.getBoundingClientRect().top + 4); // lo que tape el teclado
+    const tcl = $('teclado'); if (!PC.matches && tcl && !tcl.hidden && !tcl.classList.contains('oculto')) ab = Math.max(ab, fondo - tcl.getBoundingClientRect().top + 4); // lo que tape el teclado
     motor3d.margenes(Math.round(arr + 6), Math.round(ab + 4), Math.round(der));
   }
   function reservar3d(n) { if (!motor3d) return; motor3d.reservar(n); margenes3d(); }
@@ -8012,7 +8033,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     estKPend = false;
     const e = $('estEscena');
     if (!e || $('estudio').hidden) return;
-    const k = Math.min(1, Math.max(0, (window.scrollY || 0) / Math.max(1, e.offsetHeight * .5)));
+    const k = PC.matches ? 0 : Math.min(1, Math.max(0, (window.scrollY || 0) / Math.max(1, e.offsetHeight * .5))); // en computadora las series van al lado: la escena no se atenúa
     if (Math.abs(k - estK) < .008 && !(k === 0 && estK !== 0) && !(k === 1 && estK !== 1)) { $('estudio').classList.toggle('est-bajado', (window.scrollY || 0) > 8); return; }
     estK = k;
     e.style.setProperty('--k', k.toFixed(3));
@@ -10345,7 +10366,7 @@ void main(){
     const c = infoCopia();
     const box = el('div', null, 'copia-aviso');
     box.append(el('strong', '💾 Guarda una copia de tus entrenos'),
-      el('p', (c.t ? 'Tu última copia es del ' + fechaCorta(c.t) + '.' : 'Aún no tienes ninguna copia.') + ' Tus datos viven solo en este teléfono: si lo pierdes o se borra el navegador, se pierden.', 'nota'));
+      el('p', (c.t ? 'Tu última copia es del ' + fechaCorta(c.t) + '.' : 'Aún no tienes ninguna copia.') + ' Tus datos viven solo en ' + APARATO + ': si lo pierdes o se borra el navegador, se pierden.', 'nota'));
     const acc = el('div', null, 'acciones');
     const si = el('button', 'Guardar copia', 'btn-sec acid'); si.type = 'button';
     const no = el('button', 'Ahora no', 'btn-sec'); no.type = 'button';
@@ -10883,6 +10904,7 @@ void main(){
   /* Alto de la entrada: que al entrar se vean completos el saludo y la frase, arriba de la barra de pestañas */
   function ajustarHero() {
     if ($('vistaInicio').hidden) return;
+    if (PC.matches) { heroSec.style.height = ''; if (heroLx && heroLx.ajustar) heroLx.ajustar(); return; } // computadora: el alto lo pone escritorio.css
     const fr = document.querySelector('#vistaInicio .v-frase'), tabs = document.querySelector('.tabs');
     if (!fr || !heroSec.offsetHeight) return;
     // posiciones sin transformaciones (la animación de entrada mueve las tarjetas mientras aparecen)
@@ -10958,8 +10980,15 @@ void main(){
     if (!caja) return;
     const cv = document.createElement('canvas'); cv.className = 'seis-lienzo'; cv.setAttribute('aria-hidden', 'true'); caja.prepend(cv);
     const ctx = cv.getContext('2d'), bajo = document.createElement('canvas'), bc = bajo.getContext('2d');
-    const W0 = 712, H0 = 984, CAJAS = [[12, 12], [367, 12], [12, 339], [367, 339], [12, 668], [367, 668]], CW = 335, CH = 307, RAD = 30, ESC = 8;
-    bajo.width = Math.ceil(W0 / ESC); bajo.height = Math.ceil(H0 / ESC);
+    // teléfono: 2 columnas × 3 filas; computadora: 3 × 2 y más bajas (mismas medidas que .seis-fondo en escritorio.css)
+    const CW = 335, RAD = 30, ESC = 8;
+    let W0, H0, CAJAS, CH;
+    const geometria = () => {
+      if (PC.matches) { W0 = 1069; H0 = 390; CH = 173; CAJAS = [[12, 12], [367, 12], [722, 12], [12, 205], [367, 205], [722, 205]]; }
+      else { W0 = 712; H0 = 984; CH = 307; CAJAS = [[12, 12], [367, 12], [12, 339], [367, 339], [12, 668], [367, 668]]; }
+      bajo.width = Math.ceil(W0 / ESC); bajo.height = Math.ceil(H0 / ESC);
+    };
+    geometria();
     const reducido = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let semilla = 7; const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
     const TONOS = [[214, 232, 255], [150, 196, 255], [96, 150, 240], [235, 242, 255], [120, 170, 255]];
@@ -10969,7 +10998,7 @@ void main(){
     const medir = () => {
       const r = caja.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
       const nw = Math.round(r.width * d), nh = Math.round(r.height * d);
-      if (nw > 0 && nh > 0 && (nw !== w || nh !== h)) { w = cv.width = nw; h = cv.height = nh; s = w / W0; }
+      if (nw > 0 && nh > 0 && (nw !== w || nh !== h)) { geometria(); w = cv.width = nw; h = cv.height = nh; s = w / W0; }
     };
     const caminoCaja = (x, y) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x * s, y * s, CW * s, CH * s, RAD * s); else ctx.rect(x * s, y * s, CW * s, CH * s); };
     function mover(dt, t) {
@@ -12592,7 +12621,7 @@ void main(){
       caja.append(ul);
     }
     if (typeof Notification !== 'undefined' && Notification.permission !== 'granted' && !problemaAvisos()) {
-      const b = el('button', 'Avisarme en este teléfono', 'btn-sec pp-act-avisos'); b.type = 'button';
+      const b = el('button', 'Avisarme en ' + APARATO, 'btn-sec pp-act-avisos'); b.type = 'button';
       b.addEventListener('click', activarAvisosSociales);
       caja.append(b);
     }
@@ -12725,7 +12754,7 @@ void main(){
       ir.addEventListener('click', () => { const i = $('uNombre').value.trim() ? $('uUsuario') : $('uNombre'); i.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => i.focus(), 350); });
       c.append(ir);
       const rec = el('details', null, 'pp-rec');
-      rec.append(el('summary', '¿Ya tienes perfil? Úsalo en este teléfono'));
+      rec.append(el('summary', '¿Ya tienes perfil? Úsalo en ' + APARATO));
       const fr = el('form'); fr.autocomplete = 'off';
       // usuario + campo de contraseña: así el llavero del teléfono ofrece el código guardado
       const iu = el('input'); iu.type = 'text'; iu.autocomplete = 'username'; iu.placeholder = 'usuario (opcional)'; iu.setAttribute('aria-label', 'Usuario'); iu.autocapitalize = 'none'; iu.spellcheck = false;
@@ -12811,7 +12840,7 @@ void main(){
     c.append(cod);
     const bBor = el('button', 'Eliminar mi perfil público', 'btn-borrar peq'); bBor.type = 'button';
     bBor.addEventListener('click', async () => {
-      if (!await confirmar('¿Eliminar @' + pp.usuario + '? Desaparece de las búsquedas y el usuario queda libre. Tus entrenos en este teléfono no se tocan.', 'Eliminar')) return;
+      if (!await confirmar('¿Eliminar @' + pp.usuario + '? Desaparece de las búsquedas y el usuario queda libre. Tus entrenos en ' + APARATO + ' no se tocan.', 'Eliminar')) return;
       try { await apiPerfil('/perfil/borrar', { codigo: pp.codigo, body: {} }); pp = null; guardarPP(); estadoPP('Perfil eliminado.', 'ok'); pintarPerfilPublico(); }
       catch (e) { estadoPP(e.message, 'mal'); }
     });
