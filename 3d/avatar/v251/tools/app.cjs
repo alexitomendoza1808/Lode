@@ -30,6 +30,7 @@ const EJ = (process.env.EJ || 'Press de banca|barra,Jalón al pecho|polea,Sentad
       else if (op === 'sig') await pag.evaluate(() => document.getElementById('btnVivoSiguiente').click());
       else if (op === 'ant') await pag.evaluate(() => document.getElementById('btnVivoAnterior').click());
       else if (op === 'clic') await pag.evaluate((q) => { const x = document.querySelector(q); if (!x) throw new Error('no está ' + q); x.click(); }, a);
+      else if (op === 'tecla') for (const k of a.split(' ')) { await pag.keyboard.press(k); await pag.waitForTimeout(150); }
       else if (op === 'toca') await pag.locator(a).first().click({ timeout: 5000 });
       else if (op === 'espera') await new Promise((r) => setTimeout(r, +a * 1000));
       else if (op === 'fin') { const t0 = Date.now(); while (Date.now() - t0 < 120000 && await pag.evaluate(() => !!window.__escena3d._dbg.viaje)) await pag.waitForTimeout(300); }
