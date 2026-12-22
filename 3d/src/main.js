@@ -10,6 +10,7 @@ import CFG_AVATAR from '../avatar/avatar.config.json';
 import { materialPiel, materialShort, materialPielAvatar, crearLinea, crearSombra, liberarSombra } from './materiales.js';
 import { crearMateriales, Barra, Mancuerna, Kettlebell, DiscoSuelto, Pila, Cable, medidasDisco, liberarGeos, liberar, ESTUDIO } from './equipo.js';
 import { CLIPS, fase, duracion } from './ejercicios.js';
+import { crearPesos } from './pesos.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ROJO = new THREE.Color(0xff3d1c);
@@ -350,6 +351,9 @@ export function crearMotor(cont, op = {}) {
   const cam = { az: 90, el: 10, dist: 3.5, obj: V(0, 1, 0) };
   let tomas = [], iToma = 0, desde = null, tToma = 0;
   const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  // v254 · peso tocando el equipo (pesos.js): mientras está abierto, la cámara sigue su toma en lugar de la vista elegida
+  const pesos = crearPesos({ escena, camara, mats, cam, act: () => act, cuerpo: () => cuerpo, tam: () => [W, H], libre: () => ({ fh: altoLibre() / H, asp: aspectoLibre() }) });
+  let zoomT = 0; // segundos que quedan de acercamiento o vuelta: el encuadre se desliza en vez de saltar
   function irToma(i) {
     iToma = i;
     desde = { az: cam.az, el: cam.el, dist: cam.dist, obj: cam.obj.clone() };
@@ -357,10 +361,12 @@ export function crearMotor(cont, op = {}) {
   }
   function actualizarCamara(dt, p) {
     if (!tomas.length) return;
-    let tm = tomas[iToma];
-    if (tm.auto) tm = encuadre(tm, aspectoLibre(), { az: tm.az, el: tm.el }, altoLibre() / H);
+    const tp = pesos.toma();
+    let tm = tp || tomas[iToma];
+    if (!tp && tm.auto) tm = encuadre(tm, aspectoLibre(), { az: tm.az, el: tm.el }, altoLibre() / H);
     tToma += dt;
-    const TR = reducido ? 0.01 : 1.1;
+    if (zoomT > 0) { zoomT -= dt; const q = zoomT > 0 ? 1 - Math.exp(-dt * 7) : 1; off[0] += (offT[0] - off[0]) * q; off[1] += (offT[1] - off[1]) * q; ponerOff(); }
+    const TR = tp || zoomT > 0 ? 0.9 : reducido ? 0.01 : 1.1;
     const k = desde ? easeIO(Math.min(1, tToma / TR)) : 1;
     const az0 = desde ? desde.az : tm.az;
     let dAz = ((tm.az - az0 + 540) % 360) - 180;
@@ -371,8 +377,8 @@ export function crearMotor(cont, op = {}) {
     cam.obj.lerpVectors(desde ? desde.obj : objT, objT, k);
     if (k >= 1) desde = null;
     const aspecto = Math.max(0.3, (W - reserva) / H);
-    const ajuste = tomas[iToma].auto ? 1 : Math.max(1, Math.pow(0.98 / aspecto, 0.85)) * (H / altoLibre());
-    const dolly = reducido ? 1 : 1 - 0.035 * p;
+    const ajuste = tp || tomas[iToma].auto ? 1 : Math.max(1, Math.pow(0.98 / aspecto, 0.85)) * (H / altoLibre());
+    const dolly = reducido || tp ? 1 : 1 - 0.035 * p;
     const r = cam.dist * ajuste * dolly;
     // v244: con el lienzo a pantalla completa la cámara se aleja para encuadrar en el hueco libre; la niebla la sigue
     // para que el avatar no se oscurezca (el piso sigue fundiéndose a lo lejos igual que antes)
@@ -437,8 +443,11 @@ export function crearMotor(cont, op = {}) {
   function medirReserva() {
     reserva = elReserva && !elReserva.hidden && elReserva.offsetWidth ? Math.min(W * 0.5, elReserva.offsetLeft + elReserva.offsetWidth) : 0;
     const dx = (reserva - mDer) / 2, dy = (mArr - mAb) / 2;
-    if (dx || dy) camara.setViewOffset(W, H, -dx, -dy, W, H); else camara.clearViewOffset();
+    offT = [dx, dy];
+    if (zoomT <= 0) { off = [dx, dy]; ponerOff(); }
   }
+  let off = [0, 0], offT = [0, 0];
+  function ponerOff() { if (off[0] || off[1]) camara.setViewOffset(W, H, -off[0], -off[1], W, H); else camara.clearViewOffset(); }
   /* ---------- tamaño ---------- */
   function redimensionar() {
     W = Math.max(1, cont.clientWidth); H = Math.max(1, cont.clientHeight);
@@ -486,7 +495,7 @@ export function crearMotor(cont, op = {}) {
   }
   function paso(dt, ahora) {
     const { def, T, accion } = act;
-    mixer.update(dt);
+    mixer.update(dt * pesos.ritmo(dt));
     const f = fase(accion.time, T);
     const p = f.p;
     // pulso del músculo: sube al contraer y baja al estirar
@@ -522,7 +531,7 @@ export function crearMotor(cont, op = {}) {
       eq.cable.poner([b.clone().add(V(0, 0.035, 0)), def.poleas[0].clone().add(V(0, -0.05, 0)), def.poleas[1].clone().add(V(0, 0.05, 0)), eq.obj.arriba(tmp.clone())]);
     }
     // líneas neón: suben en la concéntrica y se apagan al terminar la repetición
-    const alfa = f.etapa === 0 ? Math.min(1, f.k * 1.6) : f.etapa === 1 ? 1 : f.etapa === 2 ? Math.max(0, 1 - f.k * 1.4) : 0;
+    const alfa = (f.etapa === 0 ? Math.min(1, f.k * 1.6) : f.etapa === 1 ? 1 : f.etapa === 2 ? Math.max(0, 1 - f.k * 1.4) : 0) * (pesos.activo ? Math.min(1, pesos.vel) : 1);
     cuerpo.H.Spine1.getWorldPosition(centro);
     for (const k of ['L', 'R', 'PL', 'PR']) {
       const ln = lineas[k];
@@ -551,6 +560,7 @@ export function crearMotor(cont, op = {}) {
     });
     for (let i = (def.pies || []).length; i < sombrasPies.length; i++) sombrasPies[i].material.opacity = 0;
     actualizarCamara(dt, p);
+    pesos.actualizar(dt);
     // etiqueta del peso: fija en la esquina inferior izquierda (CSS)
     const ver = estilo.etiqueta && etiqueta.textContent ? '1' : '0';
     if (etiqueta.style.opacity !== ver) etiqueta.style.opacity = ver;
@@ -562,6 +572,7 @@ export function crearMotor(cont, op = {}) {
   }
 
   function desmontar() {
+    pesos.soltar();
     quitarEquipo(act.eq);
     act.props.removeFromParent(); liberar(act.props);
     act.sombras.forEach((s) => { s.removeFromParent(); s.geometry.dispose(); s.material.dispose(); });
@@ -651,6 +662,15 @@ export function crearMotor(cont, op = {}) {
     estilo(e) { estilo = Object.assign(estilo, e); etiqueta.hidden = !estilo.etiqueta; aplicarCarga(); },
     pausar(b) { pausado = !!b; seguir(); },
     vista(i) { if (vistas[i]) ponerVista(i); },
+    // v254 · peso en la animación: x, y en px dentro del lienzo
+    peso: {
+      tocar: (x, y) => pesos.tocar(x, y),
+      ancla: () => pesos.ancla(),
+      placa: (x, y, arr) => pesos.placa(x, y, arr),
+      paso: (v) => pesos.paso(v),
+      enfocar(o) { if (!pesos.enfocar(o)) return false; irToma(iToma); zoomT = 1; return true; },
+      soltar() { if (pesos.soltar() && tomas.length) { irToma(iToma); zoomT = 1; } }
+    },
     reservar(el) { elReserva = el || null; medirReserva(); camara.updateProjectionMatrix(); },
     margenes(arriba, abajo, der) { mArr = Math.max(0, arriba || 0); mAb = Math.max(0, abajo || 0); mDer = Math.max(0, Math.min(W * 0.3, der || 0)); medirReserva(); camara.updateProjectionMatrix(); },
     estado() {

@@ -16,6 +16,7 @@ En el contenedor de Claude, si `npm install` dentro del repo está bloqueado, in
   - Cámara cinematográfica con 4 vistas (lado, frente, atrás y arriba), selector de enfoque y etiqueta 3D.
   - Calidad adaptativa (primero baja el bloom y luego la resolución) y liberación de memoria.
   - Hornea cada spec en un `AnimationClip` con al menos 40 poses por segundo.
+- `src/pesos.js` (v254): cambiar el peso tocando el equipo: qué pieza se toca, acercamiento de cámara y pila con placas numeradas. API en `motor.peso` (`tocar`, `ancla`, `placa`, `paso`, `enfocar`, `soltar`).
 - `src/rig.js`: carga el avatar (`assets/3d/avatar.glb`, meshopt) y aplica las poses a cualquier rig de Mixamo.
   - IK analítico de dos huesos para brazos y piernas, con `ejeEstable` para que el codo o la rodilla no giren de golpe cuando el polo se alinea con el hueso.
   - Los dedos se cierran alrededor del mango; el centro del puño sale de la malla real.

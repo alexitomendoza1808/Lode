@@ -3284,6 +3284,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
         <div class="est-escena" id="estEscena">
           <div class="est-slot" id="estSlotEscena"></div>
           <div class="est-velo" aria-hidden="true"></div>
+          <button type="button" class="peso-pista" id="pesoPista" hidden><i aria-hidden="true"></i><span></span></button>
           <div class="est-lado" id="estLado">
             <button type="button" class="est-ico" id="estLista" aria-label="Ver los ejercicios del entreno"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
             <button type="button" class="est-ico" id="estCambiar" aria-label="Reemplazar este ejercicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></button>
@@ -3308,6 +3309,15 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           <button type="button" id="tcOtro">Reps</button>
           <button type="button" id="tcHecha" aria-label="Marcar la serie como hecha">✓ Hecha</button>
           <button type="button" id="tcListo">Listo</button>
+        </div>
+      </div>
+      <!-- v254 · peso tocando la barra, la mancuerna o las placas: capa sobre la escena acercada -->
+      <div class="peso-vivo" id="pesoVivo" role="dialog" aria-label="Cambiar el peso" hidden>
+        <div class="pv-series" id="pvSeries" role="group" aria-label="Series que cambian"></div>
+        <div class="pv-caja" id="pvCaja">
+          <div class="pv-linea"><input id="pvValor" class="pv-valor" type="text" readonly inputmode="none" autocomplete="off" aria-label="Peso" placeholder="0"><span class="pv-ud" id="pvUd"></span><button type="button" class="pv-listo" id="pvListo" aria-label="Listo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+          <p class="pv-det" id="pvDet" role="status"></p>
+          <div class="pv-paso" id="pvPaso" role="group" aria-label="Peso de cada placa"></div>
         </div>
       </div>
 
@@ -7224,7 +7234,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     filasEstudio();
   }
   function desmontarEstudio() {
-    cerrarTeclado();
+    cerrarPeso(); cerrarTeclado();
     if (panel3dHueco) cerrarPanel3d();
     while (estClases.length) { const [b, c] = estClases.pop(); b.className = c; }
     while (estHuecos.length) { const [h, n] = estHuecos.pop(); h.replaceWith(n); }
@@ -7237,6 +7247,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const quiere = !!vivo && !!(vivo.ejercicios && vivo.ejercicios.length) && !$('entrenoVivo').hidden && $('vivoResumen').hidden && estudioActivo();
     if (quiere && !estudioMontado) montarEstudio();
     if (!quiere && estudioMontado) desmontarEstudio();
+    if (px.on && $('tabEntrenar').getAttribute('aria-selected') !== 'true') cerrarPeso();
     const ver = estudioMontado && $('tabEntrenar').getAttribute('aria-selected') === 'true';
     if (document.body.classList.contains('estudio') !== ver) {
       document.body.classList.toggle('estudio', ver);
@@ -7283,7 +7294,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const b = fila.querySelector(':scope > .btn-sec.acid, :scope > .btn-borrar');
       if (b) { const ok = b.classList.contains('acid'); b.className = ok ? 'est-ok' : 'est-borrar'; b.textContent = ok ? '✓' : '✕'; }
     });
-    if (tc.inp) { // tras repintar, el teclado sigue en el mismo campo
+    if (tc.inp && !px.on) { // tras repintar, el teclado sigue en el mismo campo
       const nuevo = $('vivoFilas').querySelector('input[data-i="' + tc.i + '"][data-k="' + tc.k + '"]');
       if (nuevo && !nuevo.disabled) { tc.inp = nuevo; neonEncender(nuevo, true); } else cerrarTeclado();
     }
@@ -7299,7 +7310,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function abrirTeclado(inp) {
     if (inp.disabled) return;
     if (tc.inp && tc.inp !== inp) neonApagar(tc.inp);
-    tc.inp = inp; tc.i = +inp.dataset.i; tc.k = inp.dataset.k; tc.txt = String(inp.value || ''); tc.fresco = true;
+    tc.inp = inp; tc.i = +inp.dataset.i; tc.k = inp.dataset.k; tc.txt = String(inp.value || '').replace(',', '.'); tc.fresco = true;
     estudioFila = (vivo.filas[vivo.idx] || [])[tc.i] || null;
     if (!inp.classList.contains('tc-activo')) neonEncender(inp);
     const u = unidadDe(vivo.ej.nombre);
@@ -7312,6 +7323,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     pintarValorTc();
     const t = $('teclado');
     if (t.hidden) { t.hidden = false; t.classList.add('oculto'); requestAnimationFrame(() => t.classList.remove('oculto')); }
+    if (px.on) return; // v254: en el peso de la animación la escena no se encoge ni la página se mueve
     document.body.classList.add('tc-abierto');
     if (motor3d && !PC.matches) { reservar3d(null); setTimeout(margenes3d, 360); } // vista compacta: el texto de técnica se oculta y el avatar con su barra se centran
     if (tc.k === 'peso') actualizarSvgVivo(); // la barra muestra la serie que estás editando
@@ -7363,20 +7375,22 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   });
   $('tcOtro').addEventListener('click', () => {
     if (!tc.inp) return;
+    if (tc.k === 'reps') { const i = tc.i; cerrarTeclado(); abrirPeso(i); return; }
     const otro = $('vivoFilas').querySelector('input[data-i="' + tc.i + '"][data-k="' + (tc.k === 'peso' ? 'reps' : 'peso') + '"]');
     if (otro) abrirTeclado(otro);
   });
   $('tcHecha').addEventListener('click', () => {
+    if (px.on) { cerrarPeso(); return; }
     if (!tc.inp) return;
     const i = tc.i, fila = tc.inp.closest('.serie-fila');
     const b = fila && fila.querySelector('.est-ok');
     cerrarTeclado();
     if (b) b.click();
-    // si quedó otra serie por hacer, el teclado salta a su peso
-    const sig = $('vivoFilas').querySelector('input[data-k="peso"]:not(:disabled)');
+    // si quedó otra serie por hacer, el teclado salta a sus repeticiones
+    const sig = $('vivoFilas').querySelector('input[data-k="reps"]:not(:disabled)');
     if (sig && +sig.dataset.i > i && estudioMontado && !(vivo.descansoFin)) abrirTeclado(sig);
   });
-  $('tcListo').addEventListener('click', cerrarTeclado);
+  $('tcListo').addEventListener('click', () => (px.on ? cerrarPeso() : cerrarTeclado()));
   // computadora: con el teclado numérico abierto también se escribe con el teclado físico (Enter = hecha, Tab = reps/peso, Esc = cerrar)
   document.addEventListener('keydown', (e) => {
     if (!tc.inp || !PC.matches || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -7386,7 +7400,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     else if (k === 'Backspace') teclaTc('⌫');
     else if (k === 'Enter') $('tcHecha').click();
     else if (k === 'Tab') $('tcOtro').click();
-    else if (k === 'Escape') cerrarTeclado();
+    else if (k === 'Escape') { if (px.on) cerrarPeso(); else cerrarTeclado(); }
     else return;
     e.preventDefault(); e.stopPropagation();
   }, true);
@@ -7438,12 +7452,177 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   // tocar fuera del registro y del teclado lo cierra; deslizar la página fuera de él no
   document.addEventListener('pointerdown', (e) => {
     toqueFuera = null;
-    if (!tc.inp || e.target.closest('#teclado, #vivoFilas')) return;
+    if (!tc.inp || e.target.closest('#teclado, #vivoFilas, #pesoVivo')) return;
     if (e.pointerType === 'mouse') { cerrarTeclado(); return; }
     toqueFuera = toqueNuevo(e);
   }, true);
   document.addEventListener('pointerup', (e) => { const t = toqueFuera; toqueFuera = null; if (tc.inp && toqueQuieto(t, e)) cerrarTeclado(); }, true);
   document.addEventListener('pointercancel', () => { toqueFuera = null; }, true);
+  /* ====================================================================
+     v254 · EL PESO SE CAMBIA EN LA ANIMACIÓN
+     Tocas la barra, la mancuerna o las placas y la cámara se acerca (3d/src/pesos.js). Barra y mancuernas: recuadro flotante
+     donde se escribe. Poleas y máquinas: eliges la placa de la pila (tocando o arrastrando). El cambio vale para todas las
+     series que faltan o para una sola. Sin 3D (o con peso corporal) sale el mismo recuadro, sin acercamiento.
+     ==================================================================== */
+  const K_PISTA = 'lode.pesoTocado';
+  const px = { on: false, pila: false, alc: 'todas', nota: '', dedo: null };
+  let pistaVeces = +(localStorage.getItem(K_PISTA) || 0);
+  const pesoPend = () => (vivo.filas[vivo.idx] || []).filter((f) => !f.rec);
+  const pesoFilas = () => (px.alc === 'todas' ? pesoPend() : [vivo.filas[vivo.idx][px.alc]].filter(Boolean));
+  const pasoPila = () => ajustes3d().paso[unidadDe(vivo.ej.nombre)];
+  function abrirPeso(i, nota) {
+    if (!vivo || !vivo.ej || !estudioMontado || px.on) return;
+    const pend = pesoPend(), filas = vivo.filas[vivo.idx];
+    if (!pend.length) { errorVivo('Ya hiciste todas las series. Añade otra con «+ Serie» para poner un peso nuevo.'); return; }
+    cerrarTeclado();
+    const c = cargaVivo(0, unidadDe(vivo.ej.nombre)), e3 = motor3d && motor3d.listo && motor3d.peso ? motor3d.estado() : null;
+    px.on = true; px.nota = nota || '';
+    px.pila = c.tipo === 'pila' && !!e3 && e3.equipo === 'pila';
+    // todas las que faltan llevan el mismo peso: se cambian juntas; si son distintas (pirámide, última sesión), solo la tuya
+    const iguales = pend.every((f) => String(f.peso) === String(pend[0].peso));
+    px.alc = iguales ? 'todas' : Number.isInteger(i) ? i : filas.indexOf(pend[0]);
+    estudioFila = pesoFilas()[0];
+    const zoom = !!e3 && c.tipo !== 'corporal' && motor3d.peso.enfocar({ paso: pasoPila(), aire: !PC.matches ? 1 : px.pila ? 1.12 : 1.5 });
+    if (!zoom) px.pila = false;
+    document.body.classList.add('peso3d');
+    window.scrollTo(0, 0); estScroll();
+    const cp = $('pesoVivo');
+    cp.classList.toggle('pila', px.pila); cp.classList.toggle('sin3d', !zoom);
+    cp.hidden = false;
+    pintarPeso();
+    actualizarSvgVivo();
+    if (px.pila) { if (PC.matches) $('pvListo').focus({ preventScroll: true }); } else escribirPeso();
+    margenesPeso();
+    if (pistaVeces < 3) { pistaVeces++; try { localStorage.setItem(K_PISTA, pistaVeces); } catch (err) { /* nada */ } }
+  }
+  function escribirPeso() { // el teclado propio escribe en el recuadro flotante
+    const inp = $('pvValor'); inp.dataset.k = 'peso'; inp.dataset.i = vivo.filas[vivo.idx].indexOf(pesoFilas()[0]);
+    abrirTeclado(inp);
+  }
+  function cerrarPeso() {
+    if (!px.on) return;
+    px.on = false; px.dedo = null;
+    document.body.classList.remove('peso3d');
+    $('pesoVivo').hidden = true;
+    cerrarTeclado(); estudioFila = null;
+    if (motor3d && motor3d.peso) motor3d.peso.soltar();
+    if (vivo && vivo.ej && vivo.filas[vivo.idx]) { pintarFilas(); actualizarSvgVivo(); }
+    if (motor3d) reservar3d($('e3dTecnica'));
+  }
+  function pintarPeso() {
+    const u = unidadDe(vivo.ej.nombre), filas = vivo.filas[vivo.idx], pend = pesoPend(), f = pesoFilas()[0], v = numero(f.peso);
+    const cs = $('pvSeries'); cs.textContent = '';
+    if (pend.length > 1) {
+      cs.append(el('span', 'Series'));
+      const pon = (txt, a, aria) => { const b = el('button', txt); b.type = 'button'; b.dataset.a = a; b.setAttribute('aria-pressed', String(String(px.alc) === String(a))); b.setAttribute('aria-label', aria); cs.append(b); };
+      pon('Todas', 'todas', 'Todas las series que faltan');
+      filas.forEach((x, i) => { if (!x.rec) pon(String(i + 1), i, 'Solo la serie ' + (i + 1)); });
+    }
+    const inp = $('pvValor');
+    if (tc.inp !== inp) inp.value = Number.isFinite(v) ? String(v).replace('.', ',') : '';
+    inp.setAttribute('aria-label', 'Peso en ' + (u === 'lb' ? 'libras' : 'kilos'));
+    $('pvUd').textContent = u;
+    detallePeso();
+    const cp = $('pvPaso'); cp.textContent = '';
+    if (px.pila) {
+      const paso = pasoPila();
+      cp.append(el('span', 'Cada placa'));
+      PASOS_3D[u].forEach((k) => { const b = el('button', fmt.format(k)); b.type = 'button'; b.dataset.p = k; b.setAttribute('aria-pressed', String(k === paso)); b.setAttribute('aria-label', fmt.format(k) + ' ' + u + ' cada placa'); cp.append(b); });
+    }
+  }
+  function detallePeso() {
+    const u = unidadDe(vivo.ej.nombre), v = numero(pesoFilas()[0].peso), c = cargaVivo(Number.isFinite(v) ? v : 0, u), d = $('pvDet');
+    const ancho = (n) => fmt.format(Math.round(n * 100) / 100) + ' ' + u;
+    let txt = c.etiqueta;
+    if (c.tipo === 'pila') txt = c.sel ? c.sel + (c.sel === 1 ? ' placa de ' : ' placas de ') + ancho(pasoPila()) : 'Toca una placa o arrastra';
+    else if (c.tipo === 'barra') txt = c.discos.length ? 'Por lado: ' + c.discos.map((k) => fmt.format(k)).join(' + ') + ' ' + u : c.etiqueta;
+    else if (vivo.eq === 'mancuernas' && v > 0) txt = c.etiqueta;
+    d.textContent = c.aviso || px.nota || txt;
+    d.classList.toggle('aviso', !!(c.aviso || px.nota));
+  }
+  function cambiarPeso(txt, ya) {
+    const fs = pesoFilas(); if (!fs.length) return;
+    px.nota = ''; fs.forEach((f) => { f.peso = txt; });
+    errorVivo('');
+    actualizarSvgVivo(!ya);
+    detallePeso(); sonarPeso(fs[0]);
+    clearTimeout(cambiarPeso.t); cambiarPeso.t = setTimeout(() => { if (vivo && vivo.ej) coachVivo(ultimaSesionDe(vivo.ej.nombre, vivo.sesion)); }, 300);
+  }
+  $('pvValor').addEventListener('input', () => { if (!px.on) return; const i = $('pvValor'), v = i.value.replace(',', '.'); i.value = v.replace('.', ','); cambiarPeso(v); });
+  $('pvValor').addEventListener('pointerdown', (e) => { e.preventDefault(); if (px.on && !px.pila && !tc.inp) escribirPeso(); });
+  $('pvValor').addEventListener('focus', () => { if (px.on && !px.pila && !tc.inp) escribirPeso(); });
+  $('pvListo').addEventListener('click', cerrarPeso);
+  $('pvSeries').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    px.alc = b.dataset.a === 'todas' ? 'todas' : +b.dataset.a;
+    if (tc.inp) { neonApagar(tc.inp); tc.inp = null; }
+    estudioFila = pesoFilas()[0];
+    pintarPeso(); if (!px.pila) escribirPeso(); estudioFila = pesoFilas()[0]; actualizarSvgVivo();
+  });
+  $('pvPaso').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const u = unidadDe(vivo.ej.nombre), c = u === 'lb' ? 'pasoLb' : 'pasoKg';
+    ajustes.v3d = Object.assign({}, ajustes.v3d, { [c]: +b.dataset.p }); guardarAjustes();
+    motor3d.peso.paso(+b.dataset.p); pintarPeso(); actualizarSvgVivo();
+  });
+  function elegirPlaca(e, arr) {
+    const r = $('e3dEscenario').getBoundingClientRect(), n = motor3d && motor3d.peso.placa(e.clientX - r.left, e.clientY - r.top, arr);
+    if (n == null) return false;
+    if (n !== px.dedo.n) { px.dedo.n = n; const v = Math.round(n * pasoPila() * 100) / 100; $('pvValor').value = String(v).replace('.', ','); cambiarPeso(String(v), true); }
+    return true;
+  }
+  $('pesoVivo').addEventListener('pointerdown', (e) => {
+    if (!px.on || e.target.closest('.pv-caja, .pv-series')) return;
+    e.preventDefault();
+    px.dedo = toqueNuevo(e, { n: -1 });
+    px.dedo.pila = px.pila && elegirPlaca(e, false);
+    if (px.dedo.pila) { try { $('pesoVivo').setPointerCapture(e.pointerId); } catch (err) { /* nada */ } }
+  });
+  $('pesoVivo').addEventListener('pointermove', (e) => { const d = px.dedo; if (d && d.pila && d.id === e.pointerId) elegirPlaca(e, true); });
+  $('pesoVivo').addEventListener('pointerup', (e) => {
+    const d = px.dedo; px.dedo = null;
+    if (!d || d.pila || Math.hypot(e.clientX - d.x, e.clientY - d.y) > TOQUE_MOV) return;
+    if (!tocaEquipo(e)) cerrarPeso(); // tocar fuera del equipo termina
+  });
+  $('pesoVivo').addEventListener('pointercancel', () => { px.dedo = null; });
+  document.addEventListener('keydown', (e) => { // polea con el teclado físico: flechas = placa a placa
+    if (!px.on || !px.pila || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape' || (e.key === 'Enter' && !e.target.closest('.pv-series, .pv-paso'))) cerrarPeso();
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const p = pasoPila(), v = numero(pesoFilas()[0].peso) || 0, n = Math.max(0, Math.min(20, Math.floor(v / p + 1e-9) + (e.key === 'ArrowDown' ? 1 : -1)));
+      $('pvValor').value = String(n * p).replace('.', ','); cambiarPeso(String(n * p), true);
+    } else return;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+  // tocar el equipo en la escena (sin deslizar) abre el peso
+  function tocaEquipo(e) {
+    if (!motor3d || !motor3d.listo || !motor3d.peso) return false;
+    const r = $('e3dEscenario').getBoundingClientRect();
+    return motor3d.peso.tocar(e.clientX - r.left, e.clientY - r.top);
+  }
+  let toqueEsc = null;
+  const escLibre = (e) => estudioMontado && !px.on && !(estK > .35) && !e.target.closest('button, input, a, .e3d-panel, .e3d-medidor');
+  $('estEscena').addEventListener('pointerdown', (e) => { toqueEsc = escLibre(e) && !tc.inp ? toqueNuevo(e) : null; });
+  $('estEscena').addEventListener('pointerup', (e) => { const t = toqueEsc; toqueEsc = null; if (toqueQuieto(t, e) && tocaEquipo(e)) abrirPeso(); });
+  $('estEscena').addEventListener('pointercancel', () => { toqueEsc = null; });
+  $('estEscena').addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || $('estEscena')._cur) return;
+    $('estEscena')._cur = requestAnimationFrame(() => { $('estEscena')._cur = 0; $('e3dEscenario').style.cursor = escLibre(e) && tocaEquipo(e) ? 'pointer' : ''; });
+  });
+  $('estEscena').addEventListener('click', (e) => { if (e.target.closest('.e3d-etiqueta')) abrirPeso(); });
+  $('pesoPista').addEventListener('click', () => abrirPeso());
+  // la pista sigue al equipo mientras se mueve; desaparece cuando ya la has usado tres veces
+  function moverPista() {
+    const b = $('pesoPista'), ver = pistaVeces < 3 && estudioMontado && !px.on && !tc.inp && !!motor3d && motor3d.listo && !!vivo && vivo.eq !== 'corporal' && pesoPend().length > 0;
+    const a = ver && motor3d.peso ? motor3d.peso.ancla() : null;
+    if (b.hidden !== !a) b.hidden = !a;
+    if (!a) return;
+    const eq = motor3d.estado().equipo, txt = eq === 'pila' ? 'Toca las placas' : eq === 'barra' ? (vivo.eq === 'barra' || vivo.eq === 'smith' ? 'Toca la barra' : 'Toca los discos') : eq === 'disco' ? 'Toca el disco' : 'Toca la mancuerna';
+    if (b.lastChild.textContent !== txt) { b.lastChild.textContent = txt; b.setAttribute('aria-label', txt + ' para cambiar el peso'); }
+    const W = $('e3dEscenario').clientWidth, izq = a.x > W - 150;
+    b.classList.toggle('izq', izq);
+    b.style.transform = 'translate3d(' + a.x.toFixed(1) + 'px,' + a.y.toFixed(1) + 'px,0)';
+  }
   $('estAnt').addEventListener('click', () => $('btnVivoAnterior').click());
   $('estSig').addEventListener('click', () => $('btnVivoSiguiente').click());
   $('estLista').addEventListener('click', () => { const c = $('vivoChips'); window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' }); });
@@ -7681,6 +7860,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   })();
 
   function pintarEjercicioVivo() {
+    cerrarPeso();
     $('vivoTitulo').textContent = vivo.nombre + ' · ' + fechaCorta(vivo.inicio);
     pintarChips();
     const n = vivo.ejercicios.length;
@@ -7711,7 +7891,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }
     if (g.length > 1) ml.append(' · Superserie: ' + g.map((k) => vivo.ejercicios[k].nombre).join(' + '));
     const uni = unidadDe(ej.nombre);
-    $('lblVPeso').textContent = (EQ_CORTO[vivo.eq] || 'Kg').replace(/^Kg/, uni === 'lb' ? 'Lb' : 'Kg');
+    $('lblVPeso').textContent = (EQ_CORTO[vivo.eq] || 'Kg').replace(/^Kg/, 'Peso').replace(' (las 2)', '');
     $('uniKg').setAttribute('aria-pressed', String(uni === 'kg'));
     $('uniLb').setAttribute('aria-pressed', String(uni === 'lb'));
 
@@ -8022,7 +8202,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   let motor3d = null, promesa3d = null, fallo3d = false;
   function cargarModulo3d() {
-    if (!promesa3d) promesa3d = import('./ejercicio3d.js?v=' + VERSION_3D + 'm244').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
+    if (!promesa3d) promesa3d = import('./ejercicio3d.js?v=' + VERSION_3D + 'm254').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
     return promesa3d;
   }
   // Técnica resumida (tecnica.js): al lado de la animación 3D o de la figura
@@ -8036,6 +8216,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      el motor encuadra el avatar entero en lo que queda libre */
   function margenes3d() {
     if (!motor3d || !motor3d.margenes) return;
+    if (px.on) { margenesPeso(); return; }
     const esc = $('estEscena');
     if (!esc || $('estudio').hidden || !esc.contains($('e3dEscenario'))) { motor3d.margenes(0, 0, 0); return; }
     const r0 = esc.getBoundingClientRect();
@@ -8050,6 +8231,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     [esc.querySelector('.e3d-etiqueta'), esc.querySelector('.e3d-aj-btn')].forEach((n) => { if (ve(n)) ab = Math.max(ab, fondo - n.getBoundingClientRect().top); });
     const tcl = $('teclado'); if (!PC.matches && tcl && !tcl.hidden && !tcl.classList.contains('oculto')) ab = Math.max(ab, fondo - tcl.getBoundingClientRect().top + 4); // lo que tape el teclado
     motor3d.margenes(Math.round(arr + 6), Math.round(ab + 4), Math.round(der));
+  }
+  // v254: con el peso abierto, el equipo se encuadra entre las series (arriba) y el recuadro con su teclado (abajo; en computadora, a la derecha)
+  function margenesPeso() {
+    const t = $('teclado'), alto = tc.inp ? t.offsetHeight : 0, cp = $('pesoVivo');
+    document.body.style.setProperty('--tec', alto + 'px');
+    if (!motor3d) return;
+    motor3d.reservar(null);
+    const r = $('e3dEscenario').getBoundingClientRect(), caja = $('pvCaja'), arr = $('pvSeries').getBoundingClientRect().bottom - r.top, k = caja.getBoundingClientRect();
+    if (PC.matches) motor3d.margenes(Math.round(arr), 24, Math.round(r.right - k.left)); else motor3d.margenes(Math.round(arr + 4), Math.round(r.bottom - (window.innerHeight - alto - 12 - caja.offsetHeight) + 6), 0);
   }
   function reservar3d(n) { if (!motor3d) return; motor3d.reservar(n); margenes3d(); }
   if (window.ResizeObserver) new ResizeObserver(() => margenes3d()).observe($('estEscena'));
@@ -8122,7 +8312,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     cargarModulo3d().then((m) => {
       if (!vivo) return;
       if (!motor3d) {
-        motor3d = m.crearMotor($('e3dEscenario'), { estudio: estudioMontado, calidadFija: !!window.__calidad3d, avatar: avatarNuevo() ? './assets/3d/avatar.glb?v=' + VERSION_3D : null, alPerder: () => { destruir3d(); setTimeout(() => { if (vivo) pintar3d(); }, 400); } });
+        motor3d = m.crearMotor($('e3dEscenario'), { estudio: estudioMontado, calidadFija: !!window.__calidad3d, avatar: avatarNuevo() ? './assets/3d/avatar.glb?v=' + VERSION_3D : null, alCuadro: moverPista, alPerder: () => { cerrarPeso(); destruir3d(); setTimeout(() => { if (vivo) pintar3d(); }, 400); } });
         if (!motor3d) throw new Error('WebGL no disponible');
         window.__escena3d = motor3d;
       }
@@ -8142,13 +8332,16 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('e3dEscenario').classList.remove('listo');
     $('e3dRespaldoNota').textContent = sinWebgl ? 'Tu dispositivo no puede mostrar la animación 3D.' : 'Cargando la vista 3D…';
   }
+  function cargaVivo(mostrado, u) {
+    const r3 = reg3dActual();
+    // v208: máquinas cargadas con discos (prensa): el número son los discos (el carro no cuenta), repartidos en los dos cuernos
+    return calcularCarga(r3 && r3.carga === 'discos' ? 'smith' : (r3 && r3.otroEq) || vivo.eq, mostrado, u, (r3 && r3.una) || false); // v239: animación de otro equipo → su carga
+  }
   function cargar3d(mostrado, u, diferir) {
     // v210 (estudio): al escribir se espera a que dejes de teclear (~420 ms) para no poner y quitar discos a cada tecla
     clearTimeout(cargar3d.t);
     if (diferir && estudioMontado) { cargar3d.t = setTimeout(() => { if (vivo && vivo.ej) cargar3d(mostrado, u, false); }, 420); return; }
-    const r3 = reg3dActual();
-    // v208: máquinas cargadas con discos (prensa): el número son los discos (el carro no cuenta), repartidos en los dos cuernos
-    const c = calcularCarga(r3 && r3.carga === 'discos' ? 'smith' : (r3 && r3.otroEq) || vivo.eq, mostrado, u, (r3 && r3.una) || false); // v239: animación de otro equipo → su carga
+    const c = cargaVivo(mostrado, u);
     $('e3dRespaldoPeso').textContent = c.etiqueta;
     const av = $('e3dAviso');
     av.textContent = c.aviso; av.hidden = !c.aviso;
@@ -8451,7 +8644,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       fila.append(nb);
       fila.append(campoNum(f, 'reps', 'Repeticiones de la serie ' + (i + 1), 1, 999, 1, !!f.rec, alCambiar));
       const uniF = unidadDe(vivo.ej.nombre);
-      fila.append(campoNum(f, 'peso', EQ_CORTO[vivo.eq].replace(/^Kg/, uniF === 'lb' ? 'Lb' : 'Kg') + ' de la serie ' + (i + 1), 0, uniF === 'lb' ? 2200 : 999, uniF === 'lb' ? 0.5 : 0.25, !!f.rec, () => { alCambiar(); sonarPeso(f); }));
+      // v254: el peso ya no se escribe aquí: se cambia tocando el equipo en la animación (o este texto, que lleva al mismo sitio)
+      const kgF = numero(f.peso), pb = el('button', !Number.isFinite(kgF) ? 'Sin peso' : !kgF && vivo.eq === 'corporal' ? 'Corporal' : fmt.format(kgF) + ' ' + uniF, 'serie-peso' + (Number.isFinite(kgF) ? '' : ' vacio'));
+      pb.type = 'button'; pb.disabled = !!f.rec;
+      pb.setAttribute('aria-label', 'Peso de la serie ' + (i + 1) + ': ' + pb.textContent + (f.rec ? '' : '. Toca para cambiarlo'));
+      pb.addEventListener('click', () => abrirPeso(i));
+      fila.append(pb);
       if (f.rec) {
         const b = el('button', 'Borrar', 'btn-borrar peq');
         b.type = 'button';
@@ -8481,6 +8679,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const peso = numero(f.peso);
     const uni = unidadDe(vivo.ej.nombre), maxP = uni === 'lb' ? 2200 : 999;
     if (!(reps >= 1 && reps <= 999)) { errorVivo('Las repeticiones deben ser 1 o más.'); return; }
+    if (!Number.isFinite(peso) && estudioMontado) { abrirPeso(i, 'Elige el peso y vuelve a marcar la serie ' + (i + 1) + '.'); return; }
     if (!(Number.isFinite(peso) && peso >= 0 && peso <= maxP)) { errorVivo('Indica el peso: de 0 a ' + maxP + ' ' + uni + ' (0 si no usas peso).'); return; }
     errorVivo('');
     const r = { id: idNuevo(), nombre: vivo.ej.nombre, series: 1, reps, peso: aKg(peso, uni), equipo: vivo.eq,
@@ -11637,7 +11836,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v253'; // igual que APP en sw.js
+  const VERSION_APP = 'v254'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
