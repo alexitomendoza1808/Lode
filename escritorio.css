@@ -222,15 +222,10 @@ html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .lx-perfi
 html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .saludo-txt { align-self: center; flex: none; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .saludo-1 { font-size: clamp(1.5rem, 2vw, 2.1rem); }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .saludo-2 { font-size: clamp(1.7rem, 2.6vw, 2.8rem); }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-fila { grid-column: 1 / 9; grid-row: 3 / 5; margin: 58px 0 0; display: grid; grid-template-columns: 1.55fr 1.1fr .9fr; align-items: end; gap: 0; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(1) { z-index: 1; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(2) { margin: 0 0 74px -8%; z-index: 2; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(3) { margin: 0 0 8px -6%; z-index: 3; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-fila { grid-column: 1 / 9; grid-row: 3 / 5; margin: 58px 44px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 18px; } /* v257: los tres iguales y alineados */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio #inicioTiles .metal-val b.mz { height: clamp(46px, 4.6vw, 84px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio #inicioTiles .metal-val.palabra b.mz { height: clamp(30px, 2.9vw, 54px); }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio #inicioTiles .metal-item .metal-tit { font: 500 1.05rem/1.2 -apple-system, system-ui, sans-serif; letter-spacing: -.01em; color: #dfe4f2; -webkit-text-fill-color: #dfe4f2; background: none; text-shadow: none; filter: none; animation: none; margin: 0 0 14px; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(1) .metal-val b { font-size: clamp(5rem, 8.4vw, 9rem); }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(1) .metal-val small { font-size: 1.6rem; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(2) .metal-val b { font-size: clamp(3.6rem, 5.6vw, 6rem); }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-item:nth-child(3) .metal-val b { font-size: clamp(2.1rem, 3.1vw, 3.4rem); }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .conv { grid-column: 9 / 13; grid-row: 4; margin: 34px calc(-1 * var(--margen)) 0 -40px; padding: 28px calc(var(--margen) + 6px) 26px 34px; border-radius: 44px 0 0 44px; }
 
 /* ---------- Títulos con el agua por delante: más escena ---------- */
