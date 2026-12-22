@@ -39,7 +39,7 @@ export function crearMotor(cont, op = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.info.autoReset = false; // el composer hace varias pasadas: el medidor suma todo el cuadro
   cont.prepend(canvas);
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (op.alPerder) setTimeout(op.alPerder, 0); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (op.alPerder && vivo) setTimeout(op.alPerder, 0); }); // al destruirlo se suelta el contexto a propósito: no es una pérdida
 
   const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const gamaBaja = !!(navigator.deviceMemory && navigator.deviceMemory <= 4);
@@ -733,6 +733,7 @@ export function crearMotor(cont, op = {}) {
   function empezarViaje(previo) {
     if (!taller) taller = crearViaje(cuerpo.rig);
     if (!gim) prepararGimnasio();
+    tira.style.visibility = 'hidden'; // las vistas en miniatura salen al llegar (sigue contando como margen)
     const v = viaje, x = v && v.plan ? v.t - v.tf : -1;
     if (v && (!v.plan || x <= v.plan.tw0)) { // aún no ha empezado a andar: solo cambia el destino
       desmontar(previo); if (v.plan) { if (x >= 0) v.x0 = v.plan.x0 + x; else v.p0 = v.pV; }
@@ -800,7 +801,7 @@ export function crearMotor(cont, op = {}) {
     ponerCamara(cam.dist, 5 * k * (1 - q));
   }
   function terminarViaje(llego) {
-    const v = viaje; if (!v) return; viaje = null;
+    const v = viaje; if (!v) return; viaje = null; tira.style.visibility = '';
     cuerpo.raiz.position.z = 0; const pR = act.pR || 0;
     desmontar(v.actA); if (act.grupo) act.grupo.visible = true; tapeteA.visible = false; tapete.visible = true; gim.ver(0);
     if (avatarReal && avatarReal.mat.userData.dqs) avatarReal.mat.userData.dqs.uDQS.value = act.dqs || 0;
@@ -935,7 +936,7 @@ export function crearMotor(cont, op = {}) {
     // v254 · peso en la animación: x, y en px dentro del lienzo
     peso: {
       tocar: (x, y) => (viaje ? null : pesos.tocar(x, y)),
-      ancla: () => pesos.ancla(),
+      ancla: () => (viaje ? null : pesos.ancla()), // caminando no hay equipo que tocar
       placa: (x, y, arr) => pesos.placa(x, y, arr),
       paso: (v) => pesos.paso(v),
       enfocar(o) { if (viaje) terminarViaje(); if (!pesos.enfocar(o)) return false; irToma(iToma); zoomT = 1; return true; },
