@@ -150,8 +150,6 @@ html body:not(#_):not(#__):not(#___):not(#____) .hoja { align-items: center; }
 html body:not(#_):not(#__):not(#___):not(#____) #hoja .hoja-caja { width: min(1040px, calc(100vw - 80px)); max-width: none; }
 html body:not(#_):not(#__):not(#___):not(#____) .ep-cab { max-width: 1080px; }
 html body:not(#_):not(#__):not(#___):not(#____) .ep-cuerpo { max-width: 1080px; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
-html body:not(#_):not(#__):not(#___):not(#____) .ep-cuerpo > .panel { grid-column: 1; grid-row: 1 / 6; }
-html body:not(#_):not(#__):not(#___):not(#____) .ep-cuerpo > :not(.panel) { grid-column: 2; }
 html body:not(#_):not(#__):not(#___):not(#____) .lode-toast { left: calc(var(--lado) + (100vw - var(--lado)) / 2); bottom: 32px; }
 /* repaso final */
 html body:not(#_):not(#__):not(#___):not(#____) .lx-modal { padding-left: calc(var(--lado) + 24px); padding-right: 24px; }
