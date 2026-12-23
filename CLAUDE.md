@@ -35,7 +35,8 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 | `ejercicio3d.js` | Puente de pocas líneas hacia `ejercicio3d-v2.js` para páginas de la v265 que sigan abiertas. Se puede borrar cuando nadie la use. |
 | `ejercicio3d-v2.js` | **Compilado** de `3d/src`: el motor 3D de todos (desde la v266). No se edita a mano. |
 | `3d/` | Fuente del 3D: `src/`, `avatar/` y `preview/` (sección 3). |
-| `assets/3d/` | `avatar_prueba.glb` (hombre), `avatar_mujer.glb`, sus formas correctivas (`avatar_*.corr.bin`) y `clips.glb` (Mixamo, de reserva). |
+| `assets/3d/` | `avatar_prueba.glb` (hombre), `avatar_mujer.glb`, sus formas correctivas (`avatar_*.corr.bin`) y `clips.glb` (Mixamo, de reserva). `mapa_*`: cuerpos del mapa corporal. |
+| `mapa3d.js` | Visor 3D del mapa corporal (Gráficas y perfil público). Independiente del motor del entreno en vivo. Cómo se hacen los cuerpos: `3d/mapa/LEEME.md`. |
 | `servidor/worker.js` | Cloudflare Worker `lode-avisos` con base de datos D1. |
 
 **Rutas del worker.** `https://lode-avisos.alexitomendoza1808.workers.dev`, con estas rutas:
@@ -46,7 +47,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- v266 (rama `claude/avatar4-prueba`, sin publicar): avatares nuevos, gimnasio y caminata **para todos** (pedido de Alejandro). Fuera el avatar anterior, su motor, su crédito y el interruptor de administrador. Motor más ligero. Además, fotos y videos públicos que no se veían (ver «Medios del perfil público» en la sección 4). Ver «v266» en la sección 4.
+- v266 (rama `claude/avatar4-prueba`, sin publicar): avatares nuevos, gimnasio y caminata **para todos** (pedido de Alejandro). Fuera el avatar anterior, su motor, su crédito y el interruptor de administrador. Motor más ligero. Además, fotos y videos públicos que no se veían (ver «Medios del perfil público» en la sección 4) y mapa corporal con cuerpos 3D nuevos (ver «Mapa corporal 3D»). Ver «v266» en la sección 4.
 - v265 (publicada; rama `claude/portada-negra`): en el perfil público, la foto o el video de fondo se funde a negro desde donde empieza la foto de perfil (`--pl-fundido`), sin los brillos de color que dejaban un corte recto.
 - v264 (publicada el 23 dic 2026 con permiso de Alejandro): «Nombre y apellido» (`#uNombre`, editar perfil) sale vacío, sin nombre de ejemplo (pedido de Alejandro). En «Editar perfil», el recuadro «Perfil público» va justo debajo del registro (nombre, usuario y Guardar); género, objetivo, descanso y avisos pasan a su propio recuadro, después. En computadora son dos columnas (`.ep-col`). «Acerca de» pasa a ser una línea plegada, «Créditos» (`.ep-creditos`).
 - v263 (publicada): peso y ⚙ de la animación mucho más pequeños y discretos; la técnica sin fondo oscuro; «Toca las placas» sale una sola vez por equipo.
@@ -63,7 +64,7 @@ Cada publicación sube **a la vez**:
 - `VERSION_APP` en `index.html` (ahora `'v266'`);
 - `APP` en `sw.js` (`'lode-app-v266'`).
 
-Si cambia el motor 3D, sube el sufijo de `cargarModulo3d()` en `index.html` (ahora `m266`; también en `ejercicio3d.js`, y en `K_NIVEL3D` si cambia el rendimiento). Si cambian los GLB o los `.corr.bin`, sube `VERSION_AVATARES` (ahora `'261'`). Con el mismo `?v=`, el teléfono no vuelve a bajarlos.
+Si cambia el motor 3D, sube el sufijo de `cargarModulo3d()` en `index.html` (ahora `m266`; también en `ejercicio3d.js`, y en `K_NIVEL3D` si cambia el rendimiento). Si cambian los GLB o los `.corr.bin`, sube `VERSION_AVATARES` (ahora `'261'`). Si cambian `mapa3d.js` o los cuerpos del mapa, sube `VERSION_MAPA` (ahora `'266'`). Con el mismo `?v=`, el teléfono no vuelve a bajarlos.
 
 ### Flujo de trabajo
 1. `git fetch` y comprobar `HEAD..origin/gh-pages` antes de hacer commit: otra sesión puede haber publicado.
@@ -206,6 +207,17 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - **Cómo probarlo:** el worker de verdad en local con `miniflare@4` (D1 incluido) y perfiles inventados; el `route` de Playwright reenvía ahí las peticiones. Simular a mano las respuestas de medios no detecta este fallo.
 - Comprobado con el servidor viejo y el nuevo: iPhone 390 y 320, computadora 1366, sin permiso de reproducción automática, sin red para los medios, y el recorrido completo (elegir foto y video, cerrar a medias, reabrir, verlo desde otra cuenta). Sin probar en un iPhone de verdad.
 
+**v266 · Mapa corporal 3D** (pedido de Alejandro con dos imágenes de referencia: hombre y mujer)
+- Solo en dos sitios: Gráficas y perfil público. **Los avatares y animaciones del entreno en vivo no se tocan** (lo pidió así).
+- `mapaCorporal(cont, datos, maxDias, { cuerpo, color, propio })` en `index.html`; el dibujo, en `mapa3d.js` (WebGL propio, sin three). Detalle y cómo rehacer los cuerpos: `3d/mapa/LEEME.md`.
+- **Cuerpo:** en Gráficas, el mismo género que el avatar (`avatar3d()`); en el perfil público, el de su dueño (`musculos.cuerpo_m = 1` si es mujer; quien no haya actualizado sale como hombre). Ropa negra lisa, sin el logo de la referencia.
+- **Luz:** cada músculo trabajado se enciende según los días, ilumina la piel vecina y suelta un halo, todo en el color principal del perfil (`colorUsuario()`; en el perfil público, el de su dueño). Sin color elegido, el rojo de LODE. Con blanco o gris el resto del cuerpo se oscurece, si no no se distingue. La leyenda «Menos / Más días» y el título en computadora también usan ese color (antes, verde).
+- Se gira con el dedo (en horizontal; en vertical la página sigue deslizándose). Al tocar un músculo se destaca y sale su etiqueta (`.mapa-rot`).
+- **Carga:** nada al abrir la app. Al acercarse al mapa se bajan ~600 KB, una sola vez; mientras, se ve la imagen del cuerpo. Sin WebGL o sin conexión, el mismo mapa en 2D (`mapa2d`). Ya no existe la figura vectorial antigua.
+- 30 imágenes por segundo en reposo; se para fuera de pantalla o con la app oculta.
+- `mapa-base2.webp`, `mapa-verde3.webp` y `mapa-zonas3.png` solo quedan para versiones guardadas (v265 o anterior).
+- Comprobado: iPhone 390 y 320, computadora 1366, hombre y mujer, siete colores, sin WebGL, sin conexión y con «reducir movimiento». Sin medir en un iPhone de verdad.
+
 **v261 (`claude/avatar4-prueba`): cuerpo, músculos y caminata de los avatares nuevos** (solo para el creador hasta la v266). Detalle en `3d/avatar/v251/TRASPASO.md`.
 - **Caminata** (`3d/src/marcha.js`): el paso sale de capturas de movimiento reales (CMU, crédito en «Créditos»). Si se cambia de ejercicio mientras camina, el avatar se da la vuelta y va a la máquina nueva desde donde está, las veces que haga falta.
 - **Articulaciones** (`3d/src/correctivos.js` + `assets/3d/avatar_*.corr.bin`): formas correctivas de hombros, codos, cadera y glúteos según la postura; el hombro sube con el brazo (`biblioteca.js`, `alza`).
@@ -322,7 +334,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 **v232 (PR `claude/perfil-estilo-eidetic`): perfil público de los cuadros hacia abajo con estilo editorial oscuro** (referencia de Alejandro; la parte de arriba no cambia)
 - Secciones `.pl-ed` con título grande y ligero en dos líneas (Montserrat 400, `cabeza()`), texto pequeño al lado y adorno de punto + flecha (`.pl-punto`, `.pl-ed-flecha`); brillo difuso detrás de cada sección con `--t1` y `--t2`.
 - Progreso: dos medidores de 48 rayas (`medidor()`, SVG): «Este mes» (días de 30) y «Racha» (semanas, escala de 12 o más); las rayas llenas y sus puntos van en el color del usuario y entran en secuencia. Debajo, dos tarjetas escalonadas de borde fino con punto: Récords (alta, lleva a las marcas) y Volumen total (baja).
-- Mejores marcas: tarjetas numeradas 01–04 en dos columnas, con peso en grande, ejercicio y ♥ (en el color del usuario). Logros: tres tarjetas con las gemas. Mapa corporal dentro de una tarjeta, con los músculos teñidos del color principal (`mapaCorporal(..., tinte)` → uniform `uTinte` del shader; el mapa privado sigue verde). Pie: entrenos registrados y «LODE ↗».
+- Mejores marcas: tarjetas numeradas 01–04 en dos columnas, con peso en grande, ejercicio y ♥ (en el color del usuario). Logros: tres tarjetas con las gemas. Mapa corporal dentro de una tarjeta, con los músculos teñidos del color principal (`mapaCorporal(..., tinte)` → uniform `uTinte` del shader; sustituido en la v266 por el mapa 3D). Pie: entrenos registrados y «LODE ↗».
 - Todo el color sale de las variables del tema (`--t1`, `--t2`, `--brasa`); sin tema, el rojo y azul de LODE. Se quitaron las tarjetas `.pl-mod` de v228–v230.
 
 **v231 (PR `claude/recorte-rotar`): editor de recorte nuevo con rotación** (detrás del interruptor: `recortar()` usa `estudioActivo()`; sin él, el editor de siempre)
