@@ -47,6 +47,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
+- v267 (rama `claude/avatar4-prueba`, publicada el 23 dic 2026 con permiso de Alejandro): mapa corporal con color propio, elegido en Gráficas, y con lo trabajado bien separado de lo que no (ver «v267» en la sección 4).
 - v266 (publicada el 23 dic 2026 con permiso de Alejandro; rama `claude/avatar4-prueba`): avatares nuevos, gimnasio y caminata **para todos** (pedido de Alejandro). Fuera el avatar anterior, su motor, su crédito y el interruptor de administrador. Motor más ligero. Además, fotos y videos públicos que no se veían (ver «Medios del perfil público» en la sección 4) y mapa corporal con cuerpos 3D nuevos (ver «Mapa corporal 3D»). Ver «v266» en la sección 4.
 - v265 (publicada; rama `claude/portada-negra`): en el perfil público, la foto o el video de fondo se funde a negro desde donde empieza la foto de perfil (`--pl-fundido`), sin los brillos de color que dejaban un corte recto.
 - v264 (publicada el 23 dic 2026 con permiso de Alejandro): «Nombre y apellido» (`#uNombre`, editar perfil) sale vacío, sin nombre de ejemplo (pedido de Alejandro). En «Editar perfil», el recuadro «Perfil público» va justo debajo del registro (nombre, usuario y Guardar); género, objetivo, descanso y avisos pasan a su propio recuadro, después. En computadora son dos columnas (`.ep-col`). «Acerca de» pasa a ser una línea plegada, «Créditos» (`.ep-creditos`).
@@ -61,10 +62,10 @@ Cada publicación sube **a la vez**:
 - v255 (rama `claude/telefono-1`): diseño de teléfono aprobado por Alejandro (`telefono.css`, condición contraria a la de `escritorio.css`): menos cajas, un solo estilo de título, azul y plata en Gráficas. `pulido.js`: el conteo de cifras lee números en español.
 - v254 (rama `claude/peso-3d`): el peso del entreno en vivo se cambia tocando el equipo en la animación («EL PESO SE CAMBIA EN LA ANIMACIÓN» en `index.html`: `abrirPeso`, `cerrarPeso`, `cambiarPeso`, `px`; capa `#pesoVivo`; clase `body.peso3d`). La cámara y la pila numerada están en `3d/src/pesos.js` (API `motor3d.peso`). Barra, mancuernas y discos: recuadro flotante con el teclado propio; polea y máquinas: se elige la placa. Las filas ya no tienen campo de peso (`.serie-peso` es texto). Al fusionar la rama del avatar hay que recompilar `ejercicio3d.js` con `pesos.js` incluido.
 - v253 (rama `claude/escritorio-2`): computadora por escenas (`escritorio.css`), `escritorio.js` nuevo (en `<head>`: mantiene las animaciones aunque Windows pida «reducir movimiento», con botón para quitarlas al pie de Perfil; barras de píldoras que se deslizan con rueda, arrastre y flechas) e inicio de sesión con usuario y código de recuperación. La cuenta se sincroniza entre dispositivos (sección «CUENTA EN VARIOS DISPOSITIVOS» de `index.html`): bloque cifrado en el dispositivo con una llave derivada del código, combinación de tres vías y ruta `/perfil/datos` (tabla `cuentas`) en el worker. Worker desplegado el 22 dic 2026. Se enciende en el teléfono en Editar perfil → «Usar mi cuenta en otros dispositivos».
-- `VERSION_APP` en `index.html` (ahora `'v266'`);
-- `APP` en `sw.js` (`'lode-app-v266'`).
+- `VERSION_APP` en `index.html` (ahora `'v267'`);
+- `APP` en `sw.js` (`'lode-app-v267'`).
 
-Si cambia el motor 3D, sube el sufijo de `cargarModulo3d()` en `index.html` (ahora `m266`; también en `ejercicio3d.js`, y en `K_NIVEL3D` si cambia el rendimiento). Si cambian los GLB o los `.corr.bin`, sube `VERSION_AVATARES` (ahora `'261'`). Si cambian `mapa3d.js` o los cuerpos del mapa, sube `VERSION_MAPA` (ahora `'266'`). Con el mismo `?v=`, el teléfono no vuelve a bajarlos.
+Si cambia el motor 3D, sube el sufijo de `cargarModulo3d()` en `index.html` (ahora `m266`; también en `ejercicio3d.js`, y en `K_NIVEL3D` si cambia el rendimiento). Si cambian los GLB o los `.corr.bin`, sube `VERSION_AVATARES` (ahora `'261'`). Si cambian `mapa3d.js` o los cuerpos del mapa, sube `VERSION_MAPA` (ahora `'267'`). Con el mismo `?v=`, el teléfono no vuelve a bajarlos.
 
 ### Flujo de trabajo
 1. `git fetch` y comprobar `HEAD..origin/gh-pages` antes de hacer commit: otra sesión puede haber publicado.
@@ -173,7 +174,18 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos** (en la app: Editar perfil → «Créditos», línea plegada al final; obligatorios mientras se usen esos modelos): hombre de varvarwork y mujer de ren752 (Sketchfab), CC BY 4.0, modificados. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v266, 23 dic 2026)
+## 4. Estado actual (v267, 23 dic 2026)
+
+**v267 (`claude/avatar4-prueba`): color propio del mapa corporal y músculos que se distinguen.** **Publicada el 23 dic 2026 con permiso de Alejandro.**
+- **Qué pasaba** (Alejandro, con celeste): no se veía qué estaba trabajado. La luz se sumaba al gris del cuerpo, y además cada músculo alumbraba a sus vecinos: uno sin trabajar llegaba a cambiar tanto como uno trabajado pocos días.
+- **Ahora** (`mapa3d.js`): en lo trabajado, la luz del estudio también toma su color (`tono`), así no se mezcla con el gris; lo no trabajado se queda gris, sin recibir nada. El cuerpo es algo más oscuro cuando hay músculos encendidos (`piel`). Los días se notan en la intensidad, pero lo trabajado un solo día ya se ve encendido (`si`).
+- **Bordes:** `bordes()` los suaviza por vértice, porque el desplegado tiene una costura en mitad del pecho y ahí salía un corte ondulado.
+- La ropa deja ver algo más de luz (`uTe` 0,055; 0,12 al tocar): si no, unos glúteos trabajados no se notaban bajo el short.
+- **Color propio:** botón «Color del avatar» (`#mapaColor`, `controlColorMapa()`) debajo del mapa de Gráficas: 12 muestras, uno libre y «Usar el color de mi perfil». Se guarda en `ajustes.mapaColor` (viaja con la cuenta). **No toca los colores del perfil público** (`pp.tema`), y cambiar esos ya no cambia el mapa si se eligió uno. Sin elegir, sigue el color principal del perfil.
+- En el perfil público viaja como `musculos.color_r/g/b` (`colorMapaDe()`): el servidor ya lo admite, sin desplegar nada, y las apps anteriores lo ignoran.
+- `mapa_*_luz3.webp` (mapa en 2D) trae tres imágenes y sustituye a `_luz.webp`, que traía dos; `mapa2d` hace el mismo ajuste. **Estas imágenes van en la caché de medios sin `?v=`: si cambia su formato, hay que cambiarles el nombre**, porque el teléfono conserva la anterior. Si se cambia la luz en `mapa3d.js`, correr `fotos.cjs`.
+- Medido (diferencia de color ΔE, 14 colores): turquesa con pocos días, de 11 a 19; luz colada a un músculo apagado, de 10 a 1 (de 7–19 a 0,6–1,3 según el color). Tocar un músculo con la CPU 4 veces más lenta: de 221 a 14 ms.
+- Comprobado: iPhone 390 y 320, computadora 1366, hombre y mujer, sin WebGL, sin conexión, con «reducir movimiento», sin perfil público, y el color pasando por `limpiarDatos` del worker. Sin medir en un iPhone de verdad.
 
 **v266 (`claude/avatar4-prueba`): los avatares nuevos, para todos.** **Publicada el 23 dic 2026 con permiso de Alejandro.**
 - `avatar3d()` = lo elegido en ⚙ (`ajustes.v3d.avatar`) o, sin elegir, el género del perfil (`tratoUsuario()`: femenino → mujer; lo demás → hombre). Si cambia el género, `revisarAvatar3d()` monta el otro y repinta las vistas previas. Ya no existe `nuevo3d()` ni su interruptor.
@@ -200,8 +212,8 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **v266 · Medios del perfil público** (fotos difuminadas en «Atletas», fotos de mala calidad y video de fondo que se quedaba en el primer fotograma)
 - **Causa:** D1 devuelve los BLOB como un array de números y `new Response(array)` los manda como texto («255,216,255…»). Ningún medio subido (`foto`, `tarjeta`, `video`) se podía abrir desde la v211: quien tenía fondo propio salía con la mini difuminada; quien no, con la foto de 420 px del perfil; y el video no arrancaba. Las pruebas con `route` devolvían archivos buenos y no lo veían.
-- **Servidor** (`leerMedio` en `servidor/worker.js`): pide el BLOB en hexadecimal por trozos de 400 000 bytes y responde los bytes de verdad. **Sin desplegar:** falta la autorización de Alejandro.
-- **App** (`bytesDeMedio`, `bajarMedio`, `fotoLux`): recompone lo que llega como texto, así que funciona con el servidor viejo y con el nuevo (con el viejo, cada medio pesa unas 3,5 veces más al bajarlo). Si no hay manera de bajar la foto, la mini sale sin difuminar.
+- **Servidor** (`leerMedio` en `servidor/worker.js`): pide el BLOB en hexadecimal por trozos de 400 000 bytes y responde los bytes de verdad. **Desplegado el 23 dic 2026 con permiso de Alejandro.**
+- **App** (`bytesDeMedio`, `bajarMedio`, `fotoLux`): recompone lo que llega como texto, así que funciona con el servidor viejo y con el nuevo (desplegado el 23 dic 2026). Si no hay manera de bajar la foto, la mini sale sin difuminar.
 - El video se pinta una sola vez (antes podían quedar dos), arranca con el primer toque si el iPhone no deja que empiece solo (ahorro de batería) y, si quedó sin subir porque se cerró la app, se sube a los 15 s de volver a abrirla. Un video que no se pudo preparar no se reintenta en 6 h (`pp.medVF`).
 - Las fotos elegidas antes de la v226 están guardadas a 480 px: en Editar perfil, `#fotoPequena` avisa a su dueño para que la elija otra vez.
 - **Cómo probarlo:** el worker de verdad en local con `miniflare@4` (D1 incluido) y perfiles inventados; el `route` de Playwright reenvía ahí las peticiones. Simular a mano las respuestas de medios no detecta este fallo.
@@ -212,8 +224,8 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - `mapaCorporal(cont, datos, maxDias, { cuerpo, color, propio })` en `index.html`; el dibujo, en `mapa3d.js` (WebGL propio, sin three). Detalle y cómo rehacer los cuerpos: `3d/mapa/LEEME.md`.
 - **Cuerpo:** en Gráficas, el mismo género que el avatar (`avatar3d()`); en el perfil público, el de su dueño (`musculos.cuerpo_m = 1` si es mujer; quien no haya actualizado sale como hombre). Ropa negra lisa, sin el logo de la referencia.
 - **Postura y forma** (corrección de Alejandro): los dos de pie y rectos, con la cabeza sobre los hombros, **nunca encorvados**; la mujer con cintura, caderas, pecho y piernas de mujer. Se ajusta en `3d/mapa/forma_h.py` y `forma_m.py`; los bordes de la ropa, en `ropa.py`.
-- **Luz, no pintura** (corrección de Alejandro): el cuerpo siempre se ve en grafito y el músculo trabajado solo recibe un brillo ligero de color, más fuerte en los cantos y en las crestas. No volver a teñir la zona entera. La ropa casi no toma color (`uTe`: 0,028; 0,085 al tocar un músculo que queda debajo).
-- **Color:** cada músculo se enciende según los días y suelta un halo pequeño, en el color principal del perfil (`colorUsuario()`; en el perfil público, el de su dueño). Sin color elegido, el rojo de LODE. Con blanco o gris el cuerpo se oscurece más, si no no se distingue. La leyenda «Menos / Más días» y el título en computadora también usan ese color (antes, verde).
+- **Luz, no pintura** (corrección de Alejandro): el volumen, las sombras y los surcos del músculo siempre se ven; el color es luz, más fuerte en los cantos y en las crestas, nunca una mancha plana. La ropa casi no toma color (`uTe`). Desde la v267, además, tiene que distinguirse de un vistazo lo trabajado de lo que no.
+- **Color:** cada músculo se enciende según los días y suelta un halo pequeño, en el color elegido para el mapa o, si no, el principal del perfil (`colorUsuario()`; en el perfil público, el de su dueño). Sin color elegido, el rojo de LODE. Con blanco o gris el cuerpo se oscurece más, si no no se distingue. La leyenda «Menos / Más días» y el título en computadora también usan ese color (antes, verde).
 - Se gira con el dedo (en horizontal; en vertical la página sigue deslizándose). Al tocar un músculo se destaca y sale su etiqueta (`.mapa-rot`).
 - **Carga:** nada al abrir la app. Al acercarse al mapa se bajan ~700 KB, una sola vez; mientras, se ve la imagen del cuerpo. Sin WebGL o sin conexión, el mismo mapa en 2D (`mapa2d`). Ya no existe la figura vectorial antigua.
 - 30 imágenes por segundo en reposo; se para fuera de pantalla o con la app oculta.
@@ -411,7 +423,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 **Interruptores de administrador**: ninguno ahora mismo. Todo es para todos: desde v234–v237 el perfil, la búsqueda, el estudio y el 3D son para todos (`luxActivo()`, `estudioActivo()` y `avatarNuevo()` devuelven `true`). El worker sigue aceptando `publico3d` en `/config`, pero la app ya no lo usa.
 
 **Servidor**
-- El worker desplegado es el de la v253 (22 dic 2026, con `/perfil/datos`); el del repo añade el arreglo de los medios de la v266, **sin desplegar**. El anterior (v230) lo desplegó Claude el 12 dic 2026 con permiso de Alejandro, por la API de Cloudflare (entorno «lode», que tiene el token como secreto de red), conservando los bindings (`DB`, `CLAVE_CREADOR`, `VAPID_*`). Incluye `renombrar` (v220), índices y caché de la búsqueda (v222), el medio `foto` (v226) y `tema` (v230).
+- El worker desplegado es el del repo (v266, 23 dic 2026, con permiso de Alejandro): el de la v253 (`/perfil/datos`) más el arreglo de los medios (`leerMedio`). Comprobado después: mismos bindings y horario, `/config`, búsqueda y perfil igual, y las fotos llegan como JPEG de verdad. El de la v230 lo desplegó Claude el 12 dic 2026 con permiso de Alejandro, por la API de Cloudflare (entorno «lode», que tiene el token como secreto de red), conservando los bindings (`DB`, `CLAVE_CREADOR`, `VAPID_*`). Incluye `renombrar` (v220), índices y caché de la búsqueda (v222), el medio `foto` (v226) y `tema` (v230).
 - Cómo redesplegar sin Wrangler: `PUT /accounts/<cuenta>/workers/scripts/lode-avisos` en multipart con `worker.js` (`application/javascript+module`) y `metadata` `{"main_module":"worker.js","compatibility_date":"2026-11-01","keep_bindings":["secret_text","d1","plain_text"]}`. Antes, descarga el script actual como respaldo.
 - El panel de estadísticas necesita el secreto `CLAVE_CREADOR` (16 caracteres o más) en el worker; sin él no abre.
 
@@ -421,6 +433,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 ## 5. Pendientes
 - **Ronda 5 de animaciones y repetidos** (v215 + v216, ya publicadas en #21 detrás del interruptor): Alejandro revisa las vistas previas de los 13 ejercicios corregidos (artifact «Revisión 3D LODE · ronda 5», https://claude.ai/artifact/3Luj35NmjEXFP4RuJbhGTE) y la lista de «Ejercicios repetidos».
 - **Fusiones de ejercicios:** las dudas («Dominadas lastradas», «Fondos» / «Fondos en paralelas») las resolvió Alejandro a mano desde la app (Administrador → «Catálogo de ejercicios»), el 12 dic 2026. Los cambios del catálogo viven en el servidor (`/config` → `catalogo`), no en `FUSIONADOS`.
+- **Dirección sin su nombre** (pedido de Alejandro, 23 dic 2026; opción gratis): organización de GitHub nueva con un repo `<organización>.github.io`. La crea él (GitHub solo lo permite desde su cuenta). **No renombrar su usuario ni mover o renombrar este repo:** `alexitomendoza1808.github.io/Lode` dejaría de abrir en los teléfonos que ya la tienen. Cuando exista: copiar ahí la app (sin `CLAUDE.md`, `3d/`, `servidor/` ni `alejandro-mendoza.vcf`), añadir la dirección a `ORIGENES` en el worker (desplegar necesita su permiso) y publicar siempre en las dos. Lo guardado en el teléfono no pasa solo de una dirección a otra: se entra con usuario y código de recuperación.
 - **Entreno en vivo «estudio»**: publicado para todos en v236.
 - **Perfil público y búsqueda**: publicados para todos en v234.
 - **Puente `ejercicio3d.js`** (y la línea de `avatar.glb` en `sw.js`): quitarlos cuando nadie use ya la v265.
