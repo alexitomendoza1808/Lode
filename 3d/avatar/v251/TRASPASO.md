@@ -101,11 +101,25 @@ sus divisiones anatómicas, como su imagen de los dos cuerpos encendidos (pedír
   conexión, sin `pageerror`. Pintar un cuadro cuesta lo mismo que en la v260 (`tools/ritmo.cjs`).
 - `revisar.cjs` ya no pinta mientras mide (5 veces más rápido; `PINTAR=1` = como antes). `fullR.sh`: la revisión entera con una copia congelada.
 
+## Hecho en la v262
+Pedido de Alejandro (22 dic 2026): gimnasio con más variedad de máquinas (al girar se repetían poleas o press de banca), fuera la barra roja de
+«peso no posible» y que cualquier peso se pueda poner y se vea exacto (53 lb = 5 placas de 10 y una de 3; igual en barras y mancuernas).
+- **Sala**: `sala.cjs` y `ronda.sh <nombre> "ángulos" z…` = la sala alrededor del avatar desde cada ángulo; `cat.sh` + `catalogo.cjs` = lámina con cada
+  máquina; `tri.sh` = triángulos, máquinas que se pisan, paredes y pasillo.
+- **Pesos**: `Pila.poner(sel, extra, paso)`, `yPlaca(i)`, `yExtra()`, `tenir(on)` en `equipo.js`; marcas en `pesos.js`. Los dos motores comparten el
+  cambio; el de todos se guarda como `3d/v254/pesos.patch`. `tools/calc.mjs [salto]` prueba `calcularCarga` con cientos de pesos.
+- `gira.sh <nombre> <clip> <z>`: vídeo dando la vuelta entera al avatar. `tools/arranca.cjs <url>`: ms en crear la escena.
+- **Medidas**: 174 de 174 ejercicios sin fallos con los dos avatares, 346 caminatas y 100 cadenas de cambios a mitad de camino sin errores, calculadora
+  sin fallos (kg y lb, con decimales), actualización v261 → v262 y uso sin conexión correctos. Pintar un cuadro cuesta lo mismo que en la v261.
+
 ## Falta
 1. Que Alejandro lo pruebe en su iPhone y diga qué cambiar; después, abrirlo a todos.
 2. Medir el rendimiento en un iPhone real (⚙ → Medidor de rendimiento).
 3. Detalles menores: dientes muy finos en el borde del top a corta distancia; el hombre tumbado queda con la nuca a ~4 cm del
    banco (cuello adelantado del modelo).
+
+4. Picos de velocidad sueltos en cambios de ejercicio poco comunes (iguales en la v261 publicada): p. ej. la mano derecha de la mujer, 14,5 m/s un
+   instante en `planchaLateral>extensionLumbarMaquina` (t = 0,70). Las 346 caminatas seguidas no pasan de 8 m/s. Se ven con `tools/interr.cjs 2 25 avatar_mujer`.
 
 ## Cómo seguir
 ```bash

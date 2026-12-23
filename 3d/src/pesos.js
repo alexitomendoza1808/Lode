@@ -5,7 +5,6 @@ import { fase } from './ejercicios.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const GR = 180 / Math.PI;
-const AZUL = new THREE.Color(3.4, 6.2, 13), NEUTRO = new THREE.Color(1, 1, 1);
 
 // k: { escena, camara, mats, act(), cuerpo(), cam, lienzo, tam() → [W, H], libre() → { fh, asp } }
 export function crearPesos(k) {
@@ -75,7 +74,7 @@ export function crearPesos(k) {
   function encuadrar() {
     const act = k.act(), eq = act.eq, o = eq.obj, z = zoom;
     if (eq.tipo === 'pila') {
-      const c = V(o.grupo.position.x, o.base + o.n * o.alto / 2 + 0.02, o.grupo.position.z), mh = o.n * o.alto / 2 + 0.035, d = dist(0.24, mh, 0.08);
+      const alto = o.topY() - o.base, c = V(o.grupo.position.x, o.base + alto / 2 + 0.02, o.grupo.position.z), mh = alto / 2 + 0.035, d = dist(0.24, mh, 0.08);
       if (!z.dir) z.dir = despejada(c, [V(0.14, 0.07, 1), V(-0.14, 0.07, 1), V(0.14, 0.07, -1), V(-0.14, 0.07, -1), V(0.8, 0.12, 1), V(-0.8, 0.12, 1), V(0.8, 0.12, -1), V(-0.8, 0.12, -1)], 1.5, [[0, 0], [0, 0.2], [0, -0.2], [0.1, 0.1], [-0.1, 0.1], [0.1, -0.1], [-0.1, -0.1], [0.1, -0.25], [-0.1, -0.25]].map(([a, b]) => c.clone().add(V(a, b, 0))));
       return { ...dirDe(z.dir.clone()), obj: c, dist: d };
     }
@@ -107,35 +106,40 @@ export function crearPesos(k) {
 
   /* --- la pila de cerca: número en cada placa, placas elegidas en azul y el pasador en la cara que se ve --- */
   function crearMarcas(o) {
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = o.n * 48;
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = (o.n + 1) * 48; // una fila más: el hueco de la placa a medida
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const cara = new THREE.Mesh(new THREE.PlaneGeometry(0.32, o.n * o.alto), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    const cara = new THREE.Mesh(new THREE.PlaneGeometry(0.32, (o.n + 1) * o.alto), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, fog: false }));
     const pin = new THREE.Group(), vara = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.034, 14).rotateX(Math.PI / 2), k.mats.acero), pomo = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.022, 24).rotateX(Math.PI / 2), k.mats.pin);
     vara.position.z = 0.012; pomo.position.z = 0.034; pin.add(vara, pomo);
-    const fondo = new THREE.Mesh(new THREE.BoxGeometry(0.306, o.n * o.alto - 0.006, 0.12), k.mats.cable); fondo.position.y = o.base + o.n * o.alto / 2; // tapa las rendijas entre placas
+    const fondo = new THREE.Mesh(new THREE.BoxGeometry(0.306, 1, 0.12), k.mats.cable); // tapa las rendijas entre placas
     const g = new THREE.Group(); g.add(cara, pin, fondo); g.position.copy(o.grupo.position); k.escena.add(g);
-    return { o, g, cv, tex, cara, pin, sel: -1, fondo };
+    return { o, g, cv, tex, cara, pin, clave: '', fondo };
   }
   function pintarMarcas(m, sel) {
     const x = m.cv.getContext('2d'), h = 48, f = new Intl.NumberFormat('es', { maximumFractionDigits: 2 });
     x.clearRect(0, 0, m.cv.width, m.cv.height);
-    for (let i = 0; i < m.o.n; i++) {
-      const on = i < sel, y = i * h + h / 2, ult = i === sel - 1;
+    const o = m.o, paso = o.paso || zoom.paso, fila = (y) => (o.base + (o.n + 1) * o.alto - y) / o.alto * h;
+    for (let i = 0; i < o.n; i++) {
+      const on = i < sel, y = fila(o.yPlaca(i)), ult = i === sel - 1 && !o.extra;
       x.font = (ult ? '700 36px' : '600 31px') + ' -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left';
       x.fillStyle = on ? '#ffffff' : 'rgba(214,220,232,.72)';
-      x.fillText(f.format(zoom.paso * (i + 1)), 34, y + 1);
+      x.fillText(f.format(paso * (i + 1)), 34, y + 1);
       x.fillStyle = on ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.8)'; x.beginPath(); x.arc(256, y, 9, 0, 7); x.fill();
       x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 2; x.stroke();
     }
-    m.tex.needsUpdate = true; m.sel = sel; m.paso = zoom.paso;
-    for (let i = 0; i < m.o.n; i++) m.o.placas.setColorAt(i, i < sel ? AZUL : NEUTRO);
-    m.o.placas.instanceColor.needsUpdate = true; m.o.placas.material.needsUpdate = true;
+    if (o.extra && o.hE > 0.3 * o.hObj) { // la placa a medida: el total a la izquierda y lo que pesa ella a la derecha
+      const y = fila(o.yExtra()), a = Math.min(34, o.hE / o.alto * h * 0.92); x.font = '800 ' + a + 'px -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif';
+      const pon = (t, px, der) => { const w = x.measureText(t).width; x.textAlign = der ? 'right' : 'left'; x.fillStyle = '#b9cbe2'; x.fillRect(der ? px - w - 8 : px - 8, y - a * 0.46, w + 16, a * 0.92); x.fillStyle = '#0b1420'; x.fillText(t, px, y + 1); };
+      pon(f.format(Math.round((paso * sel + o.extra) * 1000) / 1000), 34); pon('+' + f.format(o.extra), 478, true);
+    }
+    m.tex.needsUpdate = true;
+    o.tenir(sel);
   }
   function quitarMarcas() {
     if (!marcas) return;
     const m = marcas; marcas = null;
     m.g.removeFromParent(); m.tex.dispose(); m.g.traverse((x) => { if (x.geometry) x.geometry.dispose(); }); m.cara.material.dispose();
-    if (m.o.placas.instanceColor) { for (let i = 0; i < m.o.n; i++) m.o.placas.setColorAt(i, NEUTRO); m.o.placas.instanceColor.needsUpdate = true; }
+    m.o.tenir();
     m.o.pin.scale.set(0.09, 0.006, 0.006);
   }
 
@@ -160,22 +164,24 @@ export function crearPesos(k) {
       const o = act.eq.obj;
       if (!marcas || marcas.o !== o) { quitarMarcas(); marcas = crearMarcas(o); }
       const m = marcas, junta = o.subida < 0.004, s = k.camara.position.z >= o.grupo.position.z ? 1 : -1;
-      if (m.sel !== o.sel || m.paso !== zoom.paso) pintarMarcas(m, o.sel);
+      const clave = [o.sel, o.extra, o.paso || zoom.paso, Math.round(o.hE / o.alto * 24)].join(); if (m.clave !== clave) { m.clave = clave; pintarMarcas(m, o.sel); }
       m.g.rotation.y = s > 0 ? 0 : Math.PI;
-      m.fondo.visible = junta; m.cara.position.set(0, o.base + o.n * o.alto / 2, 0.0765);
+      m.fondo.visible = junta; m.fondo.scale.y = o.topY() - o.base - 0.006; m.fondo.position.y = o.base + m.fondo.scale.y / 2; m.cara.position.set(0, o.base + (o.n + 1) * o.alto / 2, 0.0765);
       m.cara.material.opacity += ((junta ? 1 : 0) - m.cara.material.opacity) * (1 - Math.exp(-dt * 9));
-      const y = o.base + (o.n - Math.max(1, o.selF)) * o.alto + o.alto / 2, saca = Math.min(1, Math.abs(o.sel - o.selF) * 1.5);
-      m.pin.visible = o.sel > 0; m.pin.position.set(0, y, 0.075 + saca * 0.05);
+      const y = o.pin.visible ? o.pin.position.y : o.yP, saca = Math.min(1, Math.abs(o.yPin() - o.yP) / o.alto * 1.5);
+      m.pin.visible = o.sel > 0 || o.extra > 0; m.pin.position.set(0, y, 0.075 + saca * 0.05);
       o.pin.scale.setScalar(0.0001); // el pasador pequeño de lejos se cambia por el de la cara
     },
-    // placa bajo el dedo: 1…n (cuántas se levantan); 0 por encima de la primera; null fuera de la pila
+    // placa bajo el dedo: 1…n (cuántas se levantan); 0 por encima de la primera; 'igual' sobre la placa a medida; null fuera de la pila
     placa(x, y, arrastrando) {
       const act = k.act(); if (!zoom || !act || act.eq.tipo !== 'pila') return null;
       const o = act.eq.obj, p = o.grupo.position, s = k.camara.position.z >= p.z ? 1 : -1;
-      const f = (i) => aPx(V(p.x, o.base + (o.n - 1 - i) * o.alto + o.alto / 2, p.z + s * 0.075));
+      const en = (y0) => aPx(V(p.x, y0, p.z + s * 0.075)), f = (i) => en(o.yPlaca(i));
       const a = f(0), b = f(o.n - 1), esc = pxPorM(p), i = (y - a.y) / ((b.y - a.y) / (o.n - 1));
       if (!arrastrando && (Math.abs(x - (a.x + b.x) / 2) > 0.16 * esc + 34 || i < -2.6 || i > o.n + 0.8)) return null;
-      return Math.max(0, Math.min(o.n, Math.round(i) + 1));
+      if (i < -0.5) return 0;
+      let m = 0, d = 1e9; for (let j = 0; j < o.n; j++) { const e = Math.abs(f(j).y - y); if (e < d) { d = e; m = j + 1; } }
+      return o.extra && !arrastrando && Math.abs(en(o.yExtra()).y - y) < d ? 'igual' : m;
     }
   };
 }

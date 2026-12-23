@@ -1,0 +1,203 @@
+--- 3d/src/equipo.js
++++ 3d/src/equipo.js
+@@ -388,6 +388,7 @@
+ }
+ 
+ /* ---------- pila de placas con pin; las placas elegidas suben con el cable ---------- */
++const PLACA_ON = new THREE.Color(3.4, 6.2, 13), PLACA_OFF = new THREE.Color(1, 1, 1), EXTRA_ON = new THREE.Color(14, 19, 25), EXTRA_OFF = new THREE.Color(11, 12, 14);
+ export class Pila {
+   constructor(mats, pos, nPlacas = 20) {
+     const g = geos();
+@@ -395,7 +396,8 @@
+     this.grupo.position.copy(pos);
+     this.n = nPlacas; this.alto = 0.03; this.base = 0.1;
+     this.geoPlaca = new RoundedBoxGeometry(0.32, 0.026, 0.15, 2, 0.006);
+-    this.placas = new THREE.InstancedMesh(this.geoPlaca, mats.placa, nPlacas);
++    this.placas = new THREE.InstancedMesh(this.geoPlaca, mats.placa, nPlacas + 1); // la última es la placa a medida
++    this.iE = -1; this.hE = this.hObj = 0; this.hRef = this.alto; this.tenir();
+     this.placas.frustumCulled = false;
+     this.placas.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+     this.grupo.add(this.placas);
+@@ -408,30 +410,42 @@
+     this.sel = 0; this.subida = 0;
+     this.poner(0);
+   }
+-  topY() { return this.base + this.n * this.alto; }
+-  poner(sel) { this.sel = Math.max(0, Math.min(this.n, sel)); if (!ESTUDIO.on || this.selF == null) this.selF = this.sel; }
++  topY() { return this.base + this.n * this.alto + this.hE; }
++  /* v262 · cualquier peso: extra = lo que falta para llegar al peso exacto. Va en una placa más, hecha a medida, justo debajo de las
++     enteras (53 lb con placas de 10 = cinco de 10 y una de 3); su grosor depende de cuánto pesa. paso = peso de cada placa entera */
++  poner(sel, extra = 0, paso = 0) {
++    this.sel = Math.max(0, Math.min(this.n, sel)); this.paso = paso; this.extra = extra > 0 ? extra : 0;
++    this.hObj = this.extra ? this.alto * (0.55 + 0.4 * Math.min(1, extra / (paso || extra))) : 0; if (this.hObj) this.hRef = this.hObj;
++    if (this.extra && this.iE !== this.sel) { this.iE = this.sel; this.hE = 0; }
++    if (!ESTUDIO.on) this.hE = this.hObj;
++    if (!ESTUDIO.on || this.yP == null) this.yP = this.yPin();
++  }
++  yPlaca(i) { return this.base + (this.n - 1 - i) * this.alto + this.alto / 2 + (i < this.iE ? this.hE : 0); } // i = 0 es la placa de arriba
++  yExtra() { return this.base + (this.n - this.iE) * this.alto + this.hE / 2; }
++  yPin() { return this.extra ? this.yExtra() : this.sel ? this.yPlaca(this.sel - 1) : this.topY() + this.alto / 2; }
++  // color de cada placa: on = cuántas van encendidas al cambiar el peso; null = como siempre. La placa a medida es de acero
++  tenir(on = null) {
++    for (let i = 0; i < this.n; i++) this.placas.setColorAt(i, on != null && i < on ? PLACA_ON : PLACA_OFF);
++    this.placas.setColorAt(this.n, on != null ? EXTRA_ON : EXTRA_OFF); this.placas.instanceColor.needsUpdate = true;
++  }
+   actualizar(subida) {
+     this.subida = subida;
+-    // estudio: el pin sale, viaja a la placa nueva y vuelve a entrar
++    // estudio: el pin sale, viaja a la placa nueva y vuelve a entrar; la placa a medida entra deslizándose por un lado
+     const ahora = performance.now() / 1000, dt = Math.min(0.1, this.tPrev ? ahora - this.tPrev : 0); this.tPrev = ahora;
+-    if (this.selF == null) this.selF = this.sel;
+-    const lejos = Math.abs(this.sel - this.selF);
+-    if (ESTUDIO.on) this.selF += (this.sel - this.selF) * suave(dt, 7); else this.selF = this.sel;
+-    if (Math.abs(this.sel - this.selF) < 0.02) this.selF = this.sel;
+-    const selVis = Math.round(this.selF), saca = ESTUDIO.on ? Math.min(1, lejos * 1.5) : 0;
+-    for (let i = 0; i < this.n; i++) { // i = 0 es la placa de arriba
+-      const y = this.base + (this.n - 1 - i) * this.alto + this.alto / 2 + (i < selVis ? subida : 0);
+-      _o.position.set(0, y, 0); _o.scale.set(1, 1, 1); _o.updateMatrix();
+-      this.placas.setMatrixAt(i, _o.matrix);
+-    }
++    if (ESTUDIO.on) this.hE += (this.hObj - this.hE) * suave(dt, 9); if (!ESTUDIO.on || Math.abs(this.hObj - this.hE) < 2e-4) this.hE = this.hObj;
++    const yO = this.yPin(), lejos = Math.abs(yO - this.yP) / this.alto;
++    if (ESTUDIO.on) this.yP += (yO - this.yP) * suave(dt, 7); if (!ESTUDIO.on || lejos < 0.02) this.yP = yO;
++    const top0 = this.topY(), corte = this.yP - this.alto * 0.45, alguna = this.yP < top0, saca = ESTUDIO.on ? Math.min(1, lejos * 1.5) : 0, poner = (i, x, y, e) => { _o.position.set(x, y + (y > corte ? subida : 0), 0); _o.scale.set(1, e, 1); _o.updateMatrix(); this.placas.setMatrixAt(i, _o.matrix); };
++    for (let i = 0; i < this.n; i++) poner(i, 0, this.yPlaca(i), 1);
++    const hay = this.hE > 1e-4; this.placas.count = this.n + (hay ? 1 : 0); if (hay) poner(this.n, 0.26 * (1 - Math.min(1, this.hE / this.hRef)), this.yExtra(), this.hE / this.alto);
+     this.placas.instanceMatrix.needsUpdate = true;
+-    const top = this.topY() + (selVis > 0 ? subida : 0);
++    const top = top0 + (alguna ? subida : 0);
+     this.tapa.position.set(0, top + 0.02, 0);
+     this.vastago.position.set(0, top - 0.25, 0);
+-    this.pin.visible = this.selF > 0.05;
+-    if (this.pin.visible) this.pin.position.set(0.12 + saca * 0.09, this.base + (this.n - Math.max(1, this.selF)) * this.alto + this.alto / 2 + (selVis > 0 ? subida : 0), 0.0);
++    this.pin.visible = this.yP < top0 + this.alto * 0.45;
++    if (this.pin.visible) this.pin.position.set(0.12 + saca * 0.09, this.yP + (alguna ? subida : 0), 0.0);
+   }
+-  arriba(out) { return out.set(0, this.topY() + (this.sel > 0 ? this.subida : 0) + 0.04, 0).add(this.grupo.position); }
++  arriba(out) { return out.set(0, this.topY() + (this.sel > 0 || this.extra ? this.subida : 0) + 0.04, 0).add(this.grupo.position); }
+   ancla(out) { return out.set(0.2, this.topY() + 0.06, 0).add(this.grupo.position); }
+   dispose() { this.placas.dispose(); this.geoPlaca.dispose(); this.tapa.geometry.dispose(); }
+ }
+--- 3d/src/main.js
++++ 3d/src/main.js
+@@ -249,7 +249,7 @@
+     } else if (eq.tipo === 'mancuerna' && carga.tipo === 'mancuerna') {
+       for (const o of eq.manc ? eq.manc.map((m) => m.o) : [eq.obj]) { o.carga.estilo = 'negro'; o.poner(carga.kg, anim); }
+     } else if (eq.tipo === 'pila' && carga.tipo === 'pila') {
+-      eq.obj.poner(carga.sel);
++      eq.obj.poner(carga.sel, carga.extra || 0, carga.paso || 0);
+     }
+     eq.cargado = true;
+     etiqueta.textContent = carga.etiqueta || '';
+@@ -678,7 +678,7 @@
+       const eq = act.eq, r = { avatar: cuerpo.real ? 'real' : 'maniqui', equipo: eq.tipo, clip: act.cfg.clip, foco: focos[iFoco] && focos[iFoco].t, vista: vistas[iVista] && vistas[iVista].k, fotos: vistas.filter((v) => v.img).length, etiqueta: etiqueta.textContent };
+       if (eq.tipo === 'barra') { const l = eq.obj.carga.lista.filter((v) => !v.sale); r.izq = l.filter((v) => v.lado === 1).sort((a, b) => a.i - b.i).map((v) => v.kg); r.der = l.filter((v) => v.lado === -1).sort((a, b) => a.i - b.i).map((v) => v.kg); }
+       if (eq.tipo === 'mancuerna') r.discosMancuerna = eq.obj.carga.lista.filter((v) => !v.sale).length / 2;
+-      if (eq.tipo === 'pila') r.pin = eq.obj.sel;
++      if (eq.tipo === 'pila') { r.pin = eq.obj.sel; r.extra = eq.obj.extra; }
+       return r;
+     },
+     info() { return { fps: fpsMedido, ms: msMedio, msCPU, nivel, dpr: renderer.getPixelRatio(), llamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }; },
+--- 3d/src/pesos.js
++++ 3d/src/pesos.js
+@@ -5,7 +5,6 @@
+ 
+ const V = (x, y, z) => new THREE.Vector3(x, y, z);
+ const GR = 180 / Math.PI;
+-const AZUL = new THREE.Color(3.4, 6.2, 13), NEUTRO = new THREE.Color(1, 1, 1);
+ 
+ // k: { escena, camara, mats, act(), cuerpo(), cam, lienzo, tam() → [W, H], libre() → { fh, asp } }
+ export function crearPesos(k) {
+@@ -75,7 +74,7 @@
+   function encuadrar() {
+     const act = k.act(), eq = act.eq, o = eq.obj, z = zoom;
+     if (eq.tipo === 'pila') {
+-      const c = V(o.grupo.position.x, o.base + o.n * o.alto / 2 + 0.02, o.grupo.position.z), mh = o.n * o.alto / 2 + 0.035, d = dist(0.24, mh, 0.08);
++      const alto = o.topY() - o.base, c = V(o.grupo.position.x, o.base + alto / 2 + 0.02, o.grupo.position.z), mh = alto / 2 + 0.035, d = dist(0.24, mh, 0.08);
+       if (!z.dir) z.dir = despejada(c, [V(0.14, 0.07, 1), V(-0.14, 0.07, 1), V(0.14, 0.07, -1), V(-0.14, 0.07, -1), V(0.8, 0.12, 1), V(-0.8, 0.12, 1), V(0.8, 0.12, -1), V(-0.8, 0.12, -1)], 1.5, [[0, 0], [0, 0.2], [0, -0.2], [0.1, 0.1], [-0.1, 0.1], [0.1, -0.1], [-0.1, -0.1], [0.1, -0.25], [-0.1, -0.25]].map(([a, b]) => c.clone().add(V(a, b, 0))));
+       return { ...dirDe(z.dir.clone()), obj: c, dist: d };
+     }
+@@ -107,35 +106,40 @@
+ 
+   /* --- la pila de cerca: número en cada placa, placas elegidas en azul y el pasador en la cara que se ve --- */
+   function crearMarcas(o) {
+-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = o.n * 48;
++    const cv = document.createElement('canvas'); cv.width = 512; cv.height = (o.n + 1) * 48; // una fila más: el hueco de la placa a medida
+     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+-    const cara = new THREE.Mesh(new THREE.PlaneGeometry(0.32, o.n * o.alto), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, fog: false }));
++    const cara = new THREE.Mesh(new THREE.PlaneGeometry(0.32, (o.n + 1) * o.alto), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+     const pin = new THREE.Group(), vara = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.034, 14).rotateX(Math.PI / 2), k.mats.acero), pomo = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.022, 24).rotateX(Math.PI / 2), k.mats.pin);
+     vara.position.z = 0.012; pomo.position.z = 0.034; pin.add(vara, pomo);
+-    const fondo = new THREE.Mesh(new THREE.BoxGeometry(0.306, o.n * o.alto - 0.006, 0.12), k.mats.cable); fondo.position.y = o.base + o.n * o.alto / 2; // tapa las rendijas entre placas
++    const fondo = new THREE.Mesh(new THREE.BoxGeometry(0.306, 1, 0.12), k.mats.cable); // tapa las rendijas entre placas
+     const g = new THREE.Group(); g.add(cara, pin, fondo); g.position.copy(o.grupo.position); k.escena.add(g);
+-    return { o, g, cv, tex, cara, pin, sel: -1, fondo };
++    return { o, g, cv, tex, cara, pin, clave: '', fondo };
+   }
+   function pintarMarcas(m, sel) {
+     const x = m.cv.getContext('2d'), h = 48, f = new Intl.NumberFormat('es', { maximumFractionDigits: 2 });
+     x.clearRect(0, 0, m.cv.width, m.cv.height);
+-    for (let i = 0; i < m.o.n; i++) {
+-      const on = i < sel, y = i * h + h / 2, ult = i === sel - 1;
++    const o = m.o, paso = o.paso || zoom.paso, fila = (y) => (o.base + (o.n + 1) * o.alto - y) / o.alto * h;
++    for (let i = 0; i < o.n; i++) {
++      const on = i < sel, y = fila(o.yPlaca(i)), ult = i === sel - 1 && !o.extra;
+       x.font = (ult ? '700 36px' : '600 31px') + ' -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left';
+       x.fillStyle = on ? '#ffffff' : 'rgba(214,220,232,.72)';
+-      x.fillText(f.format(zoom.paso * (i + 1)), 34, y + 1);
++      x.fillText(f.format(paso * (i + 1)), 34, y + 1);
+       x.fillStyle = on ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.8)'; x.beginPath(); x.arc(256, y, 9, 0, 7); x.fill();
+       x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 2; x.stroke();
+     }
+-    m.tex.needsUpdate = true; m.sel = sel; m.paso = zoom.paso;
+-    for (let i = 0; i < m.o.n; i++) m.o.placas.setColorAt(i, i < sel ? AZUL : NEUTRO);
+-    m.o.placas.instanceColor.needsUpdate = true; m.o.placas.material.needsUpdate = true;
++    if (o.extra && o.hE > 0.3 * o.hObj) { // la placa a medida: el total a la izquierda y lo que pesa ella a la derecha
++      const y = fila(o.yExtra()), a = Math.min(34, o.hE / o.alto * h * 0.92); x.font = '800 ' + a + 'px -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif';
++      const pon = (t, px, der) => { const w = x.measureText(t).width; x.textAlign = der ? 'right' : 'left'; x.fillStyle = '#b9cbe2'; x.fillRect(der ? px - w - 8 : px - 8, y - a * 0.46, w + 16, a * 0.92); x.fillStyle = '#0b1420'; x.fillText(t, px, y + 1); };
++      pon(f.format(Math.round((paso * sel + o.extra) * 1000) / 1000), 34); pon('+' + f.format(o.extra), 478, true);
++    }
++    m.tex.needsUpdate = true;
++    o.tenir(sel);
+   }
+   function quitarMarcas() {
+     if (!marcas) return;
+     const m = marcas; marcas = null;
+     m.g.removeFromParent(); m.tex.dispose(); m.g.traverse((x) => { if (x.geometry) x.geometry.dispose(); }); m.cara.material.dispose();
+-    if (m.o.placas.instanceColor) { for (let i = 0; i < m.o.n; i++) m.o.placas.setColorAt(i, NEUTRO); m.o.placas.instanceColor.needsUpdate = true; }
++    m.o.tenir();
+     m.o.pin.scale.set(0.09, 0.006, 0.006);
+   }
+ 
+@@ -160,22 +164,24 @@
+       const o = act.eq.obj;
+       if (!marcas || marcas.o !== o) { quitarMarcas(); marcas = crearMarcas(o); }
+       const m = marcas, junta = o.subida < 0.004, s = k.camara.position.z >= o.grupo.position.z ? 1 : -1;
+-      if (m.sel !== o.sel || m.paso !== zoom.paso) pintarMarcas(m, o.sel);
++      const clave = [o.sel, o.extra, o.paso || zoom.paso, Math.round(o.hE / o.alto * 24)].join(); if (m.clave !== clave) { m.clave = clave; pintarMarcas(m, o.sel); }
+       m.g.rotation.y = s > 0 ? 0 : Math.PI;
+-      m.fondo.visible = junta; m.cara.position.set(0, o.base + o.n * o.alto / 2, 0.0765);
++      m.fondo.visible = junta; m.fondo.scale.y = o.topY() - o.base - 0.006; m.fondo.position.y = o.base + m.fondo.scale.y / 2; m.cara.position.set(0, o.base + (o.n + 1) * o.alto / 2, 0.0765);
+       m.cara.material.opacity += ((junta ? 1 : 0) - m.cara.material.opacity) * (1 - Math.exp(-dt * 9));
+-      const y = o.base + (o.n - Math.max(1, o.selF)) * o.alto + o.alto / 2, saca = Math.min(1, Math.abs(o.sel - o.selF) * 1.5);
+-      m.pin.visible = o.sel > 0; m.pin.position.set(0, y, 0.075 + saca * 0.05);
++      const y = o.pin.visible ? o.pin.position.y : o.yP, saca = Math.min(1, Math.abs(o.yPin() - o.yP) / o.alto * 1.5);
++      m.pin.visible = o.sel > 0 || o.extra > 0; m.pin.position.set(0, y, 0.075 + saca * 0.05);
+       o.pin.scale.setScalar(0.0001); // el pasador pequeño de lejos se cambia por el de la cara
+     },
+-    // placa bajo el dedo: 1…n (cuántas se levantan); 0 por encima de la primera; null fuera de la pila
++    // placa bajo el dedo: 1…n (cuántas se levantan); 0 por encima de la primera; 'igual' sobre la placa a medida; null fuera de la pila
+     placa(x, y, arrastrando) {
+       const act = k.act(); if (!zoom || !act || act.eq.tipo !== 'pila') return null;
+       const o = act.eq.obj, p = o.grupo.position, s = k.camara.position.z >= p.z ? 1 : -1;
+-      const f = (i) => aPx(V(p.x, o.base + (o.n - 1 - i) * o.alto + o.alto / 2, p.z + s * 0.075));
++      const en = (y0) => aPx(V(p.x, y0, p.z + s * 0.075)), f = (i) => en(o.yPlaca(i));
+       const a = f(0), b = f(o.n - 1), esc = pxPorM(p), i = (y - a.y) / ((b.y - a.y) / (o.n - 1));
+       if (!arrastrando && (Math.abs(x - (a.x + b.x) / 2) > 0.16 * esc + 34 || i < -2.6 || i > o.n + 0.8)) return null;
+-      return Math.max(0, Math.min(o.n, Math.round(i) + 1));
++      if (i < -0.5) return 0;
++      let m = 0, d = 1e9; for (let j = 0; j < o.n; j++) { const e = Math.abs(f(j).y - y); if (e < d) { d = e; m = j + 1; } }
++      return o.extra && !arrastrando && Math.abs(en(o.yExtra()).y - y) < d ? 'igual' : m;
+     }
+   };
+ }

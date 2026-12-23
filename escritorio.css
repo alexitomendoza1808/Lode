@@ -115,7 +115,6 @@ html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .e3d-etiqueta { filter: opacity(calc(1 - var(--k, 0) * 1.8)); }
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena.est-cubierta .e3d-etiqueta { visibility: hidden; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto :is(.tabs, #miniVivo) { visibility: visible; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-registro .e3d-aviso { position: static; margin: 0 0 10px; }
 /* sin 3D (mientras carga, o en un equipo que no lo admite): técnica y barra centradas, no a todo el ancho */
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .est-slot > :is(.como-fila, .vista-previa) { width: min(620px, calc(100vw - 180px)); margin: 0 0 0 max(116px, calc(var(--centro) - 310px)); padding: 0; box-sizing: border-box; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .est-slot > .como-fila { grid-template-columns: minmax(0, 1fr); padding-top: 120px; }
@@ -126,10 +125,11 @@ html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .
 html body:not(#_):not(#__):not(#___):not(#____) .teclado { left: auto; right: 22px; bottom: 22px; margin: 0; width: 272px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 26px; padding: 14px; }
 html body:not(#_):not(#__):not(#___):not(#____) .teclado.oculto { transform: translateY(calc(100% + 30px)); }
 /* peso en la animación (v254): el recuadro flota a la derecha del equipo, con el teclado debajo */
-html body:not(#_):not(#__):not(#___):not(#____) .pv-caja { left: auto; right: max(60px, calc(50vw - 480px)); width: 320px; margin: 0; bottom: auto; top: calc(50vh - (var(--tec, 0px) + 150px) / 2); }
-html body:not(#_):not(#__):not(#___):not(#____) .peso-vivo.pila .pv-caja { bottom: auto; top: calc(50vh - 90px); }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-caja { left: auto; right: max(60px, calc(50vw - 480px)); width: 320px; margin: 0; bottom: auto; top: calc(50vh - (var(--tec, 0px) + 170px) / 2); }
+html body:not(#_):not(#__):not(#___):not(#____) .peso-vivo.pila:not(.escribe) .pv-caja { bottom: auto; top: calc(50vh - 104px); }
+html body:not(#_):not(#__):not(#___):not(#____) .peso-vivo.pila.escribe .pv-caja { bottom: auto; }
 html body:not(#_):not(#__):not(#___):not(#____) .pv-series { top: 96px; left: var(--lado); right: 0; }
-html body:not(#_):not(#__):not(#___):not(#____).peso3d .teclado { right: max(60px, calc(50vw - 480px)); width: 320px; bottom: auto; top: calc(50vh - (var(--tec, 0px) + 150px) / 2 + 112px); }
+html body:not(#_):not(#__):not(#___):not(#____).peso3d .teclado { right: max(60px, calc(50vw - 480px)); width: 320px; bottom: auto; top: calc(50vh - (var(--tec, 0px) + 170px) / 2 + 164px); }
 @media (max-width: 1199px) {
 html body:not(#_):not(#__):not(#___):not(#____).estudio :is(.est-registro, .est-info), html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-info { width: calc(100vw - 92px - 48px - 312px); min-width: 0; margin: 0 0 0 116px; left: 0; }
 }

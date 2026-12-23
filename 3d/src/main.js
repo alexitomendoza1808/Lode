@@ -296,13 +296,13 @@ export function crearMotor(cont, op = {}) {
     const anim = !!eq.cargado;
     if (eq.tipo === 'barra' && carga.tipo === 'barra') {
       eq.obj.carga.estilo = estilo.discos;
-      eq.obj.poner(carga.discos.filter((k) => k > 0).map((k) => { const [d, g, color] = medidasDisco(k, carga.unidad); return { kg: k, u: carga.unidad || 'kg', d, g, color }; }), anim);
+      const l = carga.discos.filter((k) => k > 0); eq.obj.poner(l.map((k, i) => { const [d, g, color] = medidasDisco(k, carga.unidad); return { kg: k, u: carga.unidad || 'kg', d, g, color, esp: !!carga.extra && i === l.length - 1 }; }), anim); // carga.extra: el último es un disco a medida
     } else if (eq.tipo === 'disco' && carga.tipo === 'mancuerna') {
-      eq.obj.poner(carga.kg);
+      eq.obj.poner(carga.kg, carga.peso, carga.unidad);
     } else if (eq.tipo === 'mancuerna' && carga.tipo === 'mancuerna') {
-      for (const o of eq.manc ? eq.manc.map((m) => m.o) : [eq.obj]) { o.carga.estilo = 'negro'; o.poner(carga.kg, anim, (/[\d.,]+/.exec(carga.etiqueta || '') || [])[0]); }
+      for (const o of eq.manc ? eq.manc.map((m) => m.o) : [eq.obj]) { o.carga.estilo = 'negro'; o.poner(carga.kg, anim, (/[\d.,]+/.exec(carga.etiqueta || '') || [])[0], carga.extra || 0); }
     } else if (eq.tipo === 'pila' && carga.tipo === 'pila') {
-      eq.obj.poner(carga.sel);
+      eq.obj.poner(carga.sel, carga.extra || 0, carga.paso || 0);
     }
     eq.cargado = true;
     // v255: «40 kg × lado • 100 kg total», con el punto grueso de las referencias; los textos largos van algo más pequeños
@@ -999,7 +999,7 @@ export function crearMotor(cont, op = {}) {
       const eq = act.eq, r = { avatar: cuerpo.real ? 'real' : 'maniqui', equipo: eq.tipo, clip: act.cfg.clip, foco: focos[iFoco] && focos[iFoco].t, vista: vistas[iVista] && vistas[iVista].k, fotos: vistas.filter((v) => v.img).length, etiqueta: (carga && carga.etiqueta) || '' };
       if (eq.tipo === 'barra') { const l = eq.obj.carga.lista.filter((v) => !v.sale); r.izq = l.filter((v) => v.lado === 1).sort((a, b) => a.i - b.i).map((v) => v.kg); r.der = l.filter((v) => v.lado === -1).sort((a, b) => a.i - b.i).map((v) => v.kg); }
       if (eq.tipo === 'mancuerna') r.discosMancuerna = eq.obj.carga.lista.filter((v) => !v.sale).length / 2;
-      if (eq.tipo === 'pila') r.pin = eq.obj.sel;
+      if (eq.tipo === 'pila') { r.pin = eq.obj.sel; r.extra = eq.obj.extra; }
       return r;
     },
     info() { return { fps: fpsMedido, ms: msMedio, msCPU, nivel, dpr: renderer.getPixelRatio(), llamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }; },
