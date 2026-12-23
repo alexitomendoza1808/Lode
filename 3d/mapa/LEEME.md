@@ -7,7 +7,7 @@ Los dos cuerpos del mapa corporal (Gráficas y perfil público). **No son los de
 | `mapa3d.js` | Visor WebGL propio, sin librerías (30 KB). `LodeMapa3D.cargar(url)` y `LodeMapa3D.crear(canvas, cuerpo, { pesos, color, … })`. |
 | `assets/3d/mapa_hombre.bin`, `mapa_mujer.bin` | Malla (30 000 triángulos), relieve, sombras y los 21 músculos en un solo archivo (~700 KB). |
 | `mapa-hombre.webp`, `mapa-mujer.webp` | El cuerpo apagado: se ve mientras llega el 3D. |
-| `assets/3d/mapa_*_luz.webp`, `mapa_*_zonas.png` | Mapa en 2D para teléfonos sin WebGL o sin conexión. `_luz.webp` trae dos imágenes, una encima de otra: la luz que recibe cada punto y el cuerpo en grafito. |
+| `assets/3d/mapa_*_luz.webp`, `mapa_*_zonas.png` | Mapa en 2D para teléfonos sin WebGL o sin conexión. `_luz.webp` trae tres imágenes, una encima de otra: la luz que recibe cada punto, el cuerpo en grafito y cuánto de ese cuerpo se sigue viendo bajo la luz. |
 
 ## Cambiar algo sin rehacer el cuerpo
 
@@ -25,6 +25,8 @@ node ver.cjs /tmp/ver.png mapa_mujer "1:1,2:1,18:.8" 255,45,61 0 45 90   # compr
 Tarda unos 25 s por cuerpo. Hace falta: `numpy scipy opencv-python pillow embreex xatlas pyfqmr` y Playwright.
 Después, subir `VERSION_MAPA` en `index.html` para que los teléfonos bajen los archivos nuevos.
 Si solo cambia la luz o el color de los músculos (`mapa3d.js`), basta con `fotos.cjs` y `VERSION_MAPA`.
+
+La malla tiene costuras en el desplegado (una cruza el pecho): el borde suave de lo encendido no se puede hacer solo en la textura. Lo calcula `bordes()` en `mapa3d.js`, por vértice, con los vecinos de `vec`/`ini`.
 
 Los músculos van numerados en el orden de `ORDEN_MUSCULOS` (1 = pecho superior … 21 = pantorrillas).
 

@@ -1,6 +1,6 @@
-/* LODE · Mapa corporal 3D (v266). Visor propio y ligero (WebGL 1, sin librerías): dibuja el mismo cuerpo 3D dos veces
+/* LODE · Mapa corporal 3D (v266-267). Visor propio y ligero (WebGL 1, sin librerías): dibuja el mismo cuerpo 3D dos veces
    —de frente y de espalda— con luz de estudio, enciende cada grupo muscular con el color del usuario y deja que esa luz
-   alcance la piel de alrededor y el aire (halo). Solo lo usan el mapa de Gráficas y el del perfil público.
+   salga al aire (halo). Lo que no se trabajó se queda en gris: la luz de un músculo no pasa a los de al lado (v267). Solo lo usan el mapa de Gráficas y el del perfil público.
    Los cuerpos (assets/3d/mapa_*.bin) se hornean con 3d/mapa/ (ver LEEME.md). */
 (() => {
   'use strict';
@@ -33,7 +33,7 @@
       i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); ko(new Error('mapa3d: imagen')); }; i.src = u;
     });
     const [tN, tD, tZ] = await Promise.all([img(C.t[0], 'image/webp'), img(C.t[1], 'image/webp'), img(C.t[2], 'image/png')]);
-    // normales por vértice (solo para calcular la luz que llega a la piel)
+    // normales por vértice (solo para saber qué vértices son vecinos de verdad)
     const nor = new Float32Array(nv * 3), area = new Float32Array(nv);
     for (let i = 0; i < idx.length; i += 3) {
       const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
@@ -42,20 +42,18 @@
       for (const q of [a, b, c]) { nor[q] += x; nor[q + 1] += y; nor[q + 2] += z; area[q / 3] += s; }
     }
     for (let i = 0; i < nv; i++) { const k = i * 3, m = Math.hypot(nor[k], nor[k + 1], nor[k + 2]) || 1; nor[k] /= m; nor[k + 1] /= m; nor[k + 2] /= m; }
-    // focos: cada músculo se resume en unos pocos puntos de luz repartidos por su superficie
-    const focos = [], celdas = new Map();
+    // vecinos de cada vértice (a unos 2 cm, misma cara del cuerpo): con ellos el borde de lo encendido se apaga suave también donde el desplegado tiene costuras
+    const RV = .024, cel = new Map(), llave = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + z + 512, ini = new Uint32Array(nv + 1); let vec = new Uint16Array(nv * 20), n = 0;
+    for (let i = 0; i < nv; i++) { const q = llave(Math.floor(pos[i * 3] / RV), Math.floor(pos[i * 3 + 1] / RV), Math.floor(pos[i * 3 + 2] / RV)); const t = cel.get(q); if (t) t.push(i); else cel.set(q, [i]); }
     for (let i = 0; i < nv; i++) {
-      const z = zonaV[i]; if (!z) continue;
-      const k = i * 3, c = z + '|' + (pos[k] > 0) + '|' + Math.floor(pos[k] / .085) + '|' + Math.floor(pos[k + 1] / .085) + '|' + (nor[k + 2] > 0);
-      let f = celdas.get(c); if (!f) celdas.set(c, f = { z, a: 0, p: [0, 0, 0], n: [0, 0, 0] });
-      f.a += area[i]; for (let j = 0; j < 3; j++) { f.p[j] += pos[k + j] * area[i]; f.n[j] += nor[k + j] * area[i]; }
+      const k = i * 3, X = Math.floor(pos[k] / RV), Y = Math.floor(pos[k + 1] / RV), Z = Math.floor(pos[k + 2] / RV);
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) {
+        const t = cel.get(llave(X + a, Y + b, Z + c)); if (!t) continue;
+        for (const j of t) { const m = j * 3, dx = pos[m] - pos[k], dy = pos[m + 1] - pos[k + 1], dz = pos[m + 2] - pos[k + 2]; if (dx * dx + dy * dy + dz * dz < RV * RV && nor[m] * nor[k] + nor[m + 1] * nor[k + 1] + nor[m + 2] * nor[k + 2] > .2) { if (n === vec.length) { const g = new Uint16Array(n * 2); g.set(vec); vec = g; } vec[n++] = j; } }
+      }
+      ini[i + 1] = n;
     }
-    for (const f of celdas.values()) {
-      if (f.a < 1e-5) continue;
-      const m = Math.hypot(...f.n) || 1;
-      focos.push({ z: f.z, a: f.a, p: f.p.map((v) => v / f.a), n: f.n.map((v) => v / m) });
-    }
-    return { C, nv, nt, pos, uv, idx, brazo, zonaV, nor, focos, tN, tD, tZ };
+    return { C, nv, nt, pos, uv, idx, brazo, zonaV, vec, ini, area, tN, tD, tZ };
   }
   const cargar = (url) => PARTIDA[url] || (PARTIDA[url] = leer(url).catch((e) => { delete PARTIDA[url]; throw e; }));
 
@@ -101,16 +99,16 @@ void main(){
   br=(br+fr*.55*(d3+d4+.05))*o2*mix(1.,.045,tela);
   vec3 c=vec3(.965,.985,1.)*(alb*dif+br*.55+tela*.020*pow(1.-nv,2.2)*ao*(.4+.6*tr))*mix(uAp,1.,.75*tela);
   c*=mix(1.,.34+.92*smoothstep(.05,.95,dif)*mix(1.,tr,.5),(1.-uAp)*1.35*(1.-tela)); // con músculos encendidos el cuerpo pasa a grafito: sombras más hondas
-  // músculo encendido: no se pinta, recibe luz. Debajo sigue el material del cuerpo; el color vive en las crestas y los cantos
-  // y se apaga hacia el borde, así las divisiones son el propio surco del cuerpo
+  // músculo trabajado: recibe su propia luz de color. El volumen sigue siendo el del cuerpo (luz, sombra y surcos), pero el gris
+  // de debajo casi desaparece: así se distingue de un vistazo de los que no se trabajaron, también con colores claros
   float e=w.r,cen=w.g,lat=1.+.05*sin(uT*1.5+vP.y*3.);
-  float masa=.62*smoothstep(0.,.32,cen)+.38*smoothstep(.12,1.,cen),en=.80*pow(e,.75)*lat*masa*mix(1.,uTe,tela); // lo más trabajado no llega a teñir; lo menos trabajado se sigue viendo
+  float si=smoothstep(.03,.40,e)*smoothstep(.36,.92,vL),masa=.66*smoothstep(0.,.20,cen)+.34*smoothstep(.10,.95,cen); // si: trabajado o no · masa: llega casi hasta el borde y ahí se corta en el surco
+  float en=si*(.48+.60*e)*masa*lat*mix(1.,uTe,tela);
   float canto=pow(1.-nv,1.3),cima=pow(max(dot(n,vec3(.10,.72,.69)),0.),5.)*mix(1.,som,.6);
-  float gel=(.065+.80*canto+.40*cima*(.35+.65*cen))*(.25+.75*ao)*(.15+.85*tr)*mix(.7,1.,w.a);
-  c*=1.-(.50*masa+.20*(1.-smoothstep(0.,.14,cen)))*e*(1.-tela);
-  c+=uC*en*gel+mix(uC,uCc,.5)*br*.45*en;
-  // la luz del músculo alcanza la piel de alrededor (la tela, casi nada)
-  c+=uC*vL*(.30+.70*ao)*mix(.20*tr,.002,tela)*(1.-masa*smoothstep(0.,.30,e))*lat;
+  float gel=(.022+.085*min(dif,1.4)*tr+.80*canto+.44*cima*(.30+.70*cen))*(.15+.85*ao)*(.10+.90*tr)*mix(.62,1.,w.a);
+  vec3 tono=uC/max(uC.r,max(uC.g,uC.b)); // la luz del estudio, sobre ese músculo, también se vuelve de su color: así no se mezcla con el gris
+  c*=mix(vec3(1.),tono*(.56+.58*smoothstep(.10,.90,dif)),.92*masa*si*(1.-tela))*(1.-.26*(1.-smoothstep(0.,.16,cen))*si*(1.-tela));
+  c+=uC*en*gel+mix(uC,uCc,.25)*br*.40*en+mix(uC,uCc,.45)*cima*cen*(.4+.6*tr)*.20*en; // y un destello más claro en lo alto del músculo
   c=c/(1.+c*.30);
   gl_FragColor=vec4(sqrt(max(c,0.)),1.);
 }`;
@@ -123,7 +121,7 @@ void main(){
   const FW = `precision highp float;varying vec2 vU;uniform sampler2D tZ,tP;uniform float uR;
 vec4 l(vec2 p){vec3 z=texture2D(tZ,p).rgb;float k=floor(z.r*255./8.+.5),v=floor(z.g*255.+.5),o=floor(v/32.);vec4 q=texture2D(tP,vec2((k+.5)/32.,.5));return vec4(q.r,q.r*(v-o*32.)/31.,z.b,q.r*o/6.);}
 vec4 b(vec2 q){vec2 p=q*uR-.5,f=fract(p),o=(floor(p)+.5)/uR;float u=1./uR;return mix(mix(l(o),l(o+vec2(u,0.)),f.x),mix(l(o+vec2(0.,u)),l(o+vec2(u,u)),f.x),f.y);}
-void main(){float d=1.4/uR;vec4 c=b(vU)*.28;c+=(b(vU+vec2(d,0.))+b(vU-vec2(d,0.))+b(vU+vec2(0.,d))+b(vU-vec2(0.,d)))*.12;c+=(b(vU+vec2(d,d))+b(vU-vec2(d,d))+b(vU+vec2(-d,d))+b(vU+vec2(d,-d)))*.06;
+void main(){float d=1.9/uR;vec4 c=b(vU)*.28;c+=(b(vU+vec2(d,0.))+b(vU-vec2(d,0.))+b(vU+vec2(0.,d))+b(vU-vec2(0.,d)))*.12;c+=(b(vU+vec2(d,d))+b(vU-vec2(d,d))+b(vU+vec2(-d,d))+b(vU+vec2(d,-d)))*.06;
 float s=c.r>.001?1./c.r:0.;gl_FragColor=vec4(c.r,c.g*s,c.b,c.a*s);}`;
   const FD = 'precision mediump float;varying vec2 vU;uniform sampler2D tX;uniform vec2 uD;void main(){vec4 c=texture2D(tX,vU)*.2042;c+=(texture2D(tX,vU+uD*1.407)+texture2D(tX,vU-uD*1.407))*.3040;c+=(texture2D(tX,vU+uD*3.294)+texture2D(tX,vU-uD*3.294))*.0939;gl_FragColor=c;}';
   // el alfa no baja del canal más alto: si no, al mezclar con la página el color se recorta y cambia de tono (rosa → morado, amarillo → verde)
@@ -139,8 +137,8 @@ float s=c.r>.001?1./c.r:0.;gl_FragColor=vec4(c.r,c.g*s,c.b,c.a*s);}`;
     const y = .21 * c[0] + .72 * c[1] + .07 * c[2], f = Math.min(1.9, Math.max(1, .30 / Math.max(y, .06))); // azules y rojos profundos: un poco más de luz
     // con blanco, gris o un color muy apagado, el resto del cuerpo se oscurece para que lo encendido se distinga
     const gris = Math.max(0, 1 - (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b, 1) / .35);
-    const mas = 1 + .6 * gris + .2 * (1 - gris) * Math.min(1, Math.max(0, (y - .42) / .3)); // blanco y amarillo: más luz, porque se confunden con el cuerpo
-    return { piel: .44 - .2 * gris, c: c.map((v) => v * f * mas), cl, h: [r, g, b].map((v) => Math.pow(v / Math.max(r, g, b), 1.9) * Math.max(r, g, b) / 255) };
+    const mas = 1 + (.6 + .7 * (1 - Math.min(1, y))) * gris + .2 * (1 - gris) * Math.min(1, Math.max(0, (y - .42) / .3)); // blanco y amarillo: más luz, porque se confunden con el cuerpo
+    return { piel: .28 - .10 * gris, c: c.map((v) => v * f * mas), cl, h: [r, g, b].map((v) => Math.pow(v / Math.max(r, g, b), 1.9) * Math.max(r, g, b) / 255) };
   }
 
   /* ---------- visor ----------
@@ -162,7 +160,7 @@ float s=c.r>.001?1./c.r:0.;gl_FragColor=vec4(c.r,c.g*s,c.b,c.a*s);}`;
     catch (e) { console.warn(e.message); return null; }
     const bufer = (t, d, uso) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, uso || gl.STATIC_DRAW); return b; };
     const bP = bufer(gl.ARRAY_BUFFER, M.pos), bU = bufer(gl.ARRAY_BUFFER, M.uv), bB = bufer(gl.ARRAY_BUFFER, M.brazo), bI = bufer(gl.ELEMENT_ARRAY_BUFFER, M.idx);
-    const luces = new Uint8Array(M.nv * 2), bL = bufer(gl.ARRAY_BUFFER, luces, gl.DYNAMIC_DRAW), bQ = bufer(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
+    const orilla = new Uint8Array(M.nv * 2), bL = bufer(gl.ARRAY_BUFFER, orilla, gl.DYNAMIC_DRAW), bQ = bufer(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
     const tex = (img, f, w, h) => {
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -184,31 +182,31 @@ float s=c.r>.001?1./c.r:0.;gl_FragColor=vec4(c.r,c.g*s,c.b,c.a*s);}`;
     if (an) for (const t of [tN, tD]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
     const fW = lienzo(1024, 1024, false, 'm');
     let fB, fB1, fC, fC1, fI;
-    const col = colores(op.color);
+    let col = colores(op.color), colA = null, colB = null, mezC = 1; // al elegir otro color se pasa de uno a otro con suavidad
 
-    /* pesos en pantalla (se acercan con suavidad a los que tocan) y luz que llega a cada vértice */
+    /* pesos en pantalla (se acercan con suavidad a los que tocan) y borde suave de lo encendido, por vértice */
     const actual = new Float32Array(N_ZONAS), meta = new Float32Array(N_ZONAS), pal = new Uint8Array(N_ZONAS * 4);
     let hayLuz = false;
-    let sel = 0, mez = 1, moviendoPesos = true, tEnc = 0, tapa = .028; // tapa: cuánta luz deja ver la ropa (algo más si se tocó un músculo)
-    function luzEnPiel(canal) { // canal 0 o 1 de aL
-      const E = M.focos.filter((f) => meta[f.z] > .02), { nv, pos, nor } = M;
-      for (let i = 0; i < nv; i++) {
-        const k = i * 3, x = pos[k], y = pos[k + 1], z = pos[k + 2], nx = nor[k], ny = nor[k + 1], nz = nor[k + 2]; let s = 0;
-        for (let j = 0; j < E.length; j++) {
-          const f = E[j], dx = f.p[0] - x, dy = f.p[1] - y, dz = f.p[2] - z, r2 = dx * dx + dy * dy + dz * dz; if (r2 > .09) continue;
-          const r = Math.sqrt(r2) + 1e-4, a = (nx * dx + ny * dy + nz * dz) / r, b = -(f.n[0] * dx + f.n[1] * dy + f.n[2] * dz) / r, al = f.n[0] * nx + f.n[1] * ny + f.n[2] * nz;
-          // directa (se ven de frente) + la que se filtra por la piel vecina (misma cara del cuerpo)
-          s += meta[f.z] * f.a * ((a > 0 && b > 0 ? a * b * .8 : 0) / (r2 + .004) + (al > -.1 ? (al + .1) * 34 * Math.exp(-r2 / .0052) : 0));
+    let sel = 0, mez = 1, moviendoPesos = true, tEnc = 0, tapa = .055; // tapa: cuánta luz deja ver la ropa (algo más si se tocó un músculo)
+    function bordes(canal) { // canal 0 (de dónde viene) o 1 (a dónde va) de aL
+      // cuánto de lo que hay alrededor está igual de encendido: 1 dentro del músculo, la mitad en su borde (tres pasadas = borde de unos 4 cm)
+      const { vec, ini, area, zonaV, nv: N } = M; let A = new Float32Array(N), B = new Float32Array(N);
+      for (let v = 0; v < 3; v++) {
+        for (let i = 0; i < N; i++) {
+          const w = meta[zonaV[i]]; let t = 0, u = 0;
+          for (let q = ini[i]; q < ini[i + 1]; q++) { const j = vec[q], a = area[j]; u += a; if (v) t += a * A[j]; else { const m = meta[zonaV[j]]; t += a * (w > 0 ? Math.min(1, m / w) : m > 0 ? 1 : 0); } }
+          B[i] = t / (u || 1);
         }
-        luces[i * 2 + canal] = Math.min(255, s * 255 * (1 - .97 * Math.min(1, Math.max(0, (y - .56) / .10)))); // en el cuello, menos: que no parezca pintado
+        [A, B] = [B, A];
       }
-      gl.bindBuffer(gl.ARRAY_BUFFER, bL); gl.bufferSubData(gl.ARRAY_BUFFER, 0, luces);
+      for (let i = 0; i < N; i++) orilla[i * 2 + canal] = 255 * A[i];
+      gl.bindBuffer(gl.ARRAY_BUFFER, bL); gl.bufferSubData(gl.ARRAY_BUFFER, 0, orilla);
     }
     function fijar(k) {
       sel = k; hayLuz = op.pesos.some((v) => v > 0);
       for (let i = 1; i < N_ZONAS; i++) { const p = op.pesos[i] || 0; meta[i] = k ? (i === k ? 1 : p * .3) : p; }
-      for (let i = 0; i < M.nv; i++) luces[i * 2] = luces[i * 2] + (luces[i * 2 + 1] - luces[i * 2]) * mez;
-      luzEnPiel(1); mez = 0; moviendoPesos = true;
+      for (let i = 0; i < orilla.length; i += 2) orilla[i] += (orilla[i + 1] - orilla[i]) * mez;
+      bordes(1); mez = 0; moviendoPesos = true;
     }
     const atributos = (soloQ) => {
       if (soloQ) { gl.bindBuffer(gl.ARRAY_BUFFER, bQ); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); for (let i = 1; i < 4; i++) gl.disableVertexAttribArray(i); return; }
@@ -282,6 +280,10 @@ float s=c.r>.001?1./c.r:0.;gl_FragColor=vec4(c.r,c.g*s,c.b,c.a*s);}`;
     let raf = 0, vivo = true, visible = true, t0 = 0, prev = 0, tAnim = 0, reposo = 0;
     function cuadro(dt) {
       if (moviendoPesos) pintarPesos(dt);
+      if (mezC < 1) {
+        mezC = Math.min(1, mezC + dt * 4); const k = mezC * mezC * (3 - 2 * mezC), m = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
+        col = { piel: colA.piel + (colB.piel - colA.piel) * k, c: m(colA.c, colB.c), cl: m(colA.cl, colB.cl), h: m(colA.h, colB.h) };
+      }
       mez = Math.min(1, mez + dt * 3); tEnc = Math.min(1, tEnc + dt / 1.1);
       const ap = 1 - (1 - col.piel) * (hayLuz ? tEnc : 0), T = quieto ? 0 : tAnim;
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0);
@@ -293,21 +295,21 @@ float s=c.r>.001?1./c.r:0.;gl_FragColor=vec4(c.r,c.g*s,c.b,c.a*s);}`;
       // 2) los cuerpos
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
       const p = P.cuerpo; gl.useProgram(p.p); atributos(); poner(p.u.tN, 0, tN); poner(p.u.tD, 1, tD); poner(p.u.tW, 2, fW.t);
-      gl.uniform3fv(p.u.uC, col.c); gl.uniform3fv(p.u.uCc, col.cl); gl.uniform1f(p.u.uT, T); gl.uniform1f(p.u.uAp, ap); gl.uniform1f(p.u.uTe, (tapa += ((sel ? .085 : .028) - tapa) * Math.min(1, dt * 5))); gl.uniform1f(p.u.uMez, mez);
+      gl.uniform3fv(p.u.uC, col.c); gl.uniform3fv(p.u.uCc, col.cl); gl.uniform1f(p.u.uT, T); gl.uniform1f(p.u.uAp, ap); gl.uniform1f(p.u.uTe, (tapa += ((sel ? .12 : .055) - tapa) * Math.min(1, dt * 5))); gl.uniform1f(p.u.uMez, mez);
       figuras(p, cv.width, cv.height, (f) => { const c = Math.cos(f.ang), s = Math.sin(f.ang); gl.uniform2f(p.u.uG, c, s); gl.uniform3f(p.u.uOjo, -s * DIST, M.C.cy || 0, c * DIST); });
       if (op.sinHalo) return;
       // 3) el halo encima (suma luz)
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.viewport(0, 0, cv.width, cv.height);
       gl.useProgram(P.halo.p); atributos(true); poner(P.halo.u.tX, 0, fB.t); poner(P.halo.u.tY, 1, fC.t); gl.uniform3fv(P.halo.u.uC, col.h);
       gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE); gl.uniform1f(P.halo.u.uF, tEnc); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);          // en el aire, alrededor del cuerpo
-      gl.blendFuncSeparate(gl.DST_ALPHA, gl.ONE, gl.ZERO, gl.ONE); gl.uniform1f(P.halo.u.uF, tEnc * .05); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); // sobre el cuerpo, apenas un velo
+      gl.blendFuncSeparate(gl.DST_ALPHA, gl.ONE, gl.ZERO, gl.ONE); gl.uniform1f(P.halo.u.uF, tEnc * .015); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); // sobre el cuerpo, apenas un velo
       gl.disable(gl.BLEND);
     }
     function dibujar(ahora) {
       raf = 0; if (!vivo) return;
       if (!cv.isConnected) { parar(); return; }
       // en reposo basta con 30 imágenes por segundo (menos batería); al girar o encender, todas
-      const activo = arrastra || Math.abs(vGiro) > .05 || moviendoPesos || mez < 1 || tEnc < 1 || Math.abs(giro % (2 * Math.PI)) > .01;
+      const activo = arrastra || Math.abs(vGiro) > .05 || moviendoPesos || mez < 1 || mezC < 1 || tEnc < 1 || Math.abs(giro % (2 * Math.PI)) > .01;
       if (activo || ahora - prev > 28) {
         const dt = Math.min(.05, (ahora - prev) / 1000); prev = ahora; tAnim += dt; medidas(); mover(tAnim, dt); cuadro(dt);
         if (quieto && !activo && ++reposo > 2) return; // sin animaciones: se queda quieto hasta que se toque
@@ -357,9 +359,9 @@ float s=c.r>.001?1./c.r:0.;gl_FragColor=vec4(c.r,c.g*s,c.b,c.a*s);}`;
       document.removeEventListener('visibilitychange', alVer); window.removeEventListener('resize', alVer); if (io) io.disconnect();
       if (!perdido) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
     }
-    medidas(); fijar(0); luces.forEach((v, i) => { if (!(i & 1)) luces[i] = 0; });
+    medidas(); fijar(0);
     mover(0, 0); arrancar();
-    return { setSel: (k) => { fijar(k); arrancar(); }, zonaEn, parar, girar: (a) => { giro = a; tocado = tAnim; arrancar(); }, fuePaseo: () => movio, _: { gl, figs, ids: () => ({ w: fI.w, h: fI.h, px: numeros(0, 0, fI.w, fI.h) }), foto: (t) => { tAnim = t; mover(t, 0); mez = 1; tEnc = 1; actual.set(meta); moviendoPesos = true; cuadro(0); } } };
+    return { setSel: (k) => { fijar(k); arrancar(); }, setColor: (c) => { colA = col; colB = colores(c); mezC = 0; arrancar(); }, zonaEn, parar, girar: (a) => { giro = a; tocado = tAnim; arrancar(); }, fuePaseo: () => movio, _: { gl, figs, ids: () => ({ w: fI.w, h: fI.h, px: numeros(0, 0, fI.w, fI.h) }), foto: (t) => { tAnim = t; mover(t, 0); mez = 1; tEnc = 1; actual.set(meta); moviendoPesos = true; cuadro(0); } } };
   }
   window.LodeMapa3D = { cargar, crear };
 })();

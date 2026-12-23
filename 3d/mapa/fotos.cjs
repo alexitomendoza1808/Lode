@@ -1,6 +1,7 @@
 // fotos.cjs <hombre|mujer> : imágenes del mapa en reposo, sacadas del propio visor con el cuerpo de assets/3d/mapa_<cuerpo>.bin
 //   mapa-<cuerpo>.webp (se ve mientras llega el 3D) · assets/3d/mapa_<cuerpo>_luz.webp y _zonas.png (mapa en 2D, sin WebGL)
-//   _luz.webp lleva dos imágenes, una encima de otra: arriba, cuánta luz de color recibe cada punto; abajo, el cuerpo en grafito que la rodea
+//   _luz.webp lleva tres imágenes, una encima de otra: cuánta luz de color recibe cada punto, el cuerpo en grafito que la rodea
+//   y cuánto de ese cuerpo se sigue viendo debajo de la luz (blanco = todo)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..', '..'), quien = process.argv[2] || 'hombre';
 (async () => {
@@ -29,12 +30,13 @@ const R = path.join(__dirname, '..', '..'), quien = process.argv[2] || 'hombre';
       V.parar(); c.remove(); return k;
     };
     const url = (k, tipo, cal) => k.toDataURL(tipo, cal).split(',')[1], datos = (k) => k.getContext('2d').getImageData(0, 0, k.width, k.height);
-    const L = datos(foto(1)), G = datos(foto(.0005)), k = document.createElement('canvas'), w = k.width = L.width, h = L.height; k.height = h * 2;
-    const x = k.getContext('2d'), im = x.createImageData(w, h * 2);
+    const L = datos(foto(1)), G = datos(foto(.0005)), k = document.createElement('canvas'), w = k.width = L.width, h = L.height; k.height = h * 3;
+    const x = k.getContext('2d'), im = x.createImageData(w, h * 3);
     for (let i = 0; i < w * h; i++) {
       const p = i * 4, q = (i + w * h) * 4, luz = Math.sqrt(Math.max(0, (L.data[p] / 255) ** 2 - (L.data[p + 1] / 255) ** 2)) * 255;
       im.data[p] = im.data[p + 1] = im.data[p + 2] = luz; im.data[p + 3] = 255;
       for (let j = 0; j < 4; j++) im.data[q + j] = G.data[p + j];
+      const t = q + w * h * 4; im.data[t] = im.data[t + 1] = im.data[t + 2] = Math.min(1, (L.data[p + 1] + 2) / (G.data[p + 1] + 2)) * 255; im.data[t + 3] = 255;
     }
     x.putImageData(im, 0, 0);
     return { base: url(foto(0), 'image/webp', .82), luz: url(k, 'image/webp', .8), zonas: url(foto(0, true), 'image/png') };
