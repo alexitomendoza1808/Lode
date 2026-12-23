@@ -3,7 +3,7 @@
 // Manda hasta 3 avisos al día (mañana, tarde y noche) a una hora al azar dentro de cada franja.
 // Secretos (no están en este archivo): VAPID_PRIVADA (JWK), CLAVE_CREADOR (clave del panel del creador). Variables: VAPID_PUBLICA, VAPID_SUB.
 
-const ORIGENES = ['https://alexitomendoza1808.github.io'];
+const ORIGENES = ['https://alexitomendoza1808.github.io', 'https://lode-fit.github.io']; // la dirección de siempre y la nueva: la app está en las dos
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
 const POR_RONDA = 40;
 
