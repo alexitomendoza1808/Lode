@@ -9872,7 +9872,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      Cada grupo muscular se enciende con el color principal del usuario según los días que lo trabajó, y esa luz alcanza la piel y el aire.
      Solo se usa aquí y en el perfil público (el entreno en vivo tiene su propio 3D). El visor es mapa3d.js y los cuerpos, assets/3d/mapa_*.bin:
      se piden al acercarse el mapa a la pantalla. Mientras llegan se ve la misma pose en una imagen (mapa-*.webp); sin WebGL, el mapa va en 2D
-     con las imágenes de assets/3d/mapa_*_luz.webp y mapa_*_zonas.png (valor/8 → índice en ORDEN_MUSCULOS + 1). --- */
+     con las imágenes de assets/3d/mapa_*_luz3.webp y mapa_*_zonas.png (valor/8 → índice en ORDEN_MUSCULOS + 1). --- */
   const VERSION_MAPA = '267';
   let ANIM_MAPA = null, MAPA_GRAF = null, promesaMapa3d = null; // el del perfil abierto y el de Gráficas (cada uno con su lienzo)
   const imagenMapa = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
@@ -9897,9 +9897,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const hex = c.every((v) => Number.isInteger(v) && v >= 0 && v < 256) ? '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('') : temaValido(d.tema) ? d.tema.a : TEMA_DEF.a;
     return colorLegible(hex, 3.2).split(',').map(Number);
   }
-  // mapa en 2D para teléfonos sin WebGL: el cuerpo en grafito + la luz de cada músculo × color (_luz.webp trae tres imágenes, una encima de otra: luz, cuerpo y cuánto cuerpo se ve bajo la luz)
+  // mapa en 2D para teléfonos sin WebGL: el cuerpo en grafito + la luz de cada músculo × color (_luz3.webp trae tres imágenes, una encima de otra: luz, cuerpo y cuánto cuerpo se ve bajo la luz)
   async function mapa2d(cv, cuerpo, pesos, color) {
-    const [ib, il, iz] = await Promise.all([imagenMapa('mapa-' + cuerpo + '.webp'), imagenMapa('./assets/3d/mapa_' + cuerpo + '_luz.webp'), imagenMapa('./assets/3d/mapa_' + cuerpo + '_zonas.png')]);
+    const [ib, il, iz] = await Promise.all([imagenMapa('mapa-' + cuerpo + '.webp'), imagenMapa('./assets/3d/mapa_' + cuerpo + '_luz3.webp'), imagenMapa('./assets/3d/mapa_' + cuerpo + '_zonas.png')]);
     const w = cv.width = ib.naturalWidth, h = cv.height = ib.naturalHeight, ctx = cv.getContext('2d');
     const px = (im, n = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h * n; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, w, h * n); return x.getImageData(0, 0, w, h * n).data; };
     const l = px(il, 3), z = px(iz), hay = pesos.some((v) => v > 0), a = hay ? l.subarray(w * h * 4) : px(ib), queda = w * h * 8, zona = (i) => Math.round(z[i * 4] / 8);

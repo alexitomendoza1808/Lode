@@ -47,7 +47,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- v267 (rama `claude/avatar4-prueba`, **sin publicar**): mapa corporal con color propio, elegido en Gráficas, y con lo trabajado bien separado de lo que no (ver «v267» en la sección 4).
+- v267 (rama `claude/avatar4-prueba`, publicada el 23 dic 2026 con permiso de Alejandro): mapa corporal con color propio, elegido en Gráficas, y con lo trabajado bien separado de lo que no (ver «v267» en la sección 4).
 - v266 (publicada el 23 dic 2026 con permiso de Alejandro; rama `claude/avatar4-prueba`): avatares nuevos, gimnasio y caminata **para todos** (pedido de Alejandro). Fuera el avatar anterior, su motor, su crédito y el interruptor de administrador. Motor más ligero. Además, fotos y videos públicos que no se veían (ver «Medios del perfil público» en la sección 4) y mapa corporal con cuerpos 3D nuevos (ver «Mapa corporal 3D»). Ver «v266» en la sección 4.
 - v265 (publicada; rama `claude/portada-negra`): en el perfil público, la foto o el video de fondo se funde a negro desde donde empieza la foto de perfil (`--pl-fundido`), sin los brillos de color que dejaban un corte recto.
 - v264 (publicada el 23 dic 2026 con permiso de Alejandro): «Nombre y apellido» (`#uNombre`, editar perfil) sale vacío, sin nombre de ejemplo (pedido de Alejandro). En «Editar perfil», el recuadro «Perfil público» va justo debajo del registro (nombre, usuario y Guardar); género, objetivo, descanso y avisos pasan a su propio recuadro, después. En computadora son dos columnas (`.ep-col`). «Acerca de» pasa a ser una línea plegada, «Créditos» (`.ep-creditos`).
@@ -174,16 +174,16 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos** (en la app: Editar perfil → «Créditos», línea plegada al final; obligatorios mientras se usen esos modelos): hombre de varvarwork y mujer de ren752 (Sketchfab), CC BY 4.0, modificados. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (publicada: v266, 23 dic 2026; en la rama: v267)
+## 4. Estado actual (v267, 23 dic 2026)
 
-**v267 (`claude/avatar4-prueba`): color propio del mapa corporal y músculos que se distinguen.** Sin publicar.
+**v267 (`claude/avatar4-prueba`): color propio del mapa corporal y músculos que se distinguen.** **Publicada el 23 dic 2026 con permiso de Alejandro.**
 - **Qué pasaba** (Alejandro, con celeste): no se veía qué estaba trabajado. La luz se sumaba al gris del cuerpo, y además cada músculo alumbraba a sus vecinos: uno sin trabajar llegaba a cambiar tanto como uno trabajado pocos días.
 - **Ahora** (`mapa3d.js`): en lo trabajado, la luz del estudio también toma su color (`tono`), así no se mezcla con el gris; lo no trabajado se queda gris, sin recibir nada. El cuerpo es algo más oscuro cuando hay músculos encendidos (`piel`). Los días se notan en la intensidad, pero lo trabajado un solo día ya se ve encendido (`si`).
 - **Bordes:** `bordes()` los suaviza por vértice, porque el desplegado tiene una costura en mitad del pecho y ahí salía un corte ondulado.
 - La ropa deja ver algo más de luz (`uTe` 0,055; 0,12 al tocar): si no, unos glúteos trabajados no se notaban bajo el short.
 - **Color propio:** botón «Color del avatar» (`#mapaColor`, `controlColorMapa()`) debajo del mapa de Gráficas: 12 muestras, uno libre y «Usar el color de mi perfil». Se guarda en `ajustes.mapaColor` (viaja con la cuenta). **No toca los colores del perfil público** (`pp.tema`), y cambiar esos ya no cambia el mapa si se eligió uno. Sin elegir, sigue el color principal del perfil.
 - En el perfil público viaja como `musculos.color_r/g/b` (`colorMapaDe()`): el servidor ya lo admite, sin desplegar nada, y las apps anteriores lo ignoran.
-- `_luz.webp` (mapa en 2D) trae ahora tres imágenes; `mapa2d` hace el mismo ajuste. Si se cambia la luz en `mapa3d.js`, correr `fotos.cjs`.
+- `mapa_*_luz3.webp` (mapa en 2D) trae tres imágenes y sustituye a `_luz.webp`, que traía dos; `mapa2d` hace el mismo ajuste. **Estas imágenes van en la caché de medios sin `?v=`: si cambia su formato, hay que cambiarles el nombre**, porque el teléfono conserva la anterior. Si se cambia la luz en `mapa3d.js`, correr `fotos.cjs`.
 - Medido (diferencia de color ΔE, 14 colores): turquesa con pocos días, de 11 a 19; luz colada a un músculo apagado, de 10 a 1 (de 7–19 a 0,6–1,3 según el color). Tocar un músculo con la CPU 4 veces más lenta: de 221 a 14 ms.
 - Comprobado: iPhone 390 y 320, computadora 1366, hombre y mujer, sin WebGL, sin conexión, con «reducir movimiento», sin perfil público, y el color pasando por `limpiarDatos` del worker. Sin medir en un iPhone de verdad.
 

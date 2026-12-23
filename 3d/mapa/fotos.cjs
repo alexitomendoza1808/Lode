@@ -1,6 +1,6 @@
 // fotos.cjs <hombre|mujer> : imágenes del mapa en reposo, sacadas del propio visor con el cuerpo de assets/3d/mapa_<cuerpo>.bin
-//   mapa-<cuerpo>.webp (se ve mientras llega el 3D) · assets/3d/mapa_<cuerpo>_luz.webp y _zonas.png (mapa en 2D, sin WebGL)
-//   _luz.webp lleva tres imágenes, una encima de otra: cuánta luz de color recibe cada punto, el cuerpo en grafito que la rodea
+//   mapa-<cuerpo>.webp (se ve mientras llega el 3D) · assets/3d/mapa_<cuerpo>_luz3.webp y _zonas.png (mapa en 2D, sin WebGL)
+//   _luz3.webp lleva tres imágenes, una encima de otra: cuánta luz de color recibe cada punto, el cuerpo en grafito que la rodea
 //   y cuánto de ese cuerpo se sigue viendo debajo de la luz (blanco = todo)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..', '..'), quien = process.argv[2] || 'hombre';
@@ -41,6 +41,6 @@ const R = path.join(__dirname, '..', '..'), quien = process.argv[2] || 'hombre';
     x.putImageData(im, 0, 0);
     return { base: url(foto(0), 'image/webp', .82), luz: url(k, 'image/webp', .8), zonas: url(foto(0, true), 'image/png') };
   }, quien);
-  for (const [k, f] of [['base', `mapa-${quien}.webp`], ['luz', `assets/3d/mapa_${quien}_luz.webp`], ['zonas', `assets/3d/mapa_${quien}_zonas.png`]]) { const d = Buffer.from(o[k], 'base64'); fs.writeFileSync(path.join(R, f), d); console.log(f, d.length); }
+  for (const [k, f] of [['base', `mapa-${quien}.webp`], ['luz', `assets/3d/mapa_${quien}_luz3.webp`], ['zonas', `assets/3d/mapa_${quien}_zonas.png`]]) { const d = Buffer.from(o[k], 'base64'); fs.writeFileSync(path.join(R, f), d); console.log(f, d.length); }
   await b.close(); s.close();
 })();

@@ -7,7 +7,7 @@ Los dos cuerpos del mapa corporal (Gráficas y perfil público). **No son los de
 | `mapa3d.js` | Visor WebGL propio, sin librerías (30 KB). `LodeMapa3D.cargar(url)` y `LodeMapa3D.crear(canvas, cuerpo, { pesos, color, … })`. |
 | `assets/3d/mapa_hombre.bin`, `mapa_mujer.bin` | Malla (30 000 triángulos), relieve, sombras y los 21 músculos en un solo archivo (~700 KB). |
 | `mapa-hombre.webp`, `mapa-mujer.webp` | El cuerpo apagado: se ve mientras llega el 3D. |
-| `assets/3d/mapa_*_luz.webp`, `mapa_*_zonas.png` | Mapa en 2D para teléfonos sin WebGL o sin conexión. `_luz.webp` trae tres imágenes, una encima de otra: la luz que recibe cada punto, el cuerpo en grafito y cuánto de ese cuerpo se sigue viendo bajo la luz. |
+| `assets/3d/mapa_*_luz3.webp`, `mapa_*_zonas.png` | Mapa en 2D para teléfonos sin WebGL o sin conexión. `_luz3.webp` trae tres imágenes, una encima de otra: la luz que recibe cada punto, el cuerpo en grafito y cuánto de ese cuerpo se sigue viendo bajo la luz. |
 
 ## Cambiar algo sin rehacer el cuerpo
 
