@@ -107,9 +107,8 @@ html body:not(#_):not(#__):not(#___):not(#____).estudio .est-slot .e3d-pista { g
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-pie { top: 30px; left: 122px; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-lado { top: 26px; right: 30px; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .e3d-tecnica { top: 130px; left: 122px; width: 260px; max-width: 26%; }
-html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .e3d-tecnica, html body:not(#_):not(#__):not(#___):not(#____).estudio .est-escena .e3d-tecnica::before { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-escena .e3d-etiqueta { left: 122px; bottom: calc(var(--asoma) + 8px); }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-escena .est-slot .e3d-aj-btn { right: 30px; bottom: 14px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-escena .e3d-etiqueta { left: 112px; bottom: calc(var(--asoma) - 2px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar .est-escena .est-slot .e3d-aj-btn { right: 24px; bottom: 8px; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto :is(.est-lado, .est-pie, .e3d-tira, .est-slot .e3d-aj-btn) { opacity: 1; }
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .e3d-tecnica { opacity: calc(1 - var(--k, 0) * 2.2); }
 html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .e3d-etiqueta { filter: opacity(calc(1 - var(--k, 0) * 1.8)); }

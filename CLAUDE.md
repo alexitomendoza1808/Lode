@@ -46,6 +46,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
+- v263 (publicada): peso y ⚙ de la animación mucho más pequeños y discretos; la técnica sin fondo oscuro; «Toca las placas» sale una sola vez por equipo.
 - v262 (publicada): gimnasio con más de 30 máquinas distintas (solo el creador), **cualquier peso es posible** (placa o disco a medida), botón «Peso personalizado» y sin el aviso rojo (para todos). Ver «v262» en la sección 4.
 - v261 (publicada): caminata natural (captura de movimiento), media vuelta al cambiar de ejercicio en pleno camino, hombros, codos y glúteos sin deformarse, cuerpo con sus músculos definidos y cada cabeza muscular iluminada, y el gimnasio siempre de fondo. **Solo para el creador** (ver «v261» en la sección 4).
 - v260 (rama `claude/avatar4-prueba`): avatares nuevos (hombre y mujer), gimnasio 3D con caminata entre ejercicios y equipo rediseñado, **solo para el creador** (ver «v260» en la sección 4).
@@ -56,8 +57,8 @@ Cada publicación sube **a la vez**:
 - v255 (rama `claude/telefono-1`): diseño de teléfono aprobado por Alejandro (`telefono.css`, condición contraria a la de `escritorio.css`): menos cajas, un solo estilo de título, azul y plata en Gráficas. `pulido.js`: el conteo de cifras lee números en español.
 - v254 (rama `claude/peso-3d`): el peso del entreno en vivo se cambia tocando el equipo en la animación («EL PESO SE CAMBIA EN LA ANIMACIÓN» en `index.html`: `abrirPeso`, `cerrarPeso`, `cambiarPeso`, `px`; capa `#pesoVivo`; clase `body.peso3d`). La cámara y la pila numerada están en `3d/src/pesos.js` (API `motor3d.peso`). Barra, mancuernas y discos: recuadro flotante con el teclado propio; polea y máquinas: se elige la placa. Las filas ya no tienen campo de peso (`.serie-peso` es texto). Al fusionar la rama del avatar hay que recompilar `ejercicio3d.js` con `pesos.js` incluido.
 - v253 (rama `claude/escritorio-2`): computadora por escenas (`escritorio.css`), `escritorio.js` nuevo (en `<head>`: mantiene las animaciones aunque Windows pida «reducir movimiento», con botón para quitarlas al pie de Perfil; barras de píldoras que se deslizan con rueda, arrastre y flechas) e inicio de sesión con usuario y código de recuperación. La cuenta se sincroniza entre dispositivos (sección «CUENTA EN VARIOS DISPOSITIVOS» de `index.html`): bloque cifrado en el dispositivo con una llave derivada del código, combinación de tres vías y ruta `/perfil/datos` (tabla `cuentas`) en el worker. Worker desplegado el 22 dic 2026. Se enciende en el teléfono en Editar perfil → «Usar mi cuenta en otros dispositivos».
-- `VERSION_APP` en `index.html` (ahora `'v262'`);
-- `APP` en `sw.js` (`'lode-app-v262'`).
+- `VERSION_APP` en `index.html` (ahora `'v263'`);
+- `APP` en `sw.js` (`'lode-app-v263'`).
 
 Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar. El motor nuevo lleva además el sufijo `m261` en `cargarModulo3d()`, y sus GLB `VERSION_AVATARES`.
 
@@ -170,7 +171,14 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 **Créditos** (en la app: Perfil → Acerca de): «Male Anatomy» de leofinearts, CC BY 4.0, modificado; avatares nuevos: hombre de varvarwork y mujer de ren752 (Sketchfab), CC BY 4.0, modificados. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v262, 22 dic 2026)
+## 4. Estado actual (v263, 23 dic 2026)
+
+**v263 (`claude/avatar4-prueba`): interfaz más limpia sobre el avatar.** **Publicada el 23 dic 2026 con permiso de Alejandro.**
+- **Peso (`.e3d-etiqueta`) y ⚙ (`.e3d-aj-btn`)**: 20 y 24 px de alto (antes 38), letra gris pequeña y fondo tenue, sin cristal ni borde. La zona que se toca es mayor de lo que se ve: un borde transparente de 10 px (`background: … padding-box`). Por eso `margenes3d()` descuenta `clientTop`.
+- **Técnica (`.e3d-tecnica`)**: solo el texto flotante, sin el degradado negro de detrás. No volver a ponerlo.
+- **«Toca las placas / la barra / los discos / el disco / la mancuerna»** (`#pesoPista`, `moverPista`, `guardarPista` en `index.html`): sale **una sola vez por tipo de equipo**. Se quita para siempre al abrir el peso, de cualquier forma. Si no se toca, se queda en ese ejercicio de ese entreno y no sale en los siguientes. Se guarda en `lode.pistaPeso` (`1` = usada; `sesión|ejercicio` = dónde salió, tras 2,5 s a la vista). Quien ya la había usado tres veces (`lode.pesoTocado`, hasta la v262) no la vuelve a ver.
+- Los motores 3D no cambian (siguen con `m262`).
+
 
 **v262 (`claude/avatar4-prueba`): gimnasio variado y pesos exactos.** **Publicada el 23 dic 2026 con permiso de Alejandro.**
 - **Gimnasio** (`3d/src/gimnasio.js`, solo con los avatares nuevos): 29 máquinas nuevas (Smith, prensa, hack, extensión y curl de piernas, abductora, aductora, predicador, contractora, remos, glúteo, escaladora, bici…) repartidas por las cuatro paredes (`REPARTO`), para que desde cualquier vista se vean equipos distintos. Mismo estilo oscuro y mismo coste (53.500 triángulos).
