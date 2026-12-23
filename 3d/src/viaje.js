@@ -109,8 +109,10 @@ function linea(cl, rig) {
 
 /* ---------- lo que estorba: mapa del suelo de una estación ---------- */
 const PASO = 0.06, NX = 84, NZ = 96, X0 = -NX * PASO / 2, Z0 = -NZ * PASO / 2;
+const discos = new Map(), disco = (r) => { let d = discos.get(r); if (!d) { d = []; for (let a = -r; a <= r + 1e-6; a += PASO) for (let b = -r; b <= r + 1e-6; b += PASO) if (a * a + b * b <= r * r) d.push(a, b); discos.set(r, d = new Float64Array(d)); } return d; };
 function mapa() {
   const bajo = new Float32Array(NX * NZ), alto = new Uint8Array(NX * NZ), lim = { z0: 0, z1: 0 };
+  const zA = [NX, NZ, -1, -1], zB = [NX, NZ, -1, -1], crece = (c, i, j) => { if (i < c[0]) c[0] = i; if (j < c[1]) c[1] = j; if (i > c[2]) c[2] = i; if (j > c[3]) c[3] = j; }; // recuadro ocupado de cada mapa: fuera de él no hace falta mirar
   const poner = (ptos, y0, y1) => { // huella convexa
     if (y0 > 1.95 || y1 < 0.03) return;
     const c = envolvente(ptos); let a = 9, b = -9, d = 9, f = -9; for (const [x, z] of c) { a = Math.min(a, x); b = Math.max(b, x); d = Math.min(d, z); f = Math.max(f, z); }
@@ -119,13 +121,18 @@ function mapa() {
       const x = X0 + (i + 0.5) * PASO, z = Z0 + (j + 0.5) * PASO; let dentro = true;
       for (let q = 0; q < c.length; q++) { const [ax, az] = c[q], [bx, bz] = c[(q + 1) % c.length], L = Math.hypot(bx - ax, bz - az) || 1; if (((bx - ax) * (z - az) - (bz - az) * (x - ax)) / L < -PASO * 0.6) { dentro = false; break; } }
       if (!dentro) continue; const k = j * NX + i;
-      if (y1 > 0.62 && y0 < 1.85) alto[k] = 1; if (y0 < 0.55) bajo[k] = Math.max(bajo[k], Math.min(y1, 0.62));
+      if (y1 > 0.62 && y0 < 1.85) { alto[k] = 1; crece(zA, i, j); } if (y0 < 0.55) { bajo[k] = Math.max(bajo[k], Math.min(y1, 0.62)); crece(zB, i, j); }
     }
   };
-  const ind = (x, z) => { const i = Math.floor((x - X0) / PASO), j = Math.floor((z - Z0) / PASO); return i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : j * NX + i; };
+  const libre = (c, x, z, r) => Math.floor((x + r - X0) / PASO) < c[0] || Math.floor((x - r - X0) / PASO) > c[2] || Math.floor((z + r - Z0) / PASO) < c[1] || Math.floor((z - r - Z0) / PASO) > c[3];
   // lo más alto que hay bajo un pie (0 = libre) y si hay algo a la altura del cuerpo a menos de «r»
-  const pisa = (x, z, r = 0.06) => { let m = 0; for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) { const k = ind(x + a, z + b); if (k >= 0) m = Math.max(m, bajo[k]); } return m; };
-  const cuerpo = (x, z, r = 0.2) => { let n = 0, t = 0; for (let a = -r; a <= r + 1e-6; a += PASO) for (let b = -r; b <= r + 1e-6; b += PASO) if (a * a + b * b <= r * r) { t++; const k = ind(x + a, z + b); if (k >= 0 && alto[k]) n++; } return n / t; };
+  const bajoEn = (x, z) => { const i = Math.floor((x - X0) / PASO), j = Math.floor((z - Z0) / PASO); return i < 0 || j < 0 || i >= NX || j >= NZ ? 0 : bajo[j * NX + i]; };
+  const pisa = (x, z, r = 0.06) => (libre(zB, x, z, r) ? 0 : Math.max(bajoEn(x, z), bajoEn(x + r, z), bajoEn(x - r, z), bajoEn(x, z + r), bajoEn(x, z - r)));
+  const cuerpo = (x, z, r = 0.2) => {
+    if (libre(zA, x, z, r + 1e-6)) return 0; const d = disco(r); let n = 0;
+    for (let q = 0; q < d.length; q += 2) { const i = Math.floor((x + d[q] - X0) / PASO), j = Math.floor((z + d[q + 1] - Z0) / PASO); if (i >= 0 && j >= 0 && i < NX && j < NZ && alto[j * NX + i]) n++; }
+    return n / (d.length / 2);
+  };
   return { poner, pisa, cuerpo, lim };
 }
 function envolvente(p) { // cadena monótona (antihoraria en x, z)
@@ -437,18 +444,18 @@ function salida(C, est) {
 function ruta(costo, a, b) { // a, b = [x, z]; costo(x, z) ≥ 1
   const p = 0.09, x0 = -2.34, z0 = Math.min(a[1], b[1]) - 1.8, nx = 53, nz = Math.ceil((Math.abs(a[1] - b[1]) + 3.6) / p) + 1, N = nx * nz;
   const ix = (x) => Math.max(0, Math.min(nx - 1, Math.round((x - x0) / p))), iz = (z) => Math.max(0, Math.min(nz - 1, Math.round((z - z0) / p)));
-  const C = new Float32Array(N); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) C[j * nx + i] = costo(x0 + i * p, z0 + j * p);
+  const C = new Float32Array(N).fill(-1), cc = (n) => { if (C[n] < 0) { const i = n % nx; C[n] = costo(x0 + i * p, z0 + ((n - i) / nx) * p); } return C[n]; }; // solo se mide el suelo por donde pasa la búsqueda
   const ini = iz(a[1]) * nx + ix(a[0]), fin = iz(b[1]) * nx + ix(b[0]), g = new Float32Array(N).fill(1e9), de = new Int32Array(N).fill(-1), fi = fin % nx, fj = Math.floor(fin / nx);
   const mon = [[0, ini]]; g[ini] = 0; // montículo binario
   const mete = (f, n) => { let i = mon.push([f, n]) - 1; while (i && mon[(i - 1) >> 1][0] > mon[i][0]) { const j = (i - 1) >> 1; [mon[i], mon[j]] = [mon[j], mon[i]]; i = j; } };
   const saca = () => { const r = mon[0], u = mon.pop(); if (mon.length) { mon[0] = u; let i = 0; for (;;) { let m = i; for (const c of [2 * i + 1, 2 * i + 2]) if (c < mon.length && mon[c][0] < mon[m][0]) m = c; if (m === i) break; [mon[i], mon[m]] = [mon[m], mon[i]]; i = m; } } return r; };
   while (mon.length) {
     const [, n] = saca(); if (n === fin) break; const i = n % nx, j = (n - i) / nx;
-    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a1 = i + di, b1 = j + dj; if (a1 < 0 || b1 < 0 || a1 >= nx || b1 >= nz) continue; const m = b1 * nx + a1, c = g[n] + Math.hypot(di, dj) * p * (C[n] + C[m]) / 2; if (c < g[m] - 1e-6) { g[m] = c; de[m] = n; mete(c + Math.hypot(a1 - fi, b1 - fj) * p, m); } }
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a1 = i + di, b1 = j + dj; if (a1 < 0 || b1 < 0 || a1 >= nx || b1 >= nz) continue; const m = b1 * nx + a1, c = g[n] + Math.hypot(di, dj) * p * (cc(n) + cc(m)) / 2; if (c < g[m] - 1e-6) { g[m] = c; de[m] = n; mete(c + Math.hypot(a1 - fi, b1 - fj) * p, m); } }
   }
   let q = [b.slice()]; for (let n = de[fin]; n >= 0 && n !== ini; n = de[n]) q.push([x0 + (n % nx) * p, z0 + Math.floor(n / nx) * p]); q.push(a.slice()); q.reverse();
   // tensar y redondear: cada punto se acerca a la media de sus vecinos mientras no se meta en algo
-  q = remuestrear(q, 0.12); for (let it = 0; it < 220; it++) { let mov = 0; for (let i = 1; i < q.length - 1; i++) { const mx = (q[i - 1][0] + q[i + 1][0]) / 2, mz = (q[i - 1][1] + q[i + 1][1]) / 2, c0 = costo(q[i][0], q[i][1]), c1 = costo(mx, mz); if (c1 <= Math.max(1.35, c0 + 0.02)) { mov += Math.abs(q[i][0] - mx) + Math.abs(q[i][1] - mz); q[i] = [mx, mz]; } } if (mov < 0.002) break; }
+  q = remuestrear(q, 0.12); const cq = q.map(() => -1); for (let it = 0; it < 220; it++) { let mov = 0; for (let i = 1; i < q.length - 1; i++) { const mx = (q[i - 1][0] + q[i + 1][0]) / 2, mz = (q[i - 1][1] + q[i + 1][1]) / 2, c0 = cq[i] < 0 ? (cq[i] = costo(q[i][0], q[i][1])) : cq[i], c1 = costo(mx, mz); if (c1 <= Math.max(1.35, c0 + 0.02)) { mov += Math.abs(q[i][0] - mx) + Math.abs(q[i][1] - mz); q[i] = [mx, mz]; cq[i] = c1; } } if (mov < 0.002) break; }
   q = remuestrear(q, 0.05); for (let v = 0; v < 24; v++) { const c = q.map((x) => x.slice()); for (let i = 1; i < q.length - 1; i++) q[i] = [(c[i - 1][0] + 2 * c[i][0] + c[i + 1][0]) / 4, (c[i - 1][1] + 2 * c[i][1] + c[i + 1][1]) / 4]; } // sin esquinas en las puntas
   return remuestrear(q, 0.05);
 }

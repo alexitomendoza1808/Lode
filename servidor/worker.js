@@ -188,6 +188,24 @@ function desDataUrl(s) { // data:image/jpeg;base64,... → { mime, bytes }
   if (!m) return null;
   return { mime: m[1], bytes: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)) };
 }
+/* v266 · D1 devuelve los BLOB como un array de números y `new Response(array)` lo convierte en texto («255,216,255…»): toda foto
+   o video subido salía ilegible. Se piden en hexadecimal por trozos (una fila entera en hex no cabe en una respuesta de D1). */
+const TROZO_MEDIO = 400000;
+const deHex = (h) => {
+  if (Uint8Array.fromHex) return Uint8Array.fromHex(h);
+  const o = new Uint8Array(h.length / 2);
+  for (let i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16);
+  return o;
+};
+async function leerMedio(env, u, tipo) { // { mime, ts, bytes } o null
+  const qs = [];
+  for (let i = 0; i < MEDIO[tipo].max; i += TROZO_MEDIO) qs.push(env.DB.prepare('SELECT mime, ts, hex(substr(datos, ?, ?)) AS h FROM medios WHERE usuario = ? AND tipo = ?').bind(i + 1, TROZO_MEDIO, u, tipo));
+  const filas = (await env.DB.batch(qs)).map((r) => r.results[0]).filter(Boolean);
+  if (!filas.length) return null;
+  const trozos = filas.map((f) => deHex(f.h)), bytes = new Uint8Array(trozos.reduce((n, x) => n + x.length, 0));
+  let k = 0; trozos.forEach((x) => { bytes.set(x, k); k += x.length; });
+  return { mime: filas[0].mime, ts: filas[0].ts, bytes };
+}
 function binario(req, mime, bytes, ts) {
   const h = cors(req);
   h['Content-Type'] = mime; h['Cache-Control'] = 'public, max-age=600'; h['Access-Control-Allow-Origin'] = '*'; h['Cross-Origin-Resource-Policy'] = 'cross-origin';
@@ -278,8 +296,8 @@ async function rutaPerfil(req, env, ruta) {
     const p = await env.DB.prepare('SELECT portada, foto, actualizado FROM perfiles WHERE usuario = ? AND publico = 1 AND oculto = 0').bind(u).first();
     if (!p) return resp(req, { error: 'no existe o es privado' }, 404);
     await mediosTabla(env);
-    const m = await env.DB.prepare('SELECT mime, datos, ts FROM medios WHERE usuario = ? AND tipo = ?').bind(u, tipo).first();
-    if (m) return binario(req, m.mime, m.datos, m.ts);
+    const m = await leerMedio(env, u, tipo);
+    if (m) return binario(req, m.mime, m.bytes, m.ts);
     if (tipo === 'tarjeta') { const im = desDataUrl(p.portada) || desDataUrl(p.foto); if (im) return binario(req, im.mime, im.bytes, p.actualizado); }
     if (tipo === 'foto') { const im = desDataUrl(p.foto); if (im) return binario(req, im.mime, im.bytes, p.actualizado); } // sin foto grande subida: la del perfil
     return resp(req, { error: 'sin medio' }, 404);

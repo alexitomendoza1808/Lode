@@ -1,0 +1,4 @@
+<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:0;background:radial-gradient(#15171c,#050607 70%);height:100vh;display:grid;place-items:center}canvas{width:430px;aspect-ratio:880/933}</style><canvas id=c></canvas><script src="/mapa3d.js"></script><script>
+const q=new URLSearchParams(location.search);const Z=(q.get('z')||'').split(',').filter(Boolean).map(s=>s.split(':').map(Number));
+LodeMapa3D.cargar('/bin/'+(q.get('f')||'h0')+'.bin').then(M=>{const p=new Float32Array(32);Z.forEach(([k,w])=>p[k]=w===undefined?1:w);window.V=LodeMapa3D.crear(c,M,{pesos:p,color:(q.get('c')||'255,45,61').split(',').map(Number),quieto:true,captura:true});window.listo=!!V;}).catch(e=>{window.fallo=String(e);console.log(e)});
+</script>

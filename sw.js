@@ -1,9 +1,9 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v265';
+const APP = 'lode-app-v266';
 const MEDIOS = 'lode-medios-v1';
 const ARCHIVOS_APP = ['./', './index.html', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
-const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './pie.jpg', './liquida-h.jpg', './logo-lode-o.webp', './logo-letras-o.webp', './mapa-base2.webp', './mapa-verde3.webp', './mapa-zonas3.png', './archivo-ancha.woff2', './montserrat.woff2', './unbounded-800.woff2', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema4-plata.webp', './gema4-oro.webp', './gema4-diamante.webp',
+const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './pie.jpg', './liquida-h.jpg', './logo-lode-o.webp', './logo-letras-o.webp', './mapa-hombre.webp', './mapa-mujer.webp', './assets/3d/mapa_hombre_luz.webp', './assets/3d/mapa_mujer_luz.webp', './assets/3d/mapa_hombre_zonas.png', './assets/3d/mapa_mujer_zonas.png', './archivo-ancha.woff2', './montserrat.woff2', './unbounded-800.woff2', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema4-plata.webp', './gema4-oro.webp', './gema4-diamante.webp',
   './metal.webp', './metal-interior.webp', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp',
   './avatar-masc.jpg', './avatar-fem.jpg', './avatar-unisex.jpg',
   './record-plata.jpg', './record-oro.jpg', './record-diamante.jpg', './record-plata.mp4', './record-oro.mp4', './record-diamante.mp4', './record-plata-hevc.mp4', './record-oro-hevc.mp4', './record-diamante-hevc.mp4'];
@@ -52,20 +52,32 @@ self.addEventListener('fetch', (e) => {
   }
   // Videos: desde la copia guardada (por trozos, como los pide Safari); si aún no está, se reproduce desde internet al momento y se guarda aparte.
   if (/\.mp4(\?|$)/.test(req.url)) { e.respondWith(videoPorRangos(req, e)); return; }
-  // v196: el módulo 3D (se pide solo al abrir un ejercicio con vista 3D) se guarda en la caché de esta versión tras el primer uso.
-  // v206: igual el avatar 3D. v260: y el motor y los dos avatares nuevos (en prueba, solo los pide el creador), con sus formas de hombros y glúteos (.corr.bin).
-  const m3d = /\/(ejercicio3d(?:-v2)?\.js|assets\/3d\/avatar(?:_prueba|_mujer)?\.(?:glb|corr\.bin))(\?|$)/.exec(new URL(req.url).pathname + '?');
-  if (m3d) {
-    const clave = './' + m3d[1];
-    e.respondWith(caches.open(APP).then((c) => c.match(clave).then((r) => r || fetch(req).then((res) => { if (res.ok) c.put(clave, res.clone()); return res; }))));
-    return;
-  }
+  // El 3D (motor, avatares y sus formas de hombros y glúteos, .corr.bin) se pide solo al abrir un ejercicio y se guarda tras el primer uso.
+  // v266: va en la caché de medios con su «?v=…»: actualizar la app no obliga a bajarlo otra vez si el 3D no cambió; al bajar una versión nueva se quita la vieja.
+  // Igual con el mapa corporal 3D (mapa3d.js y sus cuerpos, assets/3d/mapa_*.bin): se pide al llegar al mapa.
+  // El avatar anterior ya no existe: si lo pide una página de la v265 con un entreno en curso, recibe el nuevo (se puede quitar junto con ejercicio3d.js).
+  if (/\/assets\/3d\/avatar\.glb$/.test(new URL(req.url).pathname)) { e.respondWith(modelo3d(new Request('./assets/3d/avatar_prueba.glb?v=261'))); return; }
+  if (/\/(ejercicio3d(-v2)?\.js|assets\/3d\/avatar_(prueba|mujer)\.(glb|corr\.bin)|assets\/3d\/mapa_(hombre|mujer)\.bin|mapa3d\.js)$/.test(new URL(req.url).pathname)) { e.respondWith(modelo3d(req)); return; }
   // Imágenes, sonidos y demás: primero la copia guardada.
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((r) => r || fetch(req).then((res) => {
     if (res.ok && ES_MEDIO.test(req.url)) { const copia = res.clone(); caches.open(MEDIOS).then((c) => c.put(req.url.split('?')[0], copia)); }
     return res;
   })));
 });
+
+async function modelo3d(req) {
+  const c = await caches.open(MEDIOS), ya = await c.match(req.url);
+  if (ya) return ya;
+  try {
+    const res = await fetch(req);
+    if (res.ok) {
+      const copia = res.clone(), ruta = new URL(req.url).pathname;
+      c.put(req.url, copia).then(async () => { for (const k of await c.keys()) if (k.url !== req.url && new URL(k.url).pathname === ruta) await c.delete(k); }).catch(() => {});
+      return res;
+    }
+  } catch (err) { /* sin internet */ }
+  return (await c.match(req.url, { ignoreSearch: true })) || Response.error(); // sin conexión: mejor el 3D de la versión anterior que nada
+}
 
 const guardando = new Set(), enMemoria = new Map();
 // Aviso diario: llega del servidor con el título y la frase ya preparados.

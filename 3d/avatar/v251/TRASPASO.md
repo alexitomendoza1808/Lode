@@ -1,7 +1,7 @@
 # Avatares LODE · traspaso (22 dic 2026)
 
-Rama: `claude/avatar4-prueba`. **v261 publicada solo para el creador** (`nuevo3d()` en `index.html`); los demás usuarios siguen con el
-motor y el avatar de siempre (`ejercicio3d.js` + `avatar.glb`).
+Rama: `claude/avatar4-prueba`. Desde la **v266** estos avatares, su motor (`ejercicio3d-v2.js`) y el gimnasio son los de todos los usuarios; el avatar
+anterior se retiró. Lo que sigue se escribió mientras estaban en prueba.
 Reglas del proyecto: `CLAUDE.md`. Responder siempre en español; enviar vistas previas (PNG/MP4) a Alejandro.
 
 ## Qué pidió Alejandro
@@ -59,8 +59,11 @@ Reglas del proyecto: `CLAUDE.md`. Responder siempre en español; enviar vistas p
 - Durante el camino no salen las vistas en miniatura ni el aviso «Toca la barra».
 
 ### Motor y archivos
-- El motor nuevo **solo enciende los músculos de los avatares nuevos**: con `avatar.glb` salen sin iluminar. Por eso va en un archivo
-  aparte (`ejercicio3d-v2.js`) y `ejercicio3d.js` se queda en la v254 hasta abrirlo a todos (`nuevo3d()` → `true`).
+- `3d/src` se compila a `ejercicio3d-v2.js`. `ejercicio3d.js` es solo un puente para páginas de la v265 abiertas.
+- v266, rendimiento: `tools/cambio.cjs` (qué tarda un cambio de ejercicio con la CPU ×4), `tools/ritmo2.cjs` (cuadro por nivel de calidad), `tools/nivel.cjs`
+  (calidad automática con reloj simulado), `tools/niveles.cjs` (el mismo cuadro en cada calidad), `tools/igual.cjs` + `igualcmp.cjs` (compara dos versiones del
+  motor hueso por hueso en los 173 clips y sus caminatas) y `tools/saltogiro.cjs` (saltos de un cuadro al siguiente). Leen `__S__/cmp/<versión>/` en el puerto 8771;
+  `bc.sh <versión>` compila ahí sin minificar.
 
 ### Estado de la revisión (22 dic 2026)
 - `revisar.cjs`, 173 animaciones de los 174 ejercicios («dominadas» sirve para dos) con cada avatar: **hombre 173/173**; **mujer 168/173 a la primera** y los 5 fallos
@@ -106,8 +109,7 @@ Pedido de Alejandro (22 dic 2026): gimnasio con más variedad de máquinas (al g
 «peso no posible» y que cualquier peso se pueda poner y se vea exacto (53 lb = 5 placas de 10 y una de 3; igual en barras y mancuernas).
 - **Sala**: `sala.cjs` y `ronda.sh <nombre> "ángulos" z…` = la sala alrededor del avatar desde cada ángulo; `cat.sh` + `catalogo.cjs` = lámina con cada
   máquina; `tri.sh` = triángulos, máquinas que se pisan, paredes y pasillo.
-- **Pesos**: `Pila.poner(sel, extra, paso)`, `yPlaca(i)`, `yExtra()`, `tenir(on)` en `equipo.js`; marcas en `pesos.js`. Los dos motores comparten el
-  cambio; el de todos se guarda como `3d/v254/pesos.patch`. `tools/calc.mjs [salto]` prueba `calcularCarga` con cientos de pesos.
+- **Pesos**: `Pila.poner(sel, extra, paso)`, `yPlaca(i)`, `yExtra()`, `tenir(on)` en `equipo.js`; marcas en `pesos.js`. `tools/calc.mjs [salto]` prueba `calcularCarga` con cientos de pesos.
 - `gira.sh <nombre> <clip> <z>`: vídeo dando la vuelta entera al avatar. `tools/arranca.cjs <url>`: ms en crear la escena.
 - **Medidas**: 174 de 174 ejercicios sin fallos con los dos avatares, 346 caminatas y 100 cadenas de cambios a mitad de camino sin errores, calculadora
   sin fallos (kg y lb, con decimales), actualización v261 → v262 y uso sin conexión correctos. Pintar un cuadro cuesta lo mismo que en la v261.
@@ -125,7 +127,7 @@ Pedido de Alejandro (22 dic 2026): gimnasio con más variedad de máquinas (al g
 ```bash
 bash 3d/avatar/v251/montar.sh /ruta/de/trabajo     # instala Blender (pip) y herramientas; define S = esa ruta
 (cd $S/srv && nohup python3 -m http.server 8766 >/dev/null 2>&1 &)
-bash $S/b.sh              # compila 3d/src → $S/srv/ejercicio3d.js (copiarlo a ejercicio3d-v2.js antes del commit; NUNCA a ejercicio3d.js)
+bash $S/b.sh              # compila 3d/src → $S/srv/ejercicio3d.js (copiarlo a ejercicio3d-v2.js antes del commit)
 export DEST=$S/glb          # carpeta de salida (copiar a assets/3d antes del commit)
 bash $S/hombre_cara.sh    # rehace avatar_prueba.glb (~15 s)
 bash $S/mujer_cara.sh     # rehace avatar_mujer.glb (la primera vez crea mujw/cabeza_base.npz, que también usa el hombre)

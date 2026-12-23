@@ -1,0 +1,10 @@
+// igual.cjs <carpeta motor> <avatar.glb> <parte 0..n-1> <n> <salida.json> : huella numérica (huesos en 5 fases de cada ejercicio, y planes de caminata) para comparar dos versiones del motor
+const fs = require('fs'); const { chromium } = require('/opt/node22/lib/node_modules/playwright'); const { cargaDemo } = require('__LODE__/3d/preview/carga.cjs'); const [mot, av, p, n, sal] = process.argv.slice(2), url = 'http://localhost:8771/' + mot;
+(async () => { const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const pag = await nav.newPage({ viewport: { width: 500, height: 900 } }); pag.on('pageerror', (x) => console.log('ERROR', x.message));
+  await pag.goto(url + '/3d/preview/index.html'); await pag.waitForFunction(() => window.preparar); const reg = await pag.evaluate(() => window.__m.registro3d()); const L = [...new Map(reg.lista.map((x) => [x.clip, x])).values()].filter((x, i) => i % n == p), a = reg.lista.find((x) => x.clip === 'sentadilla');
+  await pag.evaluate((op) => window.preparar(op), { cfg: { clip: a.clip, focos: a.focos }, carga: cargaDemo(a), avatar: av, vistas: [0], ancho: 200, alto: 300, viaje: true });
+  const r = await pag.evaluate(([L, c]) => { const m = window.motor, d = m._dbg; d.composer.render = () => {}; const o = {}; const foto = () => { const v = []; d.cuerpo.raiz.updateMatrixWorld(true); d.cuerpo.raiz.traverse((b) => { if (b.isBone && !b.torsion) for (const e of [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14]) v.push(+b.matrixWorld.elements[e].toFixed(6)); }); return v; };
+    L.forEach((e, i) => { m.ejercicio({ clip: e.clip, focos: e.focos }); m.carga(c[i]); const f = [];
+      for (let k = 0; k < 14; k++) { m.avanzar(0.45); f.push(...foto()); } // la caminata entera, muestreada
+      for (const x of [0, 0.25, 0.5, 0.75, 1]) { m.fase(x); m.avanzar(0); f.push(...foto()); } o[e.clip] = f; }); return o; }, [L, L.map(cargaDemo)]);
+  fs.writeFileSync(sal, JSON.stringify(r)); console.log(mot, p, Object.keys(r).length); await nav.close(); })();

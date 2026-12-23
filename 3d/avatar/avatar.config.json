@@ -1,9 +1,9 @@
 {
   "_ayuda": "Cambiar de avatar: pon el GLB/FBX nuevo (rig estándar de Mixamo) en «fuente», ajusta lo que haga falta y corre 3d/avatar/rehacer.sh. Todo lo demás (clips, IK, músculos, cámaras) se adapta solo.",
   "nombre": "LODE Anatomía",
-  "credito": "«Male Anatomy» de leofinearts (Sketchfab), CC BY 4.0, modificado para LODE",
-  "fuente": "assets/3d/anatomia/LodeAvatar_animado.glb",
-  "salida": "assets/3d/avatar.glb",
+  "credito": "Hombre: «Anatomy study 2.0 Basemesh Human Male Body» de varvarwork; mujer: modelo de ren752 (Sketchfab), CC BY 4.0, modificados para LODE",
+  "fuente": "assets/3d/fuente_avatar.glb",
+  "salida": "assets/3d/avatar_otro.glb",
   "clips": "assets/3d/clips.glb",
   "triangulosMax": 40000,
   "texturaMax": 1024,

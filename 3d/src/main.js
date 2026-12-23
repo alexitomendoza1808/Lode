@@ -185,32 +185,42 @@ export function crearMotor(cont, op = {}) {
   let pulso = 0;
 
   /* ---------- clips: la pose de cada fase se hornea en un AnimationClip ---------- */
-  function hornear(nombre, def, T) {
+  // v266: se puede hornear a pedazos (en la caminata, unas poses por cuadro) para no congelar la pantalla al cambiar de ejercicio
+  function horno(nombre, def, T) {
     const clave = (cuerpo.real ? 'R:' : 'M:') + nombre + '|' + [T.con, T.arriba, T.exc, T.abajo, T.ciclo || 1].join(',');
     if (clips.has(clave)) return clips.get(clave);
     const dur = duracion(T), M = Math.max(90 * (T.ciclo || 1), Math.ceil(dur * 40)); // ronda 4b: ≥ 40 poses/s (con 90 por repetición, en clips lentos la interpolación entre poses movía el tobillo de una pierna casi recta)
     const times = new Float32Array(M + 1);
     const qs = cuerpo.huesos.map(() => new Float32Array((M + 1) * 4));
     const hp = new Float32Array((M + 1) * 3);
-    for (let i = 0; i <= M; i++) {
-      const t = (dur * i) / M;
-      cuerpo.posar(def.pose(fase(t, T).p));
-      times[i] = t;
-      cuerpo.huesos.forEach((b, j) => {
-        const a = qs[j], q = b.quaternion;
-        let s = 1;
-        if (i > 0 && a[(i - 1) * 4] * q.x + a[(i - 1) * 4 + 1] * q.y + a[(i - 1) * 4 + 2] * q.z + a[(i - 1) * 4 + 3] * q.w < 0) s = -1;
-        a[i * 4] = q.x * s; a[i * 4 + 1] = q.y * s; a[i * 4 + 2] = q.z * s; a[i * 4 + 3] = q.w * s;
-      });
-      const hip = cuerpo.H.Hips.position;
-      hp[i * 3] = hip.x; hp[i * 3 + 1] = hip.y; hp[i * 3 + 2] = hip.z;
-    }
-    const tracks = cuerpo.huesos.map((b, j) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, qs[j]));
-    tracks.push(new THREE.VectorKeyframeTrack(cuerpo.H.Hips.name + '.position', times, hp));
-    const clip = new THREE.AnimationClip(clave, dur, tracks);
-    clips.set(clave, clip);
-    return clip;
+    let i = 0;
+    const h = { clip: null, get faltan() { return M + 1 - i; }, paso(n) {
+      const giros = Object.values((cuerpo.rig && cuerpo.rig.giros) || {}), ang = giros.map((g) => g.ang); // el giro de los brazos sigue al de lo que se ve, no al de estas poses
+      for (; i <= M && n > 0; i++, n--) {
+        const t = (dur * i) / M;
+        cuerpo.posar(def.pose(fase(t, T).p));
+        times[i] = t;
+        cuerpo.huesos.forEach((b, j) => {
+          const a = qs[j], q = b.quaternion;
+          let s = 1;
+          if (i > 0 && a[(i - 1) * 4] * q.x + a[(i - 1) * 4 + 1] * q.y + a[(i - 1) * 4 + 2] * q.z + a[(i - 1) * 4 + 3] * q.w < 0) s = -1;
+          a[i * 4] = q.x * s; a[i * 4 + 1] = q.y * s; a[i * 4 + 2] = q.z * s; a[i * 4 + 3] = q.w * s;
+        });
+        const hip = cuerpo.H.Hips.position;
+        hp[i * 3] = hip.x; hp[i * 3 + 1] = hip.y; hp[i * 3 + 2] = hip.z;
+      }
+      giros.forEach((g, k) => { g.ang = ang[k]; });
+      if (i <= M || h.clip) return;
+      const tracks = cuerpo.huesos.map((b, j) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, qs[j]));
+      tracks.push(new THREE.VectorKeyframeTrack(cuerpo.H.Hips.name + '.position', times, hp));
+      h.clip = new THREE.AnimationClip(clave, dur, tracks);
+    } };
+    clips.set(clave, h);
+    return h;
   }
+  function hornear(nombre, def, T) { const h = horno(nombre, def, T); if (!h.clip) h.paso(Infinity); return h.clip; }
+  // la acción del ejercicio en curso; si se estaba horneando por el camino, se termina aquí
+  function accionDe(a) { if (!a.accion) { cuerpo.raiz.position.z = 0; a.accion = mixer.clipAction(hornear(a.cfg.clip, a.def, a.T)); } return a.accion; }
 
   /* ---------- equipo ---------- */
   function crearEquipo(def) {
@@ -448,16 +458,18 @@ export function crearMotor(cont, op = {}) {
   }
 
   /* ---------- calidad adaptativa: bloom → sombras → resolución ---------- */
-  let nivel = 0, acum = 0, cuadros = 0, ultCambio = 0, fpsMedido = 60, msMedio = 16.7, msCPU = 0, base = 0, ventanas = 0;
+  // v266: la app guarda el nivel que le va bien a este teléfono (op.nivel, op.alNivel): la próxima vez se empieza ahí y no a trompicones
+  let nivel = op.calidadFija ? 0 : Math.max(0, Math.min(5, op.nivel != null ? op.nivel : gamaBaja ? 2 : 0)), esperaSubir = 20000, subio = 0;
+  const ventana = []; let acum = 0, ultCambio = 0, fpsMedido = 60, msMedio = 16.7, msCPU = 0, base = 0, ventanas = 0;
   function aplicarNivel(n) {
-    nivel = Math.max(0, Math.min(5, n));
+    nivel = Math.max(0, Math.min(6, n));
     bloom.resolution.scale = nivel >= 1 ? 0.35 : 0.5;
     pasoBloom.enabled = nivel < 2; pasoSin.enabled = nivel >= 2;
     pasoBloom.renderToScreen = pasoBloom.enabled; pasoSin.renderToScreen = pasoSin.enabled;
     const sombras = nivel < 3;
     sombrasPies.forEach((s) => { s.visible = sombras; });
     if (act && act.sombras) act.sombras.forEach((s) => { s.visible = sombras; });
-    escalaRes = nivel >= 5 ? 0.7 : nivel >= 4 ? 0.85 : 1;
+    escalaRes = nivel >= 6 ? 0.55 : nivel >= 5 ? 0.7 : nivel >= 4 ? 0.85 : 1;
     redimensionar();
   }
   const tiempos = new Float32Array(600); let iT = 0;
@@ -475,10 +487,12 @@ export function crearMotor(cont, op = {}) {
   }
   function medir(dt, ahora) {
     tiempos[iT++ % tiempos.length] = dt * 1000;
-    acum += dt; cuadros++;
+    acum += dt; ventana.push(dt);
     if (acum >= 2) {
-      msMedio = (acum / cuadros) * 1000; fpsMedido = cuadros / acum;
-      acum = 0; cuadros = 0;
+      // los 3 peores cuadros no cuentan: un tirón suelto (cambiar de ejercicio) no es ir lento
+      const n = ventana.length, l = ventana.sort((a, b) => a - b).slice(0, n > 12 ? n - 3 : n);
+      msMedio = (l.reduce((a, b) => a + b, 0) / l.length) * 1000; fpsMedido = n / acum;
+      acum = 0; ventana.length = 0;
       if (!medidor.hidden) medidor.textContent = fpsMedido.toFixed(0) + ' fps · ' + msMedio.toFixed(1) + ' ms (CPU ' + msCPU.toFixed(1) + ') · nivel ' + nivel + ' · ' + renderer.info.render.calls + ' llamadas · ' + (renderer.info.render.triangles / 1000).toFixed(0) + 'k tri';
       if (op.calidadFija) return;
       // el ritmo «normal» del teléfono (60, 90, 120 o 30 fps en ahorro de batería) es la mejor ventana vista; solo se baja
@@ -487,8 +501,11 @@ export function crearMotor(cont, op = {}) {
       if (ventanas <= 1) return;
       base = base ? Math.min(base, msMedio) : msMedio;
       const lento = msMedio > 40 || msMedio > Math.max(19.5, base * 1.35);
-      if (lento && nivel < 5 && ahora - ultCambio > 4000) { aplicarNivel(nivel + 1); ultCambio = ahora; }
-      else if (!lento && msMedio < base * 1.1 && nivel > 0 && ahora - ultCambio > 20000) { aplicarNivel(nivel - 1); ultCambio = ahora; }
+      if (lento && nivel < 6 && ahora - ultCambio > 2500) {
+        if (subio && ahora - subio < 15000) esperaSubir = Math.min(600000, esperaSubir * 3); // acababa de subir y no puede: tarda más en volver a probar
+        aplicarNivel(nivel + (msMedio > 55 && nivel < 5 ? 2 : 1)); ultCambio = ahora; subio = 0; if (op.alNivel) op.alNivel(nivel);
+      } else if (!lento && msMedio < base * 1.1 && nivel > 0 && ahora - ultCambio > esperaSubir) { aplicarNivel(nivel - 1); ultCambio = subio = ahora; }
+      else if (subio && ahora - subio > 15000) { subio = 0; if (op.alNivel) op.alNivel(nivel); } // aguantó: se queda
     }
   }
 
@@ -537,7 +554,7 @@ export function crearMotor(cont, op = {}) {
   function cuadro(ahora) {
     raf = 0;
     if (!vivo) return;
-    const dt = Math.min(0.05, (ahora - t0) / 1000);
+    const real = (ahora - t0) / 1000, dt = Math.min(0.05, real);
     t0 = ahora;
     const c0 = performance.now();
     if (act) paso(dt, ahora);
@@ -548,7 +565,7 @@ export function crearMotor(cont, op = {}) {
       const v = pendientes.shift();
       try { v.img = fotoVista(v); const b = pista.children[vistas.indexOf(v)]; if (b) b.firstChild.src = v.img; } catch (e) { /* sin foto: el resto sigue */ }
     }
-    medir(dt, ahora);
+    medir(Math.min(0.25, real), ahora);
     if (op.alCuadro) op.alCuadro();
     seguir();
   }
@@ -794,7 +811,8 @@ export function crearMotor(cont, op = {}) {
   }
   const _fru = new THREE.Frustum(), _mv = new THREE.Matrix4();
   function pasoViaje(dt, ahora) {
-    const v = viaje, raiz = cuerpo.raiz; if (!v.plan) prepararViaje();
+    const v = viaje, raiz = cuerpo.raiz;
+    if (!v.plan) prepararViaje(); else if (!act.accion && dt > 0) { const h = horno(act.cfg.clip, act.def, act.T); if (!h.clip) { raiz.position.z = 0; h.paso(Math.ceil(h.faltan / Math.max(1, (v.T - v.t - 0.6) / dt))); act.def.pose(act.pR); } } // (las poses recuerdan la última fase pedida: que siga siendo la de reposo) // la animación nueva se hornea por el camino
     v.t += dt; v.tC += dt; if (v.t >= v.T) { terminarViaje(true); return paso(0, ahora); }
     const pl = v.plan, D = pl.D, a = v.actA, t = v.t - v.tf;
     if (t < 0) { // termina la repetición hasta la postura de reposo
@@ -846,7 +864,7 @@ export function crearMotor(cont, op = {}) {
     desmontar(v.actA); while (corridos.length) desmontar(corridos.pop().a); if (act.grupo) { act.grupo.visible = true; disolver(act.grupo, 1); }
     if (avatarReal && avatarReal.mat.userData.dqs) avatarReal.mat.userData.dqs.uDQS.value = act.dqs || 0;
     // el mezclador recuerda valores de antes del camino y no reescribe lo que cree igual: se vuelve a enlazar desde cero
-    { const clip = act.accion.getClip(); mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz); act.accion = mixer.clipAction(clip); }
+    { const clip = accionDe(act).getClip(); mixer.stopAllAction(); mixer.uncacheRoot(cuerpo.raiz); act.accion = mixer.clipAction(clip); }
     act.accion.reset().setLoop(THREE.LoopRepeat, Infinity).play(); act.accion.time = act.T.ciclo ? 0 : pR ? act.T.con : act.T.con + act.T.arriba + act.T.exc; mixer.update(0);
     act.agFin = act.agMano = null; if (v.camB) { cam.dist /= reducido ? 1 : 1 - 0.035 * pR; } ponerFoco(0, true); // la cámara ya está en su sitio; si se cortó, se desliza hasta él
     if (llego) desde = null; else irToma(iToma);
@@ -918,23 +936,21 @@ export function crearMotor(cont, op = {}) {
     if (cuerpo.raiz.position.z) { cuerpo.raiz.position.z = 0; cuerpo.raiz.updateMatrixWorld(true); }
     const T = Object.assign({}, def.tempo, cfg.tempo || {});
     if (reducido) for (const k in T) T[k] *= 1.5;
-    const clip = hornear(cfg.clip, def, T);
     const mismo = act && act.cfg.clip === cfg.clip;
     // v260: si se está viendo la escena, el avatar camina hasta la otra máquina; si no (o con «reducir movimiento»), cambio directo
     const camina = !mismo && op.viaje && !reducido && act && cuerpo.real && act.def.nuevo && def.nuevo && (op.viaje === 'siempre' || (visible && !pausado && !document.hidden));
     if (!mismo && viaje && !camina) terminarViaje();
     if (!mismo) {
       let previo = null;
-      if (camina) { pesos.soltar(); previo = act; previo.tAcc = act.accion.time; act = null; } else {
+      if (camina) { pesos.soltar(); previo = act; previo.tAcc = act.accion ? act.accion.time : 0; act = null; } else {
         // otro montaje: fundido breve del lienzo y cambio limpio
         canvas.classList.add('cambio');
         setTimeout(() => canvas.classList.remove('cambio'), 60);
         if (act) desmontar();
       }
       mixer.stopAllAction();
-      const accion = mixer.clipAction(clip);
-      accion.reset().setLoop(THREE.LoopRepeat, Infinity).play();
-      accion.time = (T.con + T.arriba) * 0.5; // arranca arriba: se ve el equipo cargado
+      const accion = camina ? null : mixer.clipAction(hornear(cfg.clip, def, T)); // caminando, se hornea por el camino
+      if (accion) { accion.reset().setLoop(THREE.LoopRepeat, Infinity).play(); accion.time = (T.con + T.arriba) * 0.5; } // arranca arriba: se ve el equipo cargado
       const props = vestir(def.props(mats), mats);
       escena.add(props);
       def._smith = null; props.traverse((x) => { if (x.userData.smith) def._smith = x.userData.smith; });
@@ -961,7 +977,7 @@ export function crearMotor(cont, op = {}) {
       }
       pendientes.length = 0; pendientes.push(...vistas);
     } else {
-      const accion = mixer.clipAction(clip);
+      const accion = mixer.clipAction(hornear(cfg.clip, def, T)); accionDe(act);
       if (accion !== act.accion) { accion.reset().setLoop(THREE.LoopRepeat, Infinity).play(); accion.crossFadeFrom(act.accion, 0.5, true); act.accion = accion; }
       act.cfg = cfg; act.T = T;
     }

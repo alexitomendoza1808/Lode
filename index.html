@@ -2147,7 +2147,7 @@
   #avisoNube { border-radius: 14px; background: rgba(255, 255, 255, .04); }
   #mapaCuerpo .calor { margin: 0 0 12px; }
   #mapaCuerpo .calor i { max-width: none; }
-  #vistaProgreso .calor i { border: 0; border-radius: 999px; background: linear-gradient(90deg, #2a2a30, #2ee08a); box-shadow: 0 0 10px rgba(46, 224, 138, .35); }
+  #vistaProgreso .calor i { border: 0; border-radius: 999px; background: linear-gradient(90deg, #2a2a30, rgb(var(--mc, 255, 45, 61))); box-shadow: 0 0 10px rgba(var(--mc, 255, 45, 61), .35); }
   :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .serie-fila.hecha { background: rgba(46, 224, 138, .07); border-radius: 14px; }
   :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .revision { border: 1px solid rgba(46, 224, 138, .45); border-radius: 20px; background: rgba(46, 224, 138, .04); }
   @media (prefers-reduced-motion: reduce) { :is(#vistaEntrenar, #hojaRut, #vistaProgreso, #vistaPerfil, #editarPerfil, #vistaNutri) .panel::before { animation: none; } }
@@ -2156,8 +2156,18 @@
 .hoja-pos select{flex:1;min-width:0;appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232ee08a' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid rgba(46,224,138,.35);border-radius:14px;color:#f2f2f6;font:500 .9rem -apple-system,'SF Pro Text',system-ui,sans-serif;padding:11px 36px 11px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 18px rgba(46,224,138,.08)}
 .hoja-pos select:focus{outline:none;border-color:#2ee08a}
 .mapa-img{position:relative;width:100%;max-width:430px;margin:4px auto 6px;aspect-ratio:880/933}
-.mapa-img canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s ease}
+.mapa-img canvas,.mapa-img .mapa-foto{position:absolute;inset:0;display:block;width:100%;height:100%}
+.mapa-img canvas{opacity:0;transition:opacity .5s ease;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.mapa-img .mapa-foto{pointer-events:none;transition:opacity .35s ease .4s}
 .mapa-img.lista canvas{opacity:1}
+.mapa-img.lista .mapa-foto{opacity:0}
+.mapa-rot{position:absolute;z-index:3;left:50%;top:20%;display:flex;gap:9px;align-items:baseline;white-space:nowrap;padding:8px 14px;border-radius:999px;pointer-events:none;
+  background:rgba(12,13,18,.62);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);border:1px solid rgba(var(--mr,255,45,61),.5);
+  box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 22px rgba(var(--mr,255,45,61),.22),inset 0 1px 0 rgba(255,255,255,.14);
+  opacity:0;transform:translate(-50%,calc(-100% + 6px)) scale(.96);transition:opacity .18s ease,transform .22s cubic-bezier(.2,.9,.3,1.2)}
+.mapa-rot.ver{opacity:1;transform:translate(-50%,-100%)}
+.mapa-rot b{font-size:13px;line-height:1.2;font-weight:600;color:#fff;letter-spacing:.005em}
+.mapa-rot span{font-size:11.5px;line-height:1.2;color:rgba(255,255,255,.68)}
 .rangos-lista{margin-top:10px}
 .rangos-lista summary{cursor:pointer;font:600 .74rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;opacity:.8;list-style:none}
 .rangos-lista summary::-webkit-details-marker{display:none}
@@ -2327,6 +2337,7 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .lx-av span{font:800 1.4rem 'Unbounded Lode',sans-serif;color:#fff}
 .lx-media video.listo{opacity:1}
 .lx-media img.mini{filter:blur(18px) saturate(130%);transform:scale(1.25)}
+.lx-media img.mini.sola{filter:none;transform:translate3d(0,var(--py,0px),0);object-position:50% 28%}
 .lx-card::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 28%,rgba(0,0,0,0) 60%,rgba(0,0,0,.22));border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .lx-nom{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;pointer-events:none}
 .lx-chip{position:absolute;top:16px;left:16px;max-width:calc(100% - 84px);padding:7px 14px;border-radius:999px;color:#fff;font:500 .82rem/1.15 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.5);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 14px rgba(0,0,0,.18);text-shadow:0 1px 2px rgba(0,0,0,.3)}
@@ -2967,6 +2978,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           <button type="button" class="btn-sec btn-quitar-foto" id="btnQuitarFoto" hidden>Eliminar foto</button>
           <input type="file" id="fotoPerfil" accept="image/*" hidden>
         </div>
+        <p class="nota" id="fotoPequena" style="margin:12px 0 0;text-align:center" hidden>Tu foto se guardó en pequeño y los demás la ven borrosa en el buscador de atletas. Toca «Cambiar foto» y elige otra vez la original para que se vea nítida.</p>
         <form id="formUsuario" autocomplete="off" style="margin-top:18px">
           <div class="campo">
             <label for="uNombre">Nombre y apellido</label>
@@ -3024,8 +3036,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
         <!-- v264 · créditos plegados y discretos. No se pueden quitar mientras se usen estos modelos (CC BY 4.0 obliga a nombrar al autor) -->
         <details class="ep-creditos">
           <summary>Créditos</summary>
-          <p class="nota">Modelo 3D del cuerpo: «<a href="https://sketchfab.com/3d-models/male-anatomy-f894fbc990374e49bf0c055989779b6a" target="_blank" rel="noopener">Male Anatomy</a>» de <a href="https://sketchfab.com/leofinearts" target="_blank" rel="noopener">leofinearts</a>, bajo licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificado para LODE: retopología, cabeza sin rostro, piel, short, zonas musculares y pose.</p>
-          <p class="nota">Avatares nuevos (en prueba): hombre a partir de «<a href="https://sketchfab.com/models/c3f13a4baa2f4ea5a0a88d29e7fa1779" target="_blank" rel="noopener">Anatomy study 2.0 Basemesh Human Male Body</a>» de varvarwork y mujer a partir de un modelo de <a href="https://sketchfab.com/ren752" target="_blank" rel="noopener">ren752</a> (Sketchfab), bajo licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificados para LODE: malla, cabeza sin rostro, ropa, zonas musculares y pose.</p>
+          <p class="nota">Avatares 3D: hombre a partir de «<a href="https://sketchfab.com/models/c3f13a4baa2f4ea5a0a88d29e7fa1779" target="_blank" rel="noopener">Anatomy study 2.0 Basemesh Human Male Body</a>» de varvarwork y mujer a partir de un modelo de <a href="https://sketchfab.com/ren752" target="_blank" rel="noopener">ren752</a> (Sketchfab), bajo licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificados para LODE: malla, cabeza sin rostro, ropa, zonas musculares y pose.</p>
           <p class="nota">Animaciones de los ejercicios: Mixamo (Adobe) y animaciones propias de LODE. La caminata parte de capturas de movimiento de la base de datos de la Universidad Carnegie Mellon (<a href="http://mocap.cs.cmu.edu" target="_blank" rel="noopener">mocap.cs.cmu.edu</a>), creada con fondos de la NSF (EIA-0196217). Vista 3D hecha con three.js.</p>
         </details>
     </div>
@@ -3228,7 +3239,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
             </div>
             <div class="e3d-panel" id="e3dPanel" hidden>
               <h4>Vista 3D</h4>
-              <div class="fila" id="e3dAvatar" hidden><span>Avatar</span><button type="button" data-v="hombre">Hombre</button><button type="button" data-v="mujer">Mujer</button></div>
+              <div class="fila" id="e3dAvatar"><span>Avatar</span><button type="button" data-v="hombre">Hombre</button><button type="button" data-v="mujer">Mujer</button></div>
               <div class="fila" id="e3dEstilo"><span>Estilo de los discos</span><button type="button" data-v="negro">Negro mate</button><button type="button" data-v="iwf">Colores IWF</button><button type="button" data-v="goma">Goma negra</button></div>
               <div class="fila" id="e3dEtiq"><span>Etiqueta del peso</span><button type="button" data-v="1">Mostrar</button><button type="button" data-v="0">Ocultar</button></div>
               <div class="fila" id="e3dInv"><span>Discos que tienes (se usan para cargar la barra)</span></div>
@@ -3470,8 +3481,6 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
             <span class="aca-txt"><strong>Catálogo de ejercicios</strong><small id="admCatResumen">Ver, eliminar y fusionar</small></span>
             <span class="aca-flecha" aria-hidden="true"></span>
           </button>
-          <label class="pp-sw"><input type="checkbox" id="admNuevo3d"><span></span><em>Avatares nuevos y gimnasio 3D (en prueba)</em></label>
-          <p class="pf-admin-nota">Hombre y mujer nuevos, equipo rediseñado y el avatar camina a la otra máquina al cambiar de ejercicio. Solo tú lo ves. El avatar se elige en ⚙, dentro del entreno.</p>
           <div class="adm-rep" id="admRep">
             <h4>Ejercicios repetidos</h4>
             <p class="pf-admin-nota">Nombres de tus registros, rutinas y ejercicios propios que no están en el catálogo. Une cada uno con su ejercicio del catálogo para que tenga su animación: sus series, récords y rutinas pasan al ejercicio unido. Si es otra variante (otro equipo o forma de hacerlo), déjalo como está.</p>
@@ -6354,7 +6363,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* ====================================================================
      MÚSCULOS, HISTORIAL Y COACH EN VIVO
      ==================================================================== */
-  const MUSCULOS = { // el orden importa: es el índice de cada zona en mapa-zonas3.png
+  const MUSCULOS = { // el orden importa: es el número de cada zona en los cuerpos del mapa (assets/3d/mapa_*)
     pecho_sup: 'Pecho superior', pecho_med: 'Pecho medio', pecho_inf: 'Pecho inferior',
     delt_ant: 'Deltoides anterior', delt_lat: 'Deltoides lateral', delt_post: 'Deltoides posterior',
     trap_sup: 'Trapecio superior', trap_med: 'Trapecio medio e inferior', dorsal: 'Dorsal ancho', romboides: 'Romboides',
@@ -8288,11 +8297,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return { tipo: 'pila', sel, extra, paso, etiqueta: !t ? 'Sin placas' : !extra ? 'Pin en la placa ' + sel + ' · ' + f(t) : sel ? sel + (sel === 1 ? ' placa + ' : ' placas + ') + f(extra) + ' · ' + f(t) : 'Una placa de ' + f(extra) };
   }
   let motor3d = null, promesa3d = null, fallo3d = false;
-  let clase3d = null;
   function cargarModulo3d() {
-    const v2 = avatar3d() !== 'antes';
-    if (clase3d !== v2) { clase3d = v2; promesa3d = null; }
-    if (!promesa3d) promesa3d = import(v2 ? './ejercicio3d-v2.js?v=' + VERSION_3D + 'm262' : './ejercicio3d.js?v=' + VERSION_3D + 'm262').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
+    if (!promesa3d) promesa3d = import('./ejercicio3d-v2.js?v=' + VERSION_3D + 'm266').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
     return promesa3d;
   }
   // Técnica resumida (tecnica.js): al lado de la animación 3D o de la figura
@@ -8394,6 +8400,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       c: 0, e: 'La chuleta completa: ' + t.join(' · ') + '. Ahora a aplicarla en la siguiente serie 😉' };
   }
   function pintar3d() {
+    revisarAvatar3d();
     const r = reg3dActual();
     $('escena3d').hidden = !r;
     $('vivoEjercicioBox').classList.toggle('con3d', !!r);
@@ -8402,7 +8409,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     cargarModulo3d().then((m) => {
       if (!vivo) return;
       if (!motor3d) {
-        motor3d = m.crearMotor($('e3dEscenario'), { estudio: estudioMontado, calidadFija: !!window.__calidad3d, avatar: archivoAvatar3d(), viaje: true, alCuadro: moverPista, alPerder: () => { cerrarPeso(); destruir3d(); setTimeout(() => { if (vivo) pintar3d(); }, 400); } });
+        motor3d = m.crearMotor($('e3dEscenario'), { estudio: estudioMontado, calidadFija: !!window.__calidad3d, avatar: archivoAvatar3d(), viaje: true, nivel: nivel3d(), alNivel: guardarNivel3d, alCuadro: moverPista, alPerder: () => { cerrarPeso(); destruir3d(); setTimeout(() => { if (vivo) pintar3d(); }, 400); } });
         if (!motor3d) throw new Error('WebGL no disponible');
         window.__escena3d = motor3d;
       }
@@ -8445,7 +8452,6 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const marcar = (id, v) => $(id).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
     marcar('e3dEstilo', c3.estilo);
     marcar('e3dEtiq', c3.etiqueta ? 1 : 0);
-    $('e3dAvatar').hidden = !nuevo3d();
     marcar('e3dAvatar', avatar3d());
     $('e3dMedir').hidden = !esCreador();
     marcar('e3dMedir', localStorage.getItem('lode.fps3d') === '1' ? 1 : 0);
@@ -8525,22 +8531,24 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     ajustes.v3d = Object.assign({}, ajustes.v3d, { estilo: b.dataset.v }); guardarAjustes(); pintarPanel3d();
     if (motor3d) motor3d.estilo({ discos: b.dataset.v });
   });
-  /* v260 · Avatares nuevos (hombre y mujer), equipo rediseñado y caminata entre máquinas: motor aparte (ejercicio3d-v2.js).
-     En prueba: solo el creador, con su interruptor en Perfil → Administrador. Los demás siguen con ejercicio3d.js y avatar.glb.
-     Para abrirlo a todos basta con que nuevo3d() devuelva true. */
+  /* v266 · Avatares nuevos (hombre y mujer), equipo rediseñado y caminata entre máquinas, para todos (v260–v265: en prueba, solo el creador).
+     Sin elegir en ⚙, sale el del género del perfil. El motor es ejercicio3d-v2.js; ejercicio3d.js solo es un puente para páginas de la v265 sin recargar. */
   const VERSION_AVATARES = '261';
-  function nuevo3d() { try { return esCreador() && localStorage.getItem('lode.nuevo3d') !== '0'; } catch (e) { return false; } } // (al arrancar, esCreador aún no existe)
-  function avatar3d() { // 'hombre' | 'mujer' | 'antes'
-    if (!nuevo3d()) return 'antes';
+  function avatar3d() { // 'hombre' | 'mujer'
     const a = ajustes.v3d && ajustes.v3d.avatar;
-    return a === 'hombre' || a === 'mujer' ? a : perfil && perfil.sexo === 'm' ? 'mujer' : 'hombre'; // sin elegir: el del perfil
+    if (a === 'hombre' || a === 'mujer') return a;
+    try { return tratoUsuario() === 'f' ? 'mujer' : 'hombre'; } catch (e) { return 'hombre'; } // (al arrancar, el perfil aún no se ha leído)
   }
-  function archivoAvatar3d() {
-    const a = avatar3d();
-    return a === 'antes' ? './assets/3d/avatar.glb?v=' + VERSION_3D : './assets/3d/' + (a === 'mujer' ? 'avatar_mujer' : 'avatar_prueba') + '.glb?v=' + VERSION_AVATARES;
-  }
-  // otro avatar u otro motor: se monta de nuevo la escena y las vistas previas del catálogo se vuelven a pintar
+  const archivoAvatar3d = () => './assets/3d/' + (avatar3d() === 'mujer' ? 'avatar_mujer' : 'avatar_prueba') + '.glb?v=' + VERSION_AVATARES;
+  // calidad que le va bien a este teléfono (la encuentra el motor): el siguiente entreno empieza directamente ahí
+  const K_NIVEL3D = 'lode.nivel3d';
+  function nivel3d() { try { const n = JSON.parse(localStorage.getItem(K_NIVEL3D)); return n && n.v === 'm266' && n.n >= 0 ? n.n : undefined; } catch (e) { return undefined; } }
+  function guardarNivel3d(n) { try { localStorage.setItem(K_NIVEL3D, JSON.stringify({ v: 'm266', n })); } catch (e) { /* sin sitio: se vuelve a buscar */ } }
+  // otro avatar: se monta de nuevo la escena y las vistas previas del catálogo se vuelven a pintar
+  let avatarPuesto = '';
+  function revisarAvatar3d() { const a = avatar3d(), antes = avatarPuesto; avatarPuesto = a; if (antes && antes !== a) cambiarAvatar3d(); } // cambió el género del perfil
   function cambiarAvatar3d() {
+    avatarPuesto = avatar3d();
     fallo3d = false; previaFallo = false; previas.clear(); previaCola = []; cerrarMotorPrevia();
     const abierto = !!panel3dHueco;
     if (motor3d) { motor3d.destruir(); motor3d = null; window.__escena3d = null; $('e3dEscenario').classList.remove('listo'); }
@@ -8549,10 +8557,6 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   $('e3dAvatar').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.dataset.v === avatar3d()) return;
     ajustes.v3d = Object.assign({}, ajustes.v3d, { avatar: b.dataset.v }); guardarAjustes(); cambiarAvatar3d(); pintarPanel3d();
-  });
-  $('admNuevo3d').addEventListener('change', (e) => {
-    try { localStorage.setItem('lode.nuevo3d', e.target.checked ? '1' : '0'); } catch (err) { /* nada */ }
-    cambiarAvatar3d();
   });
   function avatarNuevo() { return true; } // v237: el avatar 3D nuevo y sus 174 animaciones son para todos (adiós maniquí y piloto)
 
@@ -8564,9 +8568,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      Mismas reglas que el resto del 3D: con el avatar nuevo (creador con su interruptor, o publicado para todos).
      ==================================================================== */
   // v218: tarjetas más grandes (rejilla de 2 columnas): cuadros de 160×120 (×2 en pantallas retina)
-  const PREVIA_N = 12, CACHE_PREVIAS = 'lode-medios-v1', CARPETA_PREVIAS = VERSION_3D + '-g', carpetaPrevias = () => (avatar3d() === 'antes' ? CARPETA_PREVIAS : VERSION_AVATARES + '-' + avatar3d());
+  const PREVIA_N = 12, CACHE_PREVIAS = 'lode-medios-v1', carpetaPrevias = (a) => VERSION_AVATARES + 'b-' + (a || avatar3d());
   const previas = new Map(); // clave → { url, dur } | 'error'
-  let previaCola = [], previaTrab = false, previaMotor = null, previaCont = null, previaFallo = false, previaObs = null, previaLimpia = false, previaCierre = 0;
+  let previaCola = [], previaTrab = false, previaMotor = null, previaCont = null, previaFallo = false, previaObs = null, previaLimpia = false, previaCierre = 0, previaSala = null;
   const previasActivas = () => avatarNuevo() && !previaFallo;
   const clavePrevia = (r) => (r.clip + '_' + (r.demo || 0) + '_' + ajustes3d().estilo).replace(/[^\w.-]/g, '');
   const urlPrevia = (k) => new URL('./previas3d/' + carpetaPrevias() + '/' + k + '.jpg', location.href).href;
@@ -8611,7 +8615,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         if (!previas.has(t.k)) {
           if (!document.querySelector('.hoja-previa.ver[data-k="' + t.k + '"]')) continue; // ya no se ve: se pedirá al volver
           let d = await previaDeCache(t.k);
-          if (!d) { d = await pintarPrevia(t); await esperar(40); } // respiro entre ejercicio y ejercicio para que el scroll siga fluido
+          if (!d) { d = await pintarPrevia(t); await esperar(40); if (d === 'otro') continue; } // respiro entre ejercicio y ejercicio para que el scroll siga fluido
           previas.set(t.k, d || 'error');
         }
         repartirPrevia(t.k);
@@ -8633,7 +8637,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (previaLimpia || !window.caches) return;
     previaLimpia = true;
     caches.open(CACHE_PREVIAS).then(async (c) => {
-      for (const req of await c.keys()) { const u = new URL(req.url); if (u.pathname.includes('/previas3d/') && ![CARPETA_PREVIAS, VERSION_AVATARES + '-hombre', VERSION_AVATARES + '-mujer'].some((d) => u.pathname.includes('/previas3d/' + d + '/'))) await c.delete(req); }
+      for (const req of await c.keys()) { const u = new URL(req.url); if (u.pathname.includes('/previas3d/') && ![carpetaPrevias('hombre'), carpetaPrevias('mujer')].some((d) => u.pathname.includes('/previas3d/' + d + '/'))) await c.delete(req); }
     }).catch(() => {});
   }
   async function motorPrevia() {
@@ -8646,9 +8650,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const avatar = new Promise((ok) => { listoAvatar = ok; });
     previaMotor = m.crearMotor(previaCont, { estudio: estudioMontado, calidadFija: true, avatar: archivoAvatar3d(), alAvatar: (b) => listoAvatar(b), alPerder: () => { sinPrevias(); cerrarMotorPrevia(); } });
     if (!previaMotor) { previaCont.remove(); previaCont = null; throw new Error('WebGL no disponible'); }
-    previaMotor.pausar(true);
-    const ok = await Promise.race([avatar, esperar(20000).then(() => false)]);
-    if (!ok || !previaMotor) throw new Error('avatar 3D no disponible');
+    const mo = previaMotor;
+    mo.pausar(true);
+    const ok = await Promise.race([avatar, esperar(45000).then(() => false)]); // v266: 45 s (antes 20): los avatares nuevos pesan más y la primera vez puede ser con mala señal
+    if (previaMotor !== mo) return 'otro'; // se cambió de avatar mientras bajaba
+    if (!ok) throw new Error('avatar 3D no disponible');
   }
   function cerrarMotorPrevia() {
     clearTimeout(previaCierre);
@@ -8657,11 +8663,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   // pinta la tira: una repetición completa con el peso de ejemplo, vista de lado, en PREVIA_N cuadros
   async function pintarPrevia(t) {
-    await motorPrevia();
+    if (await motorPrevia() === 'otro') return 'otro';
     const mo = previaMotor, r = t.r;
     mo.estilo({ discos: ajustes3d().estilo, etiqueta: false });
     if (!mo.ejercicio({ clip: r.clip, focos: (r.focos || []).map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: r.tempo, camaras: r.camaras })) return null;
     mo.carga(calcularCarga(r.carga === 'discos' ? 'smith' : t.eq, r.demo || 0, 'kg', r.una || false));
+    if (mo !== previaSala) { await esperar(120); if (previaMotor !== mo) return 'otro'; previaSala = mo; } // v266: el gimnasio se monta 60 ms después; sin esperar, la primera vista previa salía con el fondo a medio aparecer
     const a = mo._dbg.act;
     if (!a) return null;
     const T = a.T, dur = (T.con + T.arriba + T.exc + T.abajo) * (T.ciclo || 1);
@@ -8676,10 +8683,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     for (let i = 0; i < PREVIA_N; i++) {
       mo.avanzar(dur / PREVIA_N);
       cx.drawImage(lienzo, i * fw, 0, fw, fh); // en la misma tarea que el render: el búfer aún está ahí
-      if (i % 4 === 3) await esperar(0);
+      if (i % 4 === 3) { await esperar(0); if (previaMotor !== mo) return 'otro'; } // se cambió de avatar a medio pintar: esta tira ya no vale
     }
     const blob = await new Promise((ok) => tira.toBlob(ok, 'image/jpeg', 0.74));
     if (!blob) return null;
+    if (previaMotor !== mo) return 'otro';
     try {
       if (window.caches) await (await caches.open(CACHE_PREVIAS)).put(urlPrevia(t.k), new Response(blob, { headers: { 'Content-Type': 'image/jpeg', 'X-Lode-Dur': String(dur) } }));
     } catch (e) { /* sin caché: se vuelve a pintar la próxima vez */ }
@@ -8688,6 +8696,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   // la lista del catálogo: cada fila con vista previa se observa; solo se anima y se pide lo que está en pantalla
   function observarPrevias(raiz) {
     raiz = raiz || $('hojaLista');
+    revisarAvatar3d();
     if (previaObs) previaObs.disconnect();
     previaObs = null;
     const pvs = raiz.querySelectorAll('.hoja-previa:not(.foto)');
@@ -9472,7 +9481,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }
   });
   // Eliminar la foto actual: vuelve el avatar automático (según el trato) en el perfil, Inicio y el perfil público
-  function pintarQuitarFoto() { $('btnQuitarFoto').hidden = !usuario.foto; }
+  function pintarQuitarFoto() {
+    $('btnQuitarFoto').hidden = !usuario.foto;
+    // v266: las fotos elegidas antes de la v226 (12 dic 2026) se guardaron a 480 px; solo su dueño puede volver a ponerla grande
+    const nota = $('fotoPequena'), src = usuario.foto; nota.hidden = true;
+    if (!src) return;
+    const im = new Image();
+    im.onload = () => { if (usuario.foto === src) nota.hidden = !pp || Math.min(im.naturalWidth, im.naturalHeight) >= 600; }; // «pp» se lee aquí: al arrancar todavía no existe
+    im.src = src;
+  }
   $('btnQuitarFoto').addEventListener('click', async () => {
     if (!usuario.foto) return;
     if (!await confirmar('¿Eliminar tu foto de perfil? Se mostrará el avatar automático.', 'Eliminar')) return;
@@ -9523,10 +9540,6 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     filas.forEach((f) => { const r = el('tr'); f.forEach((c) => r.append(el('td', c))); t.append(r); });
     d.append(t);
     cont.append(d);
-  }
-  function calor(r) { // 0 → gris oscuro, 1 → ácido
-    const a = [42, 42, 48], b = [46, 224, 138];
-    return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * r)).join(',') + ')';
   }
 
   function graficoBarrasSemanales(cont, datos, unidad) {
@@ -9839,304 +9852,118 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     tablaDatos(cont, ['Fecha', 'Peso máx. (kg)', 'Reps'], puntos.map((p) => [fechaCorta(p.t), fmt.format(p.peso), String(p.reps)]));
   }
 
-  /* --- Mapa corporal con el personaje de porcelana: cada músculo se enciende en verde según cuántos días lo trabajaste.
-     mapa-base = personaje blanco · mapa-verde = el mismo con todos los músculos en verde · mapa-zonas = qué músculo es cada píxel
-     (valor/12 → índice en ORDEN_MUSCULOS + 1). Se mezcla píxel a píxel: base + (verde − base) × intensidad del músculo. --- */
-  let MAPA_IMG = null;
-  function cargarMapaImg() {
-    if (MAPA_IMG) return MAPA_IMG;
-    const ld = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-    MAPA_IMG = Promise.all([ld('mapa-base2.webp'), ld('mapa-verde3.webp'), ld('mapa-zonas3.png')]).then(([a, b, z]) => {
-      const w = a.naturalWidth, h = a.naturalHeight;
-      const px = (im) => {
-        const c = document.createElement('canvas'); c.width = w; c.height = h;
-        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
-        return x.getImageData(0, 0, w, h).data;
-      };
-      const zd = px(z), zon = new Uint8Array(w * h);
-      for (let i = 0; i < zon.length; i++) zon[i] = Math.round(zd[i * 4] / 12);
-      return { w, h, base: px(a), verde: px(b), zon, imA: a, imB: b, imZ: z };
+  /* --- Mapa corporal 3D (v266, pedido de Alejandro): un cuerpo 3D de hombre o de mujer, de frente y de espalda, con luz de estudio.
+     Cada grupo muscular se enciende con el color principal del usuario según los días que lo trabajó, y esa luz alcanza la piel y el aire.
+     Solo se usa aquí y en el perfil público (el entreno en vivo tiene su propio 3D). El visor es mapa3d.js y los cuerpos, assets/3d/mapa_*.bin:
+     se piden al acercarse el mapa a la pantalla. Mientras llegan se ve la misma pose en una imagen (mapa-*.webp); sin WebGL, el mapa va en 2D
+     con las imágenes de assets/3d/mapa_*_luz.webp y mapa_*_zonas.png (valor/8 → índice en ORDEN_MUSCULOS + 1). --- */
+  const VERSION_MAPA = '266';
+  let ANIM_MAPA = null, MAPA_GRAF = null, promesaMapa3d = null; // el del perfil abierto y el de Gráficas (cada uno con su lienzo)
+  const imagenMapa = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  function visorMapa3d() {
+    if (window.LodeMapa3D) return Promise.resolve(window.LodeMapa3D);
+    if (!promesaMapa3d) promesaMapa3d = new Promise((ok, ko) => {
+      const s = document.createElement('script'); s.src = './mapa3d.js?v=' + VERSION_MAPA;
+      s.onload = () => ok(window.LodeMapa3D); s.onerror = () => { promesaMapa3d = null; s.remove(); ko(new Error('mapa3d.js')); };
+      document.head.append(s);
     });
-    MAPA_IMG.catch(() => { MAPA_IMG = null; });
-    return MAPA_IMG;
+    return promesaMapa3d;
   }
-  /* --- Personaje vivo (WebGL): respira, balancea los brazos, cambia el peso de pierna, observa el entorno
-     y voltea hacia donde el usuario pone el dedo. Se deforma la imagen con un campo de desplazamiento; la
-     misma deformación se aplica al personaje blanco, al verde y al mapa de zonas, así que los músculos
-     encendidos se mueven con el cuerpo. Geometría en coordenadas de la imagen original a la mitad
-     (figura de frente centrada en x=232, de espalda en x=800). --- */
-  let ANIM_MAPA = null;
-  const MAPA_VS = 'attribute vec2 p;varying vec2 vUv;void main(){vUv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
-  const MAPA_FS = `precision highp float;
-uniform sampler2D tB,tV,tZ,tW;uniform vec2 uSize;uniform float uT,uSel;
-uniform vec4 uF0,uF1,uA0,uA1,uTinte;varying vec2 vUv;
-const float S=0.467091;
-// las imágenes llevan 14 px de margen arriba (la cabeza completa y espacio para que no se corte al respirar o ladearse)
-vec2 toQ(vec2 uv){return uv*uSize/(2.*S)+vec2(42.,2.0135);}
-vec2 toUv(vec2 q){return ((2.*q-vec2(84.,4.027))*S)/uSize;}
-mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
-vec2 brazo(vec2 q,vec2 piv,float a,float m){vec2 v=q-piv;return (rot(a)*v-v)*m;}
-vec2 disp(vec2 q,float cx,vec4 F,vec4 A){
-  // F: mirada x, mirada y, inclinación de cabeza, respiración · A: brazo izq, brazo der, peso, asentir
-  vec2 d=vec2(0.);float b=F.w;
-  float alto=clamp((935.-q.y)/900.,0.,1.);
-  d.x+=A.z*alto*alto*4.;                                   // cambio de peso: se balancea desde los pies
-  vec2 dc=(q-vec2(cx,245.))/vec2(100.,80.);float gc=exp(-dot(dc,dc));
-  d+=vec2((q.x-cx)*.05*b*gc,-4.4*b*gc);                    // el pecho se expande y sube
-  vec2 dk=(q-vec2(cx,205.))/vec2(150.,40.);float gk=exp(-dot(dk,dk));
-  d.x+=(q.x-cx)*.018*b*gk;                                 // clavículas y hombros se abren un poco
-  d.y-=3.2*b*smoothstep(330.,185.,q.y);                    // hombros, cuello y cabeza suben al inhalar
-  float bz=smoothstep(cx-150.,cx-118.,q.x)*smoothstep(cx+150.,cx+118.,q.x);
-  d.y-=1.6*b*(1.-bz)*smoothstep(520.,240.,q.y);            // los brazos suben con los hombros
-  vec2 da=(q-vec2(cx,405.))/vec2(62.,72.);float ga=exp(-dot(da,da));
-  d.x+=(q.x-cx)*.025*(1.-b)*ga;                            // el abdomen se relaja al exhalar
-  float hombroY=smoothstep(205.,250.,q.y);
-  float bordeL=cx-mix(106.,80.,smoothstep(300.,390.,q.y));
-  float bordeR=cx+mix(106.,80.,smoothstep(300.,390.,q.y));
-  d+=brazo(q,vec2(cx-126.,206.),A.x,smoothstep(bordeL+14.,bordeL-8.,q.x)*hombroY);
-  d+=brazo(q,vec2(cx+126.,206.),A.y,smoothstep(bordeR-14.,bordeR+8.,q.x)*hombroY);
-  // cabeza: gira como una esfera (la textura se desliza), se inclina y se desplaza desde el cuello
-  vec2 dh=(q-vec2(cx,72.))/vec2(50.,64.);float r2=dot(dh,dh);
-  float esf=max(0.,1.-r2)*smoothstep(1.3,.8,r2);
-  d+=vec2(F.x*6.,F.y*5.+A.w*7.)*esf;
-  float mc=smoothstep(178.,122.,q.y)*smoothstep(100.,62.,abs(q.x-cx));
-  vec2 vn=q-vec2(cx,152.);
-  d+=((rot(F.z)*vn-vn)+vec2(F.x*5.,F.y*4.+A.w*3.))*mc;
-  return d;
-}
-void main(){
-  vec2 q=toQ(vUv);
-  vec2 d=q.x<516.?disp(q,232.,uF0,uA0):disp(q,800.,uF1,uA1);
-  vec2 uv=toUv(q-d);
-  if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.){gl_FragColor=vec4(0.);return;}
-  vec3 cb=texture2D(tB,uv).rgb,cv=texture2D(tV,uv).rgb;
-  if(uTinte.a>.5)cv=uTinte.rgb*max(cv.r,max(cv.g,cv.b))*1.12;  // v232: músculos con el color del usuario (perfil público)
-  float lab=floor(texture2D(tZ,uv).r*255./12.+.5);
-  float w=texture2D(tW,vec2((lab+.5)/32.,.5)).r;
-  float es=(uSel>.5&&abs(lab-uSel)<.5)?1.:0.;
-  if(uSel>.5)w=es>.5?1.:w*.45;
-  w*=1.+.06*sin(uT*1.6+lab*1.7);                           // los músculos trabajados laten muy suave
-  vec3 c=cb+(cv-cb)*clamp(w,0.,1.);
-  c+=es*(uTinte.a>.5?uTinte.rgb*.17:vec3(.03,.17,.08))*(.5+.5*sin(uT*5.));
-  // sin fondo: el negro se vuelve transparente y el personaje flota sobre el cristal
-  float lb=max(cb.r,max(cb.g,cb.b));float al=smoothstep(.07,.2,lb);
-  gl_FragColor=vec4(min(c/max(al,.35),vec3(1.))*step(.001,al),al);
-}`;
-  function animarMapaGL(cv, M, pesos, tinte) {
-    const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
-    if (!gl) return null;
-    const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
-    const vs = sh(gl.VERTEX_SHADER, MAPA_VS), fs = sh(gl.FRAGMENT_SHADER, MAPA_FS);
-    if (!vs || !fs) return null;
-    const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-    gl.useProgram(pr);
-    gl.uniform4f(gl.getUniformLocation(pr, 'uTinte'), tinte ? tinte[0] / 255 : 0, tinte ? tinte[1] / 255 : 0, tinte ? tinte[2] / 255 : 0, tinte ? 1 : 0);
-    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
-    const tex = (unidad, img, cerca) => {
-      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unidad); gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      const f = cerca ? gl.NEAREST : gl.LINEAR;
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
-      if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      return t;
-    };
-    tex(0, M.imA, false); tex(1, M.imB, false); tex(2, M.imZ, true); tex(3, null, true);
-    const U = (n) => gl.getUniformLocation(pr, n);
-    gl.uniform1i(U('tB'), 0); gl.uniform1i(U('tV'), 1); gl.uniform1i(U('tZ'), 2); gl.uniform1i(U('tW'), 3);
-    gl.uniform2f(U('uSize'), M.w, M.h);
-    const uT = U('uT'), uSel = U('uSel'), uF = [U('uF0'), U('uF1')], uA = [U('uA0'), U('uA1')];
-    const subirPesos = () => {
-      const d = new Uint8Array(32 * 4);
-      for (let i = 0; i < pesos.length && i < 32; i++) d[i * 4] = Math.round(Math.min(1, pesos[i]) * 255);
-      gl.activeTexture(gl.TEXTURE3); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 32, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
-    };
-    subirPesos();
-    gl.viewport(0, 0, cv.width, cv.height);
-
-    // --- comportamiento: respiración natural, brazos que acompañan y la cabeza que se ladea cada 5 segundos
-    const quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const paso = (r, dt, k, amort) => { r.v += (r.obj - r.x) * k * dt; r.v *= Math.exp(-amort * dt); r.x += r.v * dt; };
-    const azar = (a, b) => a + Math.random() * (b - a);
-    // cada figura respira a su propio ritmo (ciclos de 4 a 5 s que varían un poco, como una persona real)
-    const figs = [0, 1].map((i) => ({ roll: { x: 0, v: 0, obj: 0 }, fase: i ? 0.3 : 0, per: azar(4.2, 4.9), retraso: i ? 0.35 : 0 }));
-    let sel = 0, t0 = performance.now(), tPrev = t0, raf = 0, visible = true, vivo = true;
-    let lado = Math.random() < 0.5 ? -1 : 1, proxLadeo = 2.5, finLadeo = -1, ladeo = 0;
-    // curva de un respiro: inhala (40 %), breve pausa arriba, exhala lento con cola suave
-    const respiro = (u) => u < 0.4 ? 0.5 - 0.5 * Math.cos(u / 0.4 * Math.PI)
-      : u < 0.47 ? 1
-      : Math.pow(0.5 + 0.5 * Math.cos((u - 0.47) / 0.53 * Math.PI), 1.25);
-    const dibujar = (now) => {
-      raf = 0;
-      if (!vivo) return;
-      if (!cv.isConnected) { parar(); return; }
-      const t = (now - t0) / 1000, dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now;
-      // la cabeza se ladea hacia un lado cada 5 s, se queda un momento y vuelve al centro
-      if (!quieto && t >= proxLadeo) { ladeo = lado * azar(0.085, 0.11); lado = -lado; finLadeo = t + azar(1.6, 2.1); proxLadeo += 5; }
-      if (t >= finLadeo) ladeo = 0;
-      figs.forEach((f, i) => {
-        f.roll.obj = t > f.retraso ? (i === 1 ? -ladeo : ladeo) : 0;   // la de espalda se ladea al mismo lado en pantalla
-        paso(f.roll, dt, 11, 6.2);                                       // lento y sin rebote
-        if (!quieto) { f.fase += dt / f.per; if (f.fase >= 1) { f.fase -= 1; f.per = azar(4.2, 4.9); } }
-        const resp = quieto ? 0 : respiro(f.fase);
-        const mov = quieto ? 0 : 1;
-        // los brazos se abren un poco al inhalar y se balancean despacio, cada uno a su ritmo
-        const bL = mov * (0.02 * resp + 0.008 * Math.sin(t * 0.62) + 0.003 * Math.sin(t * 1.7 + 0.4));
-        const bR = -mov * (0.02 * resp + 0.008 * Math.sin(t * 0.62 + 1.9) + 0.003 * Math.sin(t * 1.5 + 2.2));
-        const peso = mov * (Math.sin(t * 0.27) * 0.55 + Math.sin(t * 0.61 + 1) * 0.15);
-        // al ladear la cabeza el cuello la acompaña con un leve desplazamiento hacia ese lado
-        gl.uniform4f(uF[i], -f.roll.x * 0.9, 0, f.roll.x, resp);
-        gl.uniform4f(uA[i], bL, bR, peso, 0);
-      });
-      gl.uniform1f(uT, quieto ? 0 : t);
-      gl.uniform1f(uSel, sel);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      if (visible && !document.hidden) raf = requestAnimationFrame(dibujar);
-    };
-    const arrancar = () => { if (!raf && vivo && visible && !document.hidden) { tPrev = performance.now(); raf = requestAnimationFrame(dibujar); } };
-    const io = 'IntersectionObserver' in window ? new IntersectionObserver((e) => { visible = e[0].isIntersecting; arrancar(); }) : null;
-    if (io) io.observe(cv);
-    const alVer = () => arrancar();
-    document.addEventListener('visibilitychange', alVer);
-    function parar() {
-      vivo = false; if (raf) cancelAnimationFrame(raf);
-      document.removeEventListener('visibilitychange', alVer);
-      if (io) io.disconnect();
-    }
-    arrancar();
-    return { setSel: (k) => { sel = k; arrancar(); }, parar };
-  }
-  function mapaCorporal(cont, datos, maxDias, tinte) { // tinte: [r, g, b] opcional (v232, perfil público)
-    if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; }
-    const caja = el('div', null, 'mapa-img');
-    let cv = document.createElement('canvas');
-    cv.setAttribute('role', 'img');
-    cv.setAttribute('aria-label', 'Mapa corporal: ' + ORDEN_MUSCULOS.map((k) => MUSCULOS[k] + ' ' + datos[k].txt).join('; '));
-    caja.append(cv);
-    cont.append(caja);
-    const pesos = new Float32Array(ORDEN_MUSCULOS.length + 1);
-    ORDEN_MUSCULOS.forEach((k, i) => { const n = datos[k].n; pesos[i + 1] = n ? 0.42 + 0.58 * n / Math.max(1, maxDias) : 0.07; });
-    cargarMapaImg().then((M) => {
-      cv.width = M.w; cv.height = M.h;
-      let sel = 0;
-      const anim = animarMapaGL(cv, M, pesos, tinte);
-      if (anim) ANIM_MAPA = anim;
-      else { const n = cv.cloneNode(); cv.replaceWith(n); cv = n; } // un lienzo que ya pidió WebGL no admite 2D
-      const ctx = anim ? null : cv.getContext('2d');
-      const pintar = () => {
-        if (anim) { anim.setSel(sel); return; }
-        const out = ctx.createImageData(M.w, M.h), o = out.data, a = M.base, b = M.verde, z = M.zon;
-        for (let i = 0, p = 0; i < z.length; i++, p += 4) {
-          const k = z[i];
-          let w = k ? pesos[k] : 0;
-          if (sel) w = k === sel ? 1 : w * 0.45; // el músculo tocado brilla a tope, el resto se atenúa
-          o[p] = a[p] + (b[p] - a[p]) * w; o[p + 1] = a[p + 1] + (b[p + 1] - a[p + 1]) * w; o[p + 2] = a[p + 2] + (b[p + 2] - a[p + 2]) * w;
-          const l = Math.max(a[p], a[p + 1], a[p + 2]); o[p + 3] = l < 18 ? 0 : l > 51 ? 255 : Math.round((l - 18) * 7.7); // sin fondo negro (silueta del personaje)
-        }
-        ctx.putImageData(out, 0, 0);
-      };
-      pintar();
-      caja.classList.add('lista');
-      const zonaEn = (ev) => {
-        const r = cv.getBoundingClientRect();
-        const x = Math.floor((ev.clientX - r.left) / r.width * M.w), y = Math.floor((ev.clientY - r.top) / r.height * M.h);
-        return x >= 0 && y >= 0 && x < M.w && y < M.h ? M.zon[y * M.w + x] : 0;
-      };
-      const texto = (k) => MUSCULOS[ORDEN_MUSCULOS[k - 1]] + ': ' + datos[ORDEN_MUSCULOS[k - 1]].txt;
-      cv.addEventListener('mousemove', (ev) => {
-        const k = zonaEn(ev);
-        if (k) { cv.dataset.tip = texto(k); ponerTip(cv, ev.clientX, ev.clientY); } else { delete cv.dataset.tip; tip.hidden = true; }
-        cv.style.cursor = k ? 'pointer' : '';
-      });
-      cv.addEventListener('mouseleave', () => { tip.hidden = true; });
-      cv.addEventListener('click', (ev) => {
-        const k = zonaEn(ev);
-        sel = k === sel ? 0 : k;
-        pintar();
-        if (sel) { cv.dataset.tip = texto(sel); ponerTip(cv, ev.clientX, ev.clientY); } else { delete cv.dataset.tip; tip.hidden = true; }
-      });
-    }).catch(() => { // sin imágenes (offline sin caché): figura vectorial de respaldo
-      caja.remove();
-      const svgC = svgEl('svg', { viewBox: '0 0 400 264', role: 'img', 'aria-label': 'Mapa corporal con los músculos más trabajados resaltados' });
-      cont.prepend(svgC);
-      const g = {};
-      ORDEN_MUSCULOS.forEach((k) => { const gk = grupoLegado(k); if (!g[gk] || datos[k].n > g[gk].n) g[gk] = { n: datos[k].n, txt: (NOMBRE_GRUPO[gk] === MUSCULOS[k] ? '' : MUSCULOS[k] + ' · ') + datos[k].txt }; });
-      dibujarCuerpo(svgC, g, maxDias);
-    });
-  }
-
-  /* --- Mapa corporal vectorial (respaldo): figuras de frente y de espalda coloreadas por frecuencia --- */
-  function dibujarCuerpo(svg, datos, maxDias) {
-    limpiar(svg);
-    const NEUTRO = '#2a2a27', BORDE = '#050505';
-    const forma = (padre, tag, attrs, musculo) => {
-      const d = musculo ? datos[musculo] : null;
-      const e = svgEl(tag, Object.assign({ fill: d ? (d.n ? calor(Math.max(0.18, d.n / maxDias)) : '#34332f') : NEUTRO, stroke: BORDE, 'stroke-width': 1.2, 'stroke-linejoin': 'round' }, attrs), padre);
-      return e;
-    };
-    const grupo = (musculo) => {
-      const d = datos[musculo];
-      return svgEl('g', { 'data-tip': MUSCULOS[musculo] + ': ' + d.txt, tabindex: 0, role: 'img', 'aria-label': MUSCULOS[musculo] + ': ' + d.txt }, svg);
-    };
-    const figura = (cx, frente) => {
-      // partes neutras
-      forma(svg, 'circle', { cx, cy: 20, r: 13 });
-      forma(svg, 'rect', { x: cx - 5, y: 32, width: 10, height: 8, rx: 2 });
-      let ga = grupo('antebrazo');
-      forma(ga, 'rect', { x: cx - 46, y: 102, width: 12, height: 38, rx: 6 }, 'antebrazo');
-      forma(ga, 'rect', { x: cx + 34, y: 102, width: 12, height: 38, rx: 6 }, 'antebrazo');
-      forma(svg, 'circle', { cx: cx - 40, cy: 146, r: 6 });
-      forma(svg, 'circle', { cx: cx + 40, cy: 146, r: 6 });
-      forma(svg, 'rect', { x: cx - 22, y: 126, width: 44, height: 10, rx: 4 });
-      if (frente) {
-        forma(svg, 'rect', { x: cx - 24, y: 194, width: 18, height: 46, rx: 8 });
-        forma(svg, 'rect', { x: cx + 6, y: 194, width: 18, height: 46, rx: 8 });
-        let g = grupo('pecho');
-        forma(g, 'rect', { x: cx - 27, y: 56, width: 26, height: 26, rx: 9 }, 'pecho');
-        forma(g, 'rect', { x: cx + 1, y: 56, width: 26, height: 26, rx: 9 }, 'pecho');
-        g = grupo('abdomen');
-        forma(g, 'rect', { x: cx - 15, y: 84, width: 30, height: 42, rx: 6 }, 'abdomen');
-        [98, 110].forEach((y) => svgEl('line', { x1: cx - 15, y1: y, x2: cx + 15, y2: y, stroke: BORDE, 'stroke-width': 1 }, g));
-        svgEl('line', { x1: cx, y1: 84, x2: cx, y2: 126, stroke: BORDE, 'stroke-width': 1 }, g);
-        g = grupo('trapecio');
-        forma(g, 'polygon', { points: [[cx - 6, 36], [cx - 24, 44], [cx - 14, 50]].map((p) => p.join(',')).join(' ') }, 'trapecio');
-        forma(g, 'polygon', { points: [[cx + 6, 36], [cx + 24, 44], [cx + 14, 50]].map((p) => p.join(',')).join(' ') }, 'trapecio');
-        g = grupo('hombros');
-        forma(g, 'circle', { cx: cx - 34, cy: 52, r: 12 }, 'hombros');
-        forma(g, 'circle', { cx: cx + 34, cy: 52, r: 12 }, 'hombros');
-        g = grupo('biceps');
-        forma(g, 'rect', { x: cx - 46, y: 62, width: 13, height: 38, rx: 6 }, 'biceps');
-        forma(g, 'rect', { x: cx + 33, y: 62, width: 13, height: 38, rx: 6 }, 'biceps');
-        g = grupo('cuadriceps');
-        forma(g, 'rect', { x: cx - 26, y: 136, width: 24, height: 56, rx: 10 }, 'cuadriceps');
-        forma(g, 'rect', { x: cx + 2, y: 136, width: 24, height: 56, rx: 10 }, 'cuadriceps');
-      } else {
-        let g = grupo('espalda');
-        forma(g, 'polygon', { points: [[cx - 28, 58], [cx + 28, 58], [cx + 20, 124], [cx - 20, 124]].map((p) => p.join(',')).join(' ') }, 'espalda');
-        g = grupo('trapecio');
-        forma(g, 'polygon', { points: [[cx - 6, 34], [cx + 6, 34], [cx + 24, 46], [cx + 14, 72], [cx, 80], [cx - 14, 72], [cx - 24, 46]].map((p) => p.join(',')).join(' ') }, 'trapecio');
-        g = grupo('hombros');
-        forma(g, 'circle', { cx: cx - 34, cy: 52, r: 12 }, 'hombros');
-        forma(g, 'circle', { cx: cx + 34, cy: 52, r: 12 }, 'hombros');
-        g = grupo('triceps');
-        forma(g, 'rect', { x: cx - 46, y: 62, width: 13, height: 38, rx: 6 }, 'triceps');
-        forma(g, 'rect', { x: cx + 33, y: 62, width: 13, height: 38, rx: 6 }, 'triceps');
-        g = grupo('gluteos');
-        forma(g, 'ellipse', { cx: cx - 12, cy: 134, rx: 14, ry: 12 }, 'gluteos');
-        forma(g, 'ellipse', { cx: cx + 12, cy: 134, rx: 14, ry: 12 }, 'gluteos');
-        g = grupo('isquios');
-        forma(g, 'rect', { x: cx - 26, y: 148, width: 24, height: 44, rx: 10 }, 'isquios');
-        forma(g, 'rect', { x: cx + 2, y: 148, width: 24, height: 44, rx: 10 }, 'isquios');
-        g = grupo('pantorrillas');
-        forma(g, 'rect', { x: cx - 24, y: 194, width: 18, height: 46, rx: 8 }, 'pantorrillas');
-        forma(g, 'rect', { x: cx + 6, y: 194, width: 18, height: 46, rx: 8 }, 'pantorrillas');
+  // color principal del usuario como [r, g, b]; muy oscuro se aclara lo justo para que se vea (igual que en el perfil público)
+  const colorUsuario = () => colorLegible(typeof pp !== 'undefined' && pp && temaValido(pp.tema) ? pp.tema.a : TEMA_DEF.a, 3.2).split(',').map(Number);
+  // mapa en 2D para teléfonos sin WebGL: el cuerpo en grafito + la luz de cada músculo × color (_luz.webp trae las dos cosas, una encima de otra)
+  async function mapa2d(cv, cuerpo, pesos, color) {
+    const [ib, il, iz] = await Promise.all([imagenMapa('mapa-' + cuerpo + '.webp'), imagenMapa('./assets/3d/mapa_' + cuerpo + '_luz.webp'), imagenMapa('./assets/3d/mapa_' + cuerpo + '_zonas.png')]);
+    const w = cv.width = ib.naturalWidth, h = cv.height = ib.naturalHeight, ctx = cv.getContext('2d');
+    const px = (im, n = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h * n; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, w, h * n); return x.getImageData(0, 0, w, h * n).data; };
+    const l = px(il, 2), z = px(iz), hay = pesos.some((v) => v > 0), a = hay ? l.subarray(w * h * 4) : px(ib), zona = (i) => Math.round(z[i * 4] / 8);
+    // mismo ajuste por color que colores() en mapa3d.js: más luz a los colores profundos, al blanco y al amarillo; con blanco o gris, cuerpo más oscuro
+    const cl = color.map((v) => (v / 255) ** 2.2), y = .21 * cl[0] + .72 * cl[1] + .07 * cl[2], gris = Math.max(0, 1 - (1 - Math.min(...color) / Math.max(...color, 1)) / .35);
+    const br = Math.min(1.9, Math.max(1, .3 / Math.max(.06, y))) / 1.43 * (1 + .6 * gris + .2 * (1 - gris) * Math.min(1, Math.max(0, (y - .42) / .3))), piel = hay ? 1 - .45 * gris : 1;
+    const pintar = (sel) => {
+      const out = ctx.createImageData(w, h), o = out.data, N = w * h, R = 5;
+      let T = new Float32Array(N), U = new Float32Array(N);
+      for (let i = 0; i < N; i++) { const k = zona(i), t = k ? pesos[k] || 0 : 0; T[i] = sel ? (k === sel ? 1 : t * .3) : t; }
+      for (const d of [1, w, 1, w]) { // bordes suaves entre músculos: media móvil de 11 px, dos veces en cada sentido
+        const lg = d === 1 ? w : h, sal = d === 1 ? w : 1;
+        for (let q = 0; q < N / lg; q++) { const b = q * sal; let s = 0; for (let i = -R; i < lg; i++) { if (i + R < lg) s += T[b + (i + R) * d]; if (i - R - 1 >= 0) s -= T[b + (i - R - 1) * d]; if (i >= 0) U[b + i * d] = Math.max(0, s) / (2 * R + 1); } }
+        [T, U] = [U, T];
       }
-      texto(svg, cx, 256, frente ? 'FRENTE' : 'ESPALDA', { fill: '#8d8a7f', 'font-size': 9, style: ESTILO_MONO + ';letter-spacing:.2em' });
+      for (let i = 0, p = 0; i < N; i++, p += 4) {
+        const t = T[i] < .004 ? 0 : T[i];
+        const g = t && (l[p] / 255) ** 2 * t ** .75, s = piel * (1 - .55 * Math.min(1, g * 5)); // la luz se suma y el cuerpo se apaga un poco debajo
+        for (let j = 0; j < 3; j++) o[p + j] = Math.sqrt((a[p + j] / 255) ** 2 * s + g * cl[j] * br) * 255;
+        o[p + 3] = a[p + 3];
+      }
+      ctx.putImageData(out, 0, 0);
     };
-    figura(100, true);
-    figura(300, false);
+    pintar(0);
+    return { setSel: pintar, parar() {}, fuePaseo: () => false, zonaEn: (x, y) => {
+      const r = cv.getBoundingClientRect(), u = Math.floor((x - r.left) / r.width * w), v = Math.floor((y - r.top) / r.height * h);
+      return u >= 0 && v >= 0 && u < w && v < h ? zona(v * w + u) : 0;
+    } };
+  }
+  function mapaCorporal(cont, datos, maxDias, op) { // op: { cuerpo: 'hombre' | 'mujer', color: [r, g, b], propio: el de Gráficas }
+    const pesos = new Float32Array(32), clave = op.cuerpo + op.color.join();
+    ORDEN_MUSCULOS.forEach((k, i) => { const n = datos[k].n; pesos[i + 1] = n ? 0.42 + 0.58 * n / Math.max(1, maxDias) : 0; });
+    const rotulo = 'Mapa corporal: ' + ORDEN_MUSCULOS.map((k) => MUSCULOS[k] + ' ' + datos[k].txt).join('; ');
+    const previo = op.propio ? MAPA_GRAF : ANIM_MAPA;
+    if (op.propio && previo && previo.clave === clave && previo.vivo()) { cont.append(previo.caja); previo.datos(datos, pesos, rotulo); return; } // mismo cuerpo: solo cambian los músculos
+    if (previo) previo.parar();
+    const caja = el('div', null, 'mapa-img'), foto = new Image();
+    foto.src = 'mapa-' + op.cuerpo + '.webp'; foto.alt = ''; foto.className = 'mapa-foto'; foto.decoding = 'async';
+    caja.append(foto); cont.append(caja);
+    let cv = null, anim = null, vivo = true, sel = 0, intentos = 0, io = null;
+    // etiqueta de cristal con el músculo tocado: vive dentro del mapa, encima del dedo, y se va al tocar otra vez
+    const rot = el('div', null, 'mapa-rot'), rotN = el('b'), rotD = el('span'); rot.append(rotN, rotD); rot.setAttribute('aria-live', 'polite'); caja.append(rot);
+    caja.style.setProperty('--mr', op.color.join());
+    const rotular = (k, ev, quieta) => {
+      rot.classList.toggle('ver', !!k); if (!k) return;
+      const n = ORDEN_MUSCULOS[k - 1]; rotN.textContent = MUSCULOS[n]; rotD.textContent = datos[n].txt;
+      if (quieta) return;
+      const b = caja.getBoundingClientRect(), m = rot.offsetWidth / 2 + 4;
+      rot.style.left = Math.max(m, Math.min(b.width - m, ev.clientX - b.left)) + 'px'; rot.style.top = Math.max(rot.offsetHeight + 4, ev.clientY - b.top - 22) + 'px';
+    };
+    const lienzo = () => {
+      const c = document.createElement('canvas'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', rotulo);
+      if (cv) cv.replaceWith(c); else caja.append(c);
+      cv = c;
+      let ult = 0;
+      c.addEventListener('mousemove', (ev) => {
+        if (!anim || ev.buttons || ev.timeStamp - ult < 50) return; ult = ev.timeStamp;
+        const k = anim.zonaEn(ev.clientX, ev.clientY);
+        rotular(k || sel, ev, !k);
+        c.style.cursor = k ? 'pointer' : 'grab';
+      });
+      c.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse') rotular(sel, ev, true); });
+      c.addEventListener('click', (ev) => {
+        if (!anim || anim.fuePaseo()) return; // era un giro, no un toque
+        const k = anim.zonaEn(ev.clientX, ev.clientY);
+        sel = k === sel ? 0 : k; anim.setSel(sel);
+        rotular(sel, ev);
+      });
+      return c;
+    };
+    const plano = () => mapa2d(lienzo(), op.cuerpo, pesos, op.color).then((a) => { if (vivo) { anim = a; caja.classList.add('lista'); } }).catch(() => {}); // sin conexión y sin copia: se queda la imagen del cuerpo
+    const montar = () => Promise.all([visorMapa3d(), visorMapa3d().then((V) => V.cargar('./assets/3d/mapa_' + op.cuerpo + '.bin?v=' + VERSION_MAPA))]).then(([V, M]) => {
+      if (!vivo) return;
+      const a = V.crear(lienzo(), M, { pesos, color: op.color, saludo: !intentos, alPerder: () => { // el teléfono quitó la memoria de vídeo: se vuelve a montar
+        if (!vivo) return;
+        anim = null; caja.classList.remove('lista'); intentos++;
+        setTimeout(() => { if (vivo) (intentos < 4 ? montar() : plano()); }, 400);
+      } });
+      if (!a) return plano();
+      anim = a; if (sel) a.setSel(sel);
+      caja.classList.add('lista');
+    }).catch(() => { if (vivo) return plano(); });
+    const yo = {
+      clave, caja, vivo: () => vivo,
+      parar() { vivo = false; if (io) io.disconnect(); if (anim) anim.parar(); anim = null; if (ANIM_MAPA === yo) ANIM_MAPA = null; if (MAPA_GRAF === yo) MAPA_GRAF = null; },
+      datos(d, p, r) { datos = d; pesos.set(p); sel = 0; if (cv) { cv.setAttribute('aria-label', r); } rotular(0); if (anim) anim.setSel(0); }
+    };
+    if (op.propio) MAPA_GRAF = yo; else ANIM_MAPA = yo;
+    // se baja cuando falta poco para verlo: abrir la app o el perfil no espera por él
+    if ('IntersectionObserver' in window) { io = new IntersectionObserver((e) => { if (e[e.length - 1].isIntersecting) { io.disconnect(); io = null; montar(); } }, { rootMargin: '700px 0px' }); io.observe(caja); } else montar();
   }
 
   // difuminado morado → azul con destellos del verde neón de la app (3 mezclas que se alternan entre barras)
@@ -10289,10 +10116,10 @@ void main(){
       const n = mus[k].dias.size;
       datosCuerpo[k] = { n, txt: n + ' día' + (n === 1 ? '' : 's') + ' · ' + fmt.format(mus[k].series) + ' series' };
     });
-    mapaCorporal(cuerpo, datosCuerpo, maxDias);
-    const leyenda = el('div', null, 'calor');
-    leyenda.append('Menos', el('i'), 'Más días');
-    const cabMapa = $('mapaCab');   // la leyenda va en el recuadro pequeño junto al título; el avatar flota fuera
+    const colorMapa = colorUsuario();
+    mapaCorporal(cuerpo, datosCuerpo, maxDias, { cuerpo: avatar3d(), color: colorMapa, propio: true });
+    const leyenda = el('div', null, 'calor'), cabMapa = $('mapaCab'); (cabMapa || leyenda).style.setProperty('--mc', colorMapa.join(','));
+    leyenda.append('Menos', el('i'), 'Más días');   // la leyenda va en el recuadro pequeño junto al título; el avatar flota fuera
     if (cabMapa) { cabMapa.querySelectorAll('.calor').forEach((x) => x.remove()); cabMapa.append(leyenda); } else cuerpo.prepend(leyenda);
 
     // --- Semanas (últimas 8)
@@ -11725,6 +11552,7 @@ void main(){
     nodo.style.setProperty('--brasa', 'rgb(' + colorLegible(t.a, 5.5) + ')');
     nodo.style.setProperty('--ambar', 'rgb(' + colorLegible(t.b, 5.5) + ')');
   }
+  const cuerpoPublico = (d, propio) => (propio ? avatar3d() : d.musculos && d.musculos.cuerpo_m ? 'mujer' : 'hombre');
   function datosPublicos() {
     recalcPR();
     const R = rangoDe(puntosUsuario());
@@ -11747,6 +11575,7 @@ void main(){
       });
       d.musculos = {};
       ORDEN_MUSCULOS.forEach((k) => { d.musculos[k] = dias[k] ? dias[k].size : 0; });
+      if (avatar3d() === 'mujer') d.musculos.cuerpo_m = 1; // v266: con qué cuerpo se dibuja su mapa (va aquí porque el servidor ya lo admite; las apps anteriores lo ignoran)
     }
     if (pp.records !== false) {
       const mejor = new Map();
@@ -11953,7 +11782,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v265'; // igual que APP en sw.js
+  const VERSION_APP = 'v266'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -12059,7 +11888,6 @@ void main(){
     $('pfAdmin').hidden = !si;
     $('pfVersionNum').textContent = VERSION_APP;
     if (!si) return;
-    $('admNuevo3d').checked = nuevo3d();
     pintarRepetidos();
     pintarAdmCatResumen();
   }
@@ -13573,7 +13401,7 @@ void main(){
       caja.append(m); c.append(caja);
       const datos = {}; let max = 1;
       ORDEN_MUSCULOS.forEach((k) => { const v = d.musculos[k] || 0; max = Math.max(max, v); datos[k] = { n: v, txt: v + ' día' + (v === 1 ? '' : 's') + ' en el último mes' }; });
-      mapaCorporal(m, datos, max);
+      mapaCorporal(m, datos, max, { cuerpo: cuerpoPublico(d, propio), color: colorLegible(temaValido(d.tema) ? d.tema.a : TEMA_DEF.a, 3.2).split(',').map(Number) });
     }
     if (d.records && d.records.length) {
       const caja = el('section', null, 'caja');
@@ -13614,11 +13442,44 @@ void main(){
   const LUX = { centrada: null, esperaVid: 0, raf: 0, heroObs: null, pista: null, scroll: 0, menu: null, perfilU: '' };
   const sinMovimiento = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const FUENTE_TARJ = "'SF Pro Display',-apple-system,BlinkMacSystemFont,Inter,'Helvetica Neue',Arial,sans-serif";
+  /* v266 · Los medios subidos pueden llegar escritos como texto («255,216,255…» en vez de los bytes): así los servía el servidor hasta
+     que se despliegue su arreglo, y ni la foto ni el video se podían abrir. Se recomponen aquí; lo que llega bien pasa tal cual. */
+  function bytesDeMedio(b) {
+    for (let i = 0; i < 8; i++) if (b[i] !== 44 && !(b[i] >= 48 && b[i] <= 57)) return b; // un archivo de verdad nunca empieza por ocho cifras o comas
+    const o = new Uint8Array((b.length >> 1) + 1); let n = 0, v = 0;
+    for (let i = 0; i < b.length; i++) { if (b[i] === 44) { o[n++] = v; v = 0; } else v = v * 10 + b[i] - 48; }
+    o[n++] = v;
+    return o.slice(0, n);
+  }
+  async function bajarMedio(u, tipo, ts) { // blob listo para usarse, o null; un segundo intento si falla la red o el servidor
+    for (let intento = 0; intento < 2; intento++) {
+      if (intento) await new Promise((ok) => setTimeout(ok, 1500));
+      try {
+        const r = await fetch(medioUrl(u, tipo, ts));
+        if (r.ok) {
+          const b = bytesDeMedio(new Uint8Array(await r.arrayBuffer()));
+          return b.length ? new Blob([b], { type: (r.headers.get('Content-Type') || '').split(';')[0] || (tipo === 'video' ? 'video/mp4' : 'image/jpeg') }) : null;
+        }
+        if (r.status < 500 && r.status !== 429) return null;
+      } catch (e) { /* sin red: se reintenta */ }
+    }
+    return null;
+  }
+  const fotosLux = new Map(); // usuario|tipo|ts → Promise<objectURL> de las fotos recompuestas
+  function fotoLux(u, tipo, ts) {
+    const k = u + '|' + tipo + '|' + ts;
+    if (fotosLux.has(k)) return fotosLux.get(k);
+    const pr = bajarMedio(u, tipo, ts).then((b) => (b ? URL.createObjectURL(b) : ''));
+    fotosLux.set(k, pr);
+    pr.then((url) => { if (!url) fotosLux.delete(k); });
+    if (fotosLux.size > 60) { const [k0, p0] = fotosLux.entries().next().value; fotosLux.delete(k0); p0.then((x) => { if (x) setTimeout(() => URL.revokeObjectURL(x), 5000); }); }
+    return pr;
+  }
   const videosLux = new Map(); // usuario|ts → Promise<objectURL>
   function blobVideoLux(u, ts) {
     const k = u + '|' + ts;
     if (videosLux.has(k)) return videosLux.get(k);
-    const pr = fetch(medioUrl(u, 'video', ts)).then((r) => (r.ok ? r.blob() : null)).then((b) => (b && b.size && /^video\//.test(b.type || 'video/') ? URL.createObjectURL(b) : '')).catch(() => '');
+    const pr = bajarMedio(u, 'video', ts).then((b) => (b && /^video\//.test(b.type) ? URL.createObjectURL(b) : ''));
     videosLux.set(k, pr);
     pr.then((url) => { if (!url) videosLux.delete(k); });
     if (videosLux.size > 5) { const [k0, p0] = videosLux.entries().next().value; videosLux.delete(k0); p0.then((x) => { if (x) setTimeout(() => URL.revokeObjectURL(x), 2000); }); }
@@ -13742,10 +13603,16 @@ void main(){
       const cv = el('div', null, 'lx-vidrio'); cv.setAttribute('aria-hidden', 'true');
       ['r', 'l', 'c', 'b'].forEach((k2) => cv.append(el('i', null, k2)));
       card._nom = nombreReal(p);
-      img.addEventListener('error', () => { // worker sin la ruta de la foto (sin actualizar): la de la tarjeta (portada o foto); si tampoco, la mini
+      const sinFoto = () => { // no hubo manera (sin conexión): la mini, sin difuminar, para que se reconozca a la persona
+        const mi = media.querySelector('.mini');
+        if (mi) { mi.classList.add('sola'); img.remove(); } else img.src = AVATAR_AUTO.n;
+      };
+      img.addEventListener('error', () => { // v266: 1) la foto recompuesta; 2) la de la tarjeta (portada o foto del perfil); 3) la mini
         const n = +(img.dataset.f || 0); img.dataset.f = String(n + 1);
-        if (n === 0) img.src = medioUrl(p.usuario, 'tarjeta', md.tarjeta || '');
-        else if (p.mini) img.remove(); else if (n === 1) img.src = AVATAR_AUTO.n;
+        if (n > 2) return;
+        if (n > 1) { sinFoto(); return; }
+        const tipo = n ? 'tarjeta' : 'foto';
+        fotoLux(p.usuario, tipo, md[tipo] || '').then((url) => { if (url) img.src = url; else img.dispatchEvent(new Event('error')); });
       });
       const chip = el('span', null, 'lx-chip');
       const n = p.sesiones || 0;
@@ -13853,6 +13720,9 @@ void main(){
     document.querySelectorAll('#comunidad video').forEach((v) => { if (document.hidden) v.pause(); else if (v.dataset.visible !== '0') jugarV(v); });
   });
 
+  // v266: con el modo de ahorro de batería, el iPhone no deja que un video empiece solo: empieza con el primer toque
+  $('comPerfil').addEventListener('touchend', () => { document.querySelectorAll('#comPerfil .pl-media video').forEach((v) => { if (v.paused && v.dataset.visible !== '0') jugarV(v); }); }, { passive: true });
+
   /* --- perfil público --- */
   function nombreConAcento(h, t) {
     const pal = t.trim().split(/\s+/);
@@ -13882,6 +13752,7 @@ void main(){
   }
   function heroMedia(media, p, pista, propio) {
     media.textContent = ''; media.classList.remove('vacio');
+    const turno = LUX.turno = (LUX.turno || 0) + 1; // v266: si el encabezado se vuelve a pintar, el video que venía en camino para el anterior no se añade
     const md = p.medios || {};
     const ocultarFoto = (v) => v.addEventListener('playing', () => setTimeout(() => { if (v.isConnected) media.querySelectorAll('img').forEach((i) => { i.style.visibility = 'hidden'; }); }, 400), { once: true });
     let poster = '';
@@ -13900,13 +13771,20 @@ void main(){
       return null;
     }
     poster = (pista && pista.src) || (typeof p.portada === 'string' && p.portada) || (md.tarjeta ? medioUrl(p.usuario, 'tarjeta', md.tarjeta) : '');
-    if (poster) { const im = el('img'); im.src = poster; im.alt = ''; im.decoding = 'async'; media.append(im); }
+    if (poster) {
+      const im = el('img'); im.alt = ''; im.decoding = 'async'; media.append(im);
+      if (/^https?:/.test(poster)) im.addEventListener('error', () => { // v266
+        fotoLux(p.usuario, 'tarjeta', md.tarjeta).then((url) => { if (url) im.src = url; else if (p.foto || p.mini) { im.className = 'borroso'; im.src = p.foto || p.mini; } else im.remove(); });
+      }, { once: true });
+      im.src = poster;
+    }
     else if (p.foto || p.mini) { const im = el('img', null, 'borroso'); im.alt = ''; im.src = p.foto || p.mini; media.append(im); } // sin video ni portada: su foto difuminada
     else { media.classList.add('vacio'); media.append(el('span', (p.nombre || p.usuario || '?').trim().charAt(0))); }
     if (md.video) {
       blobVideoLux(p.usuario, md.video).then((url) => {
-        if (!url || !media.isConnected) return;
+        if (!url || !media.isConnected || LUX.turno !== turno) return;
         const v = videoMudo(url); ocultarFoto(v); media.append(v);
+        v.addEventListener('error', () => v.remove(), { once: true }); // un formato que este teléfono no abre: se queda la foto
         if (media.dataset.visible !== '0') jugarV(v);
       });
     }
@@ -14157,7 +14035,7 @@ void main(){
       const datos = {}; let max = 1;
       ORDEN_MUSCULOS.forEach((k) => { const v = d.musculos[k] || 0; max = Math.max(max, v); datos[k] = { n: v, txt: v + ' día' + (v === 1 ? '' : 's') + ' en el último mes' }; });
       const t1 = getComputedStyle(raiz).getPropertyValue('--t1').split(',').map(Number); // color principal del usuario (o el rojo de LODE)
-      mapaCorporal(m, datos, max, t1.length === 3 && t1.every((x) => x >= 0) ? t1 : null);
+      mapaCorporal(m, datos, max, { cuerpo: cuerpoPublico(d, propio), color: t1.length === 3 && t1.every((x) => x >= 0) ? t1 : colorLegible(TEMA_DEF.a, 3.2).split(',').map(Number) });
     }
     const pie = el('footer', null, 'pl-ed-pie'); pie.append(el('span', fmt0.format(d.sesiones || 0) + ' entrenos registrados'), el('span', 'LODE ↗', 'der')); cuerpo.append(pie);
   }
@@ -14244,12 +14122,13 @@ void main(){
         if (kV !== (pp.medV || '')) {
           let b = null;
           if (kV) {
+            if (pp.medVF && pp.medVF.k === kV && Date.now() - pp.medVF.t < 6 * 3600000) return; // v266: este video no se pudo preparar hace poco
             b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 1500000, 8, 720); // v223: 720 px (antes 540) para que no se pixele
             if (!b || b.size > 1900000) b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 900000, 8, 540);
             if (b && b.size > 1900000) b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 420000, 6, 540);
-            if (!b || b.size > 1900000) return;
+            if (!b || b.size > 1900000) { pp.medVF = { k: kV, t: Date.now() }; guardarPP(); return; }
           }
-          await subirMedio('video', b); pp.medV = kV; delete pp.medFallo; guardarPP();
+          await subirMedio('video', b); pp.medV = kV; delete pp.medFallo; delete pp.medVF; guardarPP();
         }
       } catch (e) { if (pp) { pp.medFallo = Date.now(); guardarPP(); } }
       finally { subiendoMedios = null; }
@@ -14263,6 +14142,7 @@ void main(){
   $('comBuscar').addEventListener('input', () => { clearTimeout(busquedaT); busquedaT = setTimeout(() => buscarAtletas($('comBuscar').value.trim().toLowerCase()), 280); });
   // se mantiene al día solo: al abrir la app (si pasaron 3 h) y al terminar cada entreno
   setTimeout(() => { if (pp && Date.now() - (pp.sync || 0) > 3 * 3600000) sincronizarPerfil(true); }, 4000);
+  setTimeout(() => { if (pp && !pp.espera && pp.sync && !document.hidden) { subirFotoGrande(); subirMediosLux(); } }, 15000); // v266: lo que quedó sin subir (app cerrada mientras se preparaba el video) se sube al volver a abrirla; si está al día no hace nada
   setTimeout(() => { if (pp) cargarSocial(true); marcarTab(); }, 5000);
   if (location.hash === '#actividad') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irActividad, 600); }
 
