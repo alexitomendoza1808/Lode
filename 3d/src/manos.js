@@ -188,7 +188,7 @@ export function crearManos(raiz, porNombre, pref, R, C, H, radio0) {
   const ultimo = { L: radio0, R: radio0 };
   const _a = new THREE.Quaternion(), _w = new THREE.Quaternion(), _p = new THREE.Quaternion();
   // kC: 1 = puño alrededor del mango, 0 = relajada, −1 = plana
-  function cerrar(l, k, qM, qH, r, kC) {
+  function cerrar(l, k, qM, qH, r, kC, luego) { // luego: quien llama pone al día los huesos después
     r = r || radio0;
     ultimo[k] = r;
     const b = base[l], pl = kC < 0 ? plana(l) : null, pasos = pl ? null : resolver(l, r);
@@ -211,7 +211,7 @@ export function crearManos(raiz, porNombre, pref, R, C, H, radio0) {
         _p.copy(_w);
       }
     }
-    cad[l].Thumb[0].parent.updateMatrixWorld(true);
+    if (!luego) cad[l].Thumb[0].parent.updateMatrixWorld(true);
   }
   return { G: { L: centro("L"), R: centro("R") }, centro, cerrar, apoyo, ultimo, cad, base, resolver };
 }

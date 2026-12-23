@@ -50,7 +50,7 @@ export function repartirGiro(mallas, rig) {
     const zona = k.replace(/^Left|^Right/, ''), lado = k[0] === 'L' ? 1 : -1, [sig, desde, hasta] = TRAMOS[zona], b = rig.H[k];
     const arriba = zona === 'Arm' ? Y.clone().applyQuaternion(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert()) : null;
     const t = new Torsion(b, arriba, lado), n = PASOS.map((p) => { const h = new HuesoGiro(t, p); b.parent.add(h); h.updateMatrixWorld(true); return h; });
-    return { b, n, desde, hasta, largo: rig.H[k.replace(/(ForeArm|Arm|UpLeg)$/, sig)].position.length() };
+    return { b, t, n, desde, hasta, largo: rig.H[k.replace(/(ForeArm|Arm|UpLeg)$/, sig)].position.length() };
   });
   for (const m of mallas) {
     const sk = m.skeleton, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, n = pos.count;
@@ -74,4 +74,5 @@ export function repartirGiro(mallas, rig) {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));
     m.bind(new THREE.Skeleton(huesos, inv), m.bindMatrix);
   }
+  rig.giros = Object.fromEntries(nuevos.map((x) => [x.b.name.replace(/^mixamorig:?/, ''), x.t]));
 }

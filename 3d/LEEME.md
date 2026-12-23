@@ -1,21 +1,12 @@
 # Vista 3D de los ejercicios
 
-El código fuente está en `src/`. Se compila a `../ejercicio3d-v2.js`, que la app carga con `import()` solo al abrir un ejercicio que tenga vista 3D (la carga inicial no cambia) y solo para el creador (`nuevo3d()` en `index.html`). El resto de usuarios usa `../ejercicio3d.js`, el motor de la v254 con los pesos exactos de la v262: el motor nuevo solo enciende los músculos de los avatares nuevos.
+El código fuente está en `src/`. Se compila a `../ejercicio3d-v2.js`, que la app carga con `import()` solo al abrir un ejercicio que tenga vista 3D (la carga inicial no cambia). Desde la v266 es el motor de todos los usuarios.
 
 ```bash
 cd 3d && npm install && npm run build
 ```
 
 En el contenedor de Claude, si `npm install` dentro del repo está bloqueado, instala `esbuild`, `three` y `postprocessing` en otra carpeta y compila con el mismo comando de esbuild añadiendo `NODE_PATH=<carpeta>/node_modules`.
-
-### Recompilar el motor de todos (`../ejercicio3d.js`)
-
-Sale de las fuentes del commit `cf1a073` más `v254/pesos.patch`, con las mismas versiones (three 0.187.0, postprocessing 6.39.6, esbuild 0.25.12); el resultado es idéntico byte a byte:
-
-```bash
-mkdir /tmp/m254 && git archive cf1a073 3d | tar x -C /tmp/m254 && cd /tmp/m254 && patch -p0 < <repo>/3d/v254/pesos.patch
-cd 3d && npx esbuild src/main.js --bundle --format=esm --minify --target=es2020 --legal-comments=none --outfile=<repo>/ejercicio3d.js
-```
 
 ## Archivos
 

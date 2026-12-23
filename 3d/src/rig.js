@@ -220,9 +220,12 @@ export function crearRig(raiz, cfg) {
     Wq[k] = w;
     b.parent.getWorldQuaternion(_qp);
     b.quaternion.copy(_q.copy(_qp).invert().multiply(w));
-    b.updateMatrixWorld(true);
-    if (b.userData.sinGiro) b.userData.sinGiro.updateMatrixWorld(true);
+    // v266: aquí solo se pone al día este hueso; los que cuelgan de él, de una vez al final (posar, agarrar). Antes se recorría
+    // el esqueleto entero en cada hueso y cambiar de ejercicio congelaba los teléfonos modestos
+    b.updateMatrix(); b.matrixWorld.multiplyMatrices(b.parent.matrixWorld, b.matrix);
   }
+  // un hueso y todo lo que cuelga de él, con los huesos de giro que van a su lado
+  function propagar(b) { b.updateMatrixWorld(true); if (b.userData.sinGiro) b.userData.sinGiro.updateMatrixWorld(true); }
   const LARGO = {};
   function brazo(l, k, m, polo) {
     const hombro = H[l + 'Arm'].getWorldPosition(V(0, 0, 0));
@@ -272,7 +275,7 @@ export function crearRig(raiz, cfg) {
       for (const b of dedos[l]) { b.quaternion.copy(dedosReposo.get(b)); b.updateMatrixWorld(true); }
       return;
     }
-    if (manos) { manos.cerrar(l, k, qM, Wq[l + 'Hand'], m.radio, kC); return; }
+    if (manos) { manos.cerrar(l, k, qM, Wq[l + 'Hand'], m.radio, kC, true); return; }
     let ang = 0;
     dedos[l].forEach((b, i) => {
       ang += (cierre[i] || 0) * kC;
@@ -299,13 +302,13 @@ export function crearRig(raiz, cfg) {
     const punta = H[l + 'ToeBase'];
     if (!punta) return;
     if (pie.punta) fijar(l + 'ToeBase', baseQ(pie.punta, pie.puntaArriba || Y));
-    else { punta.quaternion.copy(puntaReposo[l]); punta.updateMatrixWorld(true); }
+    else punta.quaternion.copy(puntaReposo[l]);
   }
   // P: { pelvis, up, fwd, spine, chest, chestFwd, head, clav:{L,R}, mano:{L,R}:{grip,dir,eje?,cierre?}, codo:{L,R}, pie:{L,R}:{tobillo,dir}, rodilla:{L,R} }
   function posarTronco(P) {
     const cf = P.chestFwd || P.fwd;
     const qH = baseQ(P.up, P.fwd);
-    H.Hips.parent.updateMatrixWorld(true);
+    H.Hips.parent.updateWorldMatrix(true, false);
     H.Hips.position.copy(H.Hips.parent.worldToLocal(P.pelvis.clone()));
     fijar('Hips', qH);
     const sp = P.spine.clone().normalize(), ch = P.chest.clone().normalize();
@@ -326,6 +329,7 @@ export function crearRig(raiz, cfg) {
       brazo(l, k, P.mano[k], P.codo[k]);
       pierna(l, P.pie[k], P.rodilla[k]);
     }
+    propagar(H.Hips);
   }
   // v207: pone solo el tronco y devuelve dónde quedan las articulaciones (para escribir los ejercicios respecto del cuerpo real)
   const wp = (k) => H[k].getWorldPosition(V(0, 0, 0));
@@ -343,6 +347,7 @@ export function crearRig(raiz, cfg) {
   // en vivo (después del mixer): la mano vuelve exacta a su agarre aunque el clip venga de otra fuente
   function agarrar(l, grip, dirM, eje, polo, cierreM, radio, estira, fija) {
     brazo(l, l[0], { grip, dir: dirM, eje, cierre: cierreM, radio, estira, fija }, polo);
+    propagar(H[l + 'Arm']);
   }
   // v260: brazo por giros locales (caminata: manos libres); los dedos se cierran como siempre
   function brazoFK(l, k, qs, radio, cierreM) {

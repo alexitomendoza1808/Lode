@@ -32,10 +32,10 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 | `sw.js` | Service worker: caché por versión (`APP = 'lode-app-vNNN'`) y notificaciones. |
 | `secciones-lux.js/.css`, `secciones-datos.js`, `pulido.js/.css`, `estilo-glass.css`, `boton-liquido*.js`, `fondo-*.js`, `adn-*.js`, `inicio-hero.js` | Secciones y efectos visuales. |
 | `tecnica.js` | Técnica de cada ejercicio, con alias. |
-| `ejercicio3d.js` | Motor 3D **publicado para todos**: fuentes de la v254 (commit `cf1a073`) + `3d/v254/pesos.patch` (pesos exactos, v262). No se edita a mano; cómo recompilarlo, en `3d/LEEME.md`. Va con `assets/3d/avatar.glb`. |
-| `ejercicio3d-v2.js` | **Compilado** de `3d/src` (v262): motor con los avatares nuevos, el equipo rediseñado y la caminata. Solo lo carga el creador (`nuevo3d()`). |
+| `ejercicio3d.js` | Puente de pocas líneas hacia `ejercicio3d-v2.js` para páginas de la v265 que sigan abiertas. Se puede borrar cuando nadie la use. |
+| `ejercicio3d-v2.js` | **Compilado** de `3d/src`: el motor 3D de todos (desde la v266). No se edita a mano. |
 | `3d/` | Fuente del 3D: `src/`, `avatar/` y `preview/` (sección 3). |
-| `assets/3d/` | `avatar.glb`, `avatar_prueba.glb` (hombre nuevo), `avatar_mujer.glb`, sus formas correctivas (`avatar_*.corr.bin`), `clips.glb` y `anatomia/` (modelo fuente con rig). |
+| `assets/3d/` | `avatar_prueba.glb` (hombre), `avatar_mujer.glb`, sus formas correctivas (`avatar_*.corr.bin`) y `clips.glb` (Mixamo, de reserva). |
 | `servidor/worker.js` | Cloudflare Worker `lode-avisos` con base de datos D1. |
 
 **Rutas del worker.** `https://lode-avisos.alexitomendoza1808.workers.dev`, con estas rutas:
@@ -46,6 +46,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
+- v266 (rama `claude/avatar4-prueba`, sin publicar): avatares nuevos, gimnasio y caminata **para todos** (pedido de Alejandro). Fuera el avatar anterior, su motor, su crédito y el interruptor de administrador. Motor más ligero. Ver «v266» en la sección 4.
 - v264 (publicada el 23 dic 2026 con permiso de Alejandro): «Nombre y apellido» (`#uNombre`, editar perfil) sale vacío, sin nombre de ejemplo (pedido de Alejandro). En «Editar perfil», el recuadro «Perfil público» va justo debajo del registro (nombre, usuario y Guardar); género, objetivo, descanso y avisos pasan a su propio recuadro, después. En computadora son dos columnas (`.ep-col`). «Acerca de» pasa a ser una línea plegada, «Créditos» (`.ep-creditos`).
 - v263 (publicada): peso y ⚙ de la animación mucho más pequeños y discretos; la técnica sin fondo oscuro; «Toca las placas» sale una sola vez por equipo.
 - v262 (publicada): gimnasio con más de 30 máquinas distintas (solo el creador), **cualquier peso es posible** (placa o disco a medida), botón «Peso personalizado» y sin el aviso rojo (para todos). Ver «v262» en la sección 4.
@@ -58,10 +59,10 @@ Cada publicación sube **a la vez**:
 - v255 (rama `claude/telefono-1`): diseño de teléfono aprobado por Alejandro (`telefono.css`, condición contraria a la de `escritorio.css`): menos cajas, un solo estilo de título, azul y plata en Gráficas. `pulido.js`: el conteo de cifras lee números en español.
 - v254 (rama `claude/peso-3d`): el peso del entreno en vivo se cambia tocando el equipo en la animación («EL PESO SE CAMBIA EN LA ANIMACIÓN» en `index.html`: `abrirPeso`, `cerrarPeso`, `cambiarPeso`, `px`; capa `#pesoVivo`; clase `body.peso3d`). La cámara y la pila numerada están en `3d/src/pesos.js` (API `motor3d.peso`). Barra, mancuernas y discos: recuadro flotante con el teclado propio; polea y máquinas: se elige la placa. Las filas ya no tienen campo de peso (`.serie-peso` es texto). Al fusionar la rama del avatar hay que recompilar `ejercicio3d.js` con `pesos.js` incluido.
 - v253 (rama `claude/escritorio-2`): computadora por escenas (`escritorio.css`), `escritorio.js` nuevo (en `<head>`: mantiene las animaciones aunque Windows pida «reducir movimiento», con botón para quitarlas al pie de Perfil; barras de píldoras que se deslizan con rueda, arrastre y flechas) e inicio de sesión con usuario y código de recuperación. La cuenta se sincroniza entre dispositivos (sección «CUENTA EN VARIOS DISPOSITIVOS» de `index.html`): bloque cifrado en el dispositivo con una llave derivada del código, combinación de tres vías y ruta `/perfil/datos` (tabla `cuentas`) en el worker. Worker desplegado el 22 dic 2026. Se enciende en el teléfono en Editar perfil → «Usar mi cuenta en otros dispositivos».
-- `VERSION_APP` en `index.html` (ahora `'v264'`);
-- `APP` en `sw.js` (`'lode-app-v264'`).
+- `VERSION_APP` en `index.html` (ahora `'v266'`);
+- `APP` en `sw.js` (`'lode-app-v266'`).
 
-Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es el parámetro de caché de `ejercicio3d.js` y del avatar. El motor nuevo lleva además el sufijo `m261` en `cargarModulo3d()`, y sus GLB `VERSION_AVATARES`.
+Si cambia el motor 3D, sube el sufijo de `cargarModulo3d()` en `index.html` (ahora `m266`; también en `ejercicio3d.js`, y en `K_NIVEL3D` si cambia el rendimiento). Si cambian los GLB o los `.corr.bin`, sube `VERSION_AVATARES` (ahora `'261'`). Con el mismo `?v=`, el teléfono no vuelve a bajarlos.
 
 ### Flujo de trabajo
 1. `git fetch` y comprobar `HEAD..origin/gh-pages` antes de hacer commit: otra sesión puede haber publicado.
@@ -72,7 +73,7 @@ Si cambia el 3D, sube también `VERSION_3D` en `index.html` (ahora `'215'`); es 
 ```bash
 cd 3d && npm install && npm run build
 ```
-Eso escribe `../ejercicio3d-v2.js` con esbuild (`ejercicio3d.js` se queda como está hasta que el motor nuevo sea para todos). En el contenedor de Claude, `npm i` dentro del repo puede estar bloqueado: instala las dependencias en el scratchpad y compila con el mismo comando de esbuild desde `3d/`, con `NODE_PATH=<scratchpad>/node_modules`.
+Eso escribe `../ejercicio3d-v2.js` con esbuild (`ejercicio3d.js` es un puente escrito a mano: no se compila). En el contenedor de Claude, `npm i` dentro del repo puede estar bloqueado: instala las dependencias en el scratchpad y compila con el mismo comando de esbuild desde `3d/`, con `NODE_PATH=<scratchpad>/node_modules`.
 
 ### Pruebas
 - **Herramienta:** Playwright con el Chromium preinstalado.
@@ -96,11 +97,9 @@ El despliegue es con Wrangler y lo autoriza Alejandro explícitamente.
 
 Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
-**Avatar temporal**
-- Origen: «Male Anatomy» de leofinearts (Sketchfab, CC BY 4.0, https://sketchfab.com/3d-models/male-anatomy-f894fbc990374e49bf0c055989779b6a), modificado para LODE.
-- Proceso: retopología a ~35 000 triángulos, cabeza lisa, normal map horneado y rig de Mixamo.
-- Fuente: `assets/3d/anatomia/LodeAvatar_animado.glb`.
-- Es provisional: Alejandro lo va a cambiar.
+**Avatares** (para todos desde la v266)
+- Hombre: a partir de «Anatomy study 2.0 Basemesh Human Male Body» de varvarwork. Mujer: a partir de un modelo de ren752 (Sketchfab, CC BY 4.0). Cómo se hacen: `3d/avatar/v251/TRASPASO.md`.
+- El avatar anterior («Male Anatomy» de leofinearts) se retiró en la v266; está en el historial de git.
 
 **Cambiar de avatar**
 1. Pon un GLB o FBX con rig estándar de Mixamo y escribe su ruta en `3d/avatar/avatar.config.json` → `fuente`. Ese archivo también define:
@@ -110,7 +109,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
    - el límite de triángulos y de textura;
    - el crédito.
 2. Corre `3d/avatar/rehacer.sh`. Usa Blender headless (`bpy`) y `@gltf-transform/cli`, y genera:
-   - `avatar.glb`: la malla con los músculos pintados, comprimida con meshopt y texturas WebP;
+   - el GLB que diga `salida`: la malla con los músculos pintados, comprimida con meshopt y texturas WebP;
    - `clips.glb`.
 3. Las zonas de músculo se describen en `3d/avatar/musculos.config.json` en coordenadas del cuerpo, no en metros. Son los 21 ids de `MUSCULOS`. `3d/avatar/preparar.py` las vuelve a pintar sobre cualquier malla.
 
@@ -170,15 +169,24 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - `node 3d/preview/grabar.cjs <carpeta> 12 1` graba MP4, GIF y hoja de contacto de cada ejercicio en 4 vistas: lado, frente, atrás y arriba.
 - La galería de revisión es un artifact privado de Claude: «Revisión 3D LODE · ronda 4» (https://claude.ai/artifact/Y9DjpvT5DekW1mTpGifBKX), con numeración 1–174 y una nota por ejercicio corregido.
 
-**Créditos** (en la app: Editar perfil → «Créditos», línea plegada al final; obligatorios mientras se usen esos modelos): «Male Anatomy» de leofinearts, CC BY 4.0, modificado; avatares nuevos: hombre de varvarwork y mujer de ren752 (Sketchfab), CC BY 4.0, modificados. El crédito está en `avatar.config.json` → `credito`.
+**Créditos** (en la app: Editar perfil → «Créditos», línea plegada al final; obligatorios mientras se usen esos modelos): hombre de varvarwork y mujer de ren752 (Sketchfab), CC BY 4.0, modificados. El crédito está en `avatar.config.json` → `credito`.
 
-## 4. Estado actual (v263, 23 dic 2026)
+## 4. Estado actual (v266, 23 dic 2026)
+
+**v266 (`claude/avatar4-prueba`): los avatares nuevos, para todos.** Sin publicar: falta el permiso de Alejandro.
+- `avatar3d()` = lo elegido en ⚙ (`ajustes.v3d.avatar`) o, sin elegir, el género del perfil (`tratoUsuario()`: femenino → mujer; lo demás → hombre). Si cambia el género, `revisarAvatar3d()` monta el otro y repinta las vistas previas. Ya no existe `nuevo3d()` ni su interruptor.
+- **Cambio de ejercicio sin tirones:** con la CPU 4 veces más lenta tardaba 0,6–1,3 s y ahora 0,2–0,45 s. `rig.js` pone al día cada hueso una vez (antes recorría el esqueleto entero por cada hueso), `viaje.js` solo mide el suelo por donde busca el camino y `main.js` hornea la animación nueva a pedazos durante la caminata (`horno`, `accionDe`). Las poses guardan la última fase pedida: tras hornear hay que volver a pedir la de reposo.
+- **Calidad automática** (`medir` en `main.js`): los 3 peores cuadros de cada ventana no cuentan; baja más rápido; nivel 6 nuevo (resolución 0,55); si sube y no aguanta, tarda más en volver a probar. El nivel se guarda en `lode.nivel3d` (`op.nivel`, `op.alNivel`).
+- **`sw.js`**: el 3D va en la caché de medios con su `?v=`: actualizar la app ya no obliga a bajarlo otra vez.
+- **Vistas previas del catálogo**: esperan a que el gimnasio esté puesto (la primera salía con el fondo punteado) y se descartan si se cambia de avatar a medio pintar; carpeta `261b-<avatar>` (`carpetaPrevias`).
+- Comprobado: 173/173 animaciones con cada avatar, poses iguales a las de la v265 (1,3 mm como mucho), app como usuario normal y como creador, y paso de la v265 a la v266 con y sin conexión. Sin medir en teléfonos antiguos de verdad.
+- Primera descarga del 3D: ~1,9 MB (antes ~0,75 MB), una sola vez.
 
 **v263 (`claude/avatar4-prueba`): interfaz más limpia sobre el avatar.** **Publicada el 23 dic 2026 con permiso de Alejandro.**
 - **Peso (`.e3d-etiqueta`) y ⚙ (`.e3d-aj-btn`)**: 20 y 24 px de alto (antes 38), letra gris pequeña y fondo tenue, sin cristal ni borde. La zona que se toca es mayor de lo que se ve: un borde transparente de 10 px (`background: … padding-box`). Por eso `margenes3d()` descuenta `clientTop`.
 - **Técnica (`.e3d-tecnica`)**: solo el texto flotante, sin el degradado negro de detrás. No volver a ponerlo.
 - **«Toca las placas / la barra / los discos / el disco / la mancuerna»** (`#pesoPista`, `moverPista`, `guardarPista` en `index.html`): sale **una sola vez por tipo de equipo**. Se quita para siempre al abrir el peso, de cualquier forma. Si no se toca, se queda en ese ejercicio de ese entreno y no sale en los siguientes. Se guarda en `lode.pistaPeso` (`1` = usada; `sesión|ejercicio` = dónde salió, tras 2,5 s a la vista). Quien ya la había usado tres veces (`lode.pesoTocado`, hasta la v262) no la vuelve a ver.
-- Los motores 3D no cambian (siguen con `m262`).
+- Los motores 3D no cambiaron.
 
 
 **v262 (`claude/avatar4-prueba`): gimnasio variado y pesos exactos.** **Publicada el 23 dic 2026 con permiso de Alejandro.**
@@ -188,7 +196,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - **Fuera el aviso rojo** (`#e3dAviso`), en todas partes.
 - Lo anotado en libras vuelve tal cual al historial (`aLibras`): antes se redondeaba a media libra.
 
-**v261 (`claude/avatar4-prueba`): cuerpo, músculos y caminata de los avatares nuevos** (sigue solo para el creador, `nuevo3d()`). Detalle en `3d/avatar/v251/TRASPASO.md`.
+**v261 (`claude/avatar4-prueba`): cuerpo, músculos y caminata de los avatares nuevos** (solo para el creador hasta la v266). Detalle en `3d/avatar/v251/TRASPASO.md`.
 - **Caminata** (`3d/src/marcha.js`): el paso sale de capturas de movimiento reales (CMU, crédito en «Créditos»). Si se cambia de ejercicio mientras camina, el avatar se da la vuelta y va a la máquina nueva desde donde está, las veces que haga falta.
 - **Articulaciones** (`3d/src/correctivos.js` + `assets/3d/avatar_*.corr.bin`): formas correctivas de hombros, codos, cadera y glúteos según la postura; el hombro sube con el brazo (`biblioteca.js`, `alza`).
 - **Músculos** (`3d/src/materiales.js`): pintura anatómica propia dentro de cada GLB. El músculo trabajado se enciende con sus cabezas, fibras y tendones; el resto del cuerpo queda en gris liso: **nunca se dibujan ahí las divisiones** (Alejandro: parecían venas o grietas), la musculatura se lee solo por su forma con sombra suave. La tela sigue negra.
@@ -197,7 +205,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - Comprobado: 174/174 con los dos avatares, 346 caminatas y 100 cambios a mitad de camino sin errores. **Publicada el 22 dic 2026 con permiso de Alejandro** (solo la ve el creador).
 
 **v260 (`claude/avatar4-prueba`): avatares nuevos y gimnasio 3D, en prueba para el creador.** Detalle y herramientas en `3d/avatar/v251/TRASPASO.md`.
-- `nuevo3d()` = creador y `localStorage 'lode.nuevo3d' !== '0'` (encendido por defecto; interruptor «Avatares nuevos y gimnasio 3D» en Perfil → Administrador). Con él se carga `ejercicio3d-v2.js`; los demás usuarios siguen con `ejercicio3d.js` y `avatar.glb`, sin ningún cambio. **Para abrirlo a todos:** que `nuevo3d()` devuelva `true`.
+- Hasta la v265 solo los veía el creador, con un interruptor; desde la v266 son para todos.
 - Avatar: ⚙ de la vista 3D → «Avatar: Hombre / Mujer» (`ajustes.v3d.avatar`; por defecto, el sexo del perfil). También cambia las vistas previas del catálogo (`carpetaPrevias()`).
 - **Caminata** (`3d/src/viaje.js`, `3d/src/gimnasio.js`; opción `viaje: true` del motor): al cambiar de ejercicio en el entreno en vivo, el avatar suelta el equipo, se levanta, camina por un gimnasio equipado y se acomoda en la máquina nueva en unos 5 s (entre 4,3 y 6,8 s según la distancia). Se puede interrumpir con otro cambio, y tocar el peso durante el camino la termina al momento. Sin caminata si el sistema pide «reducir movimiento».
 - **Equipo rediseñado** (`equipo.js`, `diseno.js`, `agarres.js`): barra, discos, mancuernas, bancos, racks, prensas, poleas y cada maneral.
@@ -376,7 +384,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - v216 (PR `claude/ronda5-fusiones`; incluye v215): ejercicios repetidos. Además de `FUSIONADOS`, `equivalenteCatalogo` une solo los nombres que son el mismo ejercicio escrito de otra forma (clave sin acentos, plurales, palabras vacías ni orden, con sinónimos de México) y con el mismo equipo; `FUSIONADOS_EQ` añade nombres comunes que solo se unen si el equipo coincide; `reg3dDe` y `tecnicaDe` buscan por el ejercicio unido; los propios repetidos se ocultan. En Perfil → Administrador, «Ejercicios repetidos» lista lo que queda suelto y lo une a mano (`lode.fusionesPropias.v1`).
 - v215 (rama `claude/animaciones-ronda5`, dentro del PR de v216): ronda 5, los 13 fallos conocidos corregidos (press de banca y variantes, pullover, cruce de poleas bajo, crunch en polea, pantorrilla sentado, flexiones y declinadas, hip thrust y abducción en máquina), dedos del pie en el rig y `3d/LEEME.md` actualizado.
 
-**Interruptor de administrador**: solo «Avatares nuevos y gimnasio 3D» (v260, `nuevo3d()`). Lo demás es para todos: desde v234–v237 el perfil, la búsqueda, el estudio y el 3D son para todos (`luxActivo()`, `estudioActivo()` y `avatarNuevo()` devuelven `true`). El worker sigue aceptando `publico3d` en `/config`, pero la app ya no lo usa.
+**Interruptores de administrador**: ninguno ahora mismo. Todo es para todos: desde v234–v237 el perfil, la búsqueda, el estudio y el 3D son para todos (`luxActivo()`, `estudioActivo()` y `avatarNuevo()` devuelven `true`). El worker sigue aceptando `publico3d` en `/config`, pero la app ya no lo usa.
 
 **Servidor**
 - El worker está al día con el repo (v253, desplegado el 22 dic 2026 con `/perfil/datos`). El anterior (v230) lo desplegó Claude el 12 dic 2026 con permiso de Alejandro, por la API de Cloudflare (entorno «lode», que tiene el token como secreto de red), conservando los bindings (`DB`, `CLAVE_CREADOR`, `VAPID_*`). Incluye `renombrar` (v220), índices y caché de la búsqueda (v222), el medio `foto` (v226) y `tema` (v230).
@@ -391,7 +399,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - **Fusiones de ejercicios:** las dudas («Dominadas lastradas», «Fondos» / «Fondos en paralelas») las resolvió Alejandro a mano desde la app (Administrador → «Catálogo de ejercicios»), el 12 dic 2026. Los cambios del catálogo viven en el servidor (`/config` → `catalogo`), no en `FUSIONADOS`.
 - **Entreno en vivo «estudio»**: publicado para todos en v236.
 - **Perfil público y búsqueda**: publicados para todos en v234.
-- **Avatares nuevos y gimnasio 3D (v260, v261):** Alejandro los prueba en su iPhone. Si los aprueba: `nuevo3d()` → `true`, quitar el interruptor y retirar `ejercicio3d.js` y `avatar.glb`.
+- **Puente `ejercicio3d.js`** (y la línea de `avatar.glb` en `sw.js`): quitarlos cuando nadie use ya la v265.
 - **Rendimiento del 3D en un iPhone real:** medirlo con el medidor de rendimiento de los ajustes ⚙ de la vista 3D, que solo ve el creador (`lode.fps3d`).
 
 ## 6. Reglas de trabajo de Alejandro
@@ -413,7 +421,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 ## 7. Decisiones importantes y por qué
 - **Texturas WebP y no KTX2.** Pesaban menos y se veían igual, y además ahorran el transcoder Basis (~200 KB). La piel satinada, las fibras y el fresnel se calculan en el shader, y la máscara de músculos va como atributo de vértice.
 - **Three.js puro y no React Three Fiber.** La app no usa React.
-- **El 3D es un chunk aparte (`ejercicio3d.js`) que se carga con `import()`.** Solo se pide al abrir un ejercicio, así que la carga inicial no crece. Se sube compilado porque GitHub Pages no tiene paso de build.
+- **El 3D es un chunk aparte (`ejercicio3d-v2.js`) que se carga con `import()`.** Solo se pide al abrir un ejercicio, así que la carga inicial no crece. Se sube compilado porque GitHub Pages no tiene paso de build.
 - **Un solo `WebGLRenderer` y un solo lienzo, reutilizados.** El bucle de render se pausa fuera de pantalla o con la pestaña oculta. La calidad es adaptativa: primero se baja el bloom y luego la resolución.
 - **Bloom por umbral (pmndrs `postprocessing`) y no bloom selectivo.** Así no hace falta un render extra.
 - **Malla comprimida con meshopt y no Draco.** El decoder es más pequeño y más rápido.
