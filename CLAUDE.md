@@ -46,7 +46,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- v266 (rama `claude/avatar4-prueba`, sin publicar): avatares nuevos, gimnasio y caminata **para todos** (pedido de Alejandro). Fuera el avatar anterior, su motor, su crédito y el interruptor de administrador. Motor más ligero. Ver «v266» en la sección 4.
+- v266 (rama `claude/avatar4-prueba`, sin publicar): avatares nuevos, gimnasio y caminata **para todos** (pedido de Alejandro). Fuera el avatar anterior, su motor, su crédito y el interruptor de administrador. Motor más ligero. Además, fotos y videos públicos que no se veían (ver «Medios del perfil público» en la sección 4). Ver «v266» en la sección 4.
 - v265 (publicada; rama `claude/portada-negra`): en el perfil público, la foto o el video de fondo se funde a negro desde donde empieza la foto de perfil (`--pl-fundido`), sin los brillos de color que dejaban un corte recto.
 - v264 (publicada el 23 dic 2026 con permiso de Alejandro): «Nombre y apellido» (`#uNombre`, editar perfil) sale vacío, sin nombre de ejemplo (pedido de Alejandro). En «Editar perfil», el recuadro «Perfil público» va justo debajo del registro (nombre, usuario y Guardar); género, objetivo, descanso y avisos pasan a su propio recuadro, después. En computadora son dos columnas (`.ep-col`). «Acerca de» pasa a ser una línea plegada, «Créditos» (`.ep-creditos`).
 - v263 (publicada): peso y ⚙ de la animación mucho más pequeños y discretos; la técnica sin fondo oscuro; «Toca las placas» sale una sola vez por equipo.
@@ -196,6 +196,15 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - **«Peso personalizado»** (`#pvOtro`, `pesoPersonalizado()`): solo sale al cambiar el peso. En poleas y máquinas abre el teclado («Elegir en las placas» vuelve); en lo demás el teclado ya está y empieza de cero. Vale coma o punto y dos decimales.
 - **Fuera el aviso rojo** (`#e3dAviso`), en todas partes.
 - Lo anotado en libras vuelve tal cual al historial (`aLibras`): antes se redondeaba a media libra.
+
+**v266 · Medios del perfil público** (fotos difuminadas en «Atletas», fotos de mala calidad y video de fondo que se quedaba en el primer fotograma)
+- **Causa:** D1 devuelve los BLOB como un array de números y `new Response(array)` los manda como texto («255,216,255…»). Ningún medio subido (`foto`, `tarjeta`, `video`) se podía abrir desde la v211: quien tenía fondo propio salía con la mini difuminada; quien no, con la foto de 420 px del perfil; y el video no arrancaba. Las pruebas con `route` devolvían archivos buenos y no lo veían.
+- **Servidor** (`leerMedio` en `servidor/worker.js`): pide el BLOB en hexadecimal por trozos de 400 000 bytes y responde los bytes de verdad. **Sin desplegar:** falta la autorización de Alejandro.
+- **App** (`bytesDeMedio`, `bajarMedio`, `fotoLux`): recompone lo que llega como texto, así que funciona con el servidor viejo y con el nuevo (con el viejo, cada medio pesa unas 3,5 veces más al bajarlo). Si no hay manera de bajar la foto, la mini sale sin difuminar.
+- El video se pinta una sola vez (antes podían quedar dos), arranca con el primer toque si el iPhone no deja que empiece solo (ahorro de batería) y, si quedó sin subir porque se cerró la app, se sube a los 15 s de volver a abrirla. Un video que no se pudo preparar no se reintenta en 6 h (`pp.medVF`).
+- Las fotos elegidas antes de la v226 están guardadas a 480 px: en Editar perfil, `#fotoPequena` avisa a su dueño para que la elija otra vez.
+- **Cómo probarlo:** el worker de verdad en local con `miniflare@4` (D1 incluido) y perfiles inventados; el `route` de Playwright reenvía ahí las peticiones. Simular a mano las respuestas de medios no detecta este fallo.
+- Comprobado con el servidor viejo y el nuevo: iPhone 390 y 320, computadora 1366, sin permiso de reproducción automática, sin red para los medios, y el recorrido completo (elegir foto y video, cerrar a medias, reabrir, verlo desde otra cuenta). Sin probar en un iPhone de verdad.
 
 **v261 (`claude/avatar4-prueba`): cuerpo, músculos y caminata de los avatares nuevos** (solo para el creador hasta la v266). Detalle en `3d/avatar/v251/TRASPASO.md`.
 - **Caminata** (`3d/src/marcha.js`): el paso sale de capturas de movimiento reales (CMU, crédito en «Créditos»). Si se cambia de ejercicio mientras camina, el avatar se da la vuelta y va a la máquina nueva desde donde está, las veces que haga falta.
@@ -388,7 +397,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 **Interruptores de administrador**: ninguno ahora mismo. Todo es para todos: desde v234–v237 el perfil, la búsqueda, el estudio y el 3D son para todos (`luxActivo()`, `estudioActivo()` y `avatarNuevo()` devuelven `true`). El worker sigue aceptando `publico3d` en `/config`, pero la app ya no lo usa.
 
 **Servidor**
-- El worker está al día con el repo (v253, desplegado el 22 dic 2026 con `/perfil/datos`). El anterior (v230) lo desplegó Claude el 12 dic 2026 con permiso de Alejandro, por la API de Cloudflare (entorno «lode», que tiene el token como secreto de red), conservando los bindings (`DB`, `CLAVE_CREADOR`, `VAPID_*`). Incluye `renombrar` (v220), índices y caché de la búsqueda (v222), el medio `foto` (v226) y `tema` (v230).
+- El worker desplegado es el de la v253 (22 dic 2026, con `/perfil/datos`); el del repo añade el arreglo de los medios de la v266, **sin desplegar**. El anterior (v230) lo desplegó Claude el 12 dic 2026 con permiso de Alejandro, por la API de Cloudflare (entorno «lode», que tiene el token como secreto de red), conservando los bindings (`DB`, `CLAVE_CREADOR`, `VAPID_*`). Incluye `renombrar` (v220), índices y caché de la búsqueda (v222), el medio `foto` (v226) y `tema` (v230).
 - Cómo redesplegar sin Wrangler: `PUT /accounts/<cuenta>/workers/scripts/lode-avisos` en multipart con `worker.js` (`application/javascript+module`) y `metadata` `{"main_module":"worker.js","compatibility_date":"2026-11-01","keep_bindings":["secret_text","d1","plain_text"]}`. Antes, descarga el script actual como respaldo.
 - El panel de estadísticas necesita el secreto `CLAVE_CREADOR` (16 caracteres o más) en el worker; sin él no abre.
 

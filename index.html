@@ -2327,6 +2327,7 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .lx-av span{font:800 1.4rem 'Unbounded Lode',sans-serif;color:#fff}
 .lx-media video.listo{opacity:1}
 .lx-media img.mini{filter:blur(18px) saturate(130%);transform:scale(1.25)}
+.lx-media img.mini.sola{filter:none;transform:translate3d(0,var(--py,0px),0);object-position:50% 28%}
 .lx-card::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 28%,rgba(0,0,0,0) 60%,rgba(0,0,0,.22));border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .lx-nom{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;pointer-events:none}
 .lx-chip{position:absolute;top:16px;left:16px;max-width:calc(100% - 84px);padding:7px 14px;border-radius:999px;color:#fff;font:500 .82rem/1.15 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.5);-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 14px rgba(0,0,0,.18);text-shadow:0 1px 2px rgba(0,0,0,.3)}
@@ -2967,6 +2968,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           <button type="button" class="btn-sec btn-quitar-foto" id="btnQuitarFoto" hidden>Eliminar foto</button>
           <input type="file" id="fotoPerfil" accept="image/*" hidden>
         </div>
+        <p class="nota" id="fotoPequena" style="margin:12px 0 0;text-align:center" hidden>Tu foto se guardó en pequeño y los demás la ven borrosa en el buscador de atletas. Toca «Cambiar foto» y elige otra vez la original para que se vea nítida.</p>
         <form id="formUsuario" autocomplete="off" style="margin-top:18px">
           <div class="campo">
             <label for="uNombre">Nombre y apellido</label>
@@ -9469,7 +9471,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }
   });
   // Eliminar la foto actual: vuelve el avatar automático (según el trato) en el perfil, Inicio y el perfil público
-  function pintarQuitarFoto() { $('btnQuitarFoto').hidden = !usuario.foto; }
+  function pintarQuitarFoto() {
+    $('btnQuitarFoto').hidden = !usuario.foto;
+    // v266: las fotos elegidas antes de la v226 (12 dic 2026) se guardaron a 480 px; solo su dueño puede volver a ponerla grande
+    const nota = $('fotoPequena'), src = usuario.foto; nota.hidden = true;
+    if (!src) return;
+    const im = new Image();
+    im.onload = () => { if (usuario.foto === src) nota.hidden = !pp || Math.min(im.naturalWidth, im.naturalHeight) >= 600; }; // «pp» se lee aquí: al arrancar todavía no existe
+    im.src = src;
+  }
   $('btnQuitarFoto').addEventListener('click', async () => {
     if (!usuario.foto) return;
     if (!await confirmar('¿Eliminar tu foto de perfil? Se mostrará el avatar automático.', 'Eliminar')) return;
@@ -13610,11 +13620,44 @@ void main(){
   const LUX = { centrada: null, esperaVid: 0, raf: 0, heroObs: null, pista: null, scroll: 0, menu: null, perfilU: '' };
   const sinMovimiento = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const FUENTE_TARJ = "'SF Pro Display',-apple-system,BlinkMacSystemFont,Inter,'Helvetica Neue',Arial,sans-serif";
+  /* v266 · Los medios subidos pueden llegar escritos como texto («255,216,255…» en vez de los bytes): así los servía el servidor hasta
+     que se despliegue su arreglo, y ni la foto ni el video se podían abrir. Se recomponen aquí; lo que llega bien pasa tal cual. */
+  function bytesDeMedio(b) {
+    for (let i = 0; i < 8; i++) if (b[i] !== 44 && !(b[i] >= 48 && b[i] <= 57)) return b; // un archivo de verdad nunca empieza por ocho cifras o comas
+    const o = new Uint8Array((b.length >> 1) + 1); let n = 0, v = 0;
+    for (let i = 0; i < b.length; i++) { if (b[i] === 44) { o[n++] = v; v = 0; } else v = v * 10 + b[i] - 48; }
+    o[n++] = v;
+    return o.slice(0, n);
+  }
+  async function bajarMedio(u, tipo, ts) { // blob listo para usarse, o null; un segundo intento si falla la red o el servidor
+    for (let intento = 0; intento < 2; intento++) {
+      if (intento) await new Promise((ok) => setTimeout(ok, 1500));
+      try {
+        const r = await fetch(medioUrl(u, tipo, ts));
+        if (r.ok) {
+          const b = bytesDeMedio(new Uint8Array(await r.arrayBuffer()));
+          return b.length ? new Blob([b], { type: (r.headers.get('Content-Type') || '').split(';')[0] || (tipo === 'video' ? 'video/mp4' : 'image/jpeg') }) : null;
+        }
+        if (r.status < 500 && r.status !== 429) return null;
+      } catch (e) { /* sin red: se reintenta */ }
+    }
+    return null;
+  }
+  const fotosLux = new Map(); // usuario|tipo|ts → Promise<objectURL> de las fotos recompuestas
+  function fotoLux(u, tipo, ts) {
+    const k = u + '|' + tipo + '|' + ts;
+    if (fotosLux.has(k)) return fotosLux.get(k);
+    const pr = bajarMedio(u, tipo, ts).then((b) => (b ? URL.createObjectURL(b) : ''));
+    fotosLux.set(k, pr);
+    pr.then((url) => { if (!url) fotosLux.delete(k); });
+    if (fotosLux.size > 60) { const [k0, p0] = fotosLux.entries().next().value; fotosLux.delete(k0); p0.then((x) => { if (x) setTimeout(() => URL.revokeObjectURL(x), 5000); }); }
+    return pr;
+  }
   const videosLux = new Map(); // usuario|ts → Promise<objectURL>
   function blobVideoLux(u, ts) {
     const k = u + '|' + ts;
     if (videosLux.has(k)) return videosLux.get(k);
-    const pr = fetch(medioUrl(u, 'video', ts)).then((r) => (r.ok ? r.blob() : null)).then((b) => (b && b.size && /^video\//.test(b.type || 'video/') ? URL.createObjectURL(b) : '')).catch(() => '');
+    const pr = bajarMedio(u, 'video', ts).then((b) => (b && /^video\//.test(b.type) ? URL.createObjectURL(b) : ''));
     videosLux.set(k, pr);
     pr.then((url) => { if (!url) videosLux.delete(k); });
     if (videosLux.size > 5) { const [k0, p0] = videosLux.entries().next().value; videosLux.delete(k0); p0.then((x) => { if (x) setTimeout(() => URL.revokeObjectURL(x), 2000); }); }
@@ -13738,10 +13781,16 @@ void main(){
       const cv = el('div', null, 'lx-vidrio'); cv.setAttribute('aria-hidden', 'true');
       ['r', 'l', 'c', 'b'].forEach((k2) => cv.append(el('i', null, k2)));
       card._nom = nombreReal(p);
-      img.addEventListener('error', () => { // worker sin la ruta de la foto (sin actualizar): la de la tarjeta (portada o foto); si tampoco, la mini
+      const sinFoto = () => { // no hubo manera (sin conexión): la mini, sin difuminar, para que se reconozca a la persona
+        const mi = media.querySelector('.mini');
+        if (mi) { mi.classList.add('sola'); img.remove(); } else img.src = AVATAR_AUTO.n;
+      };
+      img.addEventListener('error', () => { // v266: 1) la foto recompuesta; 2) la de la tarjeta (portada o foto del perfil); 3) la mini
         const n = +(img.dataset.f || 0); img.dataset.f = String(n + 1);
-        if (n === 0) img.src = medioUrl(p.usuario, 'tarjeta', md.tarjeta || '');
-        else if (p.mini) img.remove(); else if (n === 1) img.src = AVATAR_AUTO.n;
+        if (n > 2) return;
+        if (n > 1) { sinFoto(); return; }
+        const tipo = n ? 'tarjeta' : 'foto';
+        fotoLux(p.usuario, tipo, md[tipo] || '').then((url) => { if (url) img.src = url; else img.dispatchEvent(new Event('error')); });
       });
       const chip = el('span', null, 'lx-chip');
       const n = p.sesiones || 0;
@@ -13849,6 +13898,9 @@ void main(){
     document.querySelectorAll('#comunidad video').forEach((v) => { if (document.hidden) v.pause(); else if (v.dataset.visible !== '0') jugarV(v); });
   });
 
+  // v266: con el modo de ahorro de batería, el iPhone no deja que un video empiece solo: empieza con el primer toque
+  $('comPerfil').addEventListener('touchend', () => { document.querySelectorAll('#comPerfil .pl-media video').forEach((v) => { if (v.paused && v.dataset.visible !== '0') jugarV(v); }); }, { passive: true });
+
   /* --- perfil público --- */
   function nombreConAcento(h, t) {
     const pal = t.trim().split(/\s+/);
@@ -13878,6 +13930,7 @@ void main(){
   }
   function heroMedia(media, p, pista, propio) {
     media.textContent = ''; media.classList.remove('vacio');
+    const turno = LUX.turno = (LUX.turno || 0) + 1; // v266: si el encabezado se vuelve a pintar, el video que venía en camino para el anterior no se añade
     const md = p.medios || {};
     const ocultarFoto = (v) => v.addEventListener('playing', () => setTimeout(() => { if (v.isConnected) media.querySelectorAll('img').forEach((i) => { i.style.visibility = 'hidden'; }); }, 400), { once: true });
     let poster = '';
@@ -13896,13 +13949,20 @@ void main(){
       return null;
     }
     poster = (pista && pista.src) || (typeof p.portada === 'string' && p.portada) || (md.tarjeta ? medioUrl(p.usuario, 'tarjeta', md.tarjeta) : '');
-    if (poster) { const im = el('img'); im.src = poster; im.alt = ''; im.decoding = 'async'; media.append(im); }
+    if (poster) {
+      const im = el('img'); im.alt = ''; im.decoding = 'async'; media.append(im);
+      if (/^https?:/.test(poster)) im.addEventListener('error', () => { // v266
+        fotoLux(p.usuario, 'tarjeta', md.tarjeta).then((url) => { if (url) im.src = url; else if (p.foto || p.mini) { im.className = 'borroso'; im.src = p.foto || p.mini; } else im.remove(); });
+      }, { once: true });
+      im.src = poster;
+    }
     else if (p.foto || p.mini) { const im = el('img', null, 'borroso'); im.alt = ''; im.src = p.foto || p.mini; media.append(im); } // sin video ni portada: su foto difuminada
     else { media.classList.add('vacio'); media.append(el('span', (p.nombre || p.usuario || '?').trim().charAt(0))); }
     if (md.video) {
       blobVideoLux(p.usuario, md.video).then((url) => {
-        if (!url || !media.isConnected) return;
+        if (!url || !media.isConnected || LUX.turno !== turno) return;
         const v = videoMudo(url); ocultarFoto(v); media.append(v);
+        v.addEventListener('error', () => v.remove(), { once: true }); // un formato que este teléfono no abre: se queda la foto
         if (media.dataset.visible !== '0') jugarV(v);
       });
     }
@@ -14240,12 +14300,13 @@ void main(){
         if (kV !== (pp.medV || '')) {
           let b = null;
           if (kV) {
+            if (pp.medVF && pp.medVF.k === kV && Date.now() - pp.medVF.t < 6 * 3600000) return; // v266: este video no se pudo preparar hace poco
             b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 1500000, 8, 720); // v223: 720 px (antes 540) para que no se pixele
             if (!b || b.size > 1900000) b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 900000, 8, 540);
             if (b && b.size > 1900000) b = await clipDeVideo(fondoLocal.blob, fondoLocal.rect, 420000, 6, 540);
-            if (!b || b.size > 1900000) return;
+            if (!b || b.size > 1900000) { pp.medVF = { k: kV, t: Date.now() }; guardarPP(); return; }
           }
-          await subirMedio('video', b); pp.medV = kV; delete pp.medFallo; guardarPP();
+          await subirMedio('video', b); pp.medV = kV; delete pp.medFallo; delete pp.medVF; guardarPP();
         }
       } catch (e) { if (pp) { pp.medFallo = Date.now(); guardarPP(); } }
       finally { subiendoMedios = null; }
@@ -14259,6 +14320,7 @@ void main(){
   $('comBuscar').addEventListener('input', () => { clearTimeout(busquedaT); busquedaT = setTimeout(() => buscarAtletas($('comBuscar').value.trim().toLowerCase()), 280); });
   // se mantiene al día solo: al abrir la app (si pasaron 3 h) y al terminar cada entreno
   setTimeout(() => { if (pp && Date.now() - (pp.sync || 0) > 3 * 3600000) sincronizarPerfil(true); }, 4000);
+  setTimeout(() => { if (pp && !pp.espera && pp.sync && !document.hidden) { subirFotoGrande(); subirMediosLux(); } }, 15000); // v266: lo que quedó sin subir (app cerrada mientras se preparaba el video) se sube al volver a abrirla; si está al día no hace nada
   setTimeout(() => { if (pp) cargarSocial(true); marcarTab(); }, 5000);
   if (location.hash === '#actividad') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irActividad, 600); }
 
