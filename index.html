@@ -2538,7 +2538,9 @@ button.pl-ed-card:active{transform:scale(.98)}
 .ep-cab h2{margin:0;font:400 1.5rem 'Montserrat Lode',-apple-system,system-ui,sans-serif;letter-spacing:-.01em}
 .ep-atras{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);-webkit-tap-highlight-color:transparent}
 .ep-atras svg{width:22px;height:22px}
-.ep-cuerpo{max-width:720px;margin:0 auto;padding:0 16px;display:grid;gap:16px}
+.ep-cuerpo{max-width:720px;margin:0 auto;padding:0 16px}
+.ep-cuerpo,.ep-col{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+#editarPerfil .ep-col>.caja{margin-block:0}
 body.en-editar{overflow:hidden}
 body.en-editar .tabs{display:none!important}
 /* --- v189 · Entreno en curso flotando encima de las pestañas (cristal líquido como la barra) --- */
@@ -2959,6 +2961,8 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
     <h2 id="epTitulo">Editar perfil</h2>
   </header>
   <div class="ep-cuerpo">
+    <!-- v264 · primero el registro y, justo debajo, el perfil público; después, preferencias, copia y créditos (dos columnas en computadora) -->
+    <div class="ep-col">
     <section class="panel">
         <div class="perfil-foto">
           <label class="btn-sec" for="fotoPerfil">Cambiar foto</label>
@@ -2978,7 +2982,16 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           <button type="submit" class="btn-anotar" id="btnGuardarUsuario">Guardar</button>
         </form>
         <p class="estado" id="estadoPerfil" role="status"></p>
-        <div class="campo" style="margin-top:18px">
+    </section>
+        <section class="caja pp-caja" aria-labelledby="tPP">
+          <h3 id="tPP">🌐 Perfil público</h3>
+          <div id="ppCuerpo"></div>
+          <p class="estado" id="ppEstado" role="status"></p>
+        </section>
+    </div>
+    <div class="ep-col">
+    <section class="panel">
+        <div class="campo">
           <label for="tratoSel">Género</label>
           <select id="tratoSel"></select>
         </div>
@@ -3010,11 +3023,6 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           <button type="button" class="btn-anotar" id="btnCopiaAjustes">Guardar copia ahora</button>
           <p class="estado" id="estadoCopiaAj" role="status"></p>
         </section>
-        <section class="caja pp-caja" aria-labelledby="tPP">
-          <h3 id="tPP">🌐 Perfil público</h3>
-          <div id="ppCuerpo"></div>
-          <p class="estado" id="ppEstado" role="status"></p>
-        </section>
         <section class="caja ep-acerca" aria-labelledby="tAcerca">
           <h3 id="tAcerca">ℹ️ Acerca de</h3>
           <p class="nota"><b>Créditos</b></p>
@@ -3022,6 +3030,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           <p class="nota">Avatares nuevos (en prueba): hombre a partir de «<a href="https://sketchfab.com/models/c3f13a4baa2f4ea5a0a88d29e7fa1779" target="_blank" rel="noopener">Anatomy study 2.0 Basemesh Human Male Body</a>» de varvarwork y mujer a partir de un modelo de <a href="https://sketchfab.com/ren752" target="_blank" rel="noopener">ren752</a> (Sketchfab), bajo licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificados para LODE: malla, cabeza sin rostro, ropa, zonas musculares y pose.</p>
           <p class="nota">Animaciones de los ejercicios: Mixamo (Adobe) y animaciones propias de LODE. La caminata parte de capturas de movimiento de la base de datos de la Universidad Carnegie Mellon (<a href="http://mocap.cs.cmu.edu" target="_blank" rel="noopener">mocap.cs.cmu.edu</a>), creada con fondos de la NSF (EIA-0196217). Vista 3D hecha con three.js.</p>
         </section>
+    </div>
   </div>
 </div>
 <div class="pc-logo" aria-hidden="true"><img src="logo-letras-o.webp" alt=""></div>
