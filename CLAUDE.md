@@ -46,7 +46,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- v263 (rama `claude/avatar4-prueba`, sin publicar): peso y ⚙ de la animación mucho más pequeños y discretos; la técnica sin fondo oscuro.
+- v263 (rama `claude/avatar4-prueba`, sin publicar): peso y ⚙ de la animación mucho más pequeños y discretos; la técnica sin fondo oscuro; «Toca las placas» sale una sola vez por equipo.
 - v262 (publicada): gimnasio con más de 30 máquinas distintas (solo el creador), **cualquier peso es posible** (placa o disco a medida), botón «Peso personalizado» y sin el aviso rojo (para todos). Ver «v262» en la sección 4.
 - v261 (publicada): caminata natural (captura de movimiento), media vuelta al cambiar de ejercicio en pleno camino, hombros, codos y glúteos sin deformarse, cuerpo con sus músculos definidos y cada cabeza muscular iluminada, y el gimnasio siempre de fondo. **Solo para el creador** (ver «v261» en la sección 4).
 - v260 (rama `claude/avatar4-prueba`): avatares nuevos (hombre y mujer), gimnasio 3D con caminata entre ejercicios y equipo rediseñado, **solo para el creador** (ver «v260» en la sección 4).
@@ -176,6 +176,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 **v263 (`claude/avatar4-prueba`): interfaz más limpia sobre el avatar.** Pendiente del permiso de Alejandro para publicarla.
 - **Peso (`.e3d-etiqueta`) y ⚙ (`.e3d-aj-btn`)**: 20 y 24 px de alto (antes 38), letra gris pequeña y fondo tenue, sin cristal ni borde. La zona que se toca es mayor de lo que se ve: un borde transparente de 10 px (`background: … padding-box`). Por eso `margenes3d()` descuenta `clientTop`.
 - **Técnica (`.e3d-tecnica`)**: solo el texto flotante, sin el degradado negro de detrás. No volver a ponerlo.
+- **«Toca las placas / la barra / los discos / el disco / la mancuerna»** (`#pesoPista`, `moverPista`, `guardarPista` en `index.html`): sale **una sola vez por tipo de equipo**. Se quita para siempre al abrir el peso, de cualquier forma. Si no se toca, se queda en ese ejercicio de ese entreno y no sale en los siguientes. Se guarda en `lode.pistaPeso` (`1` = usada; `sesión|ejercicio` = dónde salió, tras 2,5 s a la vista). Quien ya la había usado tres veces (`lode.pesoTocado`, hasta la v262) no la vuelve a ver.
 - Los motores 3D no cambian (siguen con `m262`).
 
 

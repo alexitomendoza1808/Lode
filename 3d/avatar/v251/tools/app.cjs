@@ -23,7 +23,7 @@ const EJ = (process.env.EJ || 'Press de banca|barra,Jalón al pecho|polea,Sentad
   const foto = async (n) => { await pag.screenshot({ path: `${S}/app/${tag}_${n}.png` }); };
   const est = () => pag.evaluate(() => { const m = window.__escena3d, d = m && m._dbg; return { clip: d && d.act && d.act.cfg.clip, viaje: d && d.viaje ? +d.viaje.t.toFixed(2) + '/' + (d.viaje.T || 0).toFixed(2) : null, carga: m && m.estado && m.estado() ? m.estado().etiqueta : null, panel: !document.getElementById('e3dPanel').hidden || undefined }; });
   for (const g of guion) {
-    const [op, ...ar] = g.split(':'), a = ar.join(':').replace(/_/g, ' ');
+    const [op, ...ar] = g.split(':'), a = op === 'js' ? ar.join(':') : ar.join(':').replace(/_/g, ' '); // en js el espacio se escribe /**/
     try {
       if (op === 'toca' || op === 'clic' || op === 'js') { /* «~» = espacio */ }
       if (op === 'reanudar') { await pag.evaluate(() => { document.getElementById('tabEntrenar').click(); const b = document.getElementById('btnReanudar'); if (!b.disabled) b.click(); }); await listo(); }
@@ -32,6 +32,8 @@ const EJ = (process.env.EJ || 'Press de banca|barra,Jalón al pecho|polea,Sentad
       else if (op === 'clic') await pag.evaluate((q) => { const x = document.querySelector(q); if (!x) throw new Error('no está ' + q); x.click(); }, a);
       else if (op === 'tecla') for (const k of a.split(' ')) { await pag.keyboard.press(k); await pag.waitForTimeout(150); }
       else if (op === 'toca') await pag.locator(a).first().click({ timeout: 5000 });
+      else if (op === 'dedo') { const p = await pag.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, a); if (W < 700) await pag.touchscreen.tap(...p); else await pag.mouse.click(...p); } // toque real en su posición de ese momento (aunque se mueva)
+      else if (op === 'recarga') { await pag.reload(); await pag.waitForTimeout(3000); }
       else if (op === 'espera') await new Promise((r) => setTimeout(r, +a * 1000));
       else if (op === 'fin') { const t0 = Date.now(); while (Date.now() - t0 < 120000 && await pag.evaluate(() => !!window.__escena3d._dbg.viaje)) await pag.waitForTimeout(300); }
       else if (op === 'listo') await listo();

@@ -7502,9 +7502,25 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      donde se escribe. Poleas y máquinas: eliges la placa de la pila (tocando o arrastrando). El cambio vale para todas las
      series que faltan o para una sola. Sin 3D (o con peso corporal) sale el mismo recuadro, sin acercamiento.
      ==================================================================== */
-  const K_PISTA = 'lode.pesoTocado';
   const px = { on: false, pila: false, alc: 'todas', nota: '', dedo: null, paso: 0 };
-  let pistaVeces = +(localStorage.getItem(K_PISTA) || 0);
+  /* v263 · «Toca las placas»: sale una sola vez por tipo de equipo. Se quita para siempre al abrir el peso; si no se toca, se queda
+     en ese ejercicio y ya no vuelve en los siguientes. pistas[tipo] = 1 (ya se usó) o «sesión|ejercicio» (dónde salió) */
+  const K_PISTA = 'lode.pistaPeso', PISTAS = { placas: 'Toca las placas', barra: 'Toca la barra', discos: 'Toca los discos', disco: 'Toca el disco', mancuerna: 'Toca la mancuerna' };
+  let pistas = {}, pistaVista = { k: '', t: 0 };
+  try {
+    pistas = JSON.parse(localStorage.getItem(K_PISTA) || 'null') || {};
+    if (+localStorage.getItem('lode.pesoTocado') >= 3) Object.keys(PISTAS).forEach((k) => { pistas[k] = 1; }); // hasta la v262: quien ya la usó tres veces no la vuelve a ver
+  } catch (e) { pistas = {}; }
+  let quedaPista = Object.keys(PISTAS).some((k) => pistas[k] !== 1);
+  function guardarPista(k, v) {
+    if (!k || pistas[k] === 1 || pistas[k] === v) return;
+    pistas[k] = v; quedaPista = Object.keys(PISTAS).some((x) => pistas[x] !== 1);
+    try { localStorage.setItem(K_PISTA, JSON.stringify(pistas)); } catch (e) { /* nada */ }
+  }
+  function tipoPista() {
+    const e3 = motor3d && motor3d.listo ? motor3d.estado() : null, eq = e3 && e3.equipo;
+    return !eq || vivo.eq === 'corporal' ? '' : eq === 'pila' ? 'placas' : eq === 'barra' ? (vivo.eq === 'barra' || vivo.eq === 'smith' ? 'barra' : 'discos') : eq === 'disco' ? 'disco' : 'mancuerna';
+  }
   const pesoPend = () => (vivo.filas[vivo.idx] || []).filter((f) => !f.rec);
   const pesoFilas = () => (px.alc === 'todas' ? pesoPend() : [vivo.filas[vivo.idx][px.alc]].filter(Boolean));
   const pasoPila = () => { const f = pesoFilas()[0]; return pasoDe(unidadDe(vivo.ej.nombre), f ? numero(f.peso) : 0); };
@@ -7533,7 +7549,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     actualizarSvgVivo();
     if (px.pila) { if (PC.matches) $('pvListo').focus({ preventScroll: true }); } else escribirPeso();
     margenesPeso();
-    if (pistaVeces < 3) { pistaVeces++; try { localStorage.setItem(K_PISTA, pistaVeces); } catch (err) { /* nada */ } }
+    if (zoom) guardarPista(tipoPista(), 1); // ya sabe cambiarlo: el texto no vuelve a salir en este equipo
   }
   function escribirPeso() { // el teclado propio escribe en el recuadro flotante
     const inp = $('pvValor'); inp.dataset.k = 'peso'; inp.dataset.i = vivo.filas[vivo.idx].indexOf(pesoFilas()[0]);
@@ -7671,14 +7687,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   });
   $('estEscena').addEventListener('click', (e) => { if (e.target.closest('.e3d-etiqueta')) abrirPeso(); });
   $('pesoPista').addEventListener('click', () => abrirPeso());
-  // la pista sigue al equipo mientras se mueve; desaparece cuando ya la has usado tres veces
+  // la pista sigue al equipo mientras se mueve; sale una sola vez por tipo de equipo (ver guardarPista)
   let pistaTope = 1e4; // v260: la pista no baja hasta la etiqueta del peso ni los ejercicios (pila casi en el suelo)
   function moverPista() {
-    const b = $('pesoPista'), ver = pistaVeces < 3 && estudioMontado && !px.on && !tc.inp && !!motor3d && motor3d.listo && !!vivo && vivo.eq !== 'corporal' && pesoPend().length > 0;
-    const a = ver && motor3d.peso ? motor3d.peso.ancla() : null;
+    const b = $('pesoPista'), ver = quedaPista && estudioMontado && !px.on && !tc.inp && !!motor3d && motor3d.listo && !!vivo && vivo.eq !== 'corporal' && pesoPend().length > 0;
+    let a = ver && motor3d.peso ? motor3d.peso.ancla() : null;
+    const tipo = a ? tipoPista() : '', aqui = tipo ? (vivo.sesion || '') + '|' + vivo.ej.nombre : '';
+    if (!tipo || (pistas[tipo] && pistas[tipo] !== aqui)) a = null;
     if (b.hidden !== !a) b.hidden = !a;
-    if (!a) return;
-    const eq = motor3d.estado().equipo, txt = eq === 'pila' ? 'Toca las placas' : eq === 'barra' ? (vivo.eq === 'barra' || vivo.eq === 'smith' ? 'Toca la barra' : 'Toca los discos') : eq === 'disco' ? 'Toca el disco' : 'Toca la mancuerna';
+    if (!a) { pistaVista.k = ''; return; }
+    if (pistaVista.k !== tipo + aqui) pistaVista = { k: tipo + aqui, t: performance.now() };
+    else if (!pistas[tipo] && !(estK > .35) && performance.now() - pistaVista.t > 2500) guardarPista(tipo, aqui); // ya se vio: no sale en otros ejercicios
+    const txt = PISTAS[tipo];
     if (b.lastChild.textContent !== txt) { b.lastChild.textContent = txt; b.setAttribute('aria-label', txt + ' para cambiar el peso'); }
     const W = $('e3dEscenario').clientWidth, izq = a.x > W - 150;
     b.classList.toggle('izq', izq);
