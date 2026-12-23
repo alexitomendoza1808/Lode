@@ -2882,6 +2882,27 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
 .ing-cuerpo details{margin-top:18px;font-size:.92rem;color:rgba(235,238,250,.8)}.ing-cuerpo summary{cursor:pointer}
 .ing-pasos{margin:14px 0 20px;padding-left:22px;line-height:1.5;font-size:.95rem}.ing-pasos li{margin:0 0 8px}
 .ing-caja .estado{margin:0}
+/* v268 · mudanza a la dirección nueva */
+.mud-pasos{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.mud-paso{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 12px;padding:14px 14px 14px 12px;border-radius:20px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.mud-n{grid-row:1/span 3;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;font:650 .86rem/1 -apple-system,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.14)}
+.mud-paso.ok .mud-n{color:#06240f;background:#4be38a}
+.mud-paso h3{margin:3px 0 0;font:600 1.02rem/1.25 -apple-system,system-ui,sans-serif;letter-spacing:-.01em;text-transform:none;color:#fff}
+.mud-paso p{margin:2px 0 0;font:400 .88rem/1.4 -apple-system,system-ui,sans-serif;color:rgba(235,238,250,.74)}
+.mud-paso p.mal{color:#ffb3b8}.mud-paso.ok p:not(.mal){color:rgba(190,245,210,.9)}
+.mud-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mud-b button,.mud-b a{flex:1 1 auto;min-height:44px;display:grid;place-items:center;box-sizing:border-box;padding:0 16px;border:0;border-radius:999px;color:#fff;text-decoration:none;font:600 .92rem -apple-system,system-ui,sans-serif;background:rgba(255,255,255,.14);cursor:pointer}
+.mud-b .mud-pr{color:#0b0b0f;background:linear-gradient(#fff,#dfe3ee)}.mud-b [disabled],.mud-b [aria-disabled=true]{opacity:.42}
+.mud-cod{display:block;margin-top:10px;padding:10px 12px;border-radius:12px;font:600 .92rem ui-monospace,Menlo,monospace;letter-spacing:.02em;color:#fff;background:rgba(0,0,0,.35);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.mud-pie{margin:14px 2px 0;font:400 .84rem/1.45 -apple-system,system-ui,sans-serif;color:rgba(235,238,250,.62)}
+#mudanza .ing-caja{outline:0;padding:28px 26px 18px;width:min(100%,460px)}#mudanza h2{font-size:1.8rem;margin:0 50px 8px 0}#mudanza .ing-intro{margin-bottom:16px;font-size:.94rem}#mudanza .ing-sec{margin-top:8px}#mudanza .mud-pie{margin-top:12px}
+.mud-dir{font-weight:600;color:#fff;white-space:nowrap}
+@media (max-width:480px){#mudanza .ing-caja{padding:26px 18px 16px;border-radius:30px}}
+html body:not(#_):not(#__) .mud-tarj{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 14px;width:100%;box-sizing:border-box;margin:16px 0;padding:16px 18px;border:0;border-radius:24px;text-align:left;color:#fff;cursor:pointer;background:radial-gradient(80% 120% at 0 0,rgba(47,110,255,.32),transparent 70%),rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.3)}
+html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
+.mud-tarj strong{display:block;font:600 1.02rem/1.25 -apple-system,system-ui,sans-serif;letter-spacing:-.01em;color:#fff}
+.mud-tarj small{display:block;margin-top:3px;font:400 .86rem/1.35 -apple-system,system-ui,sans-serif;color:rgba(235,238,250,.74)}
+.mud-tarj svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
 </style>
 </head>
 <body>
@@ -2978,6 +2999,9 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
 
   <div class="ingreso" id="ingreso" role="dialog" aria-modal="true" aria-labelledby="ingresoTit" hidden>
     <div class="ing-caja"><button type="button" class="ing-x" id="ingresoCerrar" aria-label="Cerrar">✕</button><h2 id="ingresoTit">Inicia sesión</h2><div class="ing-cuerpo" id="ingresoCuerpo"></div></div>
+  </div>
+  <div class="ingreso" id="mudanza" role="dialog" aria-modal="true" aria-labelledby="mudTit" hidden>
+    <div class="ing-caja" tabindex="-1"><button type="button" class="ing-x" id="mudCerrar" aria-label="Cerrar">✕</button><h2 id="mudTit"></h2><div class="ing-cuerpo" id="mudCuerpo"></div></div>
   </div>
   <div class="ep-pantalla" id="editarPerfil" role="dialog" aria-modal="true" aria-labelledby="epTitulo" hidden>
   <header class="ep-cab">
@@ -3109,6 +3133,8 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           <div class="avatar-ini" id="inicioAvatar" aria-hidden="true"></div>
         </div>
       </div>
+
+      <button type="button" class="mud-tarj" id="yaUsaba" aria-haspopup="dialog" hidden><span><strong>¿Ya usabas LODE?</strong><small>Trae aquí tus entrenos, rutinas y perfil</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
 
       <div id="inicioActiva" class="vidrio v-activa" hidden>
         <p class="activa-kicker"><span class="punto-vivo"></span>ENTRENO EN CURSO</p>
@@ -3346,7 +3372,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
       <div class="peso-vivo" id="pesoVivo" role="dialog" aria-label="Cambiar el peso" hidden>
         <div class="pv-series" id="pvSeries" role="group" aria-label="Series que cambian"></div>
         <div class="pv-caja" id="pvCaja">
-          <div class="pv-linea"><input id="pvValor" class="pv-valor" type="text" readonly inputmode="none" autocomplete="off" aria-label="Peso" placeholder="0"><span class="pv-ud" id="pvUd"></span><button type="button" class="pv-listo" id="pvListo" aria-label="Listo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+          <div class="pv-linea"><span class="pv-num"><i class="pv-copia" id="pvCopia" aria-hidden="true">0</i><input id="pvValor" class="pv-valor" type="text" readonly inputmode="none" autocomplete="off" aria-label="Peso" placeholder="0"></span><span class="pv-ud" id="pvUd"></span><button type="button" class="pv-listo" id="pvListo" aria-label="Listo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
           <p class="pv-det" id="pvDet" role="status"></p>
           <div class="pv-paso" id="pvPaso" role="group" aria-label="Peso de cada placa"></div>
           <button type="button" class="pv-otro" id="pvOtro"></button>
@@ -3455,6 +3481,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
             <button type="button" id="pfEditar">Editar perfil</button>
           </div>
         </section>
+        <button type="button" class="mud-tarj" id="mudTarjeta" aria-haspopup="dialog" hidden><span><strong>LODE tiene dirección nueva</strong><small>Pásate a lode-fit.github.io con todos tus datos</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="rango-card" id="rangoCard">
           <div class="rg-cab"><span class="rango-etq">Rango</span><span class="rg-sig" id="rgSig"></span></div>
           <div class="rg-num" aria-hidden="true"><span class="rg-dig" id="rgDig"><i>0</i><i>0</i><b>0</b></span><span class="rg-ud">%</span></div>
@@ -7640,6 +7667,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (c.tipo === 'pila') txt = !c.sel && !c.extra ? 'Toca una placa o arrastra' : [c.sel ? c.sel + (c.sel === 1 ? ' placa de ' : ' placas de ') + ancho(c.paso) : '', c.extra ? 'una de ' + ancho(c.extra) : ''].filter(Boolean).join(' + ');
     else if (c.tipo === 'barra') txt = c.discos.length ? 'Por lado: ' + c.discos.map((k) => fmtP.format(k)).join(' + ') + ' ' + u : c.etiqueta;
     d.textContent = px.nota || txt;
+    $('pvCopia').textContent = $('pvValor').value || '0'; // v268: el campo mide lo que su número, así nunca se corta
     d.classList.toggle('aviso', !!px.nota && px.nota !== PISTA_PESO);
   }
   function cambiarPeso(txt, ya) {
@@ -10643,7 +10671,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) pedirPersistencia();
   pintarCopia();
-  $('btnImportar').addEventListener('click', () => $('archivoCopia').click());
+  var copiaDesdeIngreso = false; // v268: la copia se eligió desde «¿Ya usabas LODE?»
+  $('btnImportar').addEventListener('click', () => { copiaDesdeIngreso = false; $('archivoCopia').click(); });
   $('archivoCopia').addEventListener('change', async () => {
     const f = $('archivoCopia').files[0];
     $('archivoCopia').value = '';
@@ -10699,8 +10728,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         } catch (err) { msgPP = ' No pude recuperar el perfil @' + (cp.usuario || '') + ': ' + err.message; }
       }
       estado('estadoCopia', 'Copia restaurada: ' + nr + ' registros y ' + nrut + ' rutinas nuevas añadidas.' + msgPP, 'bien');
+      if (copiaDesdeIngreso) { copiaDesdeIngreso = false; cerrarIngreso(); pintarInicio(); aviso('Copia restaurada: ' + nr + ' registros y ' + nrut + ' rutinas ✓'); }
     } catch (e) {
       estado('estadoCopia', 'No se pudo leer el archivo: ¿es una copia de LODE?', 'mal');
+      if (copiaDesdeIngreso) { copiaDesdeIngreso = false; aviso('No se pudo leer el archivo: ¿es una copia de LODE?'); }
     }
   });
 
@@ -11048,6 +11079,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     // el entreno en curso se ofrece siempre en Inicio: tanto si la sesión sigue abierta en memoria (la app volvió del segundo plano) como si solo está guardada
     const a = (vivo && $('vivoResumen').hidden ? { sesion: vivo.sesion, nombre: vivo.nombre } : null) || leerActiva();
     $('inicioActiva').hidden = !a;
+    $('yaUsaba').hidden = !esDireccionNueva() || !!pp || registros.length > 0 || !!a; // v268: recién instalada desde la dirección nueva
     $('btnInicioRutinas').hidden = !!a; // v240: con un entreno en curso solo queda «Desliza para continuar» y se ve el título completo
     if (a) {
       const n = registros.filter((r) => r.sesion === a.sesion).length;
@@ -11861,7 +11893,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v267'; // igual que APP en sw.js
+  const VERSION_APP = 'v268'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -14676,7 +14708,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function cerrarIngreso() { $('ingreso').hidden = true; document.body.classList.remove('con-hoja'); }
   function abrirIngreso() { pintarIngreso(); $('ingreso').hidden = false; document.body.classList.add('con-hoja'); const i = $('ingreso').querySelector('input, .ing-cuerpo button'); if (i) i.focus(); }
-  const PASOS_TEL = ['Abre LODE en tu teléfono.', 'Entra en Perfil → Editar perfil y baja a «Perfil público».', 'Enciende «Usar mi cuenta en otros dispositivos».'];
+  const PASOS_TEL = [PC.matches ? 'Abre LODE en tu teléfono.' : 'Abre la LODE que ya tenías.', 'Entra en Perfil → Editar perfil y baja a «Perfil público».', 'Enciende «Usar mi cuenta en otros dispositivos».'];
   function pasos(lista) { const o = el('ol', null, 'ing-pasos'); lista.forEach((x) => o.append(el('li', x))); return o; }
   function pintarIngreso() {
     const c = $('ingresoCuerpo'); c.textContent = '';
@@ -14697,6 +14729,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       });
       const d = el('details'); d.append(el('summary', '¿Dónde está mi código?'), pasos([PASOS_TEL[0], 'Entra en Perfil → Editar perfil y baja a «Perfil público».', 'Abre «Código de recuperación» y escríbelo aquí. No lo compartas con nadie.']));
       c.append(f, d);
+      const rc = el('button', 'No tengo usuario: restaurar una copia', 'ing-sec'); rc.type = 'button'; // v268: el archivo de «Descargar copia»
+      rc.addEventListener('click', () => { copiaDesdeIngreso = true; $('archivoCopia').click(); });
+      c.append(rc);
       return;
     }
     $('ingresoTit').textContent = '@' + pp.usuario;
@@ -14817,15 +14852,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (!await confirmar('¿Desactivar las notificaciones? Ya no te llegarán avisos de LODE.', 'Desactivar')) return;
     const b = $('btnAvisos');
     b.disabled = true;
+    await bajaAvisos();
+    b.disabled = false;
+    aviso('Notificaciones desactivadas');
+  });
+  async function bajaAvisos() {
     try {
       const sub = await suscripcion(false);
       if (sub) { await llamarAvisos('/baja', { sub: { endpoint: sub.endpoint } }).catch(() => {}); await sub.unsubscribe(); }
     } catch (e) { /* se da de baja igualmente */ }
-    b.disabled = false;
-    c.on = false;
+    const c = confAvisos(); c.on = false;
     guardarConfAvisos(c);
-    aviso('Notificaciones desactivadas');
-  });
+  }
   pintarAvisos();
   programarAvisos();
 
@@ -14834,6 +14872,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function preguntarAvisos() {
     try { if (localStorage.getItem(K_PREGUNTA)) return; } catch (e) { return; }
     if (confAvisos().on || problemaAvisos() || Notification.permission !== 'default' || vivo) return;
+    if (esDireccionVieja() && !leer(K_MUD, {}).hecho) return; // v268: primero la mudanza; se activan en la nueva
     const pa = $('preguntaAvisos');
     pa.hidden = false; void pa.offsetWidth; pa.classList.add('abierta');
     const cerrar = () => {
@@ -14851,6 +14890,102 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   if (document.getElementById('bienvenida')) window.addEventListener('lode-entrando', () => setTimeout(preguntarAvisos, 1500), { once: true });
   else setTimeout(preguntarAvisos, 1500);
+
+  /* ====================================================================
+     v268 · MUDANZA A LA DIRECCIÓN NUEVA
+     La app está en dos direcciones (la de siempre lleva el nombre de una persona) y cada una guarda lo suyo en el teléfono: lo de
+     una no aparece en la otra. En la de siempre, este aviso guarda los datos en la cuenta (o en una copia, si no hay usuario), da el
+     código y abre la nueva. En la nueva, «¿Ya usabas LODE?» (Inicio) abre el ingreso. Sin borrar nada en ningún lado.
+     K_MUD = { hasta: no volver a salir antes de, abierta: cuándo abrió la nueva, hecho: cuándo dijo que ya se pasó }
+     ==================================================================== */
+  function esDireccionNueva() { return location.hostname === 'lode-fit.github.io'; }
+  function esDireccionVieja() { return /\.github\.io$/.test(location.hostname) && !esDireccionNueva(); }
+  var K_MUD = 'lode.mudanza', DIR_NUEVA = 'https://lode-fit.github.io/', mud = { ok: false, cod: false, ver: false, copia: false, msg: '', va: false };
+  function cerrarMudanza(pospone) {
+    if ($('mudanza').hidden) return;
+    $('mudanza').hidden = true; document.body.classList.remove('con-hoja');
+    if (pospone) escribir(K_MUD, Object.assign({}, leer(K_MUD, {}), { hasta: Date.now() + 3 * 864e5 }));
+  }
+  function abrirMudanza() { if (vivo) return; pintarMudanza(); $('mudanza').hidden = false; document.body.classList.add('con-hoja'); $('mudCuerpo').parentNode.focus({ preventScroll: true }); }
+  function pintarMudanza() {
+    const c = $('mudCuerpo'), st = leer(K_MUD, {}), datos = registros.length > 0 || rutinas.length > 0 || Object.keys(comidas).length > 0;
+    c.textContent = ''; $('mudTarjeta').hidden = !esDireccionVieja();
+    const parrafo = (a, b) => { const p = el('p', a, 'ing-intro'); p.append(el('b', 'lode-fit.github.io', 'mud-dir'), b); return p; };
+    const boton = (t, fn, k) => { const b = el('button', t, k || ''); b.type = 'button'; b.addEventListener('click', fn); return b; };
+    const enlace = (t, listo) => {
+      const a = el('a', t, 'mud-pr'); a.href = DIR_NUEVA + (PC.matches ? '' : 'instalar.html'); a.target = '_blank'; a.rel = 'noopener'; if (!listo) a.setAttribute('aria-disabled', 'true');
+      a.addEventListener('click', (e) => { if (!listo) { e.preventDefault(); aviso('Primero guarda tus datos (paso 1)'); return; } escribir(K_MUD, Object.assign({}, leer(K_MUD, {}), { abierta: Date.now() })); setTimeout(pintarMudanza, 600); });
+      return a;
+    };
+    if (st.hecho) {
+      $('mudTit').textContent = 'Ya te pasaste';
+      c.append(parrafo('Usa LODE desde ', '. Esta ya no te manda notificaciones' + (PC.matches ? '.' : ': puedes borrarla de tu pantalla de inicio cuando quieras.')),
+        boton('Cerrar', () => cerrarMudanza(), 'ing-entrar'), boton('Ver los pasos otra vez', () => { escribir(K_MUD, { abierta: st.abierta }); pintarMudanza(); }, 'ing-sec'));
+      return;
+    }
+    if (!pp && !datos) { // aquí no hay nada que llevarse
+      $('mudTit').textContent = 'LODE tiene dirección nueva';
+      const f = el('div', null, 'mud-b'); f.append(enlace('Abrir la LODE nueva', true));
+      c.append(parrafo('Es la misma app, ahora en ', '. Esta dirección es la de antes.'), f, boton('Seguir aquí', () => cerrarMudanza(true), 'ing-sec'));
+      return;
+    }
+    $('mudTit').textContent = 'LODE se muda';
+    c.append(parrafo('La app tiene dirección nueva: ', '. Es la misma, y puedes llevarte todos tus datos.'));
+    const ol = el('ol', null, 'mud-pasos'); let n = 0;
+    const paso = (tit, txt, hecho, botones, extra, mal) => {
+      const li = el('li', null, 'mud-paso' + (hecho ? ' ok' : '')), num = el('span', hecho ? '✓' : String(++n), 'mud-n'); if (hecho) n++;
+      num.setAttribute('aria-hidden', 'true');
+      const d = el('div'); d.append(el('h3', tit), el('p', txt, mal ? 'mal' : ''));
+      if (extra) d.append(extra);
+      if (botones.length) { const f = el('div', null, 'mud-b'); f.append(...botones); d.append(f); }
+      li.append(num, d); ol.append(li);
+    };
+    const entrenos = entrenamientosTotales(), cuenta = (k, uno, var_) => k + ' ' + (k === 1 ? uno : var_);
+    const listo = pp ? mud.ok : mud.copia;
+    if (pp) {
+      const b = boton(mud.va ? 'Guardando…' : mud.msg ? 'Intentar de nuevo' : 'Guardar mis datos', guardarMudanza, 'mud-pr'); b.disabled = mud.va;
+      paso('Guarda tus datos', mud.ok ? 'Guardados en tu cuenta: ' + cuenta(entrenos, 'entreno', 'entrenos') + (rutinas.length ? ' y ' + cuenta(rutinas.length, 'rutina', 'rutinas') : '') + '.' : mud.msg || 'Se guardan cifrados en tu cuenta @' + pp.usuario + '.', mud.ok, mud.ok ? [] : [b], null, !mud.ok && !!mud.msg);
+      const cod = mud.ver ? el('code', pp.codigo, 'mud-cod') : null;
+      paso('Copia tu código', 'La app nueva te lo pide para abrir tu cuenta. No se lo des a nadie.', mud.cod, [
+        boton(mud.cod ? 'Copiar otra vez' : 'Copiar mi código', async () => { try { await navigator.clipboard.writeText(pp.codigo); mud.cod = true; aviso('Código copiado ✓'); } catch (e) { mud.ver = true; aviso('Cópialo a mano'); } pintarMudanza(); }, mud.ok && !mud.cod ? 'mud-pr' : ''),
+        boton(mud.ver ? 'Ocultar' : 'Ver', () => { mud.ver = !mud.ver; pintarMudanza(); })], cod);
+    } else {
+      paso('Guarda una copia', mud.copia ? 'Copia guardada: ' + cuenta(entrenos, 'entreno', 'entrenos') + (rutinas.length ? ' y ' + cuenta(rutinas.length, 'rutina', 'rutinas') : '') + '.' : 'Es un archivo con todos tus datos.' + (esIOS() ? ' Elige «Guardar en Archivos».' : ''), mud.copia,
+        mud.copia ? [] : [boton('Guardar mi copia', async () => { if (await guardarCopia('')) { mud.copia = true; pintarMudanza(); } else aviso('No se guardó la copia'); }, 'mud-pr')]);
+    }
+    paso(PC.matches ? 'Entra en la nueva' : 'Instala la nueva', (PC.matches ? 'Ábrela, toca' : 'Ábrela desde tu pantalla de inicio, toca') + ' «¿Ya usabas LODE?» y ' + (pp ? 'entra con @' + pp.usuario + ' y tu código.' : 'restaura tu copia.') + (esIOS() ? ' ¿No se instala? Toca la brújula para abrir Safari.' : ''), false, [enlace('Abrir la LODE nueva', listo)]);
+    c.append(ol, el('p', 'No borres esta app hasta ver tus entrenos en la nueva.', 'mud-pie'));
+    if (st.abierta) c.append(boton('Ya veo mis datos en la nueva', async () => {
+      cerrarMudanza(); // la pregunta va por debajo de esta ventana
+      const si = await confirmar('¿Ya comprobaste que tus entrenos están en la app nueva? Aquí se apagan las notificaciones para que no te lleguen dos veces. No se borra nada.', 'Sí, ya están');
+      if (si) { if (confAvisos().on) await bajaAvisos(); escribir(K_MUD, Object.assign({}, leer(K_MUD, {}), { hecho: Date.now() })); }
+      abrirMudanza();
+    }, 'ing-sec'));
+    else c.append(boton('Ahora no', () => cerrarMudanza(true), 'ing-sec'));
+  }
+  async function guardarMudanza() { // enciende la cuenta en varios dispositivos y comprueba que los datos quedaron arriba
+    if (mud.va) return;
+    mud.va = true; mud.msg = ''; pintarMudanza();
+    pp.multi = true; delete pp.espera; guardarPP(); pintarCuenta();
+    let ok = false;
+    try { ok = await ctaSincronizar(); } catch (e) { /* se explica abajo */ }
+    mud.va = false; mud.ok = ok === true && !CTA.error;
+    if (!mud.ok) mud.msg = CTA.error || 'No se pudieron guardar. Revisa tu conexión e inténtalo de nuevo.';
+    pintarPerfilPublico(); pintarMudanza();
+  }
+  $('mudCerrar').addEventListener('click', () => cerrarMudanza(true));
+  $('mudanza').addEventListener('click', (e) => { if (e.target === $('mudanza')) cerrarMudanza(true); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('mudanza').hidden && $('dialogo').hidden) cerrarMudanza(true); });
+  $('mudTarjeta').addEventListener('click', abrirMudanza);
+  $('yaUsaba').addEventListener('click', abrirIngreso);
+  $('mudTarjeta').hidden = !esDireccionVieja();
+  function ofrecerMudanza() {
+    const st = leer(K_MUD, {});
+    if (!esDireccionVieja() || st.hecho || vivo || leerActiva() || Date.now() < (st.hasta || 0) || document.body.classList.contains('con-hoja') || !$('preguntaAvisos').hidden || !$('editarPerfil').hidden) return;
+    abrirMudanza();
+  }
+  if (document.getElementById('bienvenida')) window.addEventListener('lode-entrando', () => setTimeout(ofrecerMudanza, 1800), { once: true });
+  else setTimeout(ofrecerMudanza, 1800);
 
   /* ---------- Mi semana y tus frases ---------- */
   var ORDEN_SEMANA = [1, 2, 3, 4, 5, 6, 0];

@@ -1,6 +1,6 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v267';
+const APP = 'lode-app-v268';
 const MEDIOS = 'lode-medios-v1';
 const ARCHIVOS_APP = ['./', './index.html', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
 const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './pie.jpg', './liquida-h.jpg', './logo-lode-o.webp', './logo-letras-o.webp', './mapa-hombre.webp', './mapa-mujer.webp', './assets/3d/mapa_hombre_luz3.webp', './assets/3d/mapa_mujer_luz3.webp', './assets/3d/mapa_hombre_zonas.png', './assets/3d/mapa_mujer_zonas.png', './archivo-ancha.woff2', './montserrat.woff2', './unbounded-800.woff2', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema4-plata.webp', './gema4-oro.webp', './gema4-diamante.webp',
