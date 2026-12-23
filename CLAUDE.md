@@ -46,7 +46,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- v264 (rama `claude/avatar4-prueba`, sin publicar): «Nombre y apellido» (`#uNombre`, editar perfil) sale vacío, sin nombre de ejemplo (pedido de Alejandro). En «Editar perfil», el recuadro «Perfil público» va justo debajo del registro (nombre, usuario y Guardar); género, objetivo, descanso y avisos pasan a su propio recuadro, después. En computadora son dos columnas (`.ep-col`).
+- v264 (rama `claude/avatar4-prueba`, sin publicar): «Nombre y apellido» (`#uNombre`, editar perfil) sale vacío, sin nombre de ejemplo (pedido de Alejandro). En «Editar perfil», el recuadro «Perfil público» va justo debajo del registro (nombre, usuario y Guardar); género, objetivo, descanso y avisos pasan a su propio recuadro, después. En computadora son dos columnas (`.ep-col`). «Acerca de» pasa a ser una línea plegada, «Créditos» (`.ep-creditos`).
 - v263 (publicada): peso y ⚙ de la animación mucho más pequeños y discretos; la técnica sin fondo oscuro; «Toca las placas» sale una sola vez por equipo.
 - v262 (publicada): gimnasio con más de 30 máquinas distintas (solo el creador), **cualquier peso es posible** (placa o disco a medida), botón «Peso personalizado» y sin el aviso rojo (para todos). Ver «v262» en la sección 4.
 - v261 (publicada): caminata natural (captura de movimiento), media vuelta al cambiar de ejercicio en pleno camino, hombros, codos y glúteos sin deformarse, cuerpo con sus músculos definidos y cada cabeza muscular iluminada, y el gimnasio siempre de fondo. **Solo para el creador** (ver «v261» en la sección 4).
@@ -170,7 +170,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - `node 3d/preview/grabar.cjs <carpeta> 12 1` graba MP4, GIF y hoja de contacto de cada ejercicio en 4 vistas: lado, frente, atrás y arriba.
 - La galería de revisión es un artifact privado de Claude: «Revisión 3D LODE · ronda 4» (https://claude.ai/artifact/Y9DjpvT5DekW1mTpGifBKX), con numeración 1–174 y una nota por ejercicio corregido.
 
-**Créditos** (en la app: Perfil → Acerca de): «Male Anatomy» de leofinearts, CC BY 4.0, modificado; avatares nuevos: hombre de varvarwork y mujer de ren752 (Sketchfab), CC BY 4.0, modificados. El crédito está en `avatar.config.json` → `credito`.
+**Créditos** (en la app: Editar perfil → «Créditos», línea plegada al final; obligatorios mientras se usen esos modelos): «Male Anatomy» de leofinearts, CC BY 4.0, modificado; avatares nuevos: hombre de varvarwork y mujer de ren752 (Sketchfab), CC BY 4.0, modificados. El crédito está en `avatar.config.json` → `credito`.
 
 ## 4. Estado actual (v263, 23 dic 2026)
 
@@ -189,7 +189,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 - Lo anotado en libras vuelve tal cual al historial (`aLibras`): antes se redondeaba a media libra.
 
 **v261 (`claude/avatar4-prueba`): cuerpo, músculos y caminata de los avatares nuevos** (sigue solo para el creador, `nuevo3d()`). Detalle en `3d/avatar/v251/TRASPASO.md`.
-- **Caminata** (`3d/src/marcha.js`): el paso sale de capturas de movimiento reales (CMU, crédito en Acerca de). Si se cambia de ejercicio mientras camina, el avatar se da la vuelta y va a la máquina nueva desde donde está, las veces que haga falta.
+- **Caminata** (`3d/src/marcha.js`): el paso sale de capturas de movimiento reales (CMU, crédito en «Créditos»). Si se cambia de ejercicio mientras camina, el avatar se da la vuelta y va a la máquina nueva desde donde está, las veces que haga falta.
 - **Articulaciones** (`3d/src/correctivos.js` + `assets/3d/avatar_*.corr.bin`): formas correctivas de hombros, codos, cadera y glúteos según la postura; el hombro sube con el brazo (`biblioteca.js`, `alza`).
 - **Músculos** (`3d/src/materiales.js`): pintura anatómica propia dentro de cada GLB. El músculo trabajado se enciende con sus cabezas, fibras y tendones; el resto del cuerpo queda en gris liso: **nunca se dibujan ahí las divisiones** (Alejandro: parecían venas o grietas), la musculatura se lee solo por su forma con sombra suave. La tela sigue negra.
 - **Gimnasio** siempre visible, también durante el ejercicio.

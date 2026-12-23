@@ -2541,6 +2541,11 @@ button.pl-ed-card:active{transform:scale(.98)}
 .ep-cuerpo{max-width:720px;margin:0 auto;padding:0 16px}
 .ep-cuerpo,.ep-col{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 #editarPerfil .ep-col>.caja{margin-block:0}
+.ep-creditos{padding:2px 14px 0;text-align:center;font-size:.78rem}
+.ep-creditos summary{display:inline-block;list-style:none;padding:12px 18px;color:#7d7d88;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ep-creditos summary::-webkit-details-marker{display:none}
+.ep-creditos .nota{font-size:.74rem;line-height:1.5;color:#7d7d88;text-align:left;margin:0 0 10px}
+#editarPerfil .ep-creditos a{color:inherit;text-decoration:underline}
 body.en-editar{overflow:hidden}
 body.en-editar .tabs{display:none!important}
 /* --- v189 · Entreno en curso flotando encima de las pestañas (cristal líquido como la barra) --- */
@@ -3023,13 +3028,13 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
           <button type="button" class="btn-anotar" id="btnCopiaAjustes">Guardar copia ahora</button>
           <p class="estado" id="estadoCopiaAj" role="status"></p>
         </section>
-        <section class="caja ep-acerca" aria-labelledby="tAcerca">
-          <h3 id="tAcerca">ℹ️ Acerca de</h3>
-          <p class="nota"><b>Créditos</b></p>
+        <!-- v264 · créditos plegados y discretos. No se pueden quitar mientras se usen estos modelos (CC BY 4.0 obliga a nombrar al autor) -->
+        <details class="ep-creditos">
+          <summary>Créditos</summary>
           <p class="nota">Modelo 3D del cuerpo: «<a href="https://sketchfab.com/3d-models/male-anatomy-f894fbc990374e49bf0c055989779b6a" target="_blank" rel="noopener">Male Anatomy</a>» de <a href="https://sketchfab.com/leofinearts" target="_blank" rel="noopener">leofinearts</a>, bajo licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificado para LODE: retopología, cabeza sin rostro, piel, short, zonas musculares y pose.</p>
           <p class="nota">Avatares nuevos (en prueba): hombre a partir de «<a href="https://sketchfab.com/models/c3f13a4baa2f4ea5a0a88d29e7fa1779" target="_blank" rel="noopener">Anatomy study 2.0 Basemesh Human Male Body</a>» de varvarwork y mujer a partir de un modelo de <a href="https://sketchfab.com/ren752" target="_blank" rel="noopener">ren752</a> (Sketchfab), bajo licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificados para LODE: malla, cabeza sin rostro, ropa, zonas musculares y pose.</p>
           <p class="nota">Animaciones de los ejercicios: Mixamo (Adobe) y animaciones propias de LODE. La caminata parte de capturas de movimiento de la base de datos de la Universidad Carnegie Mellon (<a href="http://mocap.cs.cmu.edu" target="_blank" rel="noopener">mocap.cs.cmu.edu</a>), creada con fondos de la NSF (EIA-0196217). Vista 3D hecha con three.js.</p>
-        </section>
+        </details>
     </div>
   </div>
 </div>
