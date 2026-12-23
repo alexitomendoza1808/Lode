@@ -2968,7 +2968,7 @@ html.desplazando body *, html.desplazando body *::before, html.desplazando body 
         <form id="formUsuario" autocomplete="off" style="margin-top:18px">
           <div class="campo">
             <label for="uNombre">Nombre y apellido</label>
-            <input type="text" id="uNombre" maxlength="40" placeholder="Ej. Alejandro Mendoza" autocomplete="name">
+            <input type="text" id="uNombre" maxlength="40" autocomplete="name">
           </div>
           <div class="campo">
             <label for="uUsuario">Nombre de usuario (perfil público)</label>
@@ -11946,7 +11946,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v263'; // igual que APP en sw.js
+  const VERSION_APP = 'v264'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
