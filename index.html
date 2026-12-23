@@ -1781,13 +1781,12 @@
   .est-escena .e3d-tecnica { top: calc(env(safe-area-inset-top, 0px) + 196px); bottom: 64px; }
   body.estudio.tc-abierto .est-slot .e3d-tira { opacity: 0; pointer-events: none; }
   body.estudio.tc-abierto :is(.est-pie, .est-slot .e3d-aj-btn) { opacity: 0; pointer-events: none; }
-  #vistaEntrenar .est-ico, #vistaEntrenar .est-slot .e3d-aj-btn { width: 38px; height: 38px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; flex: none;
+  #vistaEntrenar .est-ico { width: 38px; height: 38px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; flex: none;
     background: rgba(12,13,16,.55); border: 1px solid rgba(255,255,255,.14); color: #e8eaee; box-shadow: 0 0 0 0 rgba(57,255,136,0); transition: box-shadow .2s, border-color .2s; }
-  #vistaEntrenar .est-ico:active, #vistaEntrenar .est-slot .e3d-aj-btn:active { border-color: rgba(57,255,136,.8); box-shadow: 0 0 14px rgba(57,255,136,.45); }
+  #vistaEntrenar .est-ico:active { border-color: rgba(57,255,136,.8); box-shadow: 0 0 14px rgba(57,255,136,.45); }
   #vistaEntrenar .est-ico:disabled { opacity: .3; }
   .est-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .est-ico svg circle { fill: currentColor; stroke: none; }
-  #vistaEntrenar .est-slot .e3d-aj-btn { position: absolute; right: 10px; bottom: 12px; }
   .est-nombre { flex: 1; min-width: 0; text-align: left; padding: 2px 4px; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
   .est-nombre b { display: block; font-size: .9rem; font-weight: 650; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .est-nombre small { font-size: .62rem; letter-spacing: .14em; color: #39ff88; }
@@ -1887,18 +1886,17 @@
   #vistaEntrenar .e3d-mini:active { transform: scale(.94); }
   #vistaEntrenar .e3d-mini.activo { opacity: 1; filter: none; }
   #vistaEntrenar .e3d-mini.activo::before { opacity: 1; }
-  .e3d-etiqueta { position: absolute; left: 14px; bottom: 16px; z-index: 3; pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .3s; max-width: calc(100% - 70px); overflow: hidden; text-overflow: ellipsis;
-    font-family: var(--mono); font-size: min(1rem, 4.1vw); line-height: 1.25; font-weight: 500; color: #eafff3; padding: 9px 16px; border-radius: 999px;
-    background: rgba(12,15,15,.72); border: 1.5px solid rgba(96,190,122,.95); box-shadow: 0 0 14px rgba(74,190,108,.45), inset 0 0 10px rgba(74,190,108,.12); }
-  .e3d-etiqueta.larga { font-size: min(.86rem, 3.6vw); }
+  /* v263 · peso y ⚙: pequeños y discretos para no tapar el avatar. El borde transparente agranda la zona que se toca sin que se vea */
+  .e3d-etiqueta { position: absolute; left: 4px; bottom: 4px; z-index: 3; pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .3s; max-width: calc(100% - 60px); overflow: hidden; text-overflow: ellipsis;
+    font: 500 .66rem/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: rgba(232,236,243,.8); padding: 3px 8px; border: 10px solid transparent; border-radius: 999px; background: rgba(10,12,16,.36) padding-box; }
   .e3d-etiqueta[hidden] { display: none; }
   .e3d-medidor { position: absolute; right: 10px; bottom: 56px; max-width: 56%; text-align: right; z-index: 3; font-family: var(--mono); font-size: .6rem; color: #9effc4; background: rgba(0,0,0,.55); padding: 3px 7px; border-radius: 7px; }
-  #vistaEntrenar .e3d-aj-btn { position: absolute; right: 10px; bottom: 10px; z-index: 3; width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.05rem; line-height: 1;
-    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; box-shadow: none; }
+  #vistaEntrenar .e3d-aj-btn { position: absolute; right: 1px; bottom: 1px; z-index: 3; width: 44px; height: 44px; min-height: 0; padding: 0; display: grid; place-items: center; font-size: .8rem; line-height: 1;
+    color: rgba(232,236,243,.72); border: 10px solid transparent; border-radius: 50%; background: rgba(10,12,16,.36) padding-box; box-shadow: none; }
+  #vistaEntrenar .e3d-aj-btn:active { color: #fff; }
   /* técnica: columna a la izquierda de la animación (la escena 3D se centra en el hueco que queda a la derecha) */
   .e3d-tecnica { position: absolute; z-index: 2; left: 0; top: 82px; bottom: 48px; width: min(41%, 230px); padding: 6px 8px 6px 14px; overflow: hidden; pointer-events: none;
-    display: flex; flex-direction: column; justify-content: safe center; gap: 6px;
-    background: linear-gradient(90deg, rgba(6,8,10,.55), rgba(6,8,10,.28) 70%, transparent); }
+    display: flex; flex-direction: column; justify-content: safe center; gap: 6px; }
   .e3d-tecnica[hidden] { display: none; }
   .e3d-tecnica > span { font-family: var(--mono); font-size: .56rem; font-weight: 700; letter-spacing: .2em; color: #39ff88; text-shadow: 0 0 10px rgba(57,255,136,.55); }
   .e3d-tecnica ul, .tecnica-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -8293,7 +8291,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     // v244: el lienzo baja hasta el final de la pantalla (el piso sigue detrás de las series): el margen de abajo se mide desde el final del lienzo
     const fondo = Math.max(r0.bottom, ($('estSlotEscena').getBoundingClientRect().bottom) || 0);
     ab = fondo - r0.bottom;
-    [esc.querySelector('.e3d-etiqueta'), esc.querySelector('.e3d-aj-btn')].forEach((n) => { if (ve(n)) ab = Math.max(ab, fondo - n.getBoundingClientRect().top); });
+    [esc.querySelector('.e3d-etiqueta'), esc.querySelector('.e3d-aj-btn')].forEach((n) => { if (ve(n)) ab = Math.max(ab, fondo - n.getBoundingClientRect().top - n.clientTop); }); // clientTop: el borde transparente no tapa
     const tcl = $('teclado'); if (!PC.matches && tcl && !tcl.hidden && !tcl.classList.contains('oculto')) ab = Math.max(ab, fondo - tcl.getBoundingClientRect().top + 4); // lo que tape el teclado
     motor3d.margenes(Math.round(arr + 6), Math.round(ab + 4), Math.round(der)); pistaTope = fondo - r0.top - ab - 22;
   }
@@ -11928,7 +11926,7 @@ void main(){
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v262'; // igual que APP en sw.js
+  const VERSION_APP = 'v263'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
