@@ -388,8 +388,8 @@ html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux .lx-card:hover { 
 
 /* ---------- Perfil público: portada completa y capítulos que cambian de lado ---------- */
 html body:not(#_):not(#__):not(#___):not(#____) .pl { --pl-x: max(56px, calc((100vw - 1420px) / 2)); }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-hero { height: clamp(420px, 72vh, 780px); }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-media { left: 0; width: 100%; margin-left: 0; border-radius: 0; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-hero { height: clamp(420px, 72vh, 780px); --pl-fundido: calc(clamp(220px, 22vw, 340px) - 70px); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-media { left: 0; width: 100%; margin-left: 0; border-radius: 0; }
 html body:not(#_):not(#__):not(#___):not(#____) .pl-velo { left: 0; right: 0; }
 html body:not(#_):not(#__):not(#___):not(#____) .pl-av { left: auto; right: calc(var(--pl-x) + 2%); width: clamp(220px, 22vw, 340px); height: clamp(220px, 22vw, 340px); bottom: -70px; }
 html body:not(#_):not(#__):not(#___):not(#____) .pl-cifras { left: var(--pl-x); right: auto; bottom: 0; width: auto; display: flex; gap: 46px; text-align: left; }
@@ -401,7 +401,6 @@ html body:not(#_):not(#__):not(#___):not(#____) .pl-fila .pl-nomreal, html body:
 html body:not(#_):not(#__):not(#___):not(#____) .pl-fila .pl-pild { position: static; transform: none; flex: none; }
 html body:not(#_):not(#__):not(#___):not(#____) .pl-ed { display: grid; grid-template-columns: minmax(0, 4.4fr) minmax(0, 7.6fr); column-gap: 60px; align-items: start; margin: 130px 0 0; }
 html body:not(#_):not(#__):not(#___):not(#____) .pl-ed::before { left: calc(-1 * var(--pl-x)); right: calc(-1 * var(--pl-x)); }
-html body:not(#_):not(#__):not(#___):not(#____) .pl-velo { -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 html body:not(#_):not(#__):not(#___):not(#____) .pl-ed.alt { grid-template-columns: minmax(0, 7.6fr) minmax(0, 4.4fr); }
 html body:not(#_):not(#__):not(#___):not(#____) .pl-ed > * { grid-column: 2; }
 html body:not(#_):not(#__):not(#___):not(#____) .pl-ed > .pl-ed-cab { grid-column: 1; grid-row: 1 / 4; display: block; margin: 0; position: sticky; top: 90px; }
