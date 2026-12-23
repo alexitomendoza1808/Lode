@@ -47,7 +47,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- v266 (rama `claude/avatar4-prueba`, sin publicar): avatares nuevos, gimnasio y caminata **para todos** (pedido de Alejandro). Fuera el avatar anterior, su motor, su crédito y el interruptor de administrador. Motor más ligero. Además, fotos y videos públicos que no se veían (ver «Medios del perfil público» en la sección 4) y mapa corporal con cuerpos 3D nuevos (ver «Mapa corporal 3D»). Ver «v266» en la sección 4.
+- v266 (publicada el 23 dic 2026 con permiso de Alejandro; rama `claude/avatar4-prueba`): avatares nuevos, gimnasio y caminata **para todos** (pedido de Alejandro). Fuera el avatar anterior, su motor, su crédito y el interruptor de administrador. Motor más ligero. Además, fotos y videos públicos que no se veían (ver «Medios del perfil público» en la sección 4) y mapa corporal con cuerpos 3D nuevos (ver «Mapa corporal 3D»). Ver «v266» en la sección 4.
 - v265 (publicada; rama `claude/portada-negra`): en el perfil público, la foto o el video de fondo se funde a negro desde donde empieza la foto de perfil (`--pl-fundido`), sin los brillos de color que dejaban un corte recto.
 - v264 (publicada el 23 dic 2026 con permiso de Alejandro): «Nombre y apellido» (`#uNombre`, editar perfil) sale vacío, sin nombre de ejemplo (pedido de Alejandro). En «Editar perfil», el recuadro «Perfil público» va justo debajo del registro (nombre, usuario y Guardar); género, objetivo, descanso y avisos pasan a su propio recuadro, después. En computadora son dos columnas (`.ep-col`). «Acerca de» pasa a ser una línea plegada, «Créditos» (`.ep-creditos`).
 - v263 (publicada): peso y ⚙ de la animación mucho más pequeños y discretos; la técnica sin fondo oscuro; «Toca las placas» sale una sola vez por equipo.
@@ -175,7 +175,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 ## 4. Estado actual (v266, 23 dic 2026)
 
-**v266 (`claude/avatar4-prueba`): los avatares nuevos, para todos.** Sin publicar: falta el permiso de Alejandro.
+**v266 (`claude/avatar4-prueba`): los avatares nuevos, para todos.** **Publicada el 23 dic 2026 con permiso de Alejandro.**
 - `avatar3d()` = lo elegido en ⚙ (`ajustes.v3d.avatar`) o, sin elegir, el género del perfil (`tratoUsuario()`: femenino → mujer; lo demás → hombre). Si cambia el género, `revisarAvatar3d()` monta el otro y repinta las vistas previas. Ya no existe `nuevo3d()` ni su interruptor.
 - **Cambio de ejercicio sin tirones:** con la CPU 4 veces más lenta tardaba 0,6–1,3 s y ahora 0,2–0,45 s. `rig.js` pone al día cada hueso una vez (antes recorría el esqueleto entero por cada hueso), `viaje.js` solo mide el suelo por donde busca el camino y `main.js` hornea la animación nueva a pedazos durante la caminata (`horno`, `accionDe`). Las poses guardan la última fase pedida: tras hornear hay que volver a pedir la de reposo.
 - **Calidad automática** (`medir` en `main.js`): los 3 peores cuadros de cada ventana no cuentan; baja más rápido; nivel 6 nuevo (resolución 0,55); si sube y no aguanta, tarda más en volver a probar. El nivel se guarda en `lode.nivel3d` (`op.nivel`, `op.alNivel`).
