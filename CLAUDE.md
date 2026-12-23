@@ -46,7 +46,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- v262 (rama `claude/avatar4-prueba`): gimnasio con más de 30 máquinas distintas (solo el creador), **cualquier peso es posible** (placa o disco a medida), botón «Peso personalizado» y sin el aviso rojo (para todos). Ver «v262» en la sección 4.
+- v262 (publicada): gimnasio con más de 30 máquinas distintas (solo el creador), **cualquier peso es posible** (placa o disco a medida), botón «Peso personalizado» y sin el aviso rojo (para todos). Ver «v262» en la sección 4.
 - v261 (publicada): caminata natural (captura de movimiento), media vuelta al cambiar de ejercicio en pleno camino, hombros, codos y glúteos sin deformarse, cuerpo con sus músculos definidos y cada cabeza muscular iluminada, y el gimnasio siempre de fondo. **Solo para el creador** (ver «v261» en la sección 4).
 - v260 (rama `claude/avatar4-prueba`): avatares nuevos (hombre y mujer), gimnasio 3D con caminata entre ejercicios y equipo rediseñado, **solo para el creador** (ver «v260» en la sección 4).
 - v259 (rama `claude/segundo-almacen`): lo que no cabe en localStorage va a IndexedDB (`RESP`, base `lode-respaldo`) y se recupera al abrir, antes de sincronizar.
@@ -172,7 +172,7 @@ Lee también `3d/LEEME.md` y `3d/avatar/README.md`.
 
 ## 4. Estado actual (v262, 22 dic 2026)
 
-**v262 (`claude/avatar4-prueba`): gimnasio variado y pesos exactos.** Pendiente del permiso de Alejandro para publicarla.
+**v262 (`claude/avatar4-prueba`): gimnasio variado y pesos exactos.** **Publicada el 23 dic 2026 con permiso de Alejandro.**
 - **Gimnasio** (`3d/src/gimnasio.js`, solo con los avatares nuevos): 29 máquinas nuevas (Smith, prensa, hack, extensión y curl de piernas, abductora, aductora, predicador, contractora, remos, glúteo, escaladora, bici…) repartidas por las cuatro paredes (`REPARTO`), para que desde cualquier vista se vean equipos distintos. Mismo estilo oscuro y mismo coste (53.500 triángulos).
 - **Pesos exactos** (para todos): `calcularCarga` devuelve `extra` (lo que va en la pieza a medida) y `paso` (peso de cada placa). Regla completa en la sección 3.
 - **«Peso personalizado»** (`#pvOtro`, `pesoPersonalizado()`): solo sale al cambiar el peso. En poleas y máquinas abre el teclado («Elegir en las placas» vuelve); en lo demás el teclado ya está y empieza de cero. Vale coma o punto y dos decimales.
