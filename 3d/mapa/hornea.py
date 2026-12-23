@@ -1,4 +1,4 @@
-# hornea.py <cuerpo.npz con v,f[,zona,tela,brazo]> <salida.bin> [ref_f.png ref_b.png] : malla ligera + texturas -> archivo del visor
+# hornea.py <cuerpo.npz, ya pasado por forma.py y ropa.py> <salida.bin> [ref_f.png ref_b.png] : malla ligera + texturas -> archivo del visor
 import sys,json,struct,io,numpy as np,trimesh,pyfqmr,xatlas,cv2
 from embreex.mesh_construction import TriangleMesh; from embreex import rtcore_scene as rs
 from scipy.spatial import cKDTree; from scipy import ndimage as nd
@@ -55,7 +55,7 @@ tk=cKDTree(V); _,near=tk.query(Pp,workers=-1)
 W3=np.stack([1-u_-v_,u_,v_],1)
 def en(att):
     a=att.astype(np.float32); q=a[F[pid]]; q=(q*(W3[...,None] if q.ndim==3 else W3)).sum(1); return np.where(g[:,None] if q.ndim==2 else g,q,a[near])
-nn=en(N); nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9; pp=en(V); L('normales',g.mean())
+nn=en(N); nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9; pp=en(V); V0=D['v0'].astype(np.float32) if 'v0' in D else V; p0=en(V0); n0=en(normales(V0,F)) if 'v0' in D else nn; n0=n0/(np.linalg.norm(n0,axis=1,keepdims=True)+1e-9); L('normales',g.mean())
 # oclusión (en los vértices del cuerpo detallado) y sombra de la luz principal
 def ocl(p,n,k,alc):
     rng=np.random.default_rng(1); o=np.zeros(len(p),np.float32)
@@ -70,29 +70,39 @@ def sombra(p,n,d):
         e=d+rng.normal(size=(len(p),3))*.075; e/=np.linalg.norm(e,axis=1,keepdims=True); s=s+(rayo(p+n*.003,e)['primID']<0)
     return s/m
 s1=sombra(V,N,[.42,.82,.72]); s2=sombra(V,N,[-.42,.82,-.72]); sm=lambda x:np.clip(x/.55,0,1)**2*(3-2*np.clip(x/.55,0,1)); wa,wb=sm(N[:,2]),sm(-N[:,2]); som=(s1*wa+s2*wb+.8*(1-wa-wb)).astype(np.float32); L('sombra')
-det=D['det'] if 'det' in D else np.full(len(V),.5,np.float32); zona=D['zona'] if 'zona' in D else np.zeros(len(V),np.uint8); tela=D['tela'] if 'tela' in D else np.zeros(len(V),np.float32); brazo=D['brazo'] if 'brazo' in D else np.zeros(len(V),np.float32); cen=D['cen'] if 'cen' in D else np.ones(len(V),np.float32)
+det=D['det'] if 'det' in D else np.full(len(V),.5,np.float32); zona=D['zona'] if 'zona' in D else D['HS'].argmax(1).astype(np.uint8) if 'HS' in D else np.zeros(len(V),np.uint8); tela=D['tela'] if 'tela' in D else np.zeros(len(V),np.float32); brazo=D['brazo'] if 'brazo' in D else np.zeros(len(V),np.float32); cen=D['cen'] if 'cen' in D else np.ones(len(V),np.float32)
 # relieve fino sacado de la referencia (detalle.py): altura vista de frente y de espalda -> inclina la normal y matiza el tono
 detT=np.full(len(pp),.5,np.float32)
 import os
 fd=ent.replace('.npz','d.npz')
-telaS=None; borde=lambda x:(lambda t:t*t*(3-2*t))(np.clip((x-.42)/.16,0,1)) # borde nítido de la tela
-if os.path.exists(fd) and 'telaS' in np.load(fd).files: telaS=np.load(fd)['telaS']
+telaS=D['telaS'] if 'telaS' in D else None; borde=lambda x:(lambda t:t*t*(3-2*t))(np.clip((x-.42)/.16,0,1)) # borde nítido de la tela
+rel=en(D['rel']) if 'rel' in D else np.ones(len(pp),np.float32) # cuánto relieve de la foto se usa en cada parte
 if os.path.exists(fd):
     from orto import px; Q=np.load(fd); FN=float(os.environ.get('RELIEVE','1.6')); acum=np.zeros((len(pp),3),np.float32)
     for c,s in (('f',1),('b',-1)):
         alt,med,zz=Q[c+'_alt'],Q[c+'_med'],Q[c+'_z']; alt=cv2.GaussianBlur(alt,(0,0),.6); gx=cv2.Sobel(alt,cv2.CV_32F,1,0,ksize=3)/8; gy=cv2.Sobel(alt,cv2.CV_32F,0,1,ksize=3)/8
-        X,Y=px(pp[:,0]*s,pp[:,1]); mpx=(X-.5).astype(np.float32),(Y-.5).astype(np.float32)
+        X,Y=px(p0[:,0]*s,p0[:,1]); mpx=(X-.5).astype(np.float32),(Y-.5).astype(np.float32)
         def m(I): return np.concatenate([cv2.remap(I,mpx[0][i:i+30000][None],mpx[1][i:i+30000][None],cv2.INTER_LINEAR,borderValue=0)[0] for i in range(0,len(X),30000)])
-        vis=np.clip(1-(m(zz)-pp[:,2]*s-.004)/.012,0,1)*(m(zz)>-1); w=np.clip((nn[:,2]*s-.18)/.35,0,1)*vis*np.clip((float(D['liso'])-pp[:,1])/.03 if 'liso' in D else 1,0,1)
-        acum+=np.stack([-m(gx)*s,m(gy),np.zeros(len(X))],1)*(w*FN)[:,None]; detT+=np.clip(m(med)*.34+m(alt)*.16,-.32,.26)*w*np.clip((nn[:,2]*s-.25)/.5,0,1)
+        vis=np.clip(1-(m(zz)-p0[:,2]*s-.004)/.012,0,1)*(m(zz)>-1); w=rel*np.clip((n0[:,2]*s-.18)/.35,0,1)*vis*np.clip((float(D['liso'])-p0[:,1])/.03 if 'liso' in D else 1,0,1)
+        acum+=np.stack([-m(gx)*s,m(gy),np.zeros(len(X))],1)*(w*FN)[:,None]; detT+=np.clip(m(med)*.34+m(alt)*.16,-.32,.26)*w*np.clip((n0[:,2]*s-.25)/.5,0,1)
     acum-=nn*(acum*nn).sum(1,keepdims=True); nn=nn+acum; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
+if 'bordeT' in D: # costura del dobladillo y de la cinturilla: surco fino a distancia fija del borde
+    B=D['bordeT'].astype(np.float32); a_,b_,c_=V[F[:,0]],V[F[:,1]],V[F[:,2]]; nf=np.cross(b_-a_,c_-a_); A2=(nf**2).sum(1,keepdims=True)+1e-14; gf=(np.cross(nf,c_-b_)*B[F[:,0],None]+np.cross(nf,a_-c_)*B[F[:,1],None]+np.cross(nf,b_-a_)*B[F[:,2],None])/A2; gv=np.zeros_like(V); [np.add.at(gv,F[:,k],gf*np.sqrt(A2)) for k in range(3)]; gv/=np.linalg.norm(gv,axis=1,keepdims=True)+1e-9; gt=en(gv); d_=en(B); tp=en((D['tipoT']==1).astype(np.float32))
+    c0=np.where(tp>.5,.034,.013); q_=(d_-c0)/.0026; pr=np.exp(-q_*q_)*(d_>0); nn=nn-gt*(-2*q_*pr*-.38)[:,None]*1.; nn/=np.linalg.norm(nn,axis=1,keepdims=True); detT=np.clip(detT-.17*pr+.05*((d_>0)&(d_<c0)),0,1)
 if 'dn' in D: # relieve fino añadido a la normal
     nn=nn+en(D['dn']); nn/=np.linalg.norm(nn,axis=1,keepdims=True)
 zp=(np.concatenate([en(D['HS'][:,i]).reshape(-1,1) for i in range(D['HS'].shape[1])],1).argmax(1).astype(np.uint8) if 'HS' in D else None) if 'HS' in D else np.where(g,zona[F[pid][np.arange(len(pid)),W3.argmax(1)]],zona[near])
 def lienzo(vals,ch):
     a=np.zeros((R,R,ch),np.float32); a[ok]=vals.reshape(len(vals),ch); i=nd.distance_transform_edt(~ok,return_distances=False,return_indices=True); return a[i[0],i[1]]
 tN=(np.clip(lienzo(nn,3)*.5+.5,0,1)*255+.5).astype('uint8'); tD=(np.clip(np.stack([lienzo(detT,1)[...,0],lienzo(en(ao),1)[...,0],lienzo(en(som),1)[...,0]],-1),0,1)*255+.5).astype('uint8')
-zz_=lienzo(zp.astype(np.float32),1)[...,0].round().astype(int); cc=np.round(np.clip(lienzo(en(cen),1)[...,0],0,1)*9)*28; te=np.round(np.clip(lienzo(borde(en(telaS)) if telaS is not None else en(tela),1)[...,0],0,1)*5)*51; tZ=np.stack([zz_*8,np.where(zz_>0,cc,0),te],-1).astype('uint8')
+# centro del grupo (las tres partes del pecho, los tres deltoides y las dos del abdomen cuentan como un solo músculo): 0 en su borde, 1 dentro
+import scipy.sparse as sp; from scipy.sparse.csgraph import dijkstra
+GR=np.array([0,1,1,1,4,4,4,7,8,9,10,11,12,13,14,14,16,17,18,19,20,21])[zona]; E_=np.unique(np.sort(np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1),axis=0); le=np.linalg.norm(V[E_[:,0]]-V[E_[:,1]],axis=1); nV=len(V)
+bb_=np.unique(E_[GR[E_[:,0]]!=GR[E_[:,1]]]); A_=sp.coo_matrix((np.r_[le,np.full(len(bb_),1e-7)],(np.r_[E_[:,0],np.full(len(bb_),nV)],np.r_[E_[:,1],bb_])),shape=(nV+1,nV+1)).tocsr(); dG=dijkstra(A_,directed=False,indices=nV,limit=.25)[:nV]; dG[~np.isfinite(dG)]=.25; cG=np.zeros(nV)
+for i in np.unique(GR[GR>0]): k=GR==i; cG[k]=np.clip(dG[k]/max(.02,np.percentile(dG[k],94)),0,1)
+Wv=sp.coo_matrix((np.ones(len(E_)*2),(np.r_[E_[:,0],E_[:,1]],np.r_[E_[:,1],E_[:,0]])),shape=(nV,nV)).tocsr(); Wv=sp.diags(1/np.asarray(Wv.sum(1)).ravel())@Wv
+for _ in range(8): cG=Wv@cG
+zz_=lienzo(zp.astype(np.float32),1)[...,0].round().astype(int); cc=np.round(np.clip(lienzo(en(cen),1)[...,0]/.30,0,1)*6)*32+np.round(np.clip(lienzo(en(cG),1)[...,0],0,1)*31); te=np.round(np.clip(lienzo(borde(en(telaS)) if telaS is not None else en(tela),1)[...,0],0,1)*5)*51; tZ=np.stack([zz_*8,np.where(zz_>0,cc,0),te],-1).astype('uint8')
 def webp(a,q): b=io.BytesIO(); Image.fromarray(a).save(b,'WEBP',quality=q,method=6,use_sharp_yuv=True); return b.getvalue()
 def png(a): b=io.BytesIO(); Image.fromarray(a).save(b,'PNG',optimize=True); return b.getvalue()
 im3=[webp(tN,88),webp(tD,82),png(tZ)]
