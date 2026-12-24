@@ -123,12 +123,32 @@ html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-escena .
 /* teclado en pantalla: al lado de las series, sin taparlas */
 html body:not(#_):not(#__):not(#___):not(#____) .teclado { left: auto; right: 22px; bottom: 22px; margin: 0; width: 272px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 26px; padding: 14px; }
 html body:not(#_):not(#__):not(#___):not(#____) .teclado.oculto { transform: translateY(calc(100% + 30px)); }
-/* peso en la animación (v254): el recuadro flota a la derecha del equipo, con el teclado debajo */
-html body:not(#_):not(#__):not(#___):not(#____) .pv-caja { left: auto; right: max(60px, calc(50vw - 480px)); width: 320px; margin: 0; bottom: auto; top: calc(50vh - (var(--tec, 0px) + 170px) / 2); }
-html body:not(#_):not(#__):not(#___):not(#____) .peso-vivo.pila:not(.escribe) .pv-caja { bottom: auto; top: calc(50vh - 104px); }
-html body:not(#_):not(#__):not(#___):not(#____) .peso-vivo.pila.escribe .pv-caja { bottom: auto; }
+/* peso en la animación (v254). v268: recuadro discreto en la esquina, de cristal transparente como la barra de arriba (lo de detrás se ve nítido,
+   sin difuminar); el teclado, con el mismo cristal, va debajo */
+html body:not(#_):not(#__):not(#___):not(#____).peso3d :is(.pv-caja, .teclado) { --pv-w: 252px; left: auto; right: 24px; top: auto; bottom: 24px; width: var(--pv-w); margin: 0; border: 0; border-radius: 24px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .02) 34%, rgba(255, 255, 255, 0) 66%, rgba(255, 255, 255, .06)) !important;
+  -webkit-backdrop-filter: brightness(.74) saturate(1.25) !important; backdrop-filter: brightness(.74) saturate(1.25) !important;
+  box-shadow: inset 0 1.4px 0 rgba(255, 255, 255, .62), inset 0 -1.1px 0 rgba(255, 255, 255, .22), inset 1px 0 0 rgba(255, 255, 255, .2), inset -1px 0 0 rgba(255, 255, 255, .2) !important; }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-caja { padding: 6px 8px 9px 14px; }
+html body:not(#_):not(#__):not(#___):not(#____) .peso-vivo:is(:not(.pila), .escribe) .pv-caja { bottom: calc(24px + var(--tec, 0px) + 8px); }
+html body:not(#_):not(#__):not(#___):not(#____) :is(.pv-valor, .pv-copia) { height: 42px; font-size: 2.05rem; line-height: 42px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-caja :is(.pv-valor, .pv-ud, .pv-det, .pv-paso span, .pv-otro) { text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 14px rgba(0, 0, 0, .5) !important; }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-linea { gap: 6px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-ud { font-size: .95rem; color: #dfe6f3; }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-listo { width: 34px; height: 34px; background: rgba(var(--v-azul), .5) !important; box-shadow: inset 0 1.3px 0 rgba(255, 255, 255, .7), inset 0 -1px 0 rgba(255, 255, 255, .2) !important; }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-listo svg { width: 18px; height: 18px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-det { margin: 0 6px 0 0; font-size: .76rem; color: #e3e7ee; }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-det.aviso { color: #ffc2c7; }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-paso { flex-wrap: wrap; gap: 4px; margin: 7px 6px 0 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-paso span { font-size: .74rem; color: #d5dae4; }
+html body:not(#_):not(#__):not(#___):not(#____) .peso-vivo .pv-paso button { min-width: 34px; height: 26px; padding: 0 8px; font-size: .76rem; background: rgba(255, 255, 255, .07) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35) !important; }
+html body:not(#_):not(#__):not(#___):not(#____) .peso-vivo .pv-paso button[aria-pressed="true"] { background: rgba(var(--v-azul), .5) !important; box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, .65) !important; }
+html body:not(#_):not(#__):not(#___):not(#____) .pv-otro { width: calc(100% - 6px); height: 28px; margin: 7px 6px 0 0; font-size: .78rem; font-weight: 500; background: rgba(255, 255, 255, .06) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 0 0 1px rgba(255, 255, 255, .08) !important; }
+html body:not(#_):not(#__):not(#___):not(#____) :is(.pv-listo, .pv-otro, .pv-paso button):hover { filter: brightness(1.25); }
+html body:not(#_):not(#__):not(#___):not(#____).peso3d #teclado { padding: 10px; }
+html body:not(#_):not(#__):not(#___):not(#____).peso3d #teclado :is(.tc-pasos, .tc-teclas) button { height: 34px; min-height: 0; border-radius: 13px !important; font-size: .95rem; text-shadow: 0 1px 3px rgba(0, 0, 0, .85); background: rgba(255, 255, 255, .06) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 0 0 1px rgba(255, 255, 255, .06) !important; }
+html body:not(#_):not(#__):not(#___):not(#____).peso3d #teclado .tc-pasos button { height: 28px; font-size: .78rem; }
 html body:not(#_):not(#__):not(#___):not(#____) .pv-series { top: 96px; left: var(--lado); right: 0; }
-html body:not(#_):not(#__):not(#___):not(#____).peso3d .teclado { right: max(60px, calc(50vw - 480px)); width: 320px; bottom: auto; top: calc(50vh - (var(--tec, 0px) + 170px) / 2 + 164px); }
 @media (max-width: 1199px) {
 html body:not(#_):not(#__):not(#___):not(#____).estudio :is(.est-registro, .est-info), html body:not(#_):not(#__):not(#___):not(#____).estudio.tc-abierto .est-info { width: calc(100vw - 92px - 48px - 312px); min-width: 0; margin: 0 0 0 116px; left: 0; }
 }
@@ -212,6 +232,7 @@ html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-cuerpo { ma
 html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio :is(.v-saludo, .v-frase, .vidrio.v-saludo) { background: none !important; box-shadow: none !important; overflow: visible; border-radius: 0; padding: 0; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio :is(.v-saludo, .v-frase)::before { display: none; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-cuerpo > .v-activa { grid-column: 1 / 8; grid-row: 1; margin: 0 0 30px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .mud-tarj { grid-column: 1 / 7; grid-row: 1; margin: 0 0 30px; padding: 20px 24px; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-frase { grid-column: 1 / 9; grid-row: 2; margin: 22px 0 0; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-frase .frase-neon { font: 600 clamp(2.1rem, 3.5vw, 4rem)/1.06 -apple-system, system-ui, sans-serif; letter-spacing: -.04em; text-wrap: balance; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo { grid-column: 9 / 13; grid-row: 1 / 4; display: flex; flex-direction: column; align-items: center; gap: 18px; margin-top: clamp(-190px, -22vh, -120px); }
@@ -337,6 +358,9 @@ html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-cifra small { f
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-btns { position: absolute; left: calc(var(--margen) + 340px); bottom: 104px; margin: 0; display: flex; gap: 12px; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-btns button { padding: 14px 26px; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rango-card { grid-column: 1 / 9; margin: -58px 0 0; padding-bottom: 20px; border-radius: 38px !important; z-index: 2; }
+/* v268: tarjeta de la mudanza, montada sobre la portada; el rango baja debajo */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mud-tarj { grid-column: 1 / 9; margin: -58px 0 0; padding: 20px 30px; border-radius: 30px; z-index: 2; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mud-tarj:not([hidden]) + .rango-card { margin-top: 18px; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rg-num { padding: 4px 30px 0; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rg-dig { font-size: clamp(5rem, 8vw, 9rem); line-height: .95; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rg-pista { height: 96px; }
