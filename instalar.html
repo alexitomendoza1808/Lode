@@ -63,6 +63,34 @@
     animation: rebota 1.1s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(40, 255, 140, .8)); }
   .flecha[hidden] { display: none; }
   @keyframes rebota { 50% { transform: translate(-50%, 10px); } }
+  /* Pasos con capturas (las tomó Alejandro): se pasan de lado, porque al bajar la página Safari encoge su barra y desaparece el botón del paso 1 */
+  .tour { width: 100vw; margin: 0 -24px; }
+  .tour[hidden] { display: none; }
+  .pista { --alto: 280px; --ancho: max(236px, min(78vw, 340px, calc((100svh - var(--alto)) * .7034))); display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    padding: 0 calc((100vw - var(--ancho)) / 2) 4px; scrollbar-width: none; }
+  .pista::-webkit-scrollbar { display: none; }
+  .pista:focus:not(:focus-visible) { outline: none; }
+  .foto { flex: none; width: var(--ancho); margin: 0; scroll-snap-align: center; scroll-snap-stop: always; opacity: .38; transition: opacity .3s; display: flex; flex-direction: column; justify-content: flex-end; }
+  .foto.ve { opacity: 1; }
+  .foto figcaption { display: flex; gap: 12px; align-items: center; text-align: left; font-size: 1rem; line-height: 1.32; min-height: 66px; padding: 0 2px 12px; color: #e6e8ee; }
+  .foto figcaption b { color: #fff; font-weight: 600; }
+  .foto .num { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; color: #04130a; background: linear-gradient(180deg, #a6ffc6, #00e05a); }
+  .foto img { display: block; width: 100%; height: auto; aspect-ratio: 780 / 1109; border-radius: 24px; background: #111; box-shadow: 0 0 0 1px rgba(255, 255, 255, .2), 0 18px 50px rgba(0, 0, 0, .6); }
+  .tour-pie { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 14px; }
+  .tour-pie button { font: 600 .92rem/1 'Montserrat Lode', system-ui, sans-serif; min-height: 44px; min-width: 116px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .08); color: #fff;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tour-pie button.sig { background: linear-gradient(180deg, #a6ffc6, #00e05a); color: #04130a; border-color: transparent; }
+  .tour-pie button[disabled] { opacity: .3; }
+  .puntos { display: flex; gap: 7px; }
+  .puntos i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .28); transition: background .3s; }
+  .puntos i.ve { background: #4dff95; }
+  .guiando { gap: 14px; padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .guiando h1, .guiando .fondo { display: none; }
+  .guiando .logo { width: 128px; }
+  .tour-nota { margin: 12px auto 0; width: min(88vw, 340px); min-height: 2.7em; font-size: .8rem; line-height: 1.35; color: #a4a9b4; }
+  .tour-nota .ic { width: 16px; height: 16px; vertical-align: -3px; margin: 0; }
+  @media (max-height: 620px) { .guiando .logo { display: none; } .pista { --alto: 232px; } }
+  @media (prefers-reduced-motion: reduce) { .foto, .puntos i { transition: none; } }
   .listo { font-size: 1rem; color: #8cfcb4; margin: 0; }
   .listo[hidden], .sec[hidden] { display: none; }
 </style>
@@ -80,6 +108,16 @@
 <section class="guia" id="guia" hidden aria-live="polite">
   <h2 id="guiaTit">Para terminar</h2>
   <ol id="pasos"></ol>
+</section>
+
+<section class="tour" id="tour" hidden aria-label="Cómo instalar LODE, paso a paso">
+  <div class="pista" id="pista" tabindex="0"></div>
+  <div class="tour-pie">
+    <button type="button" id="tourAtras">Atrás</button>
+    <span class="puntos" id="puntos" aria-hidden="true"></span>
+    <button type="button" class="sig" id="tourSig">Siguiente</button>
+  </div>
+  <p class="tour-nota" id="tourNota"></p>
 </section>
 
 <!-- solo en computadora: en el teléfono la app se usa instalada (pedido de Alejandro, v269) -->
@@ -100,6 +138,49 @@
   var BRUJULA = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M15.8 8.2l-2.5 5.1-5.1 2.5 2.5-5.1z" fill="#fff"/></svg>';
   var MAS = '<svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="#fff"/><circle cx="12" cy="12" r="1.8" fill="#fff"/><circle cx="19" cy="12" r="1.8" fill="#fff"/></svg>';
   var MENU = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="#fff"/><circle cx="12" cy="12" r="1.8" fill="#fff"/><circle cx="12" cy="19" r="1.8" fill="#fff"/></svg>';
+
+  var LINEAS = '<svg class="ic" viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10"/></svg>';
+
+  // Pasos con capturas: cada uno lleva su texto y la descripción de la imagen (assets/instalar/<nombre>-N.webp, 780 × 1109).
+  // El tercer dato es una nota opcional bajo los botones.
+  // Si se cambia una captura, ponerle otro nombre: la caché de imágenes no se renueva sola. Para Android: añadir aquí su lista.
+  var FOTOS = {
+    iphone: [
+      ['Toca ' + LINEAS + ' junto a la dirección, abajo.', 'Barra de abajo de Safari: el botón de tres líneas está a la izquierda de la dirección lode-fit.github.io',
+        '¿Tu Safari se ve distinto? Toca ' + COMPARTIR + ' Compartir en la barra de abajo, o dentro de ' + MAS + ', y sigue en el paso 3.'],
+      ['Toca ' + COMPARTIR + ' <b>Compartir</b>.', 'Menú de Safari con la opción Compartir señalada'],
+      ['Toca <b>Ver más</b>, baja y elige <b>Agregar a Inicio</b>.', 'Lista de opciones para compartir: Agregar a Inicio está al final'],
+      ['Toca <b>Agregar</b>, arriba a la derecha.', 'Pantalla Agregar a Inicio con el botón azul Agregar señalado', 'Después, abre LODE desde tu pantalla de inicio.']
+    ]
+  };
+  var conFotos = safari && /iPhone|iPod/.test(ua) ? 'iphone' : '', paso = 0;
+  function rutaFoto(n) { return 'assets/instalar/' + conFotos + '-' + n + '.webp'; }
+  if (conFotos) window.addEventListener('load', function () { FOTOS[conFotos].forEach(function (x, i) { new Image().src = rutaFoto(i + 1); }); }); // listas antes de tocar el botón
+
+  function tour() {
+    var pista = document.getElementById('pista'), puntos = document.getElementById('puntos'), atras = document.getElementById('tourAtras'), sig = document.getElementById('tourSig'), nota = document.getElementById('tourNota');
+    pista.innerHTML = FOTOS[conFotos].map(function (x, i) {
+      return '<figure class="foto"><figcaption><span class="num">' + (i + 1) + '</span><span>' + x[0] + '</span></figcaption><img src="' + rutaFoto(i + 1) + '" width="780" height="1109" alt="' + x[1] + '"></figure>';
+    }).join('');
+    puntos.innerHTML = FOTOS[conFotos].map(function () { return '<i></i>'; }).join('');
+    var fotos = [].slice.call(pista.children), suave = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    function pinta() {
+      var c = pista.scrollLeft + pista.clientWidth / 2;
+      paso = fotos.reduce(function (m, f, i) { var d = function (k) { return Math.abs(fotos[k].offsetLeft + fotos[k].offsetWidth / 2 - pista.offsetLeft - c); }; return d(i) < d(m) ? i : m; }, 0);
+      fotos.forEach(function (f, i) { f.classList.toggle('ve', i === paso); puntos.children[i].classList.toggle('ve', i === paso); });
+      atras.disabled = paso === 0; sig.disabled = paso === fotos.length - 1;
+      if (nota.dataset.p !== String(paso)) { nota.dataset.p = paso; nota.innerHTML = FOTOS[conFotos][paso][2] || ''; }
+    }
+    function ve(n) { var f = fotos[Math.max(0, Math.min(fotos.length - 1, n))]; pista.scrollTo({ left: f.offsetLeft - pista.offsetLeft - (pista.clientWidth - f.offsetWidth) / 2, behavior: suave }); }
+    pista.addEventListener('scroll', pinta, { passive: true });
+    window.addEventListener('resize', pinta);
+    atras.onclick = function () { ve(paso - 1); };
+    sig.onclick = function () { ve(paso + 1); };
+    btn.hidden = true; guia.hidden = true;
+    document.body.classList.add('guiando');
+    document.getElementById('tour').hidden = false;
+    window.scrollTo(0, 0); pinta(); pista.focus({ preventScroll: true });
+  }
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
 
@@ -134,6 +215,7 @@
       ], false);
       return;
     }
+    if (conFotos) { tour(); return; }
     if (iOS) {
       // Apple no deja que una página se instale sola: estos son los toques que pide Safari.
       mostrar('En tu iPhone, 3 toques', [
