@@ -69,6 +69,7 @@
   .pista { --alto: 280px; --ancho: max(236px, min(78vw, 340px, calc((100svh - var(--alto)) * .7034))); display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
     padding: 0 calc((100vw - var(--ancho)) / 2) 4px; scrollbar-width: none; }
   .pista::-webkit-scrollbar { display: none; }
+  @supports not (height: 1svh) { .pista { --ancho: max(236px, min(78vw, 340px, calc((100vh - 340px) * .7034))); } } /* navegadores de antes de 2022 */
   .pista:focus:not(:focus-visible) { outline: none; }
   .foto { flex: none; width: var(--ancho); margin: 0; scroll-snap-align: center; scroll-snap-stop: always; opacity: .38; transition: opacity .3s; display: flex; flex-direction: column; justify-content: flex-end; }
   .foto.ve { opacity: 1; }
@@ -143,7 +144,7 @@
 
   // Pasos con capturas: cada uno lleva su texto y la descripción de la imagen (assets/instalar/<nombre>-N.webp, 780 × 1109).
   // El tercer dato es una nota opcional bajo los botones.
-  // Si se cambia una captura, ponerle otro nombre: la caché de imágenes no se renueva sola. Para Android: añadir aquí su lista.
+  // Si se cambia una captura, ponerle otro nombre: la caché de imágenes no se renueva sola.
   var FOTOS = {
     iphone: [
       ['Toca ' + LINEAS + ' junto a la dirección, abajo.', 'Barra de abajo de Safari: el botón de tres líneas está a la izquierda de la dirección lode-fit.github.io',
@@ -151,9 +152,18 @@
       ['Toca ' + COMPARTIR + ' <b>Compartir</b>.', 'Menú de Safari con la opción Compartir señalada'],
       ['Toca <b>Ver más</b>, baja y elige <b>Agregar a Inicio</b>.', 'Lista de opciones para compartir: Agregar a Inicio está al final'],
       ['Toca <b>Agregar</b>, arriba a la derecha.', 'Pantalla Agregar a Inicio con el botón azul Agregar señalado', 'Después, abre LODE desde tu pantalla de inicio.']
+    ],
+    android: [ // Chrome; si el navegador ofrece la instalación de un toque (beforeinstallprompt), el botón la usa y estos pasos no salen
+      ['Toca ' + MENU + ' arriba a la derecha.', 'Barra de arriba de Chrome con el botón de tres puntos señalado'],
+      ['Elige <b>Instalar y crear acceso directo</b>.', 'Menú de Chrome con la opción Instalar y crear acceso directo señalada',
+        '¿No la ves? Puede llamarse «Instalar aplicación» o «Agregar a la pantalla principal».'],
+      ['Toca <b>Instalar</b>, la primera opción.', 'Ventana Instalar y crear acceso directo: Instalar es la primera opción',
+        'No elijas «Crear acceso directo»: esa abre LODE en el navegador, no como app.'],
+      ['Toca <b>Instalar</b> otra vez.', 'Ventana Instalar aplicación, LODE, con el botón Instalar señalado', 'Después, abre LODE desde tu pantalla de inicio o tu lista de apps.']
     ]
   };
-  var conFotos = safari && /iPhone|iPod/.test(ua) ? 'iphone' : '', paso = 0;
+  var chrome = android && /Chrome\//.test(ua) && !enApp && !/SamsungBrowser|Firefox|OPR\/|EdgA|MiuiBrowser|HuaweiBrowser|YaBrowser|UCBrowser|DuckDuckGo|; wv\)/.test(ua);
+  var conFotos = safari && /iPhone|iPod/.test(ua) ? 'iphone' : chrome ? 'android' : '', paso = 0;
   function rutaFoto(n) { return 'assets/instalar/' + conFotos + '-' + n + '.webp'; }
   if (conFotos) window.addEventListener('load', function () { FOTOS[conFotos].forEach(function (x, i) { new Image().src = rutaFoto(i + 1); }); }); // listas antes de tocar el botón
 
@@ -196,6 +206,7 @@
     guia.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function listo() {
+    document.getElementById('tour').hidden = true; document.body.classList.remove('guiando');
     btn.hidden = true; guia.hidden = true; document.getElementById('flecha').hidden = true;
     document.getElementById('listo').hidden = false;
     if (!telefono) document.getElementById('listo').textContent = '¡Listo! LODE ya está instalada en esta computadora.';
