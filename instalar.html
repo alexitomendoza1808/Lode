@@ -15,7 +15,12 @@
 <link rel="icon" href="icono-192.png">
 <script>
   // Si ya se abrió desde la pantalla de inicio, ir directo a la app.
-  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) location.replace('./');
+  // v269: pero no si se llegó por un enlace. En iPhone, lo que se abre desde una app instalada también dice «standalone» (WebKit 268643)
+  // y se acababa viendo la app dentro de una ventana del navegador. «?app» lo pone el aviso de mudanza de la app de siempre.
+  var DE_APP = /[?&]app\b/.test(location.search), POR_ENLACE = DE_APP, INSTALADA = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  try { if (document.referrer && new URL(document.referrer).origin !== location.origin) POR_ENLACE = true; } catch (e) { /* nada */ }
+  if (INSTALADA && !POR_ENLACE) location.replace('./');
+  if (location.search) try { history.replaceState(null, '', location.pathname); } catch (e) { /* nada */ } // la dirección limpia es la que se guarda en la pantalla de inicio
 </script>
 <style>
   @font-face { font-family: 'Montserrat Lode'; src: url('montserrat.woff2') format('woff2'); font-weight: 300 600; font-display: swap; }
@@ -59,7 +64,7 @@
   .flecha[hidden] { display: none; }
   @keyframes rebota { 50% { transform: translate(-50%, 10px); } }
   .listo { font-size: 1rem; color: #8cfcb4; margin: 0; }
-  .listo[hidden] { display: none; }
+  .listo[hidden], .sec[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -70,14 +75,15 @@
 </div>
 
 <button type="button" class="boton" id="instalar">Instalar LODE</button>
-<p class="listo" id="listo" hidden>¡Listo! LODE ya está en tu pantalla de inicio.</p>
+<p class="listo" id="listo" hidden>¡Listo! Abre LODE desde tu pantalla de inicio.</p>
 
 <section class="guia" id="guia" hidden aria-live="polite">
   <h2 id="guiaTit">Para terminar</h2>
   <ol id="pasos"></ol>
 </section>
 
-<a class="sec" href="./" id="abrir">Abrir LODE en el navegador</a>
+<!-- solo en computadora: en el teléfono la app se usa instalada (pedido de Alejandro, v269) -->
+<a class="sec" href="./" id="abrir" hidden>Usar LODE en este navegador</a>
 <svg class="flecha" id="flecha" hidden viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#8cfcb4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 4v15m-6-6 6 6 6-6"/></svg>
 
 <script>
@@ -87,9 +93,11 @@
   var android = /Android/.test(ua);
   var enApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|Snapchat|musical_ly|Twitter|LinkedInApp|GSA\//.test(ua); // navegadores dentro de otras apps
   var safari = iOS && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) && !enApp;
-  var aviso = null;
+  var aviso = null, telefono = iOS || android;
+  document.getElementById('abrir').hidden = telefono;
   var btn = document.getElementById('instalar'), guia = document.getElementById('guia'), pasos = document.getElementById('pasos');
   var COMPARTIR = '<svg class="ic" viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+  var BRUJULA = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M15.8 8.2l-2.5 5.1-5.1 2.5 2.5-5.1z" fill="#fff"/></svg>';
   var MAS = '<svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="#fff"/><circle cx="12" cy="12" r="1.8" fill="#fff"/><circle cx="19" cy="12" r="1.8" fill="#fff"/></svg>';
   var MENU = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="#fff"/><circle cx="12" cy="12" r="1.8" fill="#fff"/><circle cx="12" cy="19" r="1.8" fill="#fff"/></svg>';
 
@@ -109,7 +117,7 @@
   function listo() {
     btn.hidden = true; guia.hidden = true; document.getElementById('flecha').hidden = true;
     document.getElementById('listo').hidden = false;
-    document.getElementById('abrir').textContent = 'Abrir LODE';
+    if (!telefono) document.getElementById('listo').textContent = '¡Listo! LODE ya está instalada en esta computadora.';
   }
 
   btn.addEventListener('click', function () {
@@ -133,7 +141,7 @@
                : 'Toca ' + COMPARTIR + ' <b>Compartir</b> en la barra del navegador.',
         'Desliza y toca <b>Agregar a inicio</b>.',
         'Toca <b>Agregar</b>. LODE aparecerá en tu pantalla de inicio.'
-      ], true);
+      ].concat(DE_APP ? ['¿No ves «Agregar a inicio»? Toca ' + BRUJULA + ' para abrir Safari y repite estos pasos.'] : []), true);
       return;
     }
     if (android) {
@@ -141,7 +149,7 @@
         'Toca ' + MENU + ' arriba a la derecha.',
         'Elige <b>Instalar aplicación</b> o <b>Agregar a la pantalla principal</b>.',
         'Confirma con <b>Instalar</b>.'
-      ], false);
+      ].concat(DE_APP ? ['¿No ves esa opción? En ese mismo menú toca <b>Abrir en Chrome</b> y repite estos pasos.'] : []), false);
       return;
     }
     mostrar('Desde tu teléfono', [
@@ -149,6 +157,15 @@
       'Toca <b>Instalar LODE</b> y sigue los pasos.'
     ], false);
   });
+
+  // v269: en iPhone, un enlace desde la app instalada se abre en una ventana aparte que puede no ofrecer «Agregar a inicio»: primero se pasa a Safari.
+  if (iOS && INSTALADA && POR_ENLACE) {
+    btn.hidden = true;
+    mostrar('Primero, abre Safari', [
+      'Toca la brújula ' + BRUJULA + ' de la barra de esta pantalla. Esta página se abrirá en Safari.',
+      'En Safari, toca <b>Instalar LODE</b>.'
+    ], false);
+  }
 })();
 </script>
 </body>

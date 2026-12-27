@@ -14913,7 +14913,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const parrafo = (a, b) => { const p = el('p', a, 'ing-intro'); p.append(el('b', 'lode-fit.github.io', 'mud-dir'), b); return p; };
     const boton = (t, fn, k) => { const b = el('button', t, k || ''); b.type = 'button'; b.addEventListener('click', fn); return b; };
     const enlace = (t, listo) => {
-      const a = el('a', t, 'mud-pr'); a.href = DIR_NUEVA + (PC.matches ? '' : 'instalar.html'); a.target = '_blank'; a.rel = 'noopener'; if (!listo) a.setAttribute('aria-disabled', 'true');
+      const a = el('a', t, 'mud-pr'); a.href = DIR_NUEVA + 'instalar.html?app'; // v269: siempre a la página de descarga, nunca a la app en el navegador
+      a.target = '_blank'; a.rel = 'noopener'; if (!listo) a.setAttribute('aria-disabled', 'true');
       a.addEventListener('click', (e) => { if (!listo) { e.preventDefault(); aviso('Primero guarda tus datos (paso 1)'); return; } escribir(K_MUD, Object.assign({}, leer(K_MUD, {}), { abierta: Date.now() })); setTimeout(pintarMudanza, 600); });
       return a;
     };
@@ -14925,7 +14926,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }
     if (!pp && !datos) { // aquí no hay nada que llevarse
       $('mudTit').textContent = 'LODE tiene dirección nueva';
-      const f = el('div', null, 'mud-b'); f.append(enlace('Abrir la LODE nueva', true));
+      const f = el('div', null, 'mud-b'); f.append(enlace('Descargar la LODE nueva', true));
       c.append(parrafo('Es la misma app, ahora en ', '. Esta dirección es la de antes.'), f);
       return;
     }
@@ -14953,7 +14954,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       paso('Guarda una copia', mud.copia ? 'Copia guardada: ' + cuenta(entrenos, 'entreno', 'entrenos') + (rutinas.length ? ' y ' + cuenta(rutinas.length, 'rutina', 'rutinas') : '') + '.' : 'Es un archivo con todos tus datos.' + (esIOS() ? ' Elige «Guardar en Archivos».' : ''), mud.copia,
         mud.copia ? [] : [boton('Guardar mi copia', async () => { if (await guardarCopia('')) { mud.copia = true; pintarMudanza(); } else aviso('No se guardó la copia'); }, 'mud-pr')]);
     }
-    paso(PC.matches ? 'Entra en la nueva' : 'Instala la nueva', (PC.matches ? 'Ábrela, toca' : 'Ábrela desde tu pantalla de inicio, toca') + ' «¿Ya usabas LODE?» y ' + (pp ? 'entra con @' + pp.usuario + ' y tu código.' : 'restaura tu copia.') + (esIOS() ? ' ¿No se instala? Toca la brújula para abrir Safari.' : ''), false, [enlace('Abrir la LODE nueva', listo)]);
+    paso('Descarga la nueva', (PC.matches ? 'Ábrela, toca' : 'Ábrela desde tu pantalla de inicio, toca') + ' «¿Ya usabas LODE?» y ' + (pp ? 'entra con @' + pp.usuario + ' y tu código.' : 'restaura tu copia.'), false, [enlace('Descargar la LODE nueva', listo)]);
     c.append(ol, el('p', 'No borres esta app hasta ver tus entrenos en la nueva.', 'mud-pie'));
     if (st.abierta) c.append(boton('Ya veo mis datos en la nueva', async () => {
       cerrarMudanza(); // la pregunta va por debajo de esta ventana
