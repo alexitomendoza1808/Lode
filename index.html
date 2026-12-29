@@ -8342,9 +8342,108 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   let motor3d = null, promesa3d = null, fallo3d = false;
   function cargarModulo3d() {
-    if (!promesa3d) promesa3d = import('./ejercicio3d-v2.js?v=' + VERSION_3D + 'm266').then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
+    if (!promesa3d) {
+      // v270: el avatar baja a la vez que el motor (antes esperaba a que el motor terminara). Con el service worker al mando, él reparte cada descarga;
+      // sin él (la primera vez que se abre la app) se espera a lo que ya venga en camino, para no bajarlo dos veces
+      const baja = guardar3d([archivoMotor3d(), ...archivosAvatar3d()]).catch(() => {});
+      promesa3d = (swManda() ? Promise.resolve() : baja).then(() => import(archivoMotor3d())).then((m) => { if (!m.soportado()) throw new Error('Sin WebGL 2'); return m; });
+      promesa3d.catch(() => { promesa3d = null; }); // un corte de señal no lo deja roto hasta reabrir la app
+    }
     return promesa3d;
   }
+  /* v270 · LOS AVATARES SE PREPARAN ANTES DE USARLOS (pedido de Alejandro: tardaban demasiado en aparecer)
+     Antes no se pedía nada hasta tocar «Comenzar rutina», y la primera vez en un teléfono los archivos no quedaban guardados (el service
+     worker aún no mandaba) y se bajaban otra vez. Ahora, con la app abierta y sin estorbar a Inicio, se guardan el motor, el avatar de la
+     persona y su mapa corporal; y con Inicio ya quieto se deja la escena del entreno montada y en pausa (premotor3d), con el primer
+     ejercicio de la rutina de hoy: al tocar el botón solo hay que enseñarla. Con ahorro de datos o señal 2G no se adelanta nada. */
+  const archivoMotor3d = () => './ejercicio3d-v2.js?v=' + VERSION_3D + 'm266';
+  const archivosAvatar3d = () => { const a = archivoAvatar3d(); return [a, a.replace('.glb', '.corr.bin')]; };
+  const swManda = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller), bajando3d = new Map();
+  function guardar3d(urls, fondo) { // deja cada archivo en la caché de medios (la misma de modelo3d en sw.js)
+    return Promise.all(urls.map((u) => {
+      const url = new URL(u, location.href).href;
+      if (!bajando3d.has(url)) bajando3d.set(url, bajar3d(url, fondo).finally(() => bajando3d.delete(url)));
+      return bajando3d.get(url);
+    }));
+  }
+  async function bajar3d(url, fondo) {
+    const c = window.caches ? await caches.open('lode-medios-v1') : null;
+    if (c && await c.match(url)) return;
+    const r = await fetch(url, fondo ? { priority: 'low' } : undefined);
+    if (!r.ok) throw new Error('3D ' + r.status);
+    if (c && !swManda()) await c.put(url, r); else await r.arrayBuffer(); // con el service worker al mando, la guarda él
+  }
+  let preparando3d = false;
+  async function prepararAvatares() {
+    const red = navigator.connection;
+    if (preparando3d || vivo || motor3d || (premotor3d && premotor3d.avatar === archivoAvatar3d()) || !('WebGL2RenderingContext' in window) || (red && (red.saveData || /2g/.test(red.effectiveType || '')))) return;
+    preparando3d = true;
+    try {
+      await guardar3d([archivoMotor3d(), ...archivosAvatar3d()], true);
+      await inicioQuieto();
+      await montarPremotor3d();
+      await guardar3d(['./mapa3d.js?v=' + VERSION_MAPA, './assets/3d/mapa_' + avatar3d() + '.bin?v=' + VERSION_MAPA], true);
+    } catch (e) { /* sin señal: se intenta al volver la conexión o a Inicio */ }
+    preparando3d = false;
+  }
+  /* La escena preparada: el mismo motor que usará el entreno, en su sitio (oculto, 1×1 px) y en pausa: no dibuja ni gasta batería.
+     pintar3d la toma si sigue siendo la del avatar elegido; si no, la suelta y monta una nueva. */
+  let premotor3d = null; // { motor, avatar }
+  const opciones3d = (alPerder) => ({ estudio: estudioMontado, calidadFija: !!window.__calidad3d, avatar: archivoAvatar3d(), viaje: true, nivel: nivel3d(), alNivel: guardarNivel3d, alCuadro: moverPista, alPerder });
+  const alPerder3d = () => { if (premotor3d) { soltarPremotor3d(); return; } cerrarPeso(); destruir3d(); setTimeout(() => { if (vivo) pintar3d(); }, 400); };
+  function soltarPremotor3d() { if (premotor3d) { const p = premotor3d; premotor3d = null; try { p.motor.destruir(); } catch (e) { /* ya no estaba */ } } }
+  function tomarPremotor3d() {
+    const p = premotor3d; if (!p) return null;
+    if (p.avatar !== archivoAvatar3d()) { soltarPremotor3d(); return null; }
+    premotor3d = null; p.motor.estudio(estudioMontado);
+    return p.motor;
+  }
+  async function montarPremotor3d() {
+    const m = await cargarModulo3d();
+    llenarRegMod(m);
+    if (navigator.deviceMemory && navigator.deviceMemory <= 2) return; // teléfonos con muy poca memoria: solo los archivos
+    await sinTocar(700);
+    if (premotor3d && premotor3d.avatar !== archivoAvatar3d()) soltarPremotor3d(); // cambió el género del perfil
+    if (vivo || motor3d || premotor3d || fallo3d || document.hidden) return;
+    let alListo; const conAvatar = new Promise((ok) => { alListo = ok; });
+    const avatar = archivoAvatar3d(), mo = m.crearMotor($('e3dEscenario'), Object.assign(opciones3d(alPerder3d), { alAvatar: alListo }));
+    if (!mo) return;
+    mo.pausar(true);
+    premotor3d = { motor: mo, avatar };
+    const sigue = () => premotor3d && premotor3d.motor === mo; // no se lo llevó el entreno ni se soltó
+    if (!await conAvatar) { if (sigue()) soltarPremotor3d(); return; }
+    await sinTocar(500);
+    if (!sigue()) return;
+    const r = primeroDeHoy3d(), d = mo._dbg, c3 = ajustes3d();
+    if (!r) return;
+    d.renderer.setRenderTarget(d.composer.inputBuffer); // los sombreadores se preparan para donde se dibujarán de verdad (la sala también, 60 ms después)
+    mo.estilo({ discos: c3.estilo, etiqueta: c3.etiqueta });
+    mo.ejercicio({ clip: r.clip, focos: r.focos.map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: r.tempo, camaras: r.camaras });
+    await esperar(120);
+    if (!sigue()) return;
+    d.renderer.setRenderTarget(d.composer.inputBuffer);
+    const listos = d.renderer.compileAsync(d.escena, d.camara); // sin parar la pantalla
+    d.renderer.setRenderTarget(null);
+    await Promise.race([listos, esperar(4000)]);
+    await sinTocar(300);
+    if (sigue()) mo.avanzar(0); // un cuadro de 1×1 px: deja texturas y mallas en la memoria gráfica
+  }
+  function primeroDeHoy3d() { // el primer ejercicio de la rutina que ofrece Inicio (o el press de banca)
+    const id = $('btnInicioHoy').dataset.rutina, rut = !$('btnInicioHoy').hidden && rutinas.find((x) => x.id === id), ej = rut && rut.ejercicios && rut.ejercicios[0];
+    return (ej && reg3dDe(ej.nombre, eqDeEj(ej))) || reg3dDe('Press de banca con barra', 'barra');
+  }
+  // hasta que pasen `ms` sin tocar la pantalla ni deslizar: así montar la escena no da un tirón a mitad de un gesto
+  let ultGesto3d = 0;
+  ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'scroll'].forEach((t) => window.addEventListener(t, () => { ultGesto3d = performance.now(); }, { passive: true, capture: true }));
+  const sinTocar = async (ms) => { let q; while ((q = ultGesto3d + ms - performance.now()) > 0) await esperar(q + 20); };
+  // la bienvenida ya se fue, la entrada de Inicio terminó (~2,5 s) y el teléfono está libre
+  const inicioQuieto = () => new Promise((ok) => {
+    const libre = () => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 1500 }) : setTimeout(ok, 200));
+    if (document.getElementById('bienvenida')) window.addEventListener('lode-entrando', () => setTimeout(libre, 2600), { once: true });
+    else setTimeout(libre, 1200);
+  });
+  window.addEventListener('load', () => setTimeout(prepararAvatares, 900));
+  window.addEventListener('online', () => setTimeout(prepararAvatares, 1500));
   // Técnica resumida (tecnica.js): al lado de la animación 3D o de la figura
   let mapaTecnica = null;
   function tecnicaDe(nombre) {
@@ -8453,7 +8552,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     cargarModulo3d().then((m) => {
       if (!vivo) return;
       if (!motor3d) {
-        motor3d = m.crearMotor($('e3dEscenario'), { estudio: estudioMontado, calidadFija: !!window.__calidad3d, avatar: archivoAvatar3d(), viaje: true, nivel: nivel3d(), alNivel: guardarNivel3d, alCuadro: moverPista, alPerder: () => { cerrarPeso(); destruir3d(); setTimeout(() => { if (vivo) pintar3d(); }, 400); } });
+        motor3d = tomarPremotor3d() || m.crearMotor($('e3dEscenario'), opciones3d(alPerder3d)); // v270: la que se dejó preparada en Inicio, si está
         if (!motor3d) throw new Error('WebGL no disponible');
         window.__escena3d = motor3d;
       }
@@ -8593,7 +8692,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function revisarAvatar3d() { const a = avatar3d(), antes = avatarPuesto; avatarPuesto = a; if (antes && antes !== a) cambiarAvatar3d(); } // cambió el género del perfil
   function cambiarAvatar3d() {
     avatarPuesto = avatar3d();
-    fallo3d = false; previaFallo = false; previas.clear(); previaCola = []; cerrarMotorPrevia();
+    fallo3d = false; previaFallo = false; previas.clear(); previaCola = []; cerrarMotorPrevia(); soltarPremotor3d();
     const abierto = !!panel3dHueco;
     if (motor3d) { motor3d.destruir(); motor3d = null; window.__escena3d = null; $('e3dEscenario').classList.remove('listo'); }
     if (vivo && vivo.ej) { pintar3d(); if (abierto) pintarPanel3d(); }
@@ -11893,7 +11992,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v269'; // igual que APP en sw.js
+  const VERSION_APP = 'v270'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -14358,6 +14457,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     revisarEstudio();
     if (cual === 'entrenar' && !vivo) { renderRutinas(); pintarBanner(); }
     if (cual === 'inicio') { pintarInicio(); requestAnimationFrame(() => typeof ajustarHero === 'function' && ajustarHero()); }
+    if (cual === 'inicio' && document.readyState === 'complete') setTimeout(prepararAvatares, 600); // v270: de vuelta en Inicio (tras un entreno o con otro avatar), se deja lista otra vez
     if (cual === 'progreso') renderProgreso();
     if (cual === 'perfil') { pintarPerfil(); requestAnimationFrame(gorroSanta); }
     if (typeof miniVivoActualizar === 'function') miniVivoActualizar();
