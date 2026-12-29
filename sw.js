@@ -1,6 +1,6 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v269';
+const APP = 'lode-app-v270';
 const MEDIOS = 'lode-medios-v1';
 const ARCHIVOS_APP = ['./', './index.html', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
 const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './pie.jpg', './liquida-h.jpg', './logo-lode-o.webp', './logo-letras-o.webp', './mapa-hombre.webp', './mapa-mujer.webp', './assets/3d/mapa_hombre_luz3.webp', './assets/3d/mapa_mujer_luz3.webp', './assets/3d/mapa_hombre_zonas.png', './assets/3d/mapa_mujer_zonas.png', './archivo-ancha.woff2', './montserrat.woff2', './unbounded-800.woff2', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema4-plata.webp', './gema4-oro.webp', './gema4-diamante.webp',
@@ -58,7 +58,7 @@ self.addEventListener('fetch', (e) => {
   // Igual con el mapa corporal 3D (mapa3d.js y sus cuerpos, assets/3d/mapa_*.bin): se pide al llegar al mapa.
   // El avatar anterior ya no existe: si lo pide una página de la v265 con un entreno en curso, recibe el nuevo (se puede quitar junto con ejercicio3d.js).
   if (/\/assets\/3d\/avatar\.glb$/.test(new URL(req.url).pathname)) { e.respondWith(modelo3d(new Request('./assets/3d/avatar_prueba.glb?v=261'))); return; }
-  if (/\/(ejercicio3d(-v2)?\.js|assets\/3d\/avatar_(prueba|mujer)\.(glb|corr\.bin)|assets\/3d\/mapa_(hombre|mujer)\.bin|mapa3d\.js)$/.test(new URL(req.url).pathname)) { e.respondWith(modelo3d(req)); return; }
+  if (/\/(ejercicio3d(-v2)?\.js|assets\/3d\/avatar_(prueba|mujer)\.(glb|corr\.bin)|assets\/3d\/mapa_(hombre|mujer)\.bin|mapa3d\.js)$/.test(new URL(req.url).pathname)) { e.respondWith(modelo3d(req, e)); return; }
   // Imágenes, sonidos y demás: primero la copia guardada.
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((r) => r || fetch(req).then((res) => {
     if (res.ok && ES_MEDIO.test(req.url)) { const copia = res.clone(); caches.open(MEDIOS).then((c) => c.put(req.url.split('?')[0], copia)); }
@@ -66,16 +66,24 @@ self.addEventListener('fetch', (e) => {
   })));
 });
 
-async function modelo3d(req) {
+const bajando3d = new Map(); // v270: si el mismo archivo se pide dos veces a la vez (el adelanto y el entreno), baja una sola
+async function modelo3d(req, evento) {
   const c = await caches.open(MEDIOS), ya = await c.match(req.url);
   if (ya) return ya;
   try {
-    const res = await fetch(req);
-    if (res.ok) {
-      const copia = res.clone(), ruta = new URL(req.url).pathname;
-      c.put(req.url, copia).then(async () => { for (const k of await c.keys()) if (k.url !== req.url && new URL(k.url).pathname === ruta) await c.delete(k); }).catch(() => {});
-      return res;
+    if (!bajando3d.has(req.url)) {
+      const baja = fetch(req.url);
+      bajando3d.set(req.url, baja);
+      const guarda = baja.then(async (res) => {
+        if (!res.ok) return;
+        await c.put(req.url, res.clone());
+        const ruta = new URL(req.url).pathname;
+        for (const k of await c.keys()) if (k.url !== req.url && new URL(k.url).pathname === ruta) await c.delete(k);
+      }).catch(() => {}).finally(() => bajando3d.delete(req.url));
+      if (evento) evento.waitUntil(guarda); // que el teléfono no duerma al service worker antes de guardarlo
     }
+    const res = await bajando3d.get(req.url);
+    if (res.ok) return res.clone();
   } catch (err) { /* sin internet */ }
   return (await c.match(req.url, { ignoreSearch: true })) || Response.error(); // sin conexión: mejor el 3D de la versión anterior que nada
 }
