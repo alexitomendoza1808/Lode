@@ -3532,10 +3532,10 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
           </button>
           <div class="adm-rep" id="admGym">
             <h4>Gimnasios y entrenadores</h4>
-            <p class="pf-admin-nota">En prueba: solo tú lo ves. Los dos ejemplos usan personas inventadas y no envían nada.</p>
+            <p class="pf-admin-nota">Los dos ejemplos usan personas inventadas y no envían nada.</p>
             <button type="button" class="adm-cat-abrir" data-gym="abrir" aria-haspopup="dialog"><span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span><span class="aca-txt"><strong>Ejemplo: panel del entrenador</strong><small>Lo que verían los gimnasios</small></span><span class="aca-flecha" aria-hidden="true"></span></button>
             <button type="button" class="adm-cat-abrir" data-gym="miembro" aria-haspopup="dialog"><span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span><span class="aca-txt"><strong>Ejemplo: unirse a un gimnasio</strong><small>Lo que vería el usuario</small></span><span class="aca-flecha" aria-hidden="true"></span></button>
-            <button type="button" class="adm-cat-abrir" data-gym="admin" aria-haspopup="dialog"><span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span><span class="aca-txt"><strong>Dar de alta gimnasios</strong><small>Necesita el servidor actualizado</small></span><span class="aca-flecha" aria-hidden="true"></span></button>
+            <button type="button" class="adm-cat-abrir" data-gym="admin" aria-haspopup="dialog"><span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span><span class="aca-txt"><strong>Dar de alta gimnasios</strong><small>Crear uno y elegir a su dueño</small></span><span class="aca-flecha" aria-hidden="true"></span></button>
           </div>
           <div class="adm-rep" id="admRep">
             <h4>Ejercicios repetidos</h4>
@@ -12006,7 +12006,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v271'; // igual que APP en sw.js
+  const VERSION_APP = 'v272'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -12099,10 +12099,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
   /* --- Panel del creador --- */
   const esCreador = () => !!(pp && pp.usuario === CREADOR && pp.codigo);
-  /* v271 · Gimnasios y entrenadores (EN PRUEBA: solo el creador; con GYM_PARA_TODOS = true aparece «Mi gimnasio» en el Perfil
-     de todos y funcionan los enlaces ?gym=CÓDIGO). La pantalla vive en entrenador.js y se carga al abrirla. Quien acepta
+  /* v271 · Gimnasios y entrenadores (v272: para todos; con GYM_PARA_TODOS = false solo lo ve el creador). Con true aparece
+     «Mi gimnasio» en el Perfil y funcionan los enlaces ?gym=CÓDIGO. La pantalla vive en entrenador.js y se carga al abrirla. Quien acepta
      comparte SOLO sus entrenos (datosGym); nunca peso corporal, comidas ni fotos. */
-  const GYM_PARA_TODOS = false;
+  const GYM_PARA_TODOS = true;
+  const K_GYM_PEND = 'lode.gym-pendiente';
   let gymCarga = null;
   function cargarEntrenador() {
     if (window.LODE_ENTRENADOR) return Promise.resolve(window.LODE_ENTRENADOR);
@@ -12141,10 +12142,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   async function abrirGym(cual, codigo, demo) {
     let L; try { L = await cargarEntrenador(); } catch (e) { alert(e.message); return; }
+    if (cual === 'miembro' && !demo) { // el código del QR se recuerda hasta que haya cuenta para usarlo
+      try { if (codigo) localStorage.setItem(K_GYM_PEND, codigo); else codigo = localStorage.getItem(K_GYM_PEND); if (pp) localStorage.removeItem(K_GYM_PEND); } catch (e) { /* nada */ }
+    }
     if (cual === 'admin' && !claveAdm()) { $('latAdmin').click(); return; } // primero se escribe la clave del panel
-    L[cual]({ demo, usuario: pp && pp.usuario,
+    L[cual]({ demo, usuario: pp && pp.usuario, irPerfil: () => $('tabPerfil').click(),
       api: (ruta, body, conClave) => {
-        if (!pp) return Promise.reject(new Error('Primero crea tu usuario en Perfil. Si ya usas LODE instalada, ábrela y escribe ahí el código' + (codigo ? ' ' + codigo : '') + ' en Perfil, «Mi gimnasio».'));
+        if (!pp) return Promise.reject(Object.assign(new Error('Para unirte necesitas un usuario de LODE: créalo en Perfil y vuelve a «Mi gimnasio». Si ya usas LODE en este teléfono, abre la app desde su icono y escribe el código' + (codigo ? ' ' + codigo : '') + ' en Perfil, «Mi gimnasio».'), { sinCuenta: true }));
         return apiPerfil(ruta, { codigo: pp.codigo, body: body || undefined, headers: conClave ? { 'X-Clave-Creador': claveAdm() } : undefined });
       },
       alEstado: demo ? null : (m) => { if (!pp || (pp.gym || '') === (m ? m.nombre : '')) return; if (m) pp.gym = m.nombre; else delete pp.gym; guardarPP(); },
@@ -12158,7 +12162,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function gymEnlace() { // enlace o QR del gimnasio: ?gym=CÓDIGO
     const c = (/[?&]gym=([a-z0-9]{6})\b/i.exec(location.search) || [])[1]; if (!c) return;
     history.replaceState(null, '', location.pathname + location.hash);
-    if (GYM_PARA_TODOS || esCreador()) setTimeout(() => abrirGym('miembro', c.toUpperCase()), 700);
+    if (!(GYM_PARA_TODOS || esCreador())) return;
+    const ya = () => setTimeout(() => abrirGym('miembro', c.toUpperCase()), 700);
+    if (document.documentElement.classList.contains('con-bienvenida')) window.addEventListener('lode-entrando', ya, { once: true }); else ya(); // después de la bienvenida
   }
 
   function revisarAdmin() {
