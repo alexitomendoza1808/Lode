@@ -1,0 +1,29 @@
+# Gemini Code Assist en GitHub: cómo revisa los PR de LODE.
+# Formato: https://developers.google.com/gemini-code-assist/docs/customize-gemini-behavior-github
+have_fun: false
+memory_config:
+  disabled: false
+code_review:
+  disable: false
+  # MEDIUM: se salta los comentarios de poca importancia (formato, gustos); solo errores, seguridad y rendimiento.
+  comment_severity_threshold: MEDIUM
+  max_review_comments: -1
+  pull_request_opened:
+    help: false
+    summary: true
+    code_review: true
+    include_drafts: true
+# Archivos que no se revisan: compilados, binarios y notas del proyecto.
+ignore_patterns:
+  - "ejercicio3d.js"
+  - "ejercicio3d-v2.js"
+  - "CLAUDE.md"
+  - "**/*.glb"
+  - "**/*.bin"
+  - "**/*.xz"
+  - "**/*.patch"
+  - "**/*.mp4"
+  - "**/*.webp"
+  - "**/*.png"
+  - "**/*.jpg"
+  - "**/*.woff2"
