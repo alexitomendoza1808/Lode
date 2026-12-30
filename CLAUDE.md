@@ -47,7 +47,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- v274 (en la rama, **sin publicar**: espera el permiso de Alejandro): **animaciones de la computadora**.
+- v274 (publicada con permiso de Alejandro el 30 dic 2026 en las dos direcciones): **animaciones de la computadora**.
   - Recuadro que brincaba: en `pulido.js` la entrada movía el bloque fuera del borde, el observador lo daba por «salido» y la repetía sin fin. Ahora un bloque solo vuelve a entrar si salió DEL TODO (`ioSale`, con margen) y nunca mientras se anima (`_entrando`). En computadora la entrada es la del teléfono (subir y aparecer) y lo que espera lleva `.por-entrar` (invisible).
   - Gráficas: `alEntrar(nodo, T, entra, sale)` en `index.html` sustituye a los observadores sueltos (ola, neón, volumen, frecuencia, rango): arranca al verse la parte T y solo se reinicia al salir del todo. Úsalo para cualquier animación nueva que dependa del desplazamiento.
   - Mientras se desliza (`html.desplazando`), en computadora solo se detienen los adornos sin fin; en teléfono sigue parándose todo.
