@@ -265,7 +265,8 @@ async function indicesPerfil(env) {
     'CREATE INDEX IF NOT EXISTS ix_seguidores_seguidor ON seguidores(seguidor, ts)',
     'CREATE INDEX IF NOT EXISTS ix_likes_usuario ON likes(usuario, item)',
     'CREATE INDEX IF NOT EXISTS ix_notifs_usuario ON notifs(usuario, ts)',
-    'CREATE INDEX IF NOT EXISTS ix_reportes_usuario ON reportes(usuario)'
+    'CREATE INDEX IF NOT EXISTS ix_reportes_usuario ON reportes(usuario)',
+    'CREATE INDEX IF NOT EXISTS ix_limites_ventana ON limites(ventana)' // la limpieza probabilística borra por ventana: sin índice, escanea toda la tabla
   ];
   try { await env.DB.batch(sql.map((q) => env.DB.prepare(q))); }
   catch (e) { for (const q of sql) { try { await env.DB.prepare(q).run(); } catch (e2) { /* tabla o columna que no existe: se omite */ } } }
@@ -346,7 +347,8 @@ async function rutaPerfil(req, env, ruta) {
     const { results } = await env.DB.prepare(sql).bind(u).all();
     const visibles = results.filter((x) => propio || (x.publico && !x.oculto));
     return resp(req, { ok: true, usuario: u, tipo: siguiendo ? 'siguiendo' : 'seguidores', propio,
-      total: siguiendo ? await contarSiguiendo(env, u) : await contarSeguidores(env, u), privados: results.length - visibles.length,
+      total: siguiendo ? await contarSiguiendo(env, u) : await contarSeguidores(env, u),
+      privados: propio ? results.length - visibles.length : undefined, // solo el dueño sabe cuántos de sus seguidores son privados
       perfiles: visibles.map((x) => Object.assign(publicoDe(x, false), { privado: !(x.publico && !x.oculto) })) });
   }
   if (req.method === 'GET' && ruta === '/perfil/yo') {
@@ -729,7 +731,7 @@ function gymLimpio(v, prof = 0) {
   if (prof > 7 || !v || typeof v !== 'object') return null;
   if (Array.isArray(v)) return v.slice(0, 500).map((x) => gymLimpio(x, prof + 1));
   const o = {};
-  Object.keys(v).slice(0, 60).forEach((k) => { if (/^[a-z0-9_]{1,16}$/i.test(k) && k !== '__proto__') o[k] = gymLimpio(v[k], prof + 1); });
+  Object.keys(v).slice(0, 60).forEach((k) => { if (/^[a-z0-9_]{1,16}$/i.test(k) && !['__proto__', 'constructor', 'prototype'].includes(k)) o[k] = gymLimpio(v[k], prof + 1); });
   return o;
 }
 const gymJson = (t) => { try { return t ? JSON.parse(t) : null; } catch (e) { return null; } };
@@ -914,15 +916,24 @@ async function peticion(req, env) {
 async function ronda(env) {
   const ahora = Date.now();
   const { results } = await env.DB.prepare('SELECT * FROM subs WHERE prox <= ? ORDER BY prox LIMIT ?').bind(ahora, POR_RONDA).all();
+  const ops = []; // una sola escritura por ronda (env.DB.batch) en vez de un UPDATE por suscripción
   await Promise.all(results.map(async (s) => {
+    // Si las frases guardadas están corruptas no se puede armar el aviso: se aísla la suscripción (se borra)
+    // en vez de reprogramarla sin fin, que la dejaría intentándolo cada ronda para siempre.
+    let msgs;
+    try { msgs = JSON.parse(s.msgs); } catch (e) {
+      ops.push(env.DB.prepare('DELETE FROM subs WHERE endpoint = ?').bind(s.endpoint));
+      return;
+    }
     let st = 0;
     try {
-      const m = avisoPara(JSON.parse(s.msgs), s.prox, s.tz);
+      const m = avisoPara(msgs, s.prox, s.tz);
       if (m && ahora - s.prox < 2 * 3600000) st = await enviar(env, s, m);
-    } catch (e) { st = -1; }
-    if (st === 404 || st === 410) return env.DB.prepare('DELETE FROM subs WHERE endpoint = ?').bind(s.endpoint).run();
-    return env.DB.prepare('UPDATE subs SET prox = ? WHERE endpoint = ?').bind(siguienteAzar(s.tz, Math.max(ahora, s.prox) + 60000), s.endpoint).run();
+    } catch (e) { st = -1; } // fallo de red/cifrado puntual: se reprograma y se reintenta en la siguiente franja
+    if (st === 404 || st === 410) ops.push(env.DB.prepare('DELETE FROM subs WHERE endpoint = ?').bind(s.endpoint));
+    else ops.push(env.DB.prepare('UPDATE subs SET prox = ? WHERE endpoint = ?').bind(siguienteAzar(s.tz, Math.max(ahora, s.prox) + 60000), s.endpoint));
   }));
+  if (ops.length) await env.DB.batch(ops);
 }
 
 export default {
