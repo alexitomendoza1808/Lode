@@ -3989,6 +3989,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
 <script>
 (() => {
   'use strict';
+  const T_INI_JS = performance.now(); // v281: para medir cuánto tarda en abrir (mejora 3)
 
   // IA desactivada en esta versión. Para reactivarla, pon IA_ACTIVA = true y conecta un servidor.
   const IA_ACTIVA = false;
@@ -13051,7 +13052,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const disp = r.dispositivos || [], filas = r.filas || [];
     const dias = []; { const [y, m, d] = r.desde.split('-').map(Number); for (let i = 0; i < r.dias; i++) { const t = new Date(Date.UTC(y, m - 1, d + i)); dias.push(t.toISOString().slice(0, 10)); } }
     const porDia = {}; dias.forEach((k) => { porDia[k] = { ids: new Set(), a: 0, s: 0, nuevos: 0 }; });
-    const porId = {}, ev = {}, evIds = {}, tabs = {}, horas = new Array(24).fill(0), fallos = {};
+    const porId = {}, ev = {}, evIds = {}, tabs = {}, horas = new Array(24).fill(0), fallos = {}, abre = {};
+    const porIdDisp = {}; disp.forEach((d) => { porIdDisp[d.id] = d.plataforma; });
     filas.forEach((f) => {
       const D = porDia[f.dia]; if (D && (f.a || f.s || Object.keys(f.e).length)) { D.ids.add(f.id); D.a += f.a; D.s += f.s; }
       const P = porId[f.id] || (porId[f.id] = { a: 0, s: 0, dias: 0, ev: {} });
@@ -13059,7 +13061,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       Object.keys(f.e).forEach((n) => {
         if (!(f.e[n] > 0) || n === 'creador' || n === 'toque') return; // marcas internas del panel, no funciones
         if (n.startsWith('tab_')) { tabs[n.slice(4)] = (tabs[n.slice(4)] || 0) + f.e[n]; return; }
-        if (n.startsWith('err_')) { const F = fallos[n] || (fallos[n] = { v: 0, ids: new Set() }); F.v += f.e[n]; F.ids.add(f.id); return; } // v280
+        if (n.startsWith('err_')) { const F = fallos[n] || (fallos[n] = { v: 0, ids: new Set() }); F.v += f.e[n]; F.ids.add(f.id); return; } // v281
+        if (n.startsWith('abre_')) { const pl = (porIdDisp[f.id] || '') === 'ios' ? 'ios' : 'otros'; const k = n + '|' + pl; abre[k] = (abre[k] || 0) + f.e[n]; return; } // v281
         ev[n] = (ev[n] || 0) + f.e[n]; (evIds[n] || (evIds[n] = new Set())).add(f.id); P.ev[n] = (P.ev[n] || 0) + f.e[n];
       });
       (f.h || []).forEach((v, i) => { horas[i] += v || 0; });
@@ -13136,7 +13139,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const fk = Object.keys(fallos).sort((a, b) => fallos[b].ids.size - fallos[a].ids.size || fallos[b].v - fallos[a].v);
     g10.append(fk.length ? admLista(fk.slice(0, 30).map((n) => ({ n: nomFallo(n), v: fallos[n].v, sub: fallos[n].ids.size + (fallos[n].ids.size === 1 ? ' teléfono' : ' teléfonos') + ' · ' + n })), (v) => fmtN.format(v)) : el('p', 'Ningún fallo registrado en este periodo.', 'nota'));
     try { const L = JSON.parse(localStorage.getItem(K_FALLOS) || '[]'); if (Array.isArray(L) && L.length) g10.append(el('p', 'En este teléfono: ' + L.slice(0, 5).map((x) => nomFallo(x.c) + ' «' + x.m + '»').join(' · '), 'nota')); } catch (e) { /* nada */ }
-    cuerpo.append(kpis, res, g1, g2, g3, g4, g5, g6, g7, g8, g10, g9);
+    // v281 · cuánto tarda en abrir: mediana y reparto, iPhone aparte
+    const g11 = admTarjeta('¿Cuánto tarda en abrir?', 'Desde que se toca el icono hasta que se ve Inicio · y lo que tarda el código principal');
+    const mediana = (pre, pl, paso) => { const xs = []; Object.keys(abre).forEach((k) => { const [n, p2] = k.split('|'); if (p2 === pl && n.startsWith(pre)) { const v = +n.slice(pre.length); for (let i = 0; i < abre[k]; i++) xs.push(v); } }); if (!xs.length) return null; xs.sort((a, b) => a - b); return { n: xs.length, m: xs[Math.floor(xs.length / 2)] * paso, p90: xs[Math.floor(xs.length * 0.9)] * paso }; };
+    const segTxt = (x) => x.toFixed(x < 10 ? 2 : 1).replace('.', ',') + ' s';
+    let algo = false;
+    [['ios', 'iPhone'], ['otros', 'Android y computadora']].forEach(([pl, nom]) => {
+      const v = mediana('abre_vista_', pl, 0.25), j = mediana('abre_js_', pl, 0.1);
+      if (!v) return; algo = true;
+      g11.append(el('p', nom + ': normalmente ' + segTxt(v.m) + ' en verse Inicio (9 de cada 10 veces, menos de ' + segTxt(v.p90) + ')' + (j ? '; el código principal tarda ' + segTxt(j.m) : '') + ' · ' + v.n + ' aperturas.', 'nota'));
+    });
+    if (!algo) g11.append(el('p', 'Sin medidas todavía: llegan desde la v281 conforme la gente abre la app.', 'nota'));
+    cuerpo.append(kpis, res, g1, g2, g3, g4, g5, g6, g7, g8, g11, g10, g9);
     // ronda 3: catálogo en este teléfono (referencias migradas por fusiones y las que aún usan ejercicios eliminados)
     try {
       const fu = JSON.parse(localStorage.getItem('lode.fusiones.v1') || '{}'), el3 = typeof contarEliminados === 'function' ? contarEliminados() : {};
@@ -15466,6 +15480,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   renderRutinas();
   pintarBanner();
   mostrarTab('inicio');
+  /* v281 · Cuánto tarda en abrir (para la mejora 3, medido en los teléfonos de verdad). En las estadísticas anónimas:
+     abre_vista_NN = desde que se toca el icono hasta que se ve Inicio, en cuartos de segundo; abre_js_NN = lo que tarda el código principal, en décimas. */
+  try {
+    const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    const tipoNav = nav ? nav.type : 'navigate', tFinJs = performance.now();
+    if (!document.hidden && (tipoNav === 'navigate' || tipoNav === 'reload')) requestAnimationFrame(() => setTimeout(() => {
+      if (document.hidden) return;
+      const dd = (n) => String(Math.max(0, Math.min(99, n))).padStart(2, '0');
+      usoEv('abre_vista_' + dd(Math.round(performance.now() / 250)));
+      usoEv('abre_js_' + dd(Math.round((tFinJs - T_INI_JS) / 100)));
+    }, 0));
+  } catch (e) { /* sin medida */ }
 })();
 </script>
 <script src="fondo-estrias.js"></script>
