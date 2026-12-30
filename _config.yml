@@ -1,0 +1,12 @@
+# GitHub Pages: publica la app tal cual, sin los archivos de trabajo (v276).
+# Lo de abajo sigue en el repo para trabajar; solo deja de salir en https://alexitomendoza1808.github.io/Lode
+# (la dirección nueva, lode-fit.github.io, ya se sube sin ellos).
+# Antes había un .nojekyll; ahora Jekyll solo copia archivos: ninguno tiene cabecera «---», así que no cambia nada de su contenido.
+exclude:
+  - CLAUDE.md
+  - README.md
+  - 3d/
+  - servidor/
+  - undefined/
+  - alejandro-mendoza.vcf
+  - _config.yml
