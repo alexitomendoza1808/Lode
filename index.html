@@ -2745,6 +2745,10 @@ body:not(.en-editar):not(.con-hoja):not(.en-sesion) .lat{display:block}
 .pp-act-avisos{margin-top:10px;width:100%}
 .lode-toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:9999;max-width:min(88vw,380px);padding:12px 18px;border-radius:18px;background:rgba(20,20,24,.92);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font-size:.9rem;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 .lode-toast.ver{opacity:1;transform:translate(-50%,0)}
+.lode-toast.lode-nueva{pointer-events:auto;display:flex;align-items:center;gap:10px;text-align:left}
+.lode-nueva .btn-sec{margin:0;padding:6px 14px;white-space:nowrap}
+.lode-nueva-x{background:none;border:0;color:inherit;opacity:.7;font-size:1rem;padding:4px 6px;cursor:pointer}
+.reintentar{display:block;margin:10px auto 0}
 .tabs button.con-aviso::after{content:'';position:absolute;top:22%;right:26%;width:9px;height:9px;border-radius:50%;background:#ff4d7d;box-shadow:0 0 8px #ff4d7d}
 .pc-logo{display:none}
 </style>
@@ -9661,7 +9665,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         await sincronizarPerfil(true);
         estado('estadoPerfil', 'Listo, ahora eres @' + r.usuario + '.', 'bien');
       } else {
-        await sincronizarPerfil(true);
+        // v277: antes decía «Perfil guardado ✓» aunque no hubiera señal
+        if (await sincronizarPerfil(true) === false) throw new Error((sincronizarPerfil.error || 'No se pudo guardar.') + ' Tu nombre sí se guardó en el teléfono. Toca Guardar para intentarlo otra vez.');
         estado('estadoPerfil', 'Perfil guardado ✓', 'bien');
       }
     } catch (err) { estado('estadoPerfil', err.message, 'mal'); }
@@ -11716,13 +11721,24 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (opc.codigo) h.Authorization = 'Bearer ' + opc.codigo;
     if (opc.headers) Object.assign(h, opc.headers);
     let r;
-    try { r = await fetch(PERFIL_API + ruta, { method: opc.body ? 'POST' : 'GET', headers: h, body: opc.body ? JSON.stringify(opc.body) : undefined }); }
-    catch (e) { throw new Error('Sin conexión. Revisa tu internet e inténtalo de nuevo.'); }
-    let d = {};
-    try { d = await r.json(); } catch (e) { /* vacío */ }
-    if (!r.ok) { const err = new Error(d.error || 'Algo falló (' + r.status + ').'); err.datos = d; throw err; }
-    return d;
+    // v277: con señal débil (el gym) la petición podía quedarse colgada para siempre: «Buscando…» sin fin, el botón de seguir
+    // apagado o el perfil sin guardar. Ahora se corta a los 20 s (40 s si sube datos; opc.espera lo cambia) y se avisa.
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const tope = setTimeout(() => { if (ctrl) ctrl.abort(); }, opc.espera || (opc.body ? 40000 : 20000));
+    try {
+      try { r = await fetch(PERFIL_API + ruta, { method: opc.body ? 'POST' : 'GET', headers: h, body: opc.body ? JSON.stringify(opc.body) : undefined, signal: ctrl ? ctrl.signal : undefined }); }
+      catch (e) {
+        const err = new Error(ctrl && ctrl.signal.aborted ? 'La señal está muy débil y no hubo respuesta. Inténtalo de nuevo en un momento.' : 'Sin conexión. Revisa tu internet e inténtalo de nuevo.');
+        err.red = true; throw err;
+      }
+      let d = {};
+      try { d = await r.json(); } catch (e) { if (ctrl && ctrl.signal.aborted) { const err = new Error('La señal está muy débil y no hubo respuesta. Inténtalo de nuevo en un momento.'); err.red = true; throw err; } }
+      if (!r.ok) { const err = new Error(d.error || 'Algo falló (' + r.status + ').'); err.datos = d; throw err; }
+      return d;
+    } finally { clearTimeout(tope); }
   }
+  // v277: botón «Reintentar» para las listas y perfiles que no cargaron por la señal
+  function botonReintentar(fn) { const b = el('button', 'Reintentar', 'btn-sec reintentar'); b.type = 'button'; b.addEventListener('click', fn); return b; }
   /* v225 · Si el usuario tiene foto o video de fondo y la portada pública no salió de ese fondo (se eligió antes de
      tener perfil, o no se llegó a subir), se rehace una vez desde el fondo. Sin portada, los demás veían el video predeterminado. */
   async function repararPortada() {
@@ -11893,9 +11909,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         enviarGym();
         if (!privado) { subirFotoGrande(); subirMediosLux(); }
         if (!silencioso) estadoPP('Perfil actualizado ✓', 'ok');
+        return true;
       } catch (e) {
+        sincronizarPerfil.error = e.message; // v277: quien guarda a mano puede decir que no se guardó
         if (/código no válido/.test(e.message)) { estadoPP('Tu código ya no sirve: se cambió desde otro dispositivo o se borró el perfil. Si lo cambiaste, entra otra vez con @usuario y el código nuevo.', 'mal'); pp = null; guardarPP(); pintarPerfilPublico(); } // v276
         else if (!silencioso) estadoPP(e.message, 'mal');
+        return false;
       } finally { sincronizando = null; if ($('vistaPerfil') && !$('vistaPerfil').hidden) pintarPerfilPublico(); }
     })();
     return sincronizando;
@@ -12068,7 +12087,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v276'; // igual que APP en sw.js
+  const VERSION_APP = 'v277'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -13634,7 +13653,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         b.addEventListener('click', () => verPerfil(p.usuario));
         lista.append(b);
       });
-    } catch (e) { if (n === busquedaN) { lista.textContent = ''; lista.append(el('p', e.message, 'nota')); } }
+    } catch (e) { if (n === busquedaN) { lista.textContent = ''; lista.append(el('p', e.message, 'nota')); if (e.red) lista.append(botonReintentar(() => { lista.textContent = ''; buscarAtletas(q); })); } }
   }
   /* --- Lista de seguidores / siguiendo (de cualquier perfil público, o del propio) --- */
   let segUsuario = '', segTipo = 'seguidores', segN = 0;
@@ -13672,7 +13691,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         lista.append(b);
       });
       if (r.privados) lista.append(el('p', 'y ' + r.privados + (r.privados === 1 ? ' más con perfil privado.' : ' más con perfil privado.'), 'nota'));
-    } catch (e) { if (n === segN) { lista.textContent = ''; lista.append(el('p', e.message, 'nota')); } }
+    } catch (e) { if (n === segN) { lista.textContent = ''; lista.append(el('p', e.message, 'nota')); if (e.red) lista.append(botonReintentar(cargarSeguidores)); } }
   }
   $('hojaSeg').addEventListener('click', (e) => { if (e.target === $('hojaSeg') || e.target.closest('[data-cerrar]')) cerrarSeguidores(); });
   document.querySelectorAll('#hojaSeg .seg-tabs button').forEach((b) => b.addEventListener('click', () => { segTipo = b.dataset.tipo; cargarSeguidores(); }));
@@ -13722,7 +13741,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     c.append(el('p', 'Cargando…', 'nota'));
     let p;
     try { p = (await apiPerfil('/perfil/u/' + encodeURIComponent(u), { codigo: pp ? pp.codigo : '' })).perfil; }
-    catch (e) { c.textContent = ''; c.append(el('p', e.message, 'nota')); return; }
+    catch (e) { c.textContent = ''; c.append(el('p', e.message, 'nota')); if (e.red) c.append(botonReintentar(() => verPerfil(u))); return; }
     c.textContent = '';
     const d = p.datos || {}, rc = (d.rango && d.rango.c) || '#9a9a8f';
     c.style.setProperty('--rc', rc);
@@ -14231,7 +14250,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     c.onscroll = () => raiz.classList.toggle('fijo', c.scrollTop > hero.offsetHeight - 90);
     let p;
     try { p = (await apiPerfil('/perfil/u/' + encodeURIComponent(u), { codigo: pp ? pp.codigo : '' })).perfil; }
-    catch (e) { if (LUX.perfilU !== u) return; cuerpo.textContent = ''; cuerpo.append(el('p', e.message, 'pl-carga')); return; }
+    catch (e) { if (LUX.perfilU !== u) return; cuerpo.textContent = ''; cuerpo.append(el('p', e.message, 'pl-carga')); if (e.red) cuerpo.append(botonReintentar(() => verPerfilLux(u))); return; }
     if (vuelo) await vuelo; // el vuelo va primero: nada pesado en el hilo principal mientras se anima
     if (LUX.perfilU !== u || c.hidden) return;
     const d = p.datos || {}, ins = d.insignias || {};
@@ -14943,7 +14962,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
           if (pp.espera) { delete pp.espera; guardarPP(); }
           if (ctaIgual(todo, alla) && r.v) { pp.syncDatos = Date.now(); CTA.error = ''; return true; }
           try {
-            const g = await apiPerfil('/perfil/datos', { codigo: cod, body: { base: r.v, datos: await ctaCifrar(todo) } });
+            const g = await apiPerfil('/perfil/datos', { codigo: cod, body: { base: r.v, datos: await ctaCifrar(todo) }, espera: 90000 });
             if (!mia()) return false;
             escribir(K_CTA, { u: huella(cod), v: g.v, h: ctaHuellas(todo) });
             pp.syncDatos = Date.now(); guardarPP(); CTA.error = '';
@@ -15320,12 +15339,32 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       let pendiente = false;
       const bienvenidaVisible = () => { const bv = document.getElementById('bienvenida'); return !!bv && !bv.classList.contains('saliendo'); };
       const recargar = () => { if (recargada) return; recargada = true; location.reload(); };
+      // v277: tampoco se recarga mientras la persona escribe o tiene algo abierto sin guardar (rutina, comida, perfil, hojas):
+      // se ofrece «Actualizar» y, si no lo toca, la versión nueva entra al salir de la app con todo guardado.
+      const ABIERTOS = ['panelRutina', 'revisionComida', 'editarPerfil', 'hoja', 'hojaCrear', 'hojaRut', 'dialogoRep', 'admCat', 'teclado', 'pesoVivo', 'ingreso'];
+      const ocupado = () => {
+        const a = document.activeElement;
+        if (a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
+        return ABIERTOS.some((id) => { const n = document.getElementById(id); return !!n && !n.hidden; });
+      };
+      const ofrecer = () => {
+        if (document.getElementById('lodeNueva')) return;
+        const b = el('div', null, 'lode-toast ver lode-nueva'); b.id = 'lodeNueva'; b.setAttribute('role', 'status');
+        const ir = el('button', 'Actualizar', 'btn-sec'); ir.type = 'button';
+        const txt = el('span', 'Hay una versión nueva de LODE.');
+        ir.addEventListener('click', () => { if (vivo) { txt.textContent = 'Termina el entreno y se actualiza sola.'; ir.remove(); return; } recargar(); });
+        const no = el('button', '✕', 'lode-nueva-x'); no.type = 'button'; no.setAttribute('aria-label', 'Ahora no');
+        no.addEventListener('click', () => b.remove());
+        b.append(txt, ir, no);
+        document.body.append(b);
+      };
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (recargada) return;
         // v208: se recarga al momento (antes solo si se veía la bienvenida); solo se espera si hay un entreno en curso
-        if (bienvenidaVisible() || !vivo) recargar(); else pendiente = true;
+        if (bienvenidaVisible() || (!vivo && !ocupado())) recargar();
+        else { pendiente = true; if (!vivo) ofrecer(); }
       });
-      document.addEventListener('visibilitychange', () => { if (document.hidden && pendiente && !vivo) recargar(); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden && pendiente && !vivo && !ocupado()) recargar(); });
     });
   }
 
