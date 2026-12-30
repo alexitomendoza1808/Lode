@@ -14978,7 +14978,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
           if (pp.espera) { delete pp.espera; guardarPP(); }
           if (ctaIgual(todo, alla) && r.v) { pp.syncDatos = Date.now(); CTA.error = ''; return true; }
           try {
-            const g = await apiPerfil('/perfil/datos', { codigo: cod, body: { base: r.v, datos: await ctaCifrar(todo) }, espera: 90000 });
+            const cifrados = await ctaCifrar(todo);
+            // v278: el servidor acepta hasta 1 500 000 caracteres; si no caben (muchas fotos de ejercicios propios) no se sube en vano cada minuto
+            if (cifrados.length > 1490000) throw new Error('Tus datos ya no caben en la cuenta (sobre todo por las fotos de tus ejercicios propios). Guarda una copia en archivo.');
+            const g = await apiPerfil('/perfil/datos', { codigo: cod, body: { base: r.v, datos: cifrados }, espera: 90000 });
             if (!mia()) return false;
             escribir(K_CTA, { u: huella(cod), v: g.v, h: ctaHuellas(todo) });
             pp.syncDatos = Date.now(); guardarPP(); CTA.error = '';
