@@ -487,8 +487,6 @@ html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card.mapa .mapa-img { max
 /* ---------- Barra lateral: fondo propio, sin desenfocar lo de detrás (era lo que más pesaba al moverse la página y dejaba letras ilegibles) ---------- */
 html body:not(#_):not(#__):not(#___):not(#____) .tabs { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: linear-gradient(180deg, #171a25, #0b0d15 45%, #07080e) !important; }
 
-html body:not(#_):not(#__):not(#___):not(#____) .tabs .lat-prisma, html body:not(#_):not(#__):not(#___):not(#____) .lat .lat-prisma { animation: latPrisma 11s linear infinite; }
-html body:not(#_):not(#__):not(#___):not(#____) .lat-prisma.dos { animation: latPrismaB 16s linear infinite; }
 /* los recuadros van sobre un fondo que ya es borroso: volver a desenfocarlo en cada cuadro no se nota y sí pesa */
 html body:not(#_):not(#__):not(#___):not(#____) .wrap :is(.rutina, .caja, .panel, .lx-vidrio2, .rango-card, .marcador, .conv, .mud-tarj) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta { transition: transform .25s; }

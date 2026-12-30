@@ -27,6 +27,12 @@
       for (var i = 0; i < document.styleSheets.length; i++) { try { limpiar(document.styleSheets[i].cssRules || []); } catch (e) { /* hoja de otro sitio */ } }
     };
     document.addEventListener('DOMContentLoaded', hojas); window.addEventListener('load', hojas);
+    // v274: también las hojas que llegan después (juego, bienvenida, botón líquido…)
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) {
+        if (n.nodeName === 'STYLE') hojas(); else if (n.nodeName === 'LINK') n.addEventListener('load', hojas);
+      }); });
+    }).observe(document.head, { childList: true });
   }
 
   /* Botón al pie de Perfil: solo aparece si Windows pide menos movimiento */

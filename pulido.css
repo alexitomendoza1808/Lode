@@ -40,3 +40,7 @@
   .pl-toque { display: none; }
   :is(.btn-anotar, .btn-sec, .btn-borrar, .mini) { transition: none !important; }
 }
+
+/* v274 · computadora: el bloque que aún no entra se queda invisible, así no se ve un pedazo antes de su animación */
+.por-entrar { opacity: 0; }
+@media print { .por-entrar { opacity: 1; } }

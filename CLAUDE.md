@@ -47,7 +47,12 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- v273 (en la rama, sin publicar): **computadora ordenada y más fluidez**.
+- v274 (en la rama, **sin publicar**: espera el permiso de Alejandro): **animaciones de la computadora**.
+  - Recuadro que brincaba: en `pulido.js` la entrada movía el bloque fuera del borde, el observador lo daba por «salido» y la repetía sin fin. Ahora un bloque solo vuelve a entrar si salió DEL TODO (`ioSale`, con margen) y nunca mientras se anima (`_entrando`). En computadora la entrada es la del teléfono (subir y aparecer) y lo que espera lleva `.por-entrar` (invisible).
+  - Gráficas: `alEntrar(nodo, T, entra, sale)` en `index.html` sustituye a los observadores sueltos (ola, neón, volumen, frecuencia, rango): arranca al verse la parte T y solo se reinicia al salir del todo. Úsalo para cualquier animación nueva que dependa del desplazamiento.
+  - Mientras se desliza (`html.desplazando`), en computadora solo se detienen los adornos sin fin; en teléfono sigue parándose todo.
+  - El metal de Inicio ondula con el ratón como con el dedo; `escritorio.js` limpia también las hojas de estilo que se añaden después cuando Windows pide menos movimiento.
+- v273 (publicada con permiso de Alejandro el 30 dic 2026 en las dos direcciones): **computadora ordenada y más fluidez**.
   - Computadora: bloque «ORDEN (v273…)» al final de `escritorio.css`, que manda sobre las composiciones asimétricas de v253. Regla: todo dentro del mismo margen, nada encima de nada, lo que va junto mide igual y lo que se lee seguido va en fila. Si cambian las posiciones de `#progTiles`, hay que cambiar también `CAJAS`/`W0`/`H0` de `seisLuces` en `index.html`. `#editarPerfil .panel` ya no es `sticky` (se montaba encima del siguiente).
   - Fluidez: el «vigía» de `pulido.js` pausa videos y animaciones que no se ven (clase `lejos`, aviso `lode-vista`); lo que se dibuja con canvas espera mientras existe `html.desplazando`; los avatares de Inicio se preparan por partes y solo sin dedos en pantalla (`turno3d`); el mapa se monta sin desplazamiento; Gráficas solo se rehace si cambia el **ancho** de la ventana. No midas (`getBoundingClientRect`, `getTotalLength`) en cada cuadro ni en `scroll`.
   - `mapa3d.js` se pide con `VERSION_MAPA + 'b'`: cámbiale la letra si editas ese archivo, así no se vuelven a bajar los `.bin`.
@@ -75,8 +80,8 @@ Cada publicación sube **a la vez**:
 - v255 (rama `claude/telefono-1`): diseño de teléfono aprobado por Alejandro (`telefono.css`, condición contraria a la de `escritorio.css`): menos cajas, un solo estilo de título, azul y plata en Gráficas. `pulido.js`: el conteo de cifras lee números en español.
 - v254 (rama `claude/peso-3d`): el peso del entreno en vivo se cambia tocando el equipo en la animación («EL PESO SE CAMBIA EN LA ANIMACIÓN» en `index.html`: `abrirPeso`, `cerrarPeso`, `cambiarPeso`, `px`; capa `#pesoVivo`; clase `body.peso3d`). La cámara y la pila numerada están en `3d/src/pesos.js` (API `motor3d.peso`). Barra, mancuernas y discos: recuadro flotante con el teclado propio; polea y máquinas: se elige la placa. Las filas ya no tienen campo de peso (`.serie-peso` es texto). Al fusionar la rama del avatar hay que recompilar `ejercicio3d.js` con `pesos.js` incluido.
 - v253 (rama `claude/escritorio-2`): computadora por escenas (`escritorio.css`), `escritorio.js` nuevo (en `<head>`: mantiene las animaciones aunque Windows pida «reducir movimiento», con botón para quitarlas al pie de Perfil; barras de píldoras que se deslizan con rueda, arrastre y flechas) e inicio de sesión con usuario y código de recuperación. La cuenta se sincroniza entre dispositivos (sección «CUENTA EN VARIOS DISPOSITIVOS» de `index.html`): bloque cifrado en el dispositivo con una llave derivada del código, combinación de tres vías y ruta `/perfil/datos` (tabla `cuentas`) en el worker. Worker desplegado el 22 dic 2026. Se enciende en el teléfono en Editar perfil → «Usar mi cuenta en otros dispositivos».
-- `VERSION_APP` en `index.html` (ahora `'v273'`);
-- `APP` en `sw.js` (`'lode-app-v273'`).
+- `VERSION_APP` en `index.html` (ahora `'v274'`);
+- `APP` en `sw.js` (`'lode-app-v274'`).
 
 Si cambia el motor 3D, sube el sufijo de `cargarModulo3d()` en `index.html` (ahora `m266`; también en `ejercicio3d.js`, y en `K_NIVEL3D` si cambia el rendimiento). Si cambian los GLB o los `.corr.bin`, sube `VERSION_AVATARES` (ahora `'261'`). Si cambian `mapa3d.js` o los cuerpos del mapa, sube `VERSION_MAPA` (ahora `'267'`). Con el mismo `?v=`, el teléfono no vuelve a bajarlos.
 

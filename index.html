@@ -2857,7 +2857,13 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
 <style id="estilo-fluidez">
 /* v222 · Fluidez. Mientras deslizas (la página o cualquier lista) los adornos que se animan sin fin se detienen y siguen al
    soltar: así el teléfono solo se ocupa de mover la pantalla. La clase la pone pulido.js. */
-html.desplazando body *, html.desplazando body *::before, html.desplazando body *::after { animation-play-state: paused !important; }
+@media not all and (min-width: 960px) and (hover: hover) and (pointer: fine) {
+  html.desplazando body *, html.desplazando body *::before, html.desplazando body *::after { animation-play-state: paused !important; }
+}
+/* v274 · computadora: con la rueda se baja a saltos y todo quedaba congelado; aquí solo esperan los adornos sin fin, no las entradas */
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
+  html.desplazando :is(.metal-base, .metal-luz, .metal-flujo, .lat-prisma, .lx-brillo) { animation-play-state: paused !important; }
+}
 /* v273 · lo mismo con lo que no está a la vista (la clase la pone el vigía de pulido.js) y con los accesos laterales cerrados */
 .lejos, .lejos *, .lejos *::before, .lejos *::after { animation-play-state: paused !important; }
 @media not all and (min-width: 960px) and (hover: hover) and (pointer: fine) { .lat:not(.abierto) :is(.lat-prisma, .lat-flash) { animation: none !important; } }
@@ -5293,8 +5299,20 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     };
     rgLuz.raf = requestAnimationFrame(paso);
   }
+  /* v274 · Avisa cuando algo entra en pantalla (al verse la parte T) y cuando sale DEL TODO. Entre medias no hace nada: antes, con asomar
+     un poco menos, la gráfica se vaciaba y volvía a empezar a la vista. */
+  function alEntrar(n, T, entra, sale) {
+    let dentro = false;
+    const io = new IntersectionObserver((es) => {
+      const e = es[es.length - 1];
+      if (!e.isIntersecting) { if (dentro) { dentro = false; if (sale) sale(); } }
+      else if (!dentro && (e.intersectionRatio >= T || e.intersectionRect.height > innerHeight * .6)) { dentro = true; entra(); }
+    }, { threshold: [0, T * .5, T, Math.min(1, T + .2)] });
+    io.observe(n);
+    return () => io.disconnect();
+  }
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { rgLuz.listo = false; rgAnimar(); } }), { threshold: .5 }).observe($('rangoCard'));
+    alEntrar($('rangoCard'), .5, () => { rgLuz.listo = false; rgAnimar(); });
   }
   window.addEventListener('resize', () => { if (rgLuz.listo) rgPintar(Math.max(0, rgLuz.meta)); });
   function pintarRango() {
@@ -9849,12 +9867,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     };
     if (quieto || !('IntersectionObserver' in window)) { pintar(1); cont._ola = null; return; }
     pintar(0);
-    const io = new IntersectionObserver((e) => {
-      if (e[0].isIntersecting) animar();
-      else { cancelAnimationFrame(raf); pintar(0); }   // al salir se reinicia: al volver se reconstruye otra vez
-    }, { threshold: 0.45 });
-    io.observe(caja);
-    cont._ola = () => { io.disconnect(); cancelAnimationFrame(raf); };
+    const quitar = alEntrar(caja, .45, animar, () => { cancelAnimationFrame(raf); pintar(0); }); // al salir del todo se reinicia: al volver se reconstruye otra vez
+    cont._ola = () => { quitar(); cancelAnimationFrame(raf); };
   }
 
   /* --- Días entrenados por semana: tarjeta de neón verde (curva con brillo, puntos con hilos y la cifra al centro) --- */
@@ -9930,14 +9944,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const trazos = [...svg.querySelectorAll(':scope > path')], hilos = [...svg.querySelectorAll(':scope > rect')], puntos = [...svg.querySelectorAll(':scope > g')];
       trazos.forEach((p) => p.setAttribute('pathLength', '1'));
       puntos.forEach((g) => { g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center'; });
-      cont._neoIO = new IntersectionObserver((e) => {
-        if (!e[0].isIntersecting) return;
+      const quitar = alEntrar(card, .4, () => {
         const op = (delay, duration) => ({ delay, duration, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
         trazos.forEach((p) => p.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1900, easing: 'cubic-bezier(.45, .05, .2, 1)', fill: 'backwards' }));
         hilos.forEach((h, i) => h.animate([{ opacity: 0 }, { opacity: 1 }], op(200 + i / n * 1500, 700)));
         puntos.forEach((g, i) => g.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.35)', offset: .6 }, { opacity: 1, transform: 'none' }], op(200 + i / n * 1500, 600)));
-      }, { threshold: .4 });
-      cont._neoIO.observe(card);
+      });
+      cont._neoIO = { disconnect: quitar };
     }
     tablaDatos(cont, ['Semana del', 'Días'], sem.map((x) => [fechaCorta(x.ini), String(x.dias)]));
   }
@@ -10026,12 +10039,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     cont.append(card);
     // despegue solo al entrar al apartado (no al tocar filtros o barras); se repite cada vez que vuelves
     if (!cont._volIO && 'IntersectionObserver' in window && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      cont._volIO = new IntersectionObserver((e) => {
+      cont._volIO = alEntrar(cont, .35, () => {
         const z = cont.querySelector('.vol-barras'); if (!z) return;
-        if (e[0].isIntersecting) { z.classList.remove('despega'); void z.offsetWidth; z.classList.add('despega'); z.classList.remove('listo'); }
-        else { z.classList.remove('despega'); z.classList.add('listo'); }
-      }, { threshold: 0.35 });
-      cont._volIO.observe(cont);
+        z.classList.remove('despega'); void z.offsetWidth; z.classList.add('despega'); z.classList.remove('listo');
+      }, () => { const z = cont.querySelector('.vol-barras'); if (z) { z.classList.remove('despega'); z.classList.add('listo'); } });
       zona.classList.add('listo');
     }
   }
@@ -10362,12 +10373,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (cm._io) cm._io.disconnect();
     if ('IntersectionObserver' in window) {
       // se vuelven a llenar cada vez que el apartado regresa a la pantalla (al bajar y subir o al volver a la pestaña)
-      let lleno = false;
-      cm._io = new IntersectionObserver((e) => {
-        if (e[0].isIntersecting) { if (!lleno) { lleno = true; requestAnimationFrame(() => requestAnimationFrame(llenar)); } }
-        else if (lleno) { lleno = false; cm._gen = (cm._gen || 0) + 1; barras.forEach(([b]) => b.style.setProperty('--p', '0')); }
-      }, { threshold: 0.15 });
-      cm._io.observe(cm);
+      cm._io = { disconnect: alEntrar(cm, .15, () => requestAnimationFrame(() => requestAnimationFrame(llenar)), () => { cm._gen = (cm._gen || 0) + 1; barras.forEach(([b]) => b.style.setProperty('--p', '0')); }) };
     } else llenar();
 
     // --- Mapa corporal
@@ -11499,7 +11505,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     function bucle(t) {
       raf = 0; if (!visible || document.hidden) return;
       const dt = prev ? Math.min(.1, (t - prev) / 1000) : 0;
-      if ((dt === 0 || dt >= 1 / 32) && !(dt && document.documentElement.classList.contains('desplazando'))) { prev = t; mover(dt, t); pintar(t); }   // ~30 cuadros por segundo: de sobra y ahorra batería
+      if ((dt === 0 || dt >= 1 / 32) && !(dt && !PC.matches && document.documentElement.classList.contains('desplazando'))) { prev = t; mover(dt, t); pintar(t); }   // ~30 cuadros por segundo: de sobra y ahorra batería
       raf = requestAnimationFrame(bucle);
     }
     const seguir = () => { if (reducido) { pintar(0); return; } if (visible && !document.hidden && !raf) { prev = 0; raf = requestAnimationFrame(bucle); } };
@@ -11582,7 +11588,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     liquidoEn(t.clientX, t.clientY);
   }, { passive: true });
   document.addEventListener('touchend', () => { ultToque = null; }, { passive: true });
-  vistaIni.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') liquidoEn(e.clientX, e.clientY); }, { passive: true });
+  // v274: en computadora el ratón mueve el metal igual que el dedo en el teléfono
+  let ultRaton = null;
+  vistaIni.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    if (ultRaton && e.timeStamp - ultRaton.t < 120) empujar(Math.min(.25, Math.hypot(e.clientX - ultRaton.x, e.clientY - ultRaton.y) / 140), e.clientY < ultRaton.y ? 1 : -1);
+    ultRaton = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+  }, { passive: true });
 
   /* Frase líquida: cerca del dedo las letras se deshacen y vuelven a su forma al alejarse */
   const fraseLiq = $('fraseLiq'), fDesp = document.getElementById('fDesp'), fTurb = document.getElementById('fTurb');
@@ -12054,7 +12066,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v273'; // igual que APP en sw.js
+  const VERSION_APP = 'v274'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
