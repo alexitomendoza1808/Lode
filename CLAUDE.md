@@ -47,7 +47,7 @@ PWA de entrenamiento de fuerza y nutrición en español, creada por Alejandro Me
 
 ### Versiones
 Cada publicación sube **a la vez**:
-- v273 (en la rama, sin publicar): **computadora ordenada y más fluidez**.
+- v273 (publicada con permiso de Alejandro el 30 dic 2026 en las dos direcciones): **computadora ordenada y más fluidez**.
   - Computadora: bloque «ORDEN (v273…)» al final de `escritorio.css`, que manda sobre las composiciones asimétricas de v253. Regla: todo dentro del mismo margen, nada encima de nada, lo que va junto mide igual y lo que se lee seguido va en fila. Si cambian las posiciones de `#progTiles`, hay que cambiar también `CAJAS`/`W0`/`H0` de `seisLuces` en `index.html`. `#editarPerfil .panel` ya no es `sticky` (se montaba encima del siguiente).
   - Fluidez: el «vigía» de `pulido.js` pausa videos y animaciones que no se ven (clase `lejos`, aviso `lode-vista`); lo que se dibuja con canvas espera mientras existe `html.desplazando`; los avatares de Inicio se preparan por partes y solo sin dedos en pantalla (`turno3d`); el mapa se monta sin desplazamiento; Gráficas solo se rehace si cambia el **ancho** de la ventana. No midas (`getBoundingClientRect`, `getTotalLength`) en cada cuadro ni en `scroll`.
   - `mapa3d.js` se pide con `VERSION_MAPA + 'b'`: cámbiale la letra si editas ese archivo, así no se vuelven a bajar los `.bin`.
