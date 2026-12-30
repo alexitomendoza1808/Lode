@@ -5,7 +5,8 @@
 
 const ORIGENES = ['https://alexitomendoza1808.github.io', 'https://lode-fit.github.io']; // la dirección de siempre y la nueva: la app está en las dos
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
-const POR_RONDA = 40;
+const POR_RONDA_DEF = 40; // avisos por minuto; se puede subir con la variable AVISOS_POR_RONDA (plan de pago). Tope 900 (límite de subpeticiones de Cloudflare)
+const porRonda = (env) => Math.max(1, Math.min(900, parseInt(env && env.AVISOS_POR_RONDA, 10) || POR_RONDA_DEF));
 
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -915,7 +916,7 @@ async function peticion(req, env) {
 /* ---------- Cada minuto: enviar los avisos que tocan ---------- */
 async function ronda(env) {
   const ahora = Date.now();
-  const { results } = await env.DB.prepare('SELECT * FROM subs WHERE prox <= ? ORDER BY prox LIMIT ?').bind(ahora, POR_RONDA).all();
+  const { results } = await env.DB.prepare('SELECT * FROM subs WHERE prox <= ? ORDER BY prox LIMIT ?').bind(ahora, porRonda(env)).all();
   const ops = []; // una sola escritura por ronda (env.DB.batch) en vez de un UPDATE por suscripción
   await Promise.all(results.map(async (s) => {
     // Si las frases guardadas están corruptas no se puede armar el aviso: se aísla la suscripción (se borra)
