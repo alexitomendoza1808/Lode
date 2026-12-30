@@ -84,8 +84,9 @@
       [[p1, 1.35], [p2, 1.1], [p3, .9]].forEach(([p, f]) => { const x = 1 - Math.min(1, Math.abs(u - p) * 4.2); if (x > 0) b += f * x * x * x; });
       return Math.min(1.5, b);
     };
+    let cambio = true; if ('ResizeObserver' in window) new ResizeObserver(() => { cambio = true; }).observe(cv);
     function pintar() {
-      medir(); if (!W) return;
+      if (cambio || !W) { medir(); cambio = !('ResizeObserver' in window); } if (!W) return; // v273: se mide solo al cambiar de tamaño
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, W, H);
       const g = contorno();
@@ -137,7 +138,7 @@
     function bucle(ahora) {
       raf = 0; if (!visible || document.hidden) return;
       const dt = prev ? Math.min(.1, (ahora - prev) / 1000) : 0;
-      if (!prev || dt >= 1 / 32) { prev = ahora; t += dt; pintar(); }   // ~30 cuadros por segundo
+      if (!prev || (dt >= 1 / 32 && !document.documentElement.classList.contains('desplazando'))) { prev = ahora; t += dt; pintar(); }   // ~30 cuadros por segundo
       raf = requestAnimationFrame(bucle);
     }
     const seguir = () => { if (reducido) { pintar(); return; } if (visible && !document.hidden && !raf) { prev = 0; raf = requestAnimationFrame(bucle); } };

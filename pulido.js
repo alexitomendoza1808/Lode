@@ -130,3 +130,27 @@
     t = setTimeout(function () { t = 0; raiz.classList.remove('desplazando'); }, 180);
   }, { capture: true, passive: true });
 })();
+
+/* v273 · Vigía: lo que no está a la vista no gasta. Los videos en bucle se pausan al salir de la pantalla o al cambiar de pestaña y siguen al
+   volver, y los adornos animados se detienen (clase «lejos»). Avisa con «lode-vista» cuando algo cambia. */
+(function () {
+  if (!('IntersectionObserver' in window)) return;
+  var raf = 0, avisar = function () { raf = 0; window.dispatchEvent(new Event('lode-vista')); };
+  var io = new IntersectionObserver(function (en) {
+    en.forEach(function (e) {
+      var n = e.target, ve = e.isIntersecting;
+      n._lejos = !ve;
+      if (n.tagName !== 'VIDEO') { n.classList.toggle('lejos', !ve); return; }
+      if (!ve) { if (!n.paused) { n._vuelve = true; n.pause(); } }
+      else if (n._vuelve) { n._vuelve = false; var q = n.play(); if (q && q.catch) q.catch(function () {}); }
+    });
+    if (!raf) raf = requestAnimationFrame(avisar);
+  }, { rootMargin: '80px 0px' });
+  // los videos no se buscan: avisan ellos mismos al empezar (también los que se crean después)
+  document.addEventListener('play', function (e) { var v = e.target; if (v.tagName === 'VIDEO' && v.loop && v.muted && !v._vigia) { v._vigia = true; io.observe(v); } }, true);
+  function empezar() {
+    document.querySelectorAll('video[loop]').forEach(function (v) { if (!v._vigia) { v._vigia = true; io.observe(v); } });
+    document.querySelectorAll('.inicio-hero, .metal-fila, .lx-perfil, .lx-hero2, .pf-tarjeta').forEach(function (n) { io.observe(n); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', empezar); else empezar();
+})();

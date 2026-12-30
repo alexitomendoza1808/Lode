@@ -1468,7 +1468,7 @@
     transform: skewY(calc(var(--v, 0) * .8deg)) scale(calc(1 + var(--e, 0) * .015)); transition: transform .2s cubic-bezier(.3, .7, .4, 1); }
   .metal.toque { transform: scale(.96); }
   .metal-base { position: absolute; inset: 0; background: url(metal.webp) center / 100% 100% no-repeat;
-    animation: metalIris 16s linear infinite; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); }
+    animation: metalIris 16s steps(128) infinite; /* v273: 8 cuadros por segundo, se ve igual y no repinta a cada instante */ filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); }
   .metal-liq { position: absolute; inset: 0; overflow: hidden;
     -webkit-mask: url(metal-interior.webp) center / 100% 100% no-repeat; mask: url(metal-interior.webp) center / 100% 100% no-repeat; }
   /* cada cuadro empieza con una figura distinta (girada o volteada), sigue su propio recorrido y va a su propia velocidad */
@@ -1482,7 +1482,7 @@
   .metal-luz { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
     -webkit-mask: url(metal-interior.webp) center / 100% 100% no-repeat; mask: url(metal-interior.webp) center / 100% 100% no-repeat;
     background: radial-gradient(38% 30% at var(--lx, 30%) var(--ly, 25%), rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 70%);
-    animation: metalLuz 9s ease-in-out infinite; opacity: calc(.8 + var(--e, 0) * .6); }
+    animation: metalLuz 9s steps(30) infinite; opacity: calc(.8 + var(--e, 0) * .6); }
   .metal-item:nth-child(2) .metal-luz { animation-duration: 13s; animation-delay: -4s; animation-direction: reverse; }
   .metal-item:nth-child(3) .metal-luz { animation-duration: 7s; animation-delay: -2s; }
   @keyframes metalIris { from { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)) hue-rotate(0deg); } to { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)) hue-rotate(360deg); } }
@@ -2858,6 +2858,9 @@ body #hoja #hojaPropio { width: 100%; min-height: 46px; margin: 0; border-radius
 /* v222 · Fluidez. Mientras deslizas (la página o cualquier lista) los adornos que se animan sin fin se detienen y siguen al
    soltar: así el teléfono solo se ocupa de mover la pantalla. La clase la pone pulido.js. */
 html.desplazando body *, html.desplazando body *::before, html.desplazando body *::after { animation-play-state: paused !important; }
+/* v273 · lo mismo con lo que no está a la vista (la clase la pone el vigía de pulido.js) y con los accesos laterales cerrados */
+.lejos, .lejos *, .lejos *::before, .lejos *::after { animation-play-state: paused !important; }
+@media not all and (min-width: 960px) and (hover: hover) and (pointer: fine) { .lat:not(.abierto) :is(.lat-prisma, .lat-flash) { animation: none !important; } }
 /* Registro de entrenos por páginas; los entrenos fuera de pantalla no se pintan hasta que te acercas */
 #perfilRegistro .reg-mas { display: block; width: 100%; margin-top: 14px; }
 #perfilRegistro .sesion { content-visibility: auto; contain-intrinsic-size: auto 320px; }
@@ -6475,8 +6478,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
   function fechaCorta(ts) {
     const d = new Date(ts);
-    return isNaN(d) ? '' : d.toLocaleDateString('es', { day: '2-digit', month: 'short' }).replace('.', '');
+    return isNaN(d) ? '' : (FECHA_CORTA || (FECHA_CORTA = new Intl.DateTimeFormat('es', { day: '2-digit', month: 'short' }))).format(d).replace('.', ''); // v273: un solo formateador (crear uno por fecha era lento)
   }
+  var FECHA_CORTA;
   function diaClave(ts) {
     const d = new Date(ts);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -8395,14 +8399,29 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       await guardar3d([archivoMotor3d(), ...archivosAvatar3d()], true);
       await inicioQuieto();
       await montarPremotor3d();
-      await guardar3d(['./mapa3d.js?v=' + VERSION_MAPA, './assets/3d/mapa_' + avatar3d() + '.bin?v=' + VERSION_MAPA], true);
+      await guardar3d(['./mapa3d.js?v=' + VERSION_MAPA + 'b', './assets/3d/mapa_' + avatar3d() + '.bin?v=' + VERSION_MAPA], true);
     } catch (e) { /* sin señal: se intenta al volver la conexión o a Inicio */ }
     preparando3d = false;
   }
   /* La escena preparada: el mismo motor que usará el entreno, en su sitio (oculto, 1×1 px) y en pausa: no dibuja ni gasta batería.
      pintar3d la toma si sigue siendo la del avatar elegido; si no, la suelta y monta una nueva. */
   let premotor3d = null; // { motor, avatar }
-  const opciones3d = (alPerder) => ({ estudio: estudioMontado, calidadFija: !!window.__calidad3d, avatar: archivoAvatar3d(), viaje: true, nivel: nivel3d(), alNivel: guardarNivel3d, alCuadro: moverPista, alPerder });
+  const opciones3d = (alPerder) => ({ estudio: estudioMontado, calidadFija: !!window.__calidad3d, avatar: archivoAvatar3d(), viaje: true, nivel: nivel3d(), alNivel: guardarNivel3d, alCuadro: moverPista, alPerder, alAvatar: () => { if (motor3d) esferas3d(motor3d); } });
+  /* v273 · antes del primer cuadro, Three.js calcula la esfera que envuelve al avatar deformando sus miles de puntos uno por uno: medio segundo con el
+     teléfono parado. Con uno de cada 60 puntos la esfera es la misma (se le da un poco de holgura). */
+  function esferas3d(mo) {
+    try {
+      mo._dbg.escena.traverse((o) => {
+        if (!o.isSkinnedMesh || o.boundingSphere) return;
+        const g = o.geometry, n = g.attributes.position.count, salto = Math.max(1, Math.floor(n / 60));
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        const e = g.boundingSphere.clone(), v = e.center.clone(), a = v.clone().set(1e9, 1e9, 1e9), b = v.clone().set(-1e9, -1e9, -1e9);
+        for (let i = 0; i < n; i += salto) { o.getVertexPosition(i, v); a.min(v); b.max(v); }
+        e.center.addVectors(a, b).multiplyScalar(.5); e.radius = b.distanceTo(a) * .55;
+        o.boundingSphere = e;
+      });
+    } catch (e) { /* la calcula él */ }
+  }
   const alPerder3d = () => { if (premotor3d) { soltarPremotor3d(); return; } cerrarPeso(); destruir3d(); setTimeout(() => { if (vivo) pintar3d(); }, 400); };
   function soltarPremotor3d() { if (premotor3d) { const p = premotor3d; premotor3d = null; try { p.motor.destruir(); } catch (e) { /* ya no estaba */ } } }
   function tomarPremotor3d() {
@@ -8411,35 +8430,52 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     premotor3d = null; p.motor.estudio(estudioMontado);
     return p.motor;
   }
+  /* v273 (pedido de Alejandro: el teléfono se trababa): montar la escena cuesta varios trozos largos de trabajo seguidos y, si caían mientras se usaba la app,
+     la pantalla dejaba de responder. Ahora va por pasos y cada paso espera a que lleves un rato sin tocar nada y sigas en Inicio o en Entrenar. */
   async function montarPremotor3d() {
+    if (navigator.deviceMemory && navigator.deviceMemory <= 2) { await turno3d(1500); llenarRegMod(await cargarModulo3d()); return; } // teléfonos con muy poca memoria: solo los archivos
+    if (!await turno3d(1500)) return;
     const m = await cargarModulo3d();
     llenarRegMod(m);
-    if (navigator.deviceMemory && navigator.deviceMemory <= 2) return; // teléfonos con muy poca memoria: solo los archivos
-    await sinTocar(700);
+    if (!await turno3d(1500)) return;
     if (premotor3d && premotor3d.avatar !== archivoAvatar3d()) soltarPremotor3d(); // cambió el género del perfil
     if (vivo || motor3d || premotor3d || fallo3d || document.hidden) return;
     let alListo; const conAvatar = new Promise((ok) => { alListo = ok; });
-    const avatar = archivoAvatar3d(), mo = m.crearMotor($('e3dEscenario'), Object.assign(opciones3d(alPerder3d), { alAvatar: alListo }));
+    const avatar = archivoAvatar3d(), mo = m.crearMotor($('e3dEscenario'), Object.assign(opciones3d(alPerder3d), { alAvatar: (si) => { alListo(si); if (motor3d) esferas3d(motor3d); } }));
     if (!mo) return;
     mo.pausar(true);
     premotor3d = { motor: mo, avatar };
     const sigue = () => premotor3d && premotor3d.motor === mo; // no se lo llevó el entreno ni se soltó
     if (!await conAvatar) { if (sigue()) soltarPremotor3d(); return; }
-    await sinTocar(500);
-    if (!sigue()) return;
+    esferas3d(mo);
+    if (!await turno3d(1200) || !sigue()) return;
     const r = primeroDeHoy3d(), d = mo._dbg, c3 = ajustes3d();
     if (!r) return;
     d.renderer.setRenderTarget(d.composer.inputBuffer); // los sombreadores se preparan para donde se dibujarán de verdad (la sala también, 60 ms después)
     mo.estilo({ discos: c3.estilo, etiqueta: c3.etiqueta });
     mo.ejercicio({ clip: r.clip, focos: r.focos.map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: r.tempo, camaras: r.camaras });
     await esperar(120);
-    if (!sigue()) return;
+    if (!await turno3d(1200) || !sigue()) return;
     d.renderer.setRenderTarget(d.composer.inputBuffer);
     const listos = d.renderer.compileAsync(d.escena, d.camara); // sin parar la pantalla
     d.renderer.setRenderTarget(null);
     await Promise.race([listos, esperar(4000)]);
-    await sinTocar(300);
-    if (sigue()) mo.avanzar(0); // un cuadro de 1×1 px: deja texturas y mallas en la memoria gráfica
+    // las texturas suben a la memoria gráfica de una en una
+    const tex = new Set(), mira = (v) => { if (v && v.isTexture && v.image && !v.isRenderTargetTexture) tex.add(v); };
+    d.escena.traverse((o) => [].concat(o.material || []).forEach((x) => { Object.values(x).forEach(mira); Object.values(x.uniforms || {}).forEach((u) => mira(u && u.value)); }));
+    for (const t of tex) { if (!await turno3d(600) || !sigue()) return; try { d.renderer.initTexture(t); } catch (e) { /* se sube al dibujarla */ } }
+    if (await turno3d(1200) && sigue()) mo.avanzar(0); // un cuadro de 1×1 px: deja las mallas en la memoria gráfica
+  }
+  // espera a que pasen `ms` sin tocar la pantalla, en Inicio o en Entrenar y con el teléfono libre; false si ya no hace falta (empezó un entreno)
+  async function turno3d(ms) {
+    for (;;) {
+      if (vivo) return false;
+      await sinTocar(ms);
+      const aqui = !document.hidden && (!$('vistaInicio').hidden || !$('vistaEntrenar').hidden) && !document.body.matches('.con-hoja, .en-editar');
+      if (!aqui) { await esperar(700); continue; }
+      await new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 800 }) : setTimeout(ok, 60)));
+      if (performance.now() - ultGesto3d >= ms) return !vivo;
+    }
   }
   function primeroDeHoy3d() { // el primer ejercicio de la rutina que ofrece Inicio (o el press de banca)
     const id = $('btnInicioHoy').dataset.rutina, rut = !$('btnInicioHoy').hidden && rutinas.find((x) => x.id === id), ej = rut && rut.ejercicios && rut.ejercicios[0];
@@ -9689,12 +9725,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function tablaDatos(cont, cabeceras, filas) {
     const d = el('details', null, 'tabla');
     d.append(el('summary', 'Ver como tabla'));
-    const t = el('table');
-    const tr = el('tr');
-    cabeceras.forEach((h) => tr.append(el('th', h)));
-    t.append(tr);
-    filas.forEach((f) => { const r = el('tr'); f.forEach((c) => r.append(el('td', c))); t.append(r); });
-    d.append(t);
+    d.addEventListener('toggle', () => { // v273: la tabla se escribe al abrirla (con un año de datos eran cientos de filas que casi nunca se ven)
+      if (!d.open || d.querySelector('table')) return;
+      const t = el('table');
+      const tr = el('tr');
+      cabeceras.forEach((h) => tr.append(el('th', h)));
+      t.append(tr);
+      filas.forEach((f) => { const r = el('tr'); f.forEach((c) => r.append(el('td', c))); t.append(r); });
+      d.append(t);
+    });
     cont.append(d);
   }
 
@@ -9764,11 +9803,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const gArea = svgEl('g', { mask: 'url(#' + id + 'c)' }, svg);
     svgEl('path', { d: area, fill: 'url(#' + id + 'a)', filter: 'url(#' + id + 'b)', opacity: .55 }, gArea);   // resplandor difuso
     svgEl('path', { d: area, fill: 'url(#' + id + 'a)' }, gArea);
-    const lineas = [
+    // v273: la línea se descubre con un recorte que avanza (antes se medía su largo en cada cuadro: con un año de datos paraba el teléfono más de medio segundo)
+    const rec = svgEl('rect', { x: -40, y: -40, width: 0, height: H + 80 }, svgEl('clipPath', { id: id + 'r' }, defs)), gLin = svgEl('g', { 'clip-path': 'url(#' + id + 'r)' }, svg);
+    const yEn = (x) => { // altura de la curva en x
+      let i = 0, j = m - 1; while (j - i > 1) { const k = (i + j) >> 1; if (P[k][0] <= x) i = k; else j = k; }
+      const h = dx[i], u = Math.max(0, Math.min(1, (x - P[i][0]) / h)), u2 = u * u, u3 = u2 * u;
+      return (2 * u3 - 3 * u2 + 1) * P[i][1] + (u3 - 2 * u2 + u) * h * t[i] + (3 * u2 - 2 * u3) * P[j][1] + (u3 - u2) * h * t[j];
+    };
+    [
       svgEl('path', { d, fill: 'none', stroke: 'url(#' + id + 'l)', 'stroke-width': 20, 'stroke-linecap': 'round', opacity: .32, filter: 'url(#' + id + 'g)' }, svg),
       svgEl('path', { d, fill: 'none', stroke: 'url(#' + id + 'l)', 'stroke-width': 11, 'stroke-linecap': 'round', opacity: .8 }, svg),
       svgEl('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 2.6, 'stroke-linecap': 'round', opacity: .3, transform: 'translate(0,-2.4)' }, svg)
-    ];
+    ].forEach((l) => gLin.append(l));
     const halo = svgEl('circle', { cx: P[m - 1][0], cy: P[m - 1][1], r: 24, fill: '#fff', opacity: .28, filter: 'url(#' + id + 'd)' }, svg);
     const punto = svgEl('circle', { cx: P[m - 1][0], cy: P[m - 1][1], r: 21, fill: '#fff' }, svg);
     (op.tips || []).forEach((tip, i) => {
@@ -9779,12 +9825,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     cont.append(caja);
     if (op.pie) { const pie = el('div', null, 'ola-pie'); pie.append(el('span', op.pie[0]), el('span', op.pie[1])); cont.append(pie); }
     // animación: la línea avanza con el punto blanco en la punta y el relleno la sigue
-    const largo = lineas[1].getTotalLength ? lineas[1].getTotalLength() : 0;
-    const quieto = !largo || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
     const pintar = (p) => {
-      const pt = largo ? lineas[1].getPointAtLength(largo * p) : { x: P[m - 1][0], y: P[m - 1][1] };
-      lineas.forEach((l) => { l.style.strokeDasharray = largo + ' ' + largo; l.style.strokeDashoffset = String(largo * (1 - p)); });
+      const px0 = P[0][0] + (P[m - 1][0] - P[0][0]) * p, pt = { x: px0, y: yEn(px0) };
+      rec.setAttribute('width', p >= 1 ? W + 80 : p > 0 ? px0 + 40 : 0);
       const borde = p >= 1 ? W + 40 : pt.x - 20;   // al terminar se descubre todo
       corte.setAttribute('width', Math.max(0, borde + 40)); pluma.setAttribute('x', borde);
       const fin = Math.max(0, (p - 0.9) / 0.1), pop = 1 + 0.16 * Math.sin(fin * Math.PI);
@@ -10019,7 +10064,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function visorMapa3d() {
     if (window.LodeMapa3D) return Promise.resolve(window.LodeMapa3D);
     if (!promesaMapa3d) promesaMapa3d = new Promise((ok, ko) => {
-      const s = document.createElement('script'); s.src = './mapa3d.js?v=' + VERSION_MAPA;
+      const s = document.createElement('script'); s.src = './mapa3d.js?v=' + VERSION_MAPA + 'b';
       s.onload = () => ok(window.LodeMapa3D); s.onerror = () => { promesaMapa3d = null; s.remove(); ko(new Error('mapa3d.js')); };
       document.head.append(s);
     });
@@ -10117,7 +10162,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       return c;
     };
     const plano = () => mapa2d(lienzo(), op.cuerpo, pesos, op.color).then((a) => { if (vivo) { anim = a; a.setColor(op.color); caja.classList.add('lista'); } }).catch(() => {}); // sin conexión y sin copia: se queda la imagen del cuerpo
-    const montar = () => Promise.all([visorMapa3d(), visorMapa3d().then((V) => V.cargar('./assets/3d/mapa_' + op.cuerpo + '.bin?v=' + VERSION_MAPA))]).then(([V, M]) => {
+    const montar = () => Promise.all([visorMapa3d(), visorMapa3d().then((V) => V.cargar('./assets/3d/mapa_' + op.cuerpo + '.bin?v=' + VERSION_MAPA))]).then(async ([V, M]) => {
+      do await esperar(90); while (vivo && document.documentElement.classList.contains('desplazando')); // v273: nunca a mitad de un desplazamiento (mientras, se ve la imagen)
       if (!vivo) return;
       const a = V.crear(lienzo(), M, { pesos, color: op.color, saludo: !intentos, alPerder: () => { // el teléfono quitó la memoria de vídeo: se vuelve a montar
         if (!vivo) return;
@@ -10403,7 +10449,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
 
   let tamRedim = null;
+  let anchoProg = window.innerWidth;
   window.addEventListener('resize', () => {
+    if (window.innerWidth === anchoProg) return; // v273: en Safari la barra de direcciones cambia el alto al deslizar y rehacía todas las gráficas
+    anchoProg = window.innerWidth;
     clearTimeout(tamRedim);
     tamRedim = setTimeout(() => { if (!$('vistaProgreso').hidden) renderProgreso(); }, 200);
   });
@@ -11305,10 +11354,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   });
   function heroActualizar() {
     if (!heroLx) return;
-    const r = heroSec.getBoundingClientRect();
-    heroLx.activo(heroListo && !$('vistaInicio').hidden && !document.hidden && r.bottom > 0);
+    heroLx.activo(heroListo && !$('vistaInicio').hidden && !document.hidden && !heroSec._lejos);
   }
-  window.addEventListener('scroll', () => heroActualizar(), { passive: true });
+  window.addEventListener('lode-vista', () => { heroActualizar(); pieActualizar(); }); // v273: el vigía de pulido.js avisa al entrar o salir de la pantalla
   /* Alto de la entrada: que al entrar se vean completos el saludo y la frase, arriba de la barra de pestañas */
   function ajustarHero() {
     if ($('vistaInicio').hidden) return;
@@ -11335,12 +11383,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   // el navegador lo reproduce cuando está a la vista y lo pausa fuera de ella (o en otras pestañas)
   function pieActualizar() {
     [pieV, liqV].forEach((v) => {
-      if (document.hidden || (v !== pieV && $('vistaInicio').hidden)) { if (!v.paused) v.pause(); return; }
-      const r = v.getBoundingClientRect();
-      if (v.paused && r.top < window.innerHeight && r.bottom > 0) { const q = v.play(); if (q && q.catch) q.catch(() => {}); }
+      // v273: solo lo que está a la vista (lo dice el vigía de pulido.js); antes seguían corriendo en otras pestañas y se medía la página en cada desplazamiento
+      if (document.hidden || v._lejos || (v !== pieV && $('vistaInicio').hidden)) { if (!v.paused) v.pause(); return; }
+      if (v.paused) { const q = v.play(); if (q && q.catch) q.catch(() => {}); }
     });
   }
-  window.addEventListener('scroll', pieActualizar, { passive: true });
   ['touchstart', 'pointerdown', 'touchmove'].forEach((t) => document.addEventListener(t, () => {
     pieActualizar(); heroActualizar();
   }, { passive: true }));
@@ -11392,7 +11439,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const CW = 335, RAD = 30, ESC = 8;
     let W0, H0, CAJAS, CH;
     const geometria = () => {
-      if (PC.matches) { W0 = 1069; H0 = 470; CAJAS = [[12, 12, 334, 446], [366, 288, 206, 170], [592, 288, 206, 170], [366, 12, 432, 256], [818, 12, 239, 186], [818, 218, 239, 240]]; }
+      if (PC.matches) { W0 = 1069; H0 = 330; CAJAS = [0, 1, 2, 3, 4, 5].map((i) => [12 + (i % 3) * 353, 12 + (i > 2 ? 160 : 0), 339, 146]); } // v273: seis iguales, en dos filas de tres
       else { W0 = 712; H0 = 984; CH = 307; CAJAS = [[12, 12], [367, 12], [12, 339], [367, 339], [12, 668], [367, 668]]; }
       bajo.width = Math.ceil(W0 / ESC); bajo.height = Math.ceil(H0 / ESC);
     };
@@ -11417,8 +11464,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         b.x += Math.cos(b.a) * b.v * dt; b.y += Math.sin(b.a) * b.v * dt;
       });
     }
+    let cambio = true; if ('ResizeObserver' in window) new ResizeObserver(() => { cambio = true; }).observe(caja);
     function pintar(t) {
-      medir(); if (!w) return;
+      if (cambio || !w) { medir(); cambio = !('ResizeObserver' in window); } if (!w) return;
       const g0 = bc.createLinearGradient(0, 0, 0, bajo.height);
       g0.addColorStop(0, '#0b1424'); g0.addColorStop(1, '#04070d');
       bc.globalCompositeOperation = 'source-over'; bc.fillStyle = g0; bc.fillRect(0, 0, bajo.width, bajo.height);
@@ -11451,7 +11499,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     function bucle(t) {
       raf = 0; if (!visible || document.hidden) return;
       const dt = prev ? Math.min(.1, (t - prev) / 1000) : 0;
-      if (dt === 0 || dt >= 1 / 32) { prev = t; mover(dt, t); pintar(t); }   // ~30 cuadros por segundo: de sobra y ahorra batería
+      if ((dt === 0 || dt >= 1 / 32) && !(dt && document.documentElement.classList.contains('desplazando'))) { prev = t; mover(dt, t); pintar(t); }   // ~30 cuadros por segundo: de sobra y ahorra batería
       raf = requestAnimationFrame(bucle);
     }
     const seguir = () => { if (reducido) { pintar(0); return; } if (visible && !document.hidden && !raf) { prev = 0; raf = requestAnimationFrame(bucle); } };
@@ -12006,7 +12054,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v272'; // igual que APP en sw.js
+  const VERSION_APP = 'v273'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
