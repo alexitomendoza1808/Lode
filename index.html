@@ -587,6 +587,7 @@
   @media (min-width: 700px) { .adm-cat-cab, .adm-cat-pub, .adm-cat-modo, .adm-cat-buscar, .adm-cat-chips, .adm-cat-lista { width: min(100%, 680px); align-self: center; box-sizing: border-box; }
     .adm-cat-hoja { left: 50%; right: auto; width: min(100%, 520px); transform: translate(-50%, 105%); } .adm-cat-hoja.ver { transform: translate(-50%, 0); } }
   @media (prefers-reduced-motion: reduce) { .adm-cat, .adm-cat-hoja, .adm-cat-aviso, .adm-cat-velo { transition: none; } .adm-cat-fila.brilla, .adm-cat-modo { animation: none; } }
+  #pfGym { margin-bottom: 14px; } #pfGym[hidden] { display: none; }
   #pfAdmin .pp-sw { display: flex; align-items: center; gap: 12px; padding: 10px 2px; cursor: pointer; font: 500 1rem -apple-system, system-ui, sans-serif !important; letter-spacing: normal !important; text-transform: none !important; opacity: 1 !important; margin: 0 !important; }
   #pfAdmin .pp-sw input:disabled + span { opacity: .5; }
   .pf-version { text-align: center; font-size: 12px; opacity: .6; margin: 18px 0 8px; }
@@ -3515,6 +3516,11 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
           <summary id="tRegistro"><span>Registro de entrenos</span><i class="pr-flecha" aria-hidden="true"></i></summary>
           <div id="perfilRegistro"></div>
         </details>
+        <button type="button" class="adm-cat-abrir" id="pfGym" aria-haspopup="dialog" hidden>
+          <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="aca-txt"><strong>Mi gimnasio</strong><small id="pfGymSub">Comparte tu progreso con tu entrenador</small></span>
+          <span class="aca-flecha" aria-hidden="true"></span>
+        </button>
         <section class="caja pf-admin" id="pfAdmin" aria-labelledby="tAdmin" hidden>
           <h3 id="tAdmin">Administrador</h3>
           <p class="pf-admin-nota">Solo tú ves esta sección (perfil @alejandro_mendoza con su código en este teléfono).</p>
@@ -3524,6 +3530,13 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
             <span class="aca-txt"><strong>Catálogo de ejercicios</strong><small id="admCatResumen">Ver, eliminar y fusionar</small></span>
             <span class="aca-flecha" aria-hidden="true"></span>
           </button>
+          <div class="adm-rep" id="admGym">
+            <h4>Gimnasios y entrenadores</h4>
+            <p class="pf-admin-nota">En prueba: solo tú lo ves. Los dos ejemplos usan personas inventadas y no envían nada.</p>
+            <button type="button" class="adm-cat-abrir" data-gym="abrir" aria-haspopup="dialog"><span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span><span class="aca-txt"><strong>Ejemplo: panel del entrenador</strong><small>Lo que verían los gimnasios</small></span><span class="aca-flecha" aria-hidden="true"></span></button>
+            <button type="button" class="adm-cat-abrir" data-gym="miembro" aria-haspopup="dialog"><span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span><span class="aca-txt"><strong>Ejemplo: unirse a un gimnasio</strong><small>Lo que vería el usuario</small></span><span class="aca-flecha" aria-hidden="true"></span></button>
+            <button type="button" class="adm-cat-abrir" data-gym="admin" aria-haspopup="dialog"><span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span><span class="aca-txt"><strong>Dar de alta gimnasios</strong><small>Necesita el servidor actualizado</small></span><span class="aca-flecha" aria-hidden="true"></span></button>
+          </div>
           <div class="adm-rep" id="admRep">
             <h4>Ejercicios repetidos</h4>
             <p class="pf-admin-nota">Nombres de tus registros, rutinas y ejercicios propios que no están en el catálogo. Une cada uno con su ejercicio del catálogo para que tenga su animación: sus series, récords y rutinas pasan al ejercicio unido. Si es otra variante (otro equipo o forma de hacerlo), déjalo como está.</p>
@@ -11814,6 +11827,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         const r = await apiPerfil('/perfil/guardar', { codigo: pp.codigo, body: cuerpo });
         if (conPortada) delete pp.portadaPend;
         pp.sync = Date.now(); pp.oculto = !!r.oculto; guardarPP();
+        enviarGym();
         subirFotoGrande();
         subirMediosLux();
         if (!silencioso) estadoPP('Perfil actualizado ✓', 'ok');
@@ -11992,7 +12006,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v270'; // igual que APP en sw.js
+  const VERSION_APP = 'v271'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -12085,7 +12099,70 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
   /* --- Panel del creador --- */
   const esCreador = () => !!(pp && pp.usuario === CREADOR && pp.codigo);
+  /* v271 · Gimnasios y entrenadores (EN PRUEBA: solo el creador; con GYM_PARA_TODOS = true aparece «Mi gimnasio» en el Perfil
+     de todos y funcionan los enlaces ?gym=CÓDIGO). La pantalla vive en entrenador.js y se carga al abrirla. Quien acepta
+     comparte SOLO sus entrenos (datosGym); nunca peso corporal, comidas ni fotos. */
+  const GYM_PARA_TODOS = false;
+  let gymCarga = null;
+  function cargarEntrenador() {
+    if (window.LODE_ENTRENADOR) return Promise.resolve(window.LODE_ENTRENADOR);
+    if (!gymCarga) gymCarga = new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = './entrenador.js';
+      s.onload = () => ok(window.LODE_ENTRENADOR); s.onerror = () => { gymCarga = null; s.remove(); no(new Error('Sin conexión. Inténtalo de nuevo.')); };
+      document.head.append(s);
+    });
+    return gymCarga;
+  }
+  function datosGym() { // los entrenos de los últimos 180 días, agrupados por sesión y ejercicio
+    const desde = Date.now() - 180 * 86400000, meta = new Map(sesionesMeta.map((s) => [s.id, s])), ses = new Map();
+    registros.filter((r) => esValido(r) && r.fecha >= desde).sort((a, b) => a.fecha - b.fecha).forEach((r) => {
+      const id = r.sesion || diaClave(r.fecha), x = ses.get(id) || { a: r.fecha, b: r.fecha, m: meta.get(r.sesion), ej: new Map() };
+      x.b = r.fecha;
+      const mu = x.ej.has(r.nombre) ? null : musculosDe(r) || { p: '', s: [] };
+      if (mu) x.ej.set(r.nombre, { n: r.nombre, m: mu.p, x: mu.s, s: [] });
+      x.ej.get(r.nombre).s.push([Math.round(r.peso * 100) / 100, r.reps, /^[wdf]$/i.test(r.tipo || '') ? r.tipo.toLowerCase() : '', r.series]);
+      ses.set(id, x);
+    });
+    const lista = [...ses.values()].map((x) => {
+      const ini = (x.m && x.m.inicio) || x.a, fin = (x.m && x.m.fin) || x.b, min = Math.round((fin - ini) / 60000);
+      return { f: ini, d: min >= 5 && min <= 300 ? min : 0, n: (x.m && x.m.nombre) || 'Entreno', ej: [...x.ej.values()] };
+    });
+    const dias = new Set(rutinas.flatMap((x) => x.dias || [])).size;
+    const det = { meta: dias || 3, obj: ajustes.objetivo, ses: lista, rut: rutinas.slice(0, 20).map((x) => ({ n: x.nombre, e: x.ejercicios.slice(0, 30).map((e) => [e.nombre, e.series, e.reps]) })) };
+    while (det.ses.length && new Blob([JSON.stringify(det)]).size > 225000) det.ses.splice(0, 10); // límite del servidor: se quitan los más antiguos
+    return det;
+  }
+  async function enviarGym() {
+    if (!pp || pp.espera || !pp.gym) return;
+    try {
+      const L = await cargarEntrenador(), det = datosGym();
+      await apiPerfil('/gym/datos', { codigo: pp.codigo, body: { res: L.resumir(det), det } });
+    } catch (e) { if (e.datos && e.datos.fuera && pp) { delete pp.gym; guardarPP(); } } // si falla la red, sale con la siguiente sincronización
+  }
+  async function abrirGym(cual, codigo, demo) {
+    let L; try { L = await cargarEntrenador(); } catch (e) { alert(e.message); return; }
+    if (cual === 'admin' && !claveAdm()) { $('latAdmin').click(); return; } // primero se escribe la clave del panel
+    L[cual]({ demo, usuario: pp && pp.usuario,
+      api: (ruta, body, conClave) => {
+        if (!pp) return Promise.reject(new Error('Primero crea tu usuario en Perfil. Si ya usas LODE instalada, ábrela y escribe ahí el código' + (codigo ? ' ' + codigo : '') + ' en Perfil, «Mi gimnasio».'));
+        return apiPerfil(ruta, { codigo: pp.codigo, body: body || undefined, headers: conClave ? { 'X-Clave-Creador': claveAdm() } : undefined });
+      },
+      alEstado: demo ? null : (m) => { if (!pp || (pp.gym || '') === (m ? m.nombre : '')) return; if (m) pp.gym = m.nombre; else delete pp.gym; guardarPP(); },
+      alUnir: demo ? null : async () => { pp.gym = 'sí'; guardarPP(); await enviarGym(); },
+      alSalir: demo ? null : () => { delete pp.gym; guardarPP(); }
+    }, codigo);
+  }
+  $('pfGym').addEventListener('click', () => abrirGym('miembro'));
+  $('admGym').addEventListener('click', (e) => { const b = e.target.closest('[data-gym]'); if (b) abrirGym(b.dataset.gym, null, b.dataset.gym !== 'admin'); });
+  function pintarPfGym() { $('pfGym').hidden = !(GYM_PARA_TODOS || esCreador()); $('pfGymSub').textContent = pp && pp.gym && pp.gym !== 'sí' ? pp.gym : 'Comparte tu progreso con tu entrenador'; }
+  function gymEnlace() { // enlace o QR del gimnasio: ?gym=CÓDIGO
+    const c = (/[?&]gym=([a-z0-9]{6})\b/i.exec(location.search) || [])[1]; if (!c) return;
+    history.replaceState(null, '', location.pathname + location.hash);
+    if (GYM_PARA_TODOS || esCreador()) setTimeout(() => abrirGym('miembro', c.toUpperCase()), 700);
+  }
+
   function revisarAdmin() {
+    pintarPfGym();
     const si = esCreador();
     if (si && typeof rutinaDelCreador === 'function') rutinaDelCreador();
     $('latAdmin').hidden = !si;
@@ -14353,6 +14430,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   setTimeout(() => { if (pp && Date.now() - (pp.sync || 0) > 3 * 3600000) sincronizarPerfil(true); }, 4000);
   setTimeout(() => { if (pp && !pp.espera && pp.sync && !document.hidden) { subirFotoGrande(); subirMediosLux(); } }, 15000); // v266: lo que quedó sin subir (app cerrada mientras se preparaba el video) se sube al volver a abrirla; si está al día no hace nada
   setTimeout(() => { if (pp) cargarSocial(true); marcarTab(); }, 5000);
+  gymEnlace();
   if (location.hash === '#actividad') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irActividad, 600); }
 
   /* ---------- Pestañas ---------- */

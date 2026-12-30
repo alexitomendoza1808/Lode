@@ -529,6 +529,8 @@ async function rutaPerfil(req, env, ruta) {
     await env.DB.prepare('UPDATE OR REPLACE medios SET usuario = ? WHERE usuario = ?').bind(u, v).run();
     await cuentasTabla(env);
     await env.DB.prepare('UPDATE OR REPLACE cuentas SET usuario = ? WHERE usuario = ?').bind(u, v).run();
+    await gymTablas(env);
+    await env.DB.batch([env.DB.prepare('UPDATE OR REPLACE gym_miembros SET usuario = ? WHERE usuario = ?').bind(u, v), env.DB.prepare('UPDATE OR REPLACE gym_equipo SET usuario = ? WHERE usuario = ?').bind(u, v)]);
     return resp(req, { ok: true, usuario: u });
   }
   if (ruta === '/perfil/borrar') {
@@ -545,6 +547,8 @@ async function rutaPerfil(req, env, ruta) {
     await env.DB.prepare('DELETE FROM medios WHERE usuario = ?').bind(v).run();
     await cuentasTabla(env);
     await env.DB.prepare('DELETE FROM cuentas WHERE usuario = ?').bind(v).run();
+    await gymTablas(env);
+    await env.DB.batch([env.DB.prepare('DELETE FROM gym_miembros WHERE usuario = ?').bind(v), env.DB.prepare('DELETE FROM gym_equipo WHERE usuario = ?').bind(v)]);
     return resp(req, { ok: true });
   }
   return resp(req, { error: 'ruta' }, 404);
@@ -659,6 +663,148 @@ async function configGuardar(req, env) {
   return resp(req, { ok: true, publico3d: d.publico3d });
 }
 
+/* ---------- Gimnasios y entrenadores (v271, en prueba) ----------
+   El creador da de alta un gimnasio y a su dueño. Cada usuario se une con el código del gimnasio y ACEPTA compartir sus entrenos:
+   sin esa aceptación no se guarda nada. Se comparten solo entrenos (fechas, ejercicios, series y rutina); nunca peso corporal, comidas,
+   fotos ni el código de recuperación. Al salir se borra todo al momento. Cada entrenador ve solo su gimnasio; el creador no ve los datos
+   de ninguno salvo que también sea parte de su equipo. «datos» llega como { res: resumen ligero, det: entrenos de los últimos 180 días }. */
+const GYM_COD = /^[A-HJ-NP-Z2-9]{6}$/, GYM_MAX = 260000, GYM_CONSENT = 1;
+let gymListo = false;
+async function gymTablas(env) {
+  if (gymListo) return;
+  await env.DB.batch([
+    'CREATE TABLE IF NOT EXISTS gimnasios (id TEXT PRIMARY KEY, nombre TEXT NOT NULL, codigo TEXT NOT NULL UNIQUE, creado INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS gym_equipo (gym TEXT NOT NULL, usuario TEXT NOT NULL, rol TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (gym, usuario))',
+    'CREATE TABLE IF NOT EXISTS gym_miembros (usuario TEXT PRIMARY KEY, gym TEXT NOT NULL, desde INTEGER NOT NULL, consent INTEGER NOT NULL, ts INTEGER NOT NULL DEFAULT 0, res TEXT NOT NULL DEFAULT \'\', det TEXT NOT NULL DEFAULT \'\', nota TEXT NOT NULL DEFAULT \'\', contacto INTEGER NOT NULL DEFAULT 0)',
+    'CREATE INDEX IF NOT EXISTS ix_gym_miembros ON gym_miembros(gym)',
+    'CREATE INDEX IF NOT EXISTS ix_gym_equipo ON gym_equipo(usuario)'
+  ].map((q) => env.DB.prepare(q)));
+  gymListo = true;
+}
+function gymCodigo() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(6))].map((x) => A[x % 32]).join(''); }
+// deja solo números, textos cortos sin etiquetas, listas y objetos de claves simples
+function gymLimpio(v, prof = 0) {
+  if (typeof v === 'number') return Number.isFinite(v) ? Math.round(v * 100) / 100 : 0;
+  if (typeof v === 'string') return texto(v, 80);
+  if (prof > 7 || !v || typeof v !== 'object') return null;
+  if (Array.isArray(v)) return v.slice(0, 500).map((x) => gymLimpio(x, prof + 1));
+  const o = {};
+  Object.keys(v).slice(0, 60).forEach((k) => { if (/^[a-z0-9_]{1,16}$/i.test(k) && k !== '__proto__') o[k] = gymLimpio(v[k], prof + 1); });
+  return o;
+}
+const gymJson = (t) => { try { return t ? JSON.parse(t) : null; } catch (e) { return null; } };
+const gymRol = async (env, g, u) => { const r = await env.DB.prepare('SELECT rol FROM gym_equipo WHERE gym = ? AND usuario = ?').bind(g, u).first(); return r ? r.rol : null; };
+async function rutaGym(req, env, ruta) {
+  if (!['GET', 'POST'].includes(req.method)) return resp(req, { error: 'método' }, 405);
+  if (!await limite(env, 'gy|' + await ipHash(req), 400, 600000)) return resp(req, { error: 'demasiados intentos, espera unos minutos' }, 429);
+  if ((+req.headers.get('Content-Length') || 0) > GYM_MAX) return resp(req, { error: 'demasiado grande' }, 413);
+  const p = await dueño(req, env);
+  if (!p) return resp(req, { error: 'código no válido' }, 401);
+  await gymTablas(env);
+  const yo = p.usuario, q = new URL(req.url).searchParams, get = req.method === 'GET', DB = env.DB, ahora = Date.now();
+  let d = {};
+  if (!get) {
+    const t = await req.text(); if (t.length > GYM_MAX) return resp(req, { error: 'demasiado grande' }, 413);
+    try { d = JSON.parse(t) || {}; } catch (e) { return resp(req, { error: 'json' }, 400); }
+  }
+  const no = (msg, st = 400) => resp(req, { error: msg }, st), usuarioDe = (v) => String(v || '').toLowerCase().trim().replace(/^@/, '');
+
+  /* --- cualquier usuario --- */
+  if (get && ruta === '/gym/mio') {
+    const m = await DB.prepare('SELECT m.gym, m.desde, m.ts, g.nombre FROM gym_miembros m JOIN gimnasios g ON g.id = m.gym WHERE m.usuario = ?').bind(yo).first();
+    const { results } = await DB.prepare('SELECT g.id, g.nombre, e.rol FROM gym_equipo e JOIN gimnasios g ON g.id = e.gym WHERE e.usuario = ? ORDER BY g.nombre').bind(yo).all();
+    return resp(req, { ok: true, miembro: m || null, equipo: results });
+  }
+  if (get && ruta === '/gym/info') {
+    const c = String(q.get('c') || '').toUpperCase();
+    if (!await limite(env, 'gc|' + yo, 20, 3600000)) return no('Demasiados intentos. Espera una hora.', 429);
+    const g = GYM_COD.test(c) ? await DB.prepare('SELECT id, nombre FROM gimnasios WHERE codigo = ?').bind(c).first() : null;
+    if (!g) return no('Ese código no existe. Revísalo con tu gimnasio.', 404);
+    const { results } = await DB.prepare('SELECT q.nombre, q.usuario, e.rol FROM gym_equipo e JOIN perfiles q ON q.usuario = e.usuario WHERE e.gym = ?').bind(g.id).all();
+    return resp(req, { ok: true, nombre: g.nombre, equipo: results });
+  }
+  if (!get && ruta === '/gym/unirse') {
+    const c = String(d.codigo || '').toUpperCase();
+    if (d.acepta !== true) return no('Falta tu permiso para compartir.');
+    if (!await limite(env, 'gc|' + yo, 20, 3600000)) return no('Demasiados intentos. Espera una hora.', 429);
+    const g = GYM_COD.test(c) ? await DB.prepare('SELECT id, nombre FROM gimnasios WHERE codigo = ?').bind(c).first() : null;
+    if (!g) return no('Ese código no existe. Revísalo con tu gimnasio.', 404);
+    const ya = await DB.prepare('SELECT gym FROM gym_miembros WHERE usuario = ?').bind(yo).first();
+    if (ya && ya.gym !== g.id) return no('Ya estás en otro gimnasio. Sal de él primero.', 409);
+    await DB.prepare('INSERT INTO gym_miembros (usuario, gym, desde, consent) VALUES (?, ?, ?, ?) ON CONFLICT(usuario) DO NOTHING').bind(yo, g.id, ahora, GYM_CONSENT).run();
+    return resp(req, { ok: true, gym: g.id, nombre: g.nombre });
+  }
+  if (!get && ruta === '/gym/salir') { await DB.prepare('DELETE FROM gym_miembros WHERE usuario = ?').bind(yo).run(); return resp(req, { ok: true }); }
+  if (!get && ruta === '/gym/datos') {
+    if (!await limite(env, 'gd|' + yo, 40, 3600000)) return no('espera un poco', 429);
+    const res = JSON.stringify(gymLimpio(d.res)), det = JSON.stringify(gymLimpio(d.det));
+    if (res.length > 24000 || det.length > GYM_MAX) return no('demasiado grande', 413);
+    const r = await DB.prepare('UPDATE gym_miembros SET res = ?, det = ?, ts = ? WHERE usuario = ?').bind(res, det, ahora, yo).run();
+    return r.meta.changes ? resp(req, { ok: true }) : resp(req, { error: 'Ya no estás en un gimnasio.', fuera: true }, 404);
+  }
+
+  /* --- solo el creador (con la clave del panel): dar de alta gimnasios; no ve datos de los usuarios --- */
+  if (ruta.startsWith('/gym/admin/')) {
+    if (yo !== CREADOR || !await claveCreadorValida(req, env)) {
+      if (!await limite(env, 'adm|' + await ipHash(req), 10, 3600000)) return no('Demasiados intentos. Espera una hora.', 429);
+      return yo === CREADOR ? resp(req, { error: 'Clave del panel incorrecta.', clave: true }, 403) : no('solo el creador', 403);
+    }
+    if (get && ruta === '/gym/admin/lista') {
+      const { results } = await DB.prepare('SELECT g.id, g.nombre, g.codigo, g.creado, (SELECT COUNT(*) FROM gym_miembros m WHERE m.gym = g.id) AS usuarios, (SELECT GROUP_CONCAT(e.usuario) FROM gym_equipo e WHERE e.gym = g.id AND e.rol = \'dueño\') AS duenos FROM gimnasios g ORDER BY g.nombre').all();
+      return resp(req, { ok: true, gimnasios: results });
+    }
+    if (!get && ruta === '/gym/admin/crear') {
+      const nombre = texto(d.nombre, 60), u = usuarioDe(d.usuario);
+      if (nombre.length < 2 || GROSERIAS.test(nombre)) return no('Escribe el nombre del gimnasio.');
+      if (!USUARIO_RE.test(u) || !await DB.prepare('SELECT 1 AS x FROM perfiles WHERE usuario = ?').bind(u).first()) return no('Ese @usuario no existe en LODE. El dueño debe crear su perfil primero.', 404);
+      const id = hex(crypto.getRandomValues(new Uint8Array(8))), codigo = gymCodigo();
+      await DB.batch([DB.prepare('INSERT INTO gimnasios (id, nombre, codigo, creado) VALUES (?, ?, ?, ?)').bind(id, nombre, codigo, ahora),
+        DB.prepare('INSERT INTO gym_equipo (gym, usuario, rol, ts) VALUES (?, ?, \'dueño\', ?)').bind(id, u, ahora)]);
+      return resp(req, { ok: true, id, codigo });
+    }
+    if (!get && ruta === '/gym/admin/borrar') {
+      const g = String(d.g || '');
+      await DB.batch(['DELETE FROM gym_miembros WHERE gym = ?', 'DELETE FROM gym_equipo WHERE gym = ?', 'DELETE FROM gimnasios WHERE id = ?'].map((s) => DB.prepare(s).bind(g)));
+      return resp(req, { ok: true });
+    }
+    return no('ruta', 404);
+  }
+
+  /* --- equipo del gimnasio: cada petición comprueba que quien pregunta trabaja ahí --- */
+  const g = String((get ? q.get('g') : d.g) || ''), rol = await gymRol(env, g, yo);
+  if (!rol) return no('No eres parte del equipo de este gimnasio.', 403);
+  if (get && ruta === '/gym/panel') {
+    const gym = await DB.prepare('SELECT id, nombre, codigo FROM gimnasios WHERE id = ?').bind(g).first();
+    const { results: eq } = await DB.prepare('SELECT e.usuario, e.rol, q.nombre FROM gym_equipo e LEFT JOIN perfiles q ON q.usuario = e.usuario WHERE e.gym = ? ORDER BY e.ts').bind(g).all();
+    const { results } = await DB.prepare('SELECT m.usuario, m.desde, m.ts, m.res, m.nota, m.contacto, q.nombre, q.mini FROM gym_miembros m JOIN perfiles q ON q.usuario = m.usuario WHERE m.gym = ? LIMIT 1000').bind(g).all();
+    return resp(req, { ok: true, gym, rol, equipo: eq, usuarios: results.map((m) => ({ u: m.usuario, nombre: m.nombre || '', mini: m.mini || '', desde: m.desde, ts: m.ts, nota: m.nota, contacto: m.contacto, res: gymJson(m.res) })) });
+  }
+  const u = usuarioDe(get ? q.get('u') : d.u);
+  if (get && ruta === '/gym/usuario') {
+    const m = await DB.prepare('SELECT det FROM gym_miembros WHERE gym = ? AND usuario = ?').bind(g, u).first();
+    return m ? resp(req, { ok: true, det: gymJson(m.det) }) : no('Ya no está en tu gimnasio.', 404);
+  }
+  if (!get && ruta === '/gym/nota') { // apunte privado del equipo y fecha del último mensaje; el usuario no los ve en la app
+    const nota = typeof d.nota === 'string' ? d.nota.replace(/[\u0000-\u0009\u000b-\u001f\u007f<>]/g, '').slice(0, 600) : null;
+    await DB.prepare('UPDATE gym_miembros SET nota = COALESCE(?, nota), contacto = CASE WHEN ? THEN ? ELSE contacto END WHERE gym = ? AND usuario = ?').bind(nota, d.contacto ? 1 : 0, ahora, g, u).run();
+    return resp(req, { ok: true, contacto: d.contacto ? ahora : undefined });
+  }
+  if (!get && ruta === '/gym/quitar') { await DB.prepare('DELETE FROM gym_miembros WHERE gym = ? AND usuario = ?').bind(g, u).run(); return resp(req, { ok: true }); }
+  if (rol !== 'dueño') return no('Solo el dueño puede hacer esto.', 403);
+  if (!get && ruta === '/gym/codigo') { const codigo = gymCodigo(); await DB.prepare('UPDATE gimnasios SET codigo = ? WHERE id = ?').bind(codigo, g).run(); return resp(req, { ok: true, codigo }); }
+  if (!get && ruta === '/gym/equipo') {
+    if (d.quitar) {
+      if (u === yo) return no('No puedes quitarte a ti.');
+      await DB.prepare('DELETE FROM gym_equipo WHERE gym = ? AND usuario = ?').bind(g, u).run();
+      return resp(req, { ok: true });
+    }
+    if (!USUARIO_RE.test(u) || !await DB.prepare('SELECT 1 AS x FROM perfiles WHERE usuario = ?').bind(u).first()) return no('Ese @usuario no existe en LODE.', 404);
+    await DB.prepare('INSERT INTO gym_equipo (gym, usuario, rol, ts) VALUES (?, ?, \'entrenador\', ?) ON CONFLICT DO NOTHING').bind(g, u, ahora).run();
+    return resp(req, { ok: true });
+  }
+  return no('ruta', 404);
+}
+
 /* ---------- HTTP ---------- */
 function cors(req) {
   const o = req.headers.get('Origin');
@@ -673,6 +819,7 @@ async function peticion(req, env) {
   const ruta = new URL(req.url).pathname;
   if (req.method === 'GET' && ruta === '/') return resp(req, { ok: true, servicio: 'lode-avisos' });
   if (ruta.startsWith('/perfil/')) return rutaPerfil(req, env, ruta);
+  if (ruta.startsWith('/gym/')) return rutaGym(req, env, ruta);
   if (req.method === 'POST' && ruta === '/uso') return usoGuardar(req, env);
   if (req.method === 'GET' && ruta === '/uso/resumen') return usoResumen(req, env);
   if (ruta === '/config' && req.method === 'GET') return configLeer(req, env);
