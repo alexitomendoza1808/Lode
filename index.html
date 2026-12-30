@@ -3984,11 +3984,22 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     anotar({ m: String((e && e.message) || ''), f: String((e && e.filename) || ''), l: (e && e.lineno) || 0, r: false });
   }, true);
   window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; anotar({ m: String((r && (r.message || r)) || ''), f: '', l: 0, r: true }); });
+  // v282 (revisión aparte): si el código principal se rompe antes de poder contar fallos, queda anotado «err_boot» para la siguiente apertura que sí funcione
+  setTimeout(function () {
+    if (!window.__lodeMain || window.__lodeFallo || !cola.length) return; // el principal empezó pero no llegó a contar fallos
+    try {
+      if (localStorage.getItem('lode.uso.no') === '1') return;
+      var d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      var P = JSON.parse(localStorage.getItem('lode.uso.pend') || '{}') || {}; var x = P[k] || (P[k] = { a: 0, s: 0, h: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], e: {} });
+      x.e = x.e || {}; x.e.err_boot = (x.e.err_boot || 0) + 1; localStorage.setItem('lode.uso.pend', JSON.stringify(P));
+    } catch (e) { /* nada */ }
+  }, 10000);
 })();
 </script>
 <script>
 (() => {
   'use strict';
+  window.__lodeMain = 1; // v282 (err_boot)
   const T_INI_JS = performance.now(); // v281: para medir cuánto tarda en abrir (mejora 3)
 
   // IA desactivada en esta versión. Para reactivarla, pon IA_ACTIVA = true y conecta un servidor.
@@ -9218,6 +9229,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     mostrarResumenVivo(hechos, fin);
     if (hechos.length) { pedirPersistencia(); avisoCopiaResumen($('vivoResumenDatos')); pintarCopia(); }
     if (hechos.length && pp) sincronizarPerfil(true); // el perfil público refleja el entreno recién hecho
+    if (hechos.length && pp && pp.multi) setTimeout(() => ctaPronto(1500), 0); // v282: el entreno recién hecho se respalda ya, aunque se cierre desde el resumen
   }
 
   function mostrarResumenVivo(hechos, fin) {
@@ -9260,6 +9272,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   $('btnVivoSalir').addEventListener('click', () => {
     vivo = null;
+    if (pp && pp.multi) setTimeout(() => ctaPronto(1500), 0); // v282: el respaldo espera al final del entreno
     revisarEstudio();
     destruir3d();
     pararTick();
@@ -9666,8 +9679,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     try {
       if (!pp) {
         estado('estadoPerfil', 'Creando tu perfil…');
-        const r = await apiPerfil('/perfil/crear', { body: { usuario: u } });
-        pp = { usuario: r.usuario, codigo: r.codigo, publico: true, mapa: true, records: true, bio: '', verCodigo: true, multi: true, multiAuto: 1 }; // v278: el respaldo en la cuenta nace encendido
+        const r = await apiPerfil('/perfil/crear', { body: { usuario: u }, espera: 90000 }); // v282: más tiempo con mala señal
+        pp = { usuario: r.usuario, codigo: r.codigo, publico: true, mapa: true, records: true, bio: '', verCodigo: true, multi: true, multiAuto: 3 }; // v278: el respaldo en la cuenta nace encendido
         guardarPP();
         await sincronizarPerfil(true);
         ctaPronto(800);
@@ -10763,7 +10776,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       version: 1, exportado: new Date().toISOString(), registros, rutinas, comidas, perfil, ajustes, usuario, sesiones: sesionesMeta,
       ejercicios: EJ_PROPIOS.map((x) => ({ id: x.id, n: x.n, e: x.e, p: x.p, s: x.s, c: x.c, img: x.img })),
       // con esto el perfil público se recupera desde la copia aunque se pierda el código
-      perfilPublico: pp && pp.usuario && pp.codigo ? { usuario: pp.usuario, codigo: pp.codigo } : null,
+      perfilPublico: pp && pp.usuario && pp.codigo ? Object.assign({ usuario: pp.usuario, codigo: pp.codigo }, pp.codigoPend ? { codigoPend: pp.codigoPend, codigoPendT: pp.codigoPendT || 0 } : {}) : null, // v282: con el código que se estaba cambiando
       academia: leer('lode.academia.v1', null)
     };
   }
@@ -10840,7 +10853,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   // ¿Toca recordar la copia? Tras 3 entrenos sin ninguna copia, o 10 entrenos / 14 días desde la última
   function tocaCopia() {
-    if (NUBE.col || (pp && pp.multi && pp.syncDatos)) return false; // con la cuenta conectada los datos ya se guardan fuera del teléfono
+    if (NUBE.col || (pp && pp.multi && pp.syncDatos && !(CTA.error && !CTA.errRed) && Date.now() - pp.syncDatos < 14 * 864e5)) return false; // con la cuenta conectada (y respaldando de verdad: v282) los datos ya se guardan fuera del teléfono
     const c = infoCopia(), n = sesionesMeta.length, ahora = Date.now();
     if (c.pos && ahora < c.pos) return false;
     if (!c.t) return n >= 3;
@@ -10926,9 +10939,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const cp = d.perfilPublico;
       if (!pp && cp && typeof cp === 'object' && typeof cp.codigo === 'string' && /^[A-Z0-9-]{20,40}$/.test(cp.codigo)) {
         try { // el código se comprueba con el servidor antes de usarlo
-          const r = await apiPerfil('/perfil/yo', { codigo: cp.codigo });
-          pp = { usuario: r.usuario, codigo: cp.codigo, publico: r.publico, mapa: true, records: true, bio: '', multi: true, multiAuto: 1 }; // v278: con el respaldo encendido
-          guardarPP(); sincronizarPerfil(true); pintarPerfilPublico(); ctaPronto(1500);
+          // v282: si la copia trae un código que se estaba cambiando, se prueba primero ese
+          let cod = cp.codigo, r = null;
+          if (typeof cp.codigoPend === 'string' && /^[A-Z0-9-]{20,40}$/.test(cp.codigoPend)) { try { r = await apiPerfil('/perfil/yo', { codigo: cp.codigoPend }); cod = cp.codigoPend; } catch (e) { if (e.status === 429) throw e; if (e.red || !(e.datos && /código no válido/.test(e.message))) throw new Error('no hubo respuesta del servidor. Vuelve a restaurar la copia en un rato.'); r = null; } }
+          if (!r) r = await apiPerfil('/perfil/yo', { codigo: cp.codigo });
+          pp = { usuario: r.usuario, codigo: cod, publico: r.publico, bio: '', multi: true, multiAuto: 3, verCodigo: cod !== cp.codigo, sinCombinar: 1 }; // sinCombinar: no se publica hasta combinar con la cuenta // v278: con el respaldo encendido (v282: mapa y marcas, como estén en la cuenta)
+          if (cod === cp.codigo && typeof cp.codigoPend === 'string' && Date.now() - (+cp.codigoPendT || 0) < 600000) { pp.codigoPend = cp.codigoPend; pp.codigoPendT = +cp.codigoPendT || Date.now(); } // v282: un cambio de hace menos de 10 min aún puede terminar en el servidor
+          guardarPP(); pintarPerfilPublico();
+          ctaSincronizar().catch(() => false).then((ok) => { if (ok === true) sincronizarPerfil(true); }); // v282: se publica después de combinar con la cuenta, no antes
           msgPP = ' También recuperé tu perfil @' + r.usuario + '.';
         } catch (err) { msgPP = ' No pude recuperar el perfil @' + (cp.usuario || '') + ': ' + err.message; }
       }
@@ -11777,7 +11795,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       }
       let d = {};
       try { d = await r.json(); } catch (e) { if (ctrl && ctrl.signal.aborted) { const err = new Error('La señal está muy débil y no hubo respuesta. Inténtalo de nuevo en un momento.'); err.red = true; throw err; } }
-      if (!r.ok) { const err = new Error(d.error || 'Algo falló (' + r.status + ').'); err.datos = d; throw err; }
+      if (!r.ok) { const err = new Error(d.error || 'Algo falló (' + r.status + ').'); err.datos = d; err.status = r.status; throw err; } // v282: status
       return d;
     } finally { clearTimeout(tope); }
   }
@@ -11936,8 +11954,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   let sincronizando = null;
   async function sincronizarPerfil(silencioso) {
-    if (!pp || pp.espera) return; // v253: recién entrado y sin datos todavía: publicaría el perfil a cero
+    if (pp && pp.sinCombinar) { sincronizarPerfil.error = 'Tu perfil se publicará en cuanto termine de unirse con tu cuenta.'; if (!silencioso) estadoPP(sincronizarPerfil.error); return false; } // v282
+    if (!pp || pp.espera) return; // v253: recién entrado y sin datos todavía: publicaría el perfil a cero (v282: ni restaurado sin combinar)
     if (sincronizando) return sincronizando;
+    const codEnvio = pp.codigo; // v282
     sincronizando = (async () => {
       try {
         const privado = pp.publico === false; // v276: privado = solo nombre y foto pequeña (para su gimnasio); sin foto grande, portada ni cifras
@@ -11956,6 +11976,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         return true;
       } catch (e) {
         sincronizarPerfil.error = e.message; // v277: quien guarda a mano puede decir que no se guardó
+        if (!pp || pp.codigo !== codEnvio) return false; // v282: el código cambió mientras tanto (se adoptó el nuevo): este «no válido» era del viejo
+        if (/código no válido/.test(e.message) && pp.codigoPend) { // v282: un cambio de código pendiente: solo se suelta el perfil si de verdad no sirve ninguno
+          const st = await resolverCodigoPend();
+          if (st === 'si') { estadoPP('Tu código nuevo quedó guardado ✓', 'ok'); sincronizarPerfil.error = 'Tu código nuevo ya quedó guardado.'; setTimeout(() => { sincronizarPerfil(true); }, 0); return false; }
+          if (st !== 'ninguno') return false;
+        }
         if (/código no válido/.test(e.message)) { estadoPP('Tu código ya no sirve: se cambió desde otro dispositivo o se borró el perfil. Si lo cambiaste, entra otra vez con @usuario y el código nuevo.', 'mal'); pp = null; guardarPP(); pintarPerfilPublico(); } // v276
         else if (!silencioso) estadoPP(e.message, 'mal');
         return false;
@@ -12131,7 +12157,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v281'; // igual que APP en sw.js
+  const VERSION_APP = 'v282'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -12150,7 +12176,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      teléfono (lode.fallos.v1). A la persona se le avisa con calma una vez por apertura. Archivo: i = index.html, e = ejercicio3d, m = mapa3d,
      las 3 primeras letras para los demás .js; «q_» = promesa sin atender (con una huella del mensaje en lugar de la línea). */
   const K_FALLOS = 'lode.fallos.v1';
-  const FALLO_IGNORAR = /ResizeObserver loop|^Script error\.?$|AbortError|aborted|NotAllowedError|play\(\) request|interrupted by a call to pause|Load failed|Failed to fetch|NetworkError|Sin conexión|tardó demasiado/i;
+  const FALLO_IGNORAR = /ResizeObserver loop|^Script error\.?$|AbortError|aborted|NotAllowedError|play\(\) request|interrupted by a call to pause|Load failed|Failed to fetch|NetworkError|Sin conexión|tardó demasiado|señal está muy débil|Algo falló \(\d+\)/i;
   const fallosVistos = new Set(); let falloAvisado = false;
   function codigoFallo(x) {
     const v = VERSION_APP.replace(/\D/g, '');
@@ -13135,7 +13161,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     // v280 · fallos en los teléfonos (mejora 6): código «err_<versión>_<archivo><línea>»; con eso Claude encuentra la línea exacta
     const g10 = admTarjeta('Fallos en los teléfonos', 'Veces que algo falló · en cuántos teléfonos. Pásale esta lista a Claude para que los arregle.');
     const ARCH_F = { i: 'página', e: '3D', m: 'mapa 3D', o: 'otro archivo', q: 'tarea en segundo plano' };
-    const nomFallo = (n) => { const q = /^err_(\d+)_q_([a-z0-9]+)$/.exec(n); if (q) return 'v' + q[1] + ' · ' + ARCH_F.q + ' (' + q[2] + ')'; const m = /^err_(\d+)_([a-z]+)(\d*)$/.exec(n); if (!m) return n; return 'v' + m[1] + ' · ' + (ARCH_F[m[2]] || m[2] + '….js') + (m[3] ? ', línea ' + m[3] : ''); };
+    const nomFallo = (n) => { if (n === 'err_boot') return 'Al abrir, antes de poder contar fallos'; const q = /^err_(\d+)_q_([a-z0-9]+)$/.exec(n); if (q) return 'v' + q[1] + ' · ' + ARCH_F.q + ' (' + q[2] + ')'; const m = /^err_(\d+)_([a-z]+)(\d*)$/.exec(n); if (!m) return n; return 'v' + m[1] + ' · ' + (ARCH_F[m[2]] || m[2] + '….js') + (m[3] ? ', línea ' + m[3] : ''); };
     const fk = Object.keys(fallos).sort((a, b) => fallos[b].ids.size - fallos[a].ids.size || fallos[b].v - fallos[a].v);
     g10.append(fk.length ? admLista(fk.slice(0, 30).map((n) => ({ n: nomFallo(n), v: fallos[n].v, sub: fallos[n].ids.size + (fallos[n].ids.size === 1 ? ' teléfono' : ' teléfonos') + ' · ' + n })), (v) => fmtN.format(v)) : el('p', 'Ningún fallo registrado en este periodo.', 'nota'));
     try { const L = JSON.parse(localStorage.getItem(K_FALLOS) || '[]'); if (Array.isArray(L) && L.length) g10.append(el('p', 'En este teléfono: ' + L.slice(0, 5).map((x) => nomFallo(x.c) + ' «' + x.m + '»').join(' · '), 'nota')); } catch (e) { /* nada */ }
@@ -13511,11 +13537,56 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* v276 · Cambiar el código de recuperación. El nuevo se crea aquí (20 letras y números al azar) para cifrar con él los datos de
      la cuenta antes de enviarlo; el servidor cambia el código y la cuenta a la vez, o nada. El anterior deja de servir en todos lados. */
   let cambiandoCodigo = false;
-  async function cambiarCodigo(boton) {
+  /* v282 · ¿El servidor ya tiene el código nuevo que se estaba cambiando? Devuelve:
+     'si' = el nuevo sirve y se adoptó · 'no' = el nuevo no sirve y el de siempre sí (se olvida el pendiente)
+     'ninguno' = no sirve ninguno de los dos (perfil borrado) · 'duda' = sin señal o el servidor no contestó bien: no se toca nada */
+  // propio: lo llama cambiarCodigo (las demás llamadas esperan a que termine). borrarEnNo: false tras un corte de red, porque el servidor
+  // pudo terminar el cambio después; el pendiente se vuelve a comprobar más tarde.
+  let ultimoPend = 0;
+  async function resolverCodigoPend(propio, borrarEnNo) {
+    if (!pp || !pp.codigoPend) return 'no';
+    if (cambiandoCodigo && !propio) return 'duda';
+    if (!propio && Date.now() - ultimoPend < 60000) return 'duda'; // como mucho una vez por minuto (límite del servidor)
+    ultimoPend = Date.now();
+    const nuevo = pp.codigoPend, viejo = pp.codigo, invalido = (e) => !e.red && e.datos && /código no válido/.test(e.message);
+    const yo = (c) => apiPerfil('/perfil/yo', { codigo: c });
+    let r = null, st = null;
+    try { r = await yo(nuevo); } catch (e) { if (!invalido(e)) return 'duda'; }
+    if (!r) {
+      try { await yo(viejo); st = 'no'; } catch (e2) { if (!invalido(e2)) return 'duda'; }
+      // si tampoco sirve el viejo, el servidor pudo terminar el cambio justo entre las dos pruebas: se prueba el nuevo otra vez
+      if (!st) { try { r = await yo(nuevo); } catch (e3) { if (!invalido(e3)) return 'duda'; st = 'ninguno'; } }
+      if (st) { if (borrarEnNo !== false && pp && pp.codigoPend === nuevo && Date.now() - (pp.codigoPendT || 0) >= 600000) { delete pp.codigoPend; delete pp.codigoPendT; guardarPP(); } return st; } // v282: los primeros 10 min no se olvida: el servidor pudo terminar tarde
+    }
+    if (!pp) return 'duda';
+    if (pp.codigo === nuevo) return 'si'; // ya lo adoptó otro proceso
+    if (pp.codigoPend !== nuevo) return 'duda';
+    if (r.usuario && /^[a-z0-9._]{3,20}$/.test(r.usuario)) pp.usuario = r.usuario; // se renombró desde otro dispositivo
+    const base = leer(K_CTA, null);
+    pp.codigo = nuevo; pp.verCodigo = true; delete pp.codigoPend; delete pp.codigoPendT; guardarPP();
+    if (base && base.u === huella(viejo)) escribir(K_CTA, Object.assign({}, base, { u: huella(nuevo) })); // la próxima sincronización sigue teniendo base
+    pintarPerfilPublico(); pintarCuenta();
+    return 'si';
+  }
+  async function cambiarCodigo(boton) { // v282: el candado se pone antes de cualquier espera (un doble toque no lanza dos cambios)
     if (!pp || pp.espera || cambiandoCodigo) return;
-    if (vivo) { aviso('Termina el entreno en curso y vuelve a intentarlo.'); return; }
-    if (!await confirmar('¿Cambiar tu código de recuperación? El de ahora deja de servir al momento' + (pp.multi ? ' y tus otros dispositivos tendrán que entrar con el nuevo' : '') + '. Después guarda el nuevo en tus contraseñas.', 'Cambiar código')) return;
     cambiandoCodigo = true; if (boton) boton.disabled = true;
+    try { await cambiarCodigoDentro(boton); } finally { cambiandoCodigo = false; if (boton) boton.disabled = false; }
+  }
+  async function cambiarCodigoDentro(boton) {
+    if (!pp || pp.espera) return;
+    if (vivo) { aviso('Termina el entreno en curso y vuelve a intentarlo.'); return; }
+    if (pp.codigoPend) { // v282: hay un cambio anterior sin confirmar: primero se aclara, nunca se pisa
+      const st = await resolverCodigoPend(true, false); // v282: no se borra aquí; el servidor pudo terminar el cambio tarde
+      if (st === 'no') {
+        if (Date.now() - (pp.codigoPendT || 0) < 600000) { estadoPP('Tu cambio anterior todavía puede estar llegando al servidor. Espera unos minutos y vuelve a intentarlo.', 'mal'); return; }
+        delete pp.codigoPend; delete pp.codigoPendT; guardarPP();
+      }
+      if (st === 'si') { estadoPP('Tu cambio anterior sí se guardó: tu código nuevo ya está abajo. Guárdalo en tus contraseñas.', 'ok'); return; }
+      if (st === 'duda') { estadoPP('Todavía no sé si tu cambio anterior se guardó. Inténtalo otra vez con mejor señal.', 'mal'); return; }
+      if (st === 'ninguno') { estadoPP('Tu código ya no sirve: se cambió desde otro dispositivo o se borró el perfil. Si lo cambiaste, entra otra vez con @usuario y el código nuevo.', 'mal'); return; }
+    }
+    if (!await confirmar('¿Cambiar tu código de recuperación? El de ahora deja de servir al momento' + (pp.multi ? ' y tus otros dispositivos tendrán que entrar con el nuevo' : '') + '. Después guarda el nuevo en tus contraseñas.', 'Cambiar código')) return;
     estadoPP('Cambiando tu código…');
     try {
       const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -13529,21 +13600,35 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         body.base = base && base.u === huella(viejo) ? base.v : 0;
         body.datos = await ctaCifrar(todo, ctaLlaveDeCodigo(nuevo));
       }
+      // v282 (revisión aparte): el código nuevo se guarda ANTES de enviarlo. Si el servidor lo cambia pero la respuesta no llega (mala señal),
+      // la app lo comprueba con /perfil/yo y lo adopta, en vez de quedarse con el viejo, que ya no sirve (perdía el perfil y el respaldo).
+      pp.codigoPend = nuevo; pp.codigoPendT = Date.now(); guardarPP();
       let r;
-      try { r = await apiPerfil('/perfil/codigo', { codigo: viejo, body }); }
+      try { r = await apiPerfil('/perfil/codigo', { codigo: viejo, body, espera: 90000 }); }
       catch (e) {
+        // un «no» claro del servidor (choque, falta la cuenta, límite, mismo código) llega antes de cambiar nada. Cualquier otra cosa (sin señal,
+        // error 5xx, o «código no válido» porque quizá ya se cambió) se comprueba antes de olvidar el código nuevo
+        const rechazo = e.status >= 400 && e.status < 500 && e.status !== 401; // solo un 4xx claro (400, 409, 429…); un 5xx pudo haber guardado el cambio
+        if (rechazo) { if (pp && pp.codigoPend === nuevo) { delete pp.codigoPend; delete pp.codigoPendT; guardarPP(); } }
+        else {
+          if (pp && pp.codigo === viejo && pp.codigoPend !== nuevo) { pp.codigoPend = nuevo; pp.codigoPendT = Date.now(); guardarPP(); } // por si otra comprobación lo borró mientras tanto
+          const st = await resolverCodigoPend(true, false); // no se olvida el nuevo aunque ahora no sirva: el servidor pudo terminar después
+          if (st === 'si') { estadoPP('Listo: tu código nuevo ya está abajo. Guárdalo en tus contraseñas; el anterior ya no sirve.', 'ok'); return; }
+          if (st === 'ninguno') throw new Error('Tu código ya no sirve: se cambió desde otro dispositivo o se borró el perfil. Si lo cambiaste, entra otra vez con @usuario y el código nuevo.');
+          if (st === 'duda') throw new Error('No hubo respuesta y aún no sé si se cambió. La app lo comprueba sola en cuanto haya señal; no lo vuelvas a cambiar mientras.');
+        }
         if (/^ruta$/.test(e.message)) throw new Error('Falta actualizar el servidor para poder cambiar el código.');
         if (e.datos && e.datos.cuenta) throw new Error('Tu cuenta tiene una copia en la nube: enciende «Usar mi cuenta en otros dispositivos» y vuelve a intentarlo.');
         if (e.datos && e.datos.choque) { ctaPronto(300); throw new Error('Hubo cambios desde otro dispositivo. Espera unos segundos y vuelve a intentarlo.'); }
         throw e;
       }
+      if (pp && pp.codigo === nuevo) { estadoPP('Listo: tu código nuevo ya está abajo. Guárdalo en tus contraseñas; el anterior ya no sirve.', 'ok'); return; } // v282: ya lo adoptó la comprobación
       if (!pp || pp.codigo !== viejo) return;
-      pp.codigo = nuevo; pp.verCodigo = true; guardarPP();
+      pp.codigo = nuevo; pp.verCodigo = true; delete pp.codigoPend; delete pp.codigoPendT; guardarPP();
       if (todo && r.v) escribir(K_CTA, { u: huella(nuevo), v: r.v, h: ctaHuellas(todo) });
       pintarPerfilPublico();
       estadoPP('Listo: tu código nuevo ya está abajo. Guárdalo en tus contraseñas; el anterior ya no sirve.', 'ok');
     } catch (e) { estadoPP(e.message, 'mal'); }
-    finally { cambiandoCodigo = false; if (boton) boton.disabled = false; }
   }
 
   /* --- Buscar atletas y ver perfiles --- */
@@ -14967,7 +15052,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     Object.keys(base || {}).forEach((k) => { const t = k.slice(0, k.indexOf(':')); tot[t] = (tot[t] || 0) + 1; if (!m.has(k)) falta[t] = (falta[t] || 0) + 1; });
     return new Set(['r', 't', 's', 'c', 'e'].filter((t) => falta[t] && (falta[t] === tot[t] || (falta[t] >= 10 && falta[t] > tot[t] * .3))));
   }
-  function ctaCombinar(base, aqui, alla) { // base: huellas de la última vez (null = primera vez en este dispositivo)
+  function ctaCombinar(base, aqui, alla, ganaAqui) { // base: huellas de la última vez (null = primera vez en este dispositivo)
     const out = new Map(), claves = new Set([...aqui.keys(), ...alla.keys()]);
     const pa = ctaPerdidos(base, aqui), pb = ctaPerdidos(base, alla);
     claves.forEach((k) => {
@@ -14976,7 +15061,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (ca === cb) { out.set(k, a); return; }
       const t = k.slice(0, k.indexOf(':'));
       if ((a === undefined && pa.has(t)) || (b === undefined && pb.has(t))) { out.set(k, a !== undefined ? a : b); return; }
-      if (h === undefined) { out.set(k, b !== undefined ? b : a); return; } // nuevo en un lado (o en los dos: manda la cuenta)
+      // nuevo en un lado (o en los dos: manda la cuenta, salvo con ganaAqui). v282: la primera vez de un respaldo encendido solo, si la cuenta ya
+      // tenía datos, el respaldo se apaga otra vez antes de llegar aquí (ver multiAuto en ctaSincronizar).
+      if (h === undefined && (k === 'pp:publico' || k === 'pp:mapa' || k === 'pp:records')) { out.set(k, (a === false || b === false) ? false : (b !== undefined ? b : a)); return; } // v282: sin base, gana lo más privado
+      if (h === undefined) { out.set(k, ganaAqui ? (a !== undefined ? a : b) : (b !== undefined ? b : a)); return; }
       if (ca === h) { if (b !== undefined) out.set(k, b); return; }          // aquí no cambió: vale lo de la cuenta (también si lo borró)
       if (cb === h) { if (a !== undefined) out.set(k, a); return; }          // en la cuenta no cambió: vale lo de aquí
       out.set(k, a !== undefined ? a : b);                                   // cambió en los dos: lo de aquí; un cambio gana a un borrado
@@ -15026,39 +15114,54 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
 
   let ctaEnCurso = null, ctaT = 0;
+  const entrenando = () => !!vivo && !!$('vivoResumen') && $('vivoResumen').hidden; // v282: hay un entreno en curso (no el resumen del que acaba de terminar)
   // Devuelve true si quedó al día. Nunca borra ni pisa nada si algo falla a la mitad.
   function ctaSincronizar(subirAunqueEspere) {
     if (ctaEnCurso) return ctaEnCurso;
     if (!pp || !pp.multi || !window.crypto || !crypto.subtle) return Promise.resolve(false);
+    // v282 (revisión aparte): en pleno entreno no se pide nada (antes bajaba la copia completa en cada serie y se tiraba); se sincroniza al terminar.
+    // Y si los datos no cabían en la cuenta, no se vuelve a intentar hasta que cambien o pasen 30 min.
+    if (entrenando() || (CTA.noCabe && Date.now() - CTA.noCabe < 30 * 60000)) return Promise.resolve(false);
     ctaEnCurso = (async () => {
       await RESP.listo; // primero, lo que hubiera en el segundo almacén
       if (!pp || !pp.multi) { ctaEnCurso = null; return false; }
       const cod = pp.codigo, mia = () => pp && pp.multi && pp.codigo === cod;
       try {
         let base = leer(K_CTA, null); if (!base || base.u !== huella(cod)) base = null;
-        let r = await apiPerfil('/perfil/datos?v=' + (base ? base.v : -1), { codigo: cod });
+        let r = await apiPerfil('/perfil/datos?v=' + (base ? base.v : -1), { codigo: cod, espera: 90000 });
+        if (pp && pp.multiAuto === 1) { // v282: primera vez del respaldo encendido solo
+          pp.multiAuto = 2;
+          if (r.v && !base) { delete pp.multi; guardarPP(); CTA.error = ''; return false; } // ya había usado la cuenta en otro momento y la apagó: se queda apagada
+          guardarPP();
+        }
         for (let vuelta = 0; vuelta < 5; vuelta++) {
-          if (!mia() || vivo) return false; // en pleno entreno no se cambia nada: se retoma al terminar
+          if (!mia() || entrenando()) return false; // en pleno entreno no se cambia nada: se retoma al terminar (v282: el resumen ya no cuenta como entreno)
           if (r.usuario && r.usuario !== pp.usuario) { pp.usuario = r.usuario; guardarPP(); } // lo cambiaste en el otro dispositivo
           if (!r.v && pp.espera && !subirAunqueEspere) { CTA.error = ''; return false; }
           let alla;
           if (r.igual) { // la cuenta no cambió: basta con mirar si cambió algo aquí
             const h = ctaHuellas(ctaAplanar()), ks = Object.keys(h);
             if (ks.length === Object.keys(base.h).length && ks.every((k) => h[k] === base.h[k])) { pp.syncDatos = Date.now(); CTA.error = ''; return true; }
-            r = await apiPerfil('/perfil/datos?v=-1', { codigo: cod }); continue;
+            r = await apiPerfil('/perfil/datos?v=-1', { codigo: cod, espera: 90000 }); continue;
           }
           alla = await ctaDescifrar(r.datos);
-          if (!mia() || vivo) return false;
-          const aqui = ctaAplanar(), todo = ctaCombinar(r.v && base ? base.h : null, aqui, alla);
-          if (!ctaIgual(todo, aqui)) ctaAplicar(todo);
+          if (!mia() || entrenando()) return false;
+          const aqui = ctaAplanar(), baseH = r.v && base ? base.h : null, todo = ctaCombinar(baseH, aqui, alla, false);
+          if (!ctaIgual(todo, aqui)) {
+            const priv = (m) => ['publico', 'mapa', 'records'].map((k) => String(m.get('pp:' + k))).join('|');
+            const cambioPriv = priv(todo) !== priv(aqui);
+            ctaAplicar(todo);
+            if (cambioPriv && !pp.espera) setTimeout(() => { sincronizarPerfil(true); }, 0); // v282: el perfil público refleja la privacidad que vino de la cuenta
+          }
           base = { u: huella(cod), v: r.v, h: ctaHuellas(alla) };
           if (r.v) escribir(K_CTA, base);
           if (pp.espera) { delete pp.espera; guardarPP(); }
+          if (pp.sinCombinar) { delete pp.sinCombinar; guardarPP(); setTimeout(() => { sincronizarPerfil(true); }, 0); } // v282: ya combinado: ahora sí se publica
           if (ctaIgual(todo, alla) && r.v) { pp.syncDatos = Date.now(); CTA.error = ''; return true; }
           try {
             const cifrados = await ctaCifrar(todo);
             // v278: el servidor acepta hasta 1 500 000 caracteres; si no caben (muchas fotos de ejercicios propios) no se sube en vano cada minuto
-            if (cifrados.length > 1490000) throw new Error('Tus datos ya no caben en la cuenta (sobre todo por las fotos de tus ejercicios propios). Guarda una copia en archivo.');
+            if (cifrados.length > 1490000) { CTA.noCabe = Date.now(); throw new Error('Tus datos ya no caben en la cuenta (sobre todo por las fotos de tus ejercicios propios). Guarda una copia en archivo.'); }
             const g = await apiPerfil('/perfil/datos', { codigo: cod, body: { base: r.v, datos: cifrados }, espera: 90000 });
             if (!mia()) return false;
             escribir(K_CTA, { u: huella(cod), v: g.v, h: ctaHuellas(todo) });
@@ -15068,16 +15171,22 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         }
         return false;
       } catch (e) {
+        CTA.errRed = !!e.red; // v282
+        if (pp && pp.sinCombinar && !e.red && !(e.status >= 500) && e.status !== 429 && !/código no válido/.test(e.message)) { pp.mapa = false; pp.records = false; delete pp.sinCombinar; guardarPP(); setTimeout(() => { sincronizarPerfil(true); }, 0); } // no se pudo combinar (y no es pasajero): se publica con mapa y marcas ocultos
+        const soltar = () => { if (pp && pp.sinCombinar) { delete pp.sinCombinar; guardarPP(); sincronizarPerfil(true); } }; // el código ya no sirve: sincronizarPerfil lo dice y suelta el perfil
+        if (pp && pp.codigoPend && /código no válido/.test(e.message)) setTimeout(() => { resolverCodigoPend().then((st) => { if (st === 'si') ctaPronto(300); else if (st === 'ninguno') soltar(); }).catch(() => {}); }, 0); // v282
+        else if (pp && /código no válido/.test(e.message)) setTimeout(soltar, 0);
         CTA.error = /^(ruta|método)$/.test(e.message) ? 'La cuenta en varios dispositivos aún no está disponible en el servidor.' : e.message;
         return false;
       } finally { ctaEnCurso = null; pintarCuenta(); try { pintarCopia(); } catch (e) { /* nada */ } } // v278: «último respaldo» al día
     })();
     return ctaEnCurso;
   }
-  const ctaPronto = (ms) => { clearTimeout(ctaT); ctaT = setTimeout(() => ctaSincronizar(), ms); };
-  CTA.alEscribir = (clave) => { if (!CTA.aplicando && pp && pp.multi && CTA_CLAVES.has(clave)) ctaPronto(4000); };
+  const ctaPronto = (ms) => { clearTimeout(ctaT); ctaT = setTimeout(() => { ctaT = 0; ctaSincronizar(); }, ms); }; // v282: ctaT vuelve a 0
+  CTA.alEscribir = (clave) => { if (!CTA.aplicando && pp && pp.multi && CTA_CLAVES.has(clave)) { if (clave !== K_PP) CTA.noCabe = 0; ctaPronto(4000); } };
   document.addEventListener('visibilitychange', () => { if (pp && pp.multi) { if (document.hidden) { if (ctaT) { clearTimeout(ctaT); ctaSincronizar(); } } else ctaPronto(300); } });
-  window.addEventListener('online', () => ctaPronto(800));
+  window.addEventListener('online', () => { if (pp && pp.codigoPend && !entrenando()) resolverCodigoPend().catch(() => {}); ctaPronto(800); }); // v282: también el código pendiente
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && pp && pp.codigoPend && !entrenando()) resolverCodigoPend().catch(() => {}); });
   setInterval(() => { if (!document.hidden && pp && pp.multi) ctaSincronizar(); }, 60000);
 
   /* entrar: comprueba el código, trae los datos y solo entonces publica */
@@ -15159,7 +15268,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (pp.multi) { const x = el('button', 'Cerrar sesión', 'ing-sec'); x.type = 'button'; x.addEventListener('click', salirCuenta); c.append(x); }
   }
   function ponerMulti(v) {
-    if (v) { pp.multi = true; delete pp.espera; delete pp.multiNo; } else { delete pp.multi; pp.multiNo = 1; escribir(K_CTA, null); } // v278: si lo apaga, no se vuelve a encender solo
+    if (v) { pp.multi = true; delete pp.espera; delete pp.multiNo; if (pp.multiAuto === 1) pp.multiAuto = 2; } else { delete pp.multi; pp.multiNo = 1; escribir(K_CTA, null); if (pp.sinCombinar) { delete pp.sinCombinar; pp.mapa = false; pp.records = false; setTimeout(() => { sincronizarPerfil(true); }, 0); } } // v278 (v282: restaurado sin combinar: se publica con mapa y marcas ocultos): si lo apaga, no se vuelve a encender solo
     guardarPP(); pintarCuenta();
     if (v) { estadoPP('Subiendo tus datos cifrados…'); ctaSincronizar().then((ok) => estadoPP(ok ? 'Listo: tu cuenta ya se puede abrir en otro dispositivo ✓' : CTA.error || 'Se subirán al terminar el entreno.', ok ? 'ok' : 'mal')); }
   }
@@ -15173,7 +15282,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   respCargar(new Set([CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_AJ, K_SES, K_EJ, K_FUS_PROPIAS, 'lode.academia.v1', K_CTA]), () => { CTA.aplicando = true; try { FUS_PROP = null; aplicarDatos(); } finally { CTA.aplicando = false; } });
   // v278 · respaldo automático: los perfiles que ya existían y nunca lo encendieron lo encienden una vez (lo mismo que tocar el interruptor).
   // Quien lo apaga a mano (pp.multiNo) no lo vuelve a tener encendido solo. pp.espera es otro caso (se entró y la cuenta aún no tiene datos) y no se toca.
-  if (pp && !pp.multi && !pp.multiNo && !pp.multiAuto && !pp.espera && pp.codigo) { pp.multi = true; pp.multiAuto = 1; guardarPP(); }
+  if (pp && !pp.multi && !pp.multiNo && !pp.multiAuto && !pp.espera && pp.codigo) { pp.multi = true; pp.multiAuto = 1; guardarPP(); } // 1 = encendido solo, falta la primera comprobación (v282)
+  if (pp && pp.codigoPend) setTimeout(() => { resolverCodigoPend().catch(() => {}); }, 1500); // v282: un cambio de código que se quedó a medias
   pintarCuenta();
   if (pp && pp.multi) ctaPronto(1500);
 
@@ -15380,7 +15490,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   async function guardarMudanza() { // enciende la cuenta en varios dispositivos y comprueba que los datos quedaron arriba
     if (mud.va) return;
     mud.va = true; mud.msg = ''; pintarMudanza();
-    pp.multi = true; delete pp.espera; guardarPP(); pintarCuenta();
+    pp.multi = true; delete pp.espera; if (pp.multiAuto === 1) pp.multiAuto = 2; guardarPP(); pintarCuenta(); // v282: encendido a mano
     let ok = false;
     try { ok = await ctaSincronizar(); } catch (e) { /* se explica abajo */ }
     mud.va = false; mud.ok = ok === true && !CTA.error;
