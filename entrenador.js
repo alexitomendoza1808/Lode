@@ -308,7 +308,7 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
     return V;
   }
   const cargando = (V) => V.pinta(h('p.vacio', { role: 'status' }, 'Cargando…'));
-  const fallo = (V, e, otra) => V.pinta(h('div.vacio', { role: 'alert' }, h('p', { style: 'margin-bottom:14px' }, e.message), otra && h('button.b', { onclick: otra }, 'Volver a intentar')));
+  const fallo = (V, e, otra) => V.pinta(h('div.vacio', { role: 'alert' }, h('p', { style: 'margin-bottom:14px' }, e.message), e.sinCuenta ? h('button.b.pri', { onclick: () => { V.cerrar(); V.ctx.irPerfil(); } }, 'Ir a mi perfil') : otra && h('button.b', { onclick: otra }, 'Volver a intentar')));
 
   /* ---------- panel del entrenador ---------- */
   async function abrir(ctx) {
