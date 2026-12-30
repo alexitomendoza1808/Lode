@@ -25,7 +25,7 @@
     const f = document.createElement('iframe'); f.title = 'Términos y aviso de privacidad';
     // v282 (revisión aparte): sin scripts dentro del marco. Antes, «← Volver a LODE» abría otra copia completa de la app dentro del marco
     // (con su 3D y su sincronización). legal.html no usa scripts, así que se ve igual; además se quita ese enlace, que aquí sobra.
-    f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-to-custom-protocols'); // el último, para el correo (mailto) en iPhone
     f.addEventListener('load', () => { try { const a = f.contentDocument && f.contentDocument.querySelector('.volver'); if (a) a.remove(); } catch (e) { /* nada */ } });
     f.src = 'legal.html#' + ancla;
     cerrar.addEventListener('click', () => v.remove());
