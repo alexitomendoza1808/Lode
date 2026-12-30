@@ -1,6 +1,6 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v281';
+const APP = 'lode-app-v282';
 const MEDIOS = 'lode-medios-v1';
 // v279: './' fuera: era la misma página que './index.html' y se bajaba dos veces (la navegación ya responde con './index.html')
 const ARCHIVOS_APP = ['./index.html', './legal.html', './legal-aceptar.js', './entrenador.js', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
@@ -124,7 +124,7 @@ self.addEventListener('notificationclick', (e) => {
   );
 });
 
-const bajandoVideo = new Map();
+const bajandoVideo = new Map(), falloVideo = new Map(); // v282: tras un fallo, 10 min sin volver a bajarlo entero (se sirve directo de internet)
 async function videoPorRangos(req, evento) {
   const url = req.url.split('?')[0];
   const c = await caches.open(MEDIOS);
@@ -132,20 +132,22 @@ async function videoPorRangos(req, evento) {
   if (!res) {
     // v279: sin copia, se baja UNA vez completo y se responde desde ella. Antes se pedía por trozos a internet y, a la vez, entero
     // para guardarlo: cada video se bajaba dos veces la primera vez. Los videos tienen póster, así que esperar un momento no se nota.
+    if (Date.now() - (falloVideo.get(url) || 0) < 600000) return fetch(req);
     let descarga = bajandoVideo.get(url);
     if (!descarga) {
       descarga = fetch(url).then((r) => { if (!r.ok) throw new Error('video ' + r.status); return c.put(url, r); }).finally(() => bajandoVideo.delete(url));
       bajandoVideo.set(url, descarga);
       if (evento) evento.waitUntil(descarga.catch(() => {}));
     }
-    try { await descarga; res = await c.match(url); } catch (err) { /* sin señal o error: directo de internet */ }
+    try { await descarga; res = await c.match(url); } catch (err) { falloVideo.set(url, Date.now()); /* sin señal o error: directo de internet */ }
     if (!res) return fetch(req);
   }
   const rango = req.headers.get('range');
   if (!rango) return res;
   // el video leído se guarda en memoria para responder rápido a los trozos que pide Safari
   if (!enMemoria.has(url)) enMemoria.set(url, res.arrayBuffer());
-  const buf = await enMemoria.get(url);
+  let buf;
+  try { buf = await enMemoria.get(url); } catch (err) { enMemoria.delete(url); return fetch(req); } // v282: si falla, no se queda atorado
   const total = buf.byteLength;
   const m = /bytes=(\d*)-(\d*)/.exec(rango);
   let ini = 0, fin = total - 1;
