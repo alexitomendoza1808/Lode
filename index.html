@@ -9318,18 +9318,21 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const bien = [], mejorar = [], obj = ajustes.objetivo;
     const porEj = new Map();
     hechos.slice().sort((a, b) => a.fecha - b.fecha).forEach((r) => { const k = claveMovimiento(r.nombre); if (!porEj.has(k)) porEj.set(k, []); porEj.get(k).push(r); });
-    const prs = hechos.filter((r) => ((RECORDS[r.id] || [[]]).some((f) => f.length))).map((r) => r.nombre);
-    if (prs.length) bien.push({ p: 10, t: prs.length === 1 ? 'Récord nuevo en ' + prs[0].toLowerCase() + '.' : prs.length + ' récords nuevos, entre ellos ' + prs[0].toLowerCase() + '.' });
+    const minus = (t) => t.charAt(0).toLowerCase() + t.slice(1); // «press Arnold», no «press arnold»
+    const conRecord = new Set(), prs = [];
+    hechos.forEach((r) => { if ((RECORDS[r.id] || [[]]).some((f) => f.length)) { const k = claveMovimiento(r.nombre); if (!conRecord.has(k)) { conRecord.add(k); prs.push(r.nombre); } } });
+    if (prs.length) bien.push({ p: 10, t: prs.length === 1 ? 'Récord nuevo en ' + minus(prs[0]) + '.' : prs.length + ' ejercicios con récord nuevo, entre ellos ' + minus(prs[0]) + '.' });
     porEj.forEach((rs, k) => {
-      const nombre = rs[0].nombre, nomCorto = nombre.toLowerCase(), ef = [];
+      const nombre = rs[0].nombre, nomCorto = minus(nombre), ef = [];
       rs.forEach((r) => seriesDe(r).forEach((x) => { if (x.tipo !== 'w') ef.push(Object.assign({ fecha: r.fecha }, x)); }));
       if (!ef.length) return;
       UNIDAD_ACTUAL = unidadDe(nombre);
+      try {
       // contra la sesión anterior de este ejercicio
       const prev = historialDe(nombre).filter((r) => r.sesion !== rs[0].sesion);
-      if (prev.length) {
-        const dia = diaClave(prev[0].fecha), efPrev = [];
-        prev.filter((r) => diaClave(r.fecha) === dia).forEach((r) => seriesDe(r).forEach((x) => { if (x.tipo !== 'w') efPrev.push(x); }));
+      if (prev.length && !conRecord.has(k)) { // con récord ya se dijo: no repetir el mismo logro
+        const efPrev = [];
+        prev.filter((r) => r.sesion === prev[0].sesion).forEach((r) => seriesDe(r).forEach((x) => { if (x.tipo !== 'w') efPrev.push(x); }));
         const maxHoy = Math.max(...ef.map((x) => x.peso)), maxAntes = efPrev.length ? Math.max(...efPrev.map((x) => x.peso)) : 0;
         const repsCon = (l, pz) => Math.max(0, ...l.filter((x) => Math.abs(x.peso - pz) < 1e-6).map((x) => x.reps));
         if (maxAntes > 0 && maxHoy > maxAntes + 1e-6) bien.push({ p: 8, t: 'Subiste de ' + fkg(maxAntes) + ' a ' + fkg(maxHoy) + ' en ' + nomCorto + '.' });
@@ -9343,18 +9346,19 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const tipo = tipoEj(nombre), minimo = tipo === 'bisagra' || tipo === 'pesado' ? 150 : tipo === 'compuesto' ? 90 : 60;
       for (let i = 1; i < ef.length; i++) {
         const a = ef[i - 1], b = ef[i], desc = (b.fecha - a.fecha) / 1000 - 30;
-        if (a.peso > 0 && Math.abs(a.peso - b.peso) < 1e-6 && b.reps <= a.reps - 2 && desc > 0 && desc < minimo) {
-          mejorar.push({ p: 7, t: 'En ' + nomCorto + ' descansaste poco entre series y perdiste ' + (a.reps - b.reps) + ' reps. Prueba a esperar ' + (minimo >= 150 ? '2 a 3 minutos' : minimo >= 90 ? '1½ a 2 minutos' : '1 a 2 minutos') + '.' });
+        // menos de 45 s entre guardados suele ser guardar todo al final, no descanso: no se cuenta
+        if (a.peso > 0 && Math.abs(a.peso - b.peso) < 1e-6 && b.reps <= a.reps - 2 && desc >= 15 && desc < minimo) {
+          mejorar.push({ p: 7, t: 'En ' + nomCorto + ' descansaste poco entre series y perdiste ' + (a.reps - b.reps) + ' reps. Intenta descansar ' + (minimo >= 150 ? '2 a 3 minutos' : minimo >= 90 ? 'de minuto y medio a 2 minutos' : '1 a 2 minutos') + '.' });
           break;
         }
       }
       // serie que superó a la anterior: en la anterior sobró energía
       for (let i = 1; i < ef.length; i++) {
         const a = ef[i - 1], b = ef[i];
-        if (a.tipo === 'd' || b.tipo === 'd' || !(a.peso > 0)) continue;
-        if (b.peso > a.peso + 1e-6 && e1rm(b.peso, b.reps) > e1rm(a.peso, a.reps) * 1.02) { mejorar.push({ p: 4, t: 'En ' + nomCorto + ' una serie fue más pesada que la anterior: empieza con más peso en la primera.' }); break; }
+        if (a.tipo === 'd' || b.tipo === 'd' || a.tipo === 'f' || !(a.peso > 0)) continue;
+        if (b.peso > a.peso + 1e-6 && e1rm(b.peso, b.reps) > e1rm(a.peso, a.reps) * 1.02) { mejorar.push({ p: 4, t: 'En ' + nomCorto + ' tu primera serie se quedó corta: la próxima vez podrías empezar un poco más pesado.' }); break; }
       }
-      UNIDAD_ACTUAL = 'kg';
+      } finally { UNIDAD_ACTUAL = 'kg'; }
     });
     // constancia: entrenos esta semana (lunes a hoy)
     const lun = new Date(); lun.setHours(0, 0, 0, 0); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7));
@@ -9369,7 +9373,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
       if (typeof confAvisos === 'function' && !confAvisos().on) return;
       const cuerpo = '✓ ' + b.bien[0] + (b.mejorar[0] ? '\n→ ' + b.mejorar[0] : '');
-      navigator.serviceWorker.ready.then((reg) => reg.showNotification('Tu coach' + (nombre ? ' · ' + nombre : ''), { body: cuerpo, icon: './icono-192.png', badge: './icono-192.png', tag: 'lode-coach', data: { url: './' } })).catch(() => { /* sin aviso, ya está en el resumen */ });
+      const mandar = () => navigator.serviceWorker.ready.then((reg) => reg.showNotification('Tu coach' + (nombre ? ' · ' + nombre : ''), { body: cuerpo, icon: './icono-192.png', badge: './icono-192.png', tag: 'lode-coach', data: { url: './' } })).catch(() => { /* sin aviso, ya está en el resumen */ });
+      // mientras lee el resumen no hace falta: el aviso sale cuando sale de la app, si es en los siguientes 15 min
+      if (document.visibilityState === 'hidden') { mandar(); return; }
+      const hasta = Date.now() + 15 * 60000;
+      const al = () => { if (document.visibilityState !== 'hidden') return; document.removeEventListener('visibilitychange', al); if (Date.now() < hasta) mandar(); };
+      document.addEventListener('visibilitychange', al);
+      setTimeout(() => document.removeEventListener('visibilitychange', al), 15 * 60000);
     } catch (e) { /* nada */ }
   }
 
@@ -9402,7 +9412,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       b.bien.forEach((t) => caja.append(el('div', t, 'msg ok')));
       b.mejorar.forEach((t) => caja.append(el('div', t, 'msg aviso')));
       c.append(caja);
-      if (!mostrarResumenVivo.avisado || mostrarResumenVivo.avisado !== vivo.sesion) { mostrarResumenVivo.avisado = vivo.sesion; avisarBalance(b, vivo.nombre); }
+      if (mostrarResumenVivo.avisado !== vivo.sesion) { mostrarResumenVivo.avisado = vivo.sesion; avisarBalance(b, vivo.nombre); }
     } catch (e) { console.warn('balance', e); }
     const porEj = new Map();
     orden.forEach((r) => { const k = normalizar(r.nombre); if (!porEj.has(k)) porEj.set(k, []); porEj.get(k).push(r); });
