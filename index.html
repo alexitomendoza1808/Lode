@@ -8164,6 +8164,80 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   $('uniKg').addEventListener('click', () => cambiarUnidad('kg'));
   $('uniLb').addEventListener('click', () => cambiarUnidad('lb'));
 
+  /* v283 · Coach en vivo que te conoce (gratis, sin IA, todo en el teléfono): mira tu tendencia de varias sesiones,
+     qué tan cerca estás de tu récord, cómo van tus series de hoy, el descanso real entre series (por la hora en que
+     guardaste cada una), las series de ese músculo en los últimos 7 días y las series al fallo. Solo sugiere: nunca cambia nada. */
+  function variar(clave, frases) { // la misma frase mientras no cambie la situación (sin parpadeos al repintar), distinta entre ejercicios y días
+    let h = 0; for (let i = 0; i < clave.length; i++) h = (h * 31 + clave.charCodeAt(i)) | 0;
+    return frases[Math.abs(h) % frases.length];
+  }
+  const efectivasDe = (r) => seriesDe(r).filter((x) => x.tipo !== 'w');
+  function coachSabe(nombre, eq, f, primeraDeHoy) {
+    const msgs = [], hoy = vivo.sesion, k = claveMovimiento(nombre), clave = (hoy || '') + '|' + k;
+    const todos = registros.filter((r) => claveMovimiento(r.nombre) === k);
+    const antes = todos.filter((r) => r.sesion !== hoy), deHoy = todos.filter((r) => r.sesion === hoy).sort((a, b) => a.fecha - b.fecha);
+    const tipo = tipoEj(nombre), pesado = tipo === 'bisagra' || tipo === 'pesado';
+    const peso = f && !f.rec ? aKg(numero(f.peso), unidadDe(nombre)) : NaN, reps = f && !f.rec ? parseInt(f.reps, 10) : NaN;
+    // 1) cerca del récord: antes de hacer la serie
+    // igual que recalcPR: solo series efectivas, y hace falta al menos una serie efectiva anterior (de cualquier día, hoy incluido)
+    let mejorPeso = 0; const conPeso = new Map();
+    todos.forEach((r) => efectivasDe(r).forEach((x) => { mejorPeso = Math.max(mejorPeso, x.peso); conPeso.set(x.peso, Math.max(conPeso.get(x.peso) || 0, x.reps)); }));
+    if (Number.isFinite(peso) && peso > 0 && reps >= 1 && conPeso.size && f.tipo !== 'w') {
+      let repsMax = 0; conPeso.forEach((rp, pz) => { if (pz >= peso - 1e-6) repsMax = Math.max(repsMax, rp); });
+      if (peso > mejorPeso + 1e-6) msgs.push(M('sube', mejorPeso > 0
+        ? variar(clave + 'rp', ['Si completas esta serie es récord de peso: lo más que habías cargado aquí es ' + fkg(mejorPeso) + '.', 'Esta serie va por un récord de peso (tu máximo era ' + fkg(mejorPeso) + '). Concéntrate en la técnica.'])
+        : 'Primera vez con peso extra en este ejercicio: si la completas, es récord.'));
+      else if (repsMax > 0 && reps > repsMax) msgs.push(M('sube', variar(clave + 'rr', ['Con ' + reps + ' reps rompes tu récord con ' + fkg(peso) + ' o más (antes ' + repsMax + ').', 'Vas por récord de repeticiones: con ' + fkg(peso) + ' o más, tu mejor marca es ' + repsMax + ' reps.'])));
+      else if (repsMax > 0 && reps === repsMax && primeraDeHoy) msgs.push(M('info', 'Una rep más de lo planeado (' + (reps + 1) + ') y será récord con ' + fkg(peso) + '.'));
+    }
+    // 2) cómo van las series de hoy: si la fuerza cae mucho, bajar un poco el peso
+    const efHoy = []; deHoy.forEach((r) => efectivasDe(r).forEach((x) => efHoy.push(Object.assign({ fecha: r.fecha }, x))));
+    if (efHoy.length >= 2) {
+      const a = efHoy[efHoy.length - 2], b = efHoy[efHoy.length - 1];
+      // la hora de cada serie guardada incluye lo que tardas en hacerla (unos 30 s), por eso se suma al mínimo
+      const entre = (b.fecha - a.fecha) / 1000, minimo = pesado ? 150 : tipo === 'compuesto' ? 90 : 60, ideal = pesado ? '2 a 3 minutos' : tipo === 'compuesto' ? '1½ a 2 minutos' : '1 a 2 minutos';
+      const cae = a.peso > 0 && Math.abs(a.peso - b.peso) < 1e-6 && b.reps <= a.reps - 2;
+      const desc = Math.max(0, entre - 30), dTxt = desc >= 60 ? Math.floor(desc / 60) + ' min ' + (Math.round(desc % 60) ? Math.round(desc % 60) + ' s' : '') : Math.round(desc) + ' s';
+      const enEste = pesado || tipo === 'compuesto' ? 'en este ' + TIPOS_EJ[tipo].nombre : 'en este ejercicio';
+      if (cae && entre > 15 && desc < minimo) msgs.push(M('aviso', variar(clave + 'ds', ['Descansaste cerca de ' + dTxt.trim() + ' y perdiste ' + (a.reps - b.reps) + ' reps. ' + enEste.charAt(0).toUpperCase() + enEste.slice(1) + ' rinde más descansar ' + ideal + '.', 'Bajaste de ' + a.reps + ' a ' + b.reps + ' reps con poco descanso (cerca de ' + dTxt.trim() + '). Dale ' + ideal + ' antes de la siguiente.'])));
+      else if (cae && b.reps <= a.reps * 0.7 && f && !f.rec) {
+        const bajar = Math.max(pasoPeso(eq), redondear(b.peso * 0.9, pasoPeso(eq)));
+        if (bajar < b.peso) msgs.push(M('aviso', 'Tus reps cayeron de ' + a.reps + ' a ' + b.reps + '. Si quieres seguir en tu rango, baja a ' + fkg(bajar) + ' en la siguiente.'));
+      }
+      const fallo = efHoy.filter((x) => x.tipo === 'f').length;
+      if (pesado && fallo >= 2) msgs.push(M('info', 'Ya van ' + fallo + ' series al fallo. En los básicos pesados, dejar 1 o 2 reps en reserva da casi el mismo resultado y te cansa menos.'));
+    }
+    // 3) el músculo en los últimos 7 días
+    const m = musculosDe({ nombre });
+    if (m && !efHoy.length) {
+      const g = grupoLegado(m.p), nomG = (NOMBRE_GRUPO[g] || MUSCULOS[m.p] || '').toLowerCase(), ahora = Date.now();
+      let series7 = 0, ultimo = 0; const cache = new Map(); // un nombre se resuelve una vez (con meses de historial, coachVivo se llama a cada cambio de peso)
+      registros.forEach((r) => {
+        if (r.sesion === hoy) return;
+        const ck = r.nombre + '|' + (r.musculo || ''); let mr = cache.get(ck); if (mr === undefined) { mr = musculosDe(r); cache.set(ck, mr); }
+        if (!mr || grupoLegado(mr.p) !== g) return;
+        ultimo = Math.max(ultimo, r.fecha || 0);
+        if (ahora - r.fecha < 7 * 864e5) series7 += efectivasDe(r).length;
+      });
+      const dias = ultimo ? Math.floor((ahora - ultimo) / 864e5) : 0;
+      const grupoHoy = registros.some((r) => r.sesion === hoy && (() => { const mr = musculosDe(r); return mr && grupoLegado(mr.p) === g; })());
+      if (nomG && ultimo && dias >= 8 && !grupoHoy) msgs.push(M('info', variar(clave + 'dm', ['Hace ' + dias + ' días que no entrenas ' + nomG + ': empieza la primera serie un poco más ligera y sube si te sientes bien.', 'Llevabas ' + dias + ' días sin ' + nomG + '. Calienta bien y no busques récord en la primera serie.'])));
+      else if (nomG && series7 >= 20) msgs.push(M('info', 'Llevas ' + series7 + ' series de ' + nomG + ' en los últimos 7 días, ya es bastante. Si lo sientes cargado, hoy puedes hacer menos series.'));
+      else if (nomG && series7 >= 10) msgs.push(M('ok', 'Llevas ' + series7 + ' series de ' + nomG + ' en los últimos 7 días: vas en buen volumen.'));
+    }
+    // 4) tendencia: la mejor serie de cada una de tus últimas sesiones (fuerza estimada)
+    const porDia = new Map();
+    antes.forEach((r) => efectivasDe(r).forEach((x) => { if (!(x.peso > 0) || Date.now() - r.fecha > 90 * 864e5) return; /* solo los últimos 3 meses */ const d = diaClave(r.fecha), v = e1rm(x.peso, x.reps); const p0 = porDia.get(d); if (!p0 || v > p0.v) porDia.set(d, { v, fecha: r.fecha }); }));
+    const ses = [...porDia.values()].sort((a, b) => a.fecha - b.fecha).slice(-6);
+    if (ses.length >= 3 && !efHoy.length) {
+      const pri = ses[0].v, ult = ses[ses.length - 1].v, cambio = (ult - pri) / pri;
+      const ult3 = ses.slice(-3), bajando = ult3[0].v > ult3[1].v && ult3[1].v > ult3[2].v && (ult3[0].v - ult3[2].v) / ult3[0].v > 0.05;
+      if (bajando) msgs.push(M('aviso', 'Tus últimas 3 sesiones de este ejercicio fueron bajando. Puede ser cansancio: revisa sueño y comida, o haz una semana más ligera (unos 10 % menos).'));
+      else if (cambio >= 0.03 && ult >= ses[ses.length - 2].v) msgs.push(M('ok', variar(clave + 'tn', ['En tus últimas ' + ses.length + ' sesiones tu fuerza estimada aquí subió ' + Math.round(cambio * 100) + ' %. Vas muy bien.', 'Desde el ' + fechaCorta(ses[0].fecha) + ' has ganado ' + Math.round(cambio * 100) + ' % de fuerza en este ejercicio. Sigue así.'])));
+    }
+    return msgs;
+  }
+
   function coachVivo(ult) {
     const f = filaActiva();
     const last = ultimaEfectiva(ult);
@@ -8171,14 +8245,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     UNIDAD_ACTUAL = u;
     const sg = sugerirSiguiente(vivo.eq, last, ajustes.objetivo, vivo.ej.nombre);
     const msgs = f ? analizar({ nombre: vivo.ej.nombre, equipo: vivo.eq, series: vivo.ej.series, reps: parseInt(f.reps, 10), peso: aKg(numero(f.peso), u), excluirSesion: vivo.sesion }).slice(1) : [];
-    if (f && !f.rec) {
-      const filas = vivo.filas[vivo.idx] || [];
-      const asc = avisoSerieAscendente(serieAnteriorEfectiva(filas, filas.indexOf(f)), aKg(numero(f.peso), u), parseInt(f.reps, 10), f.tipo, filas.indexOf(f) + 1, true);
-      if (asc) msgs.unshift(asc);
-    }
+    const filas = vivo.filas[vivo.idx] || [];
+    let sabe = [], asc = null;
+    try { sabe = coachSabe(vivo.ej.nombre, vivo.eq, f, !serieAnteriorEfectiva(filas, filas.indexOf(f))); } catch (e) { console.warn('coach', e); } // el coach nunca debe romper el entreno
+    if (f && !f.rec) asc = avisoSerieAscendente(serieAnteriorEfectiva(filas, filas.indexOf(f)), aKg(numero(f.peso), u), parseInt(f.reps, 10), f.tipo, filas.indexOf(f) + 1, true);
     UNIDAD_ACTUAL = 'kg';
-    if (sg) msgs.unshift(M(sg.tipo === 'sube' ? 'sube' : sg.tipo === 'baja' ? 'aviso' : 'info', 'Hoy: ' + sg.motivo.charAt(0).toUpperCase() + sg.motivo.slice(1)));
-    pintarMensajes($('vivoMensajes'), msgs);
+    if (asc) sabe = sabe.filter((m) => m.tipo !== 'sube'); // no empujar a superar la serie anterior si eso es justo lo que se desaconseja
+    if (msgs.some((m) => /sin progresar/.test(m.texto))) sabe = sabe.filter((m) => !/fueron bajando/.test(m.texto)); // un solo aviso de estancamiento
+    const fin = [];
+    if (sg) fin.push(M(sg.tipo === 'sube' ? 'sube' : sg.tipo === 'baja' ? 'aviso' : 'info', 'Hoy: ' + sg.motivo.charAt(0).toUpperCase() + sg.motivo.slice(1)));
+    if (asc) fin.push(asc);
+    fin.push(...sabe.slice(0, 2), ...msgs);
+    pintarMensajes($('vivoMensajes'), fin.slice(0, 5));
   }
 
   function actualizarSvgVivo(diferir) {
@@ -12157,7 +12235,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v282'; // igual que APP en sw.js
+  const VERSION_APP = 'v283'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
