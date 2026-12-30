@@ -10776,7 +10776,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       version: 1, exportado: new Date().toISOString(), registros, rutinas, comidas, perfil, ajustes, usuario, sesiones: sesionesMeta,
       ejercicios: EJ_PROPIOS.map((x) => ({ id: x.id, n: x.n, e: x.e, p: x.p, s: x.s, c: x.c, img: x.img })),
       // con esto el perfil público se recupera desde la copia aunque se pierda el código
-      perfilPublico: pp && pp.usuario && pp.codigo ? Object.assign({ usuario: pp.usuario, codigo: pp.codigo }, pp.codigoPend ? { codigoPend: pp.codigoPend } : {}) : null, // v282: con el código que se estaba cambiando
+      perfilPublico: pp && pp.usuario && pp.codigo ? Object.assign({ usuario: pp.usuario, codigo: pp.codigo }, pp.codigoPend ? { codigoPend: pp.codigoPend, codigoPendT: pp.codigoPendT || 0 } : {}) : null, // v282: con el código que se estaba cambiando
       academia: leer('lode.academia.v1', null)
     };
   }
@@ -10941,9 +10941,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         try { // el código se comprueba con el servidor antes de usarlo
           // v282: si la copia trae un código que se estaba cambiando, se prueba primero ese
           let cod = cp.codigo, r = null;
-          if (typeof cp.codigoPend === 'string' && /^[A-Z0-9-]{20,40}$/.test(cp.codigoPend)) { try { r = await apiPerfil('/perfil/yo', { codigo: cp.codigoPend }); cod = cp.codigoPend; } catch (e) { if (e.red || !(e.datos && /código no válido/.test(e.message))) throw new Error('no hubo respuesta del servidor. Vuelve a restaurar la copia en un rato.'); r = null; } }
+          if (typeof cp.codigoPend === 'string' && /^[A-Z0-9-]{20,40}$/.test(cp.codigoPend)) { try { r = await apiPerfil('/perfil/yo', { codigo: cp.codigoPend }); cod = cp.codigoPend; } catch (e) { if (e.status === 429) throw e; if (e.red || !(e.datos && /código no válido/.test(e.message))) throw new Error('no hubo respuesta del servidor. Vuelve a restaurar la copia en un rato.'); r = null; } }
           if (!r) r = await apiPerfil('/perfil/yo', { codigo: cp.codigo });
           pp = { usuario: r.usuario, codigo: cod, publico: r.publico, bio: '', multi: true, multiAuto: 3, verCodigo: cod !== cp.codigo, sinCombinar: 1 }; // sinCombinar: no se publica hasta combinar con la cuenta // v278: con el respaldo encendido (v282: mapa y marcas, como estén en la cuenta)
+          if (cod === cp.codigo && typeof cp.codigoPend === 'string' && Date.now() - (+cp.codigoPendT || 0) < 600000) { pp.codigoPend = cp.codigoPend; pp.codigoPendT = +cp.codigoPendT || Date.now(); } // v282: un cambio de hace menos de 10 min aún puede terminar en el servidor
           guardarPP(); pintarPerfilPublico();
           ctaSincronizar().catch(() => false).then((ok) => { if (ok === true) sincronizarPerfil(true); }); // v282: se publica después de combinar con la cuenta, no antes
           msgPP = ' También recuperé tu perfil @' + r.usuario + '.';
@@ -13610,7 +13611,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         const rechazo = e.status >= 400 && e.status < 500 && e.status !== 401; // solo un 4xx claro (400, 409, 429…); un 5xx pudo haber guardado el cambio
         if (rechazo) { if (pp && pp.codigoPend === nuevo) { delete pp.codigoPend; delete pp.codigoPendT; guardarPP(); } }
         else {
-          if (pp && pp.codigo === viejo) { pp.codigoPend = nuevo; guardarPP(); } // por si otra comprobación lo borró mientras tanto
+          if (pp && pp.codigo === viejo && pp.codigoPend !== nuevo) { pp.codigoPend = nuevo; pp.codigoPendT = Date.now(); guardarPP(); } // por si otra comprobación lo borró mientras tanto
           const st = await resolverCodigoPend(true, false); // no se olvida el nuevo aunque ahora no sirva: el servidor pudo terminar después
           if (st === 'si') { estadoPP('Listo: tu código nuevo ya está abajo. Guárdalo en tus contraseñas; el anterior ya no sirve.', 'ok'); return; }
           if (st === 'ninguno') throw new Error('Tu código ya no sirve: se cambió desde otro dispositivo o se borró el perfil. Si lo cambiaste, entra otra vez con @usuario y el código nuevo.');
@@ -15172,7 +15173,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       } catch (e) {
         CTA.errRed = !!e.red; // v282
         if (pp && pp.sinCombinar && !e.red && !(e.status >= 500) && e.status !== 429 && !/código no válido/.test(e.message)) { pp.mapa = false; pp.records = false; delete pp.sinCombinar; guardarPP(); setTimeout(() => { sincronizarPerfil(true); }, 0); } // no se pudo combinar (y no es pasajero): se publica con mapa y marcas ocultos
-        if (pp && pp.codigoPend && /código no válido/.test(e.message)) setTimeout(() => { resolverCodigoPend().then((st) => { if (st === 'si') ctaPronto(300); }).catch(() => {}); }, 0); // v282
+        const soltar = () => { if (pp && pp.sinCombinar) { delete pp.sinCombinar; guardarPP(); sincronizarPerfil(true); } }; // el código ya no sirve: sincronizarPerfil lo dice y suelta el perfil
+        if (pp && pp.codigoPend && /código no válido/.test(e.message)) setTimeout(() => { resolverCodigoPend().then((st) => { if (st === 'si') ctaPronto(300); else if (st === 'ninguno') soltar(); }).catch(() => {}); }, 0); // v282
+        else if (pp && /código no válido/.test(e.message)) setTimeout(soltar, 0);
         CTA.error = /^(ruta|método)$/.test(e.message) ? 'La cuenta en varios dispositivos aún no está disponible en el servidor.' : e.message;
         return false;
       } finally { ctaEnCurso = null; pintarCuenta(); try { pintarCopia(); } catch (e) { /* nada */ } } // v278: «último respaldo» al día
