@@ -3975,8 +3975,21 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
 
 <div id="tip" role="tooltip" hidden></div>
 <script>
+/* v280 · Fallos (mejora 6): se anotan desde el primer momento y la app los cuenta más abajo (anotarFallo). Una imagen o un video que no cargó no cuenta. */
+(function () {
+  var cola = window.__lodeFallos = [];
+  function anotar(x) { try { if (window.__lodeFallo) window.__lodeFallo(x); else if (cola.length < 20) cola.push(x); } catch (e) { /* nunca otro fallo */ } }
+  window.addEventListener('error', function (e) {
+    if (e && e.target && e.target !== window && e.target.tagName) return;
+    anotar({ m: String((e && e.message) || ''), f: String((e && e.filename) || ''), l: (e && e.lineno) || 0, r: false });
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; anotar({ m: String((r && (r.message || r)) || ''), f: '', l: 0, r: true }); });
+})();
+</script>
+<script>
 (() => {
   'use strict';
+  const T_INI_JS = performance.now(); // v281: para medir cuánto tarda en abrir (mejora 3)
 
   // IA desactivada en esta versión. Para reactivarla, pon IA_ACTIVA = true y conecta un servidor.
   const IA_ACTIVA = false;
@@ -12118,7 +12131,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v280'; // igual que APP en sw.js
+  const VERSION_APP = 'v281'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -12132,6 +12145,35 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     } catch (e) { /* sin estadísticas: la app sigue igual */ }
   }
   function usoEv(n) { usoMod((d) => { d.e[n] = (d.e[n] || 0) + 1; }); }
+  /* v280 · Fallos (mejora 6). Cada fallo se cuenta en las estadísticas anónimas como «err_<versión>_<archivo><línea>» (sin el texto del error ni datos
+     de la persona: no hace falta cambiar el servidor) y el creador los ve en Administrador → «Fallos en los teléfonos». El texto se queda solo en el
+     teléfono (lode.fallos.v1). A la persona se le avisa con calma una vez por apertura. Archivo: i = index.html, e = ejercicio3d, m = mapa3d,
+     las 3 primeras letras para los demás .js; «q_» = promesa sin atender (con una huella del mensaje en lugar de la línea). */
+  const K_FALLOS = 'lode.fallos.v1';
+  const FALLO_IGNORAR = /ResizeObserver loop|^Script error\.?$|AbortError|aborted|NotAllowedError|play\(\) request|interrupted by a call to pause|Load failed|Failed to fetch|NetworkError|Sin conexión|tardó demasiado/i;
+  const fallosVistos = new Set(); let falloAvisado = false;
+  function codigoFallo(x) {
+    const v = VERSION_APP.replace(/\D/g, '');
+    if (x.r) { let h = 7; for (const ch of String(x.m).slice(0, 120)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0; return 'err_' + v + '_q_' + h.toString(36).slice(0, 6); }
+    const ruta = String(x.f).replace(/[?#].*$/, ''), nom = ruta.split('/').pop();
+    const f = !nom || nom === 'index.html' ? 'i' : /^ejercicio3d/.test(nom) ? 'e' : /^mapa3d/.test(nom) ? 'm' : /\.js$/.test(nom) ? (nom.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 3) || 'o') : 'o';
+    return 'err_' + v + '_' + f + Math.max(0, Math.min(99999, x.l | 0));
+  }
+  function anotarFallo(x) {
+    try {
+      if (!x || FALLO_IGNORAR.test(String(x.m || ''))) return;
+      const c = codigoFallo(x);
+      if (fallosVistos.has(c) || fallosVistos.size >= 8) return; // cada fallo cuenta una vez por apertura
+      fallosVistos.add(c);
+      usoEv(c);
+      let L = []; try { L = JSON.parse(localStorage.getItem(K_FALLOS) || '[]'); if (!Array.isArray(L)) L = []; } catch (e) { L = []; }
+      L.unshift({ c, m: String(x.m || '').slice(0, 160), t: Date.now() });
+      try { localStorage.setItem(K_FALLOS, JSON.stringify(L.slice(0, 15))); } catch (e) { /* sin espacio */ }
+      if (!x.r && !falloAvisado) { falloAvisado = true; setTimeout(() => { try { aviso('Algo no salió bien. Si algo deja de responder, cierra LODE y vuelve a abrirla.'); } catch (e) { /* nada */ } }, 400); }
+    } catch (e) { /* anotar un fallo nunca debe causar otro */ }
+  }
+  window.__lodeFallo = anotarFallo;
+  (window.__lodeFallos || []).splice(0).forEach(anotarFallo);
   (function () {
     let id = localStorage.getItem(USO_K.id);
     if (!id || !/^[a-z0-9]{16,32}$/.test(id)) {
@@ -13010,7 +13052,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const disp = r.dispositivos || [], filas = r.filas || [];
     const dias = []; { const [y, m, d] = r.desde.split('-').map(Number); for (let i = 0; i < r.dias; i++) { const t = new Date(Date.UTC(y, m - 1, d + i)); dias.push(t.toISOString().slice(0, 10)); } }
     const porDia = {}; dias.forEach((k) => { porDia[k] = { ids: new Set(), a: 0, s: 0, nuevos: 0 }; });
-    const porId = {}, ev = {}, evIds = {}, tabs = {}, horas = new Array(24).fill(0);
+    const porId = {}, ev = {}, evIds = {}, tabs = {}, horas = new Array(24).fill(0), fallos = {}, abre = {};
+    const porIdDisp = {}; disp.forEach((d) => { porIdDisp[d.id] = d.plataforma; });
     filas.forEach((f) => {
       const D = porDia[f.dia]; if (D && (f.a || f.s || Object.keys(f.e).length)) { D.ids.add(f.id); D.a += f.a; D.s += f.s; }
       const P = porId[f.id] || (porId[f.id] = { a: 0, s: 0, dias: 0, ev: {} });
@@ -13018,6 +13061,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       Object.keys(f.e).forEach((n) => {
         if (!(f.e[n] > 0) || n === 'creador' || n === 'toque') return; // marcas internas del panel, no funciones
         if (n.startsWith('tab_')) { tabs[n.slice(4)] = (tabs[n.slice(4)] || 0) + f.e[n]; return; }
+        if (n.startsWith('err_')) { const F = fallos[n] || (fallos[n] = { v: 0, ids: new Set() }); F.v += f.e[n]; F.ids.add(f.id); return; } // v281
+        if (n.startsWith('abre_')) { const pl = (porIdDisp[f.id] || '') === 'ios' ? 'ios' : 'otros'; const k = n + '|' + pl; abre[k] = (abre[k] || 0) + f.e[n]; return; } // v281
         ev[n] = (ev[n] || 0) + f.e[n]; (evIds[n] || (evIds[n] = new Set())).add(f.id); P.ev[n] = (P.ev[n] || 0) + f.e[n];
       });
       (f.h || []).forEach((v, i) => { horas[i] += v || 0; });
@@ -13087,7 +13132,25 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       tbody.append(tr);
     });
     tb.append(tbody); tw.append(tb); g9.append(disp.length ? tw : el('p', 'Sin datos todavía.', 'nota'));
-    cuerpo.append(kpis, res, g1, g2, g3, g4, g5, g6, g7, g8, g9);
+    // v280 · fallos en los teléfonos (mejora 6): código «err_<versión>_<archivo><línea>»; con eso Claude encuentra la línea exacta
+    const g10 = admTarjeta('Fallos en los teléfonos', 'Veces que algo falló · en cuántos teléfonos. Pásale esta lista a Claude para que los arregle.');
+    const ARCH_F = { i: 'página', e: '3D', m: 'mapa 3D', o: 'otro archivo', q: 'tarea en segundo plano' };
+    const nomFallo = (n) => { const q = /^err_(\d+)_q_([a-z0-9]+)$/.exec(n); if (q) return 'v' + q[1] + ' · ' + ARCH_F.q + ' (' + q[2] + ')'; const m = /^err_(\d+)_([a-z]+)(\d*)$/.exec(n); if (!m) return n; return 'v' + m[1] + ' · ' + (ARCH_F[m[2]] || m[2] + '….js') + (m[3] ? ', línea ' + m[3] : ''); };
+    const fk = Object.keys(fallos).sort((a, b) => fallos[b].ids.size - fallos[a].ids.size || fallos[b].v - fallos[a].v);
+    g10.append(fk.length ? admLista(fk.slice(0, 30).map((n) => ({ n: nomFallo(n), v: fallos[n].v, sub: fallos[n].ids.size + (fallos[n].ids.size === 1 ? ' teléfono' : ' teléfonos') + ' · ' + n })), (v) => fmtN.format(v)) : el('p', 'Ningún fallo registrado en este periodo.', 'nota'));
+    try { const L = JSON.parse(localStorage.getItem(K_FALLOS) || '[]'); if (Array.isArray(L) && L.length) g10.append(el('p', 'En este teléfono: ' + L.slice(0, 5).map((x) => nomFallo(x.c) + ' «' + x.m + '»').join(' · '), 'nota')); } catch (e) { /* nada */ }
+    // v281 · cuánto tarda en abrir: mediana y reparto, iPhone aparte
+    const g11 = admTarjeta('¿Cuánto tarda en abrir?', 'Desde que se toca el icono hasta que se ve Inicio · y lo que tarda el código principal');
+    const mediana = (pre, pl, paso) => { const xs = []; Object.keys(abre).forEach((k) => { const [n, p2] = k.split('|'); if (p2 === pl && n.startsWith(pre)) { const v = +n.slice(pre.length); for (let i = 0; i < abre[k]; i++) xs.push(v); } }); if (!xs.length) return null; xs.sort((a, b) => a - b); return { n: xs.length, m: xs[Math.floor(xs.length / 2)] * paso, p90: xs[Math.floor(xs.length * 0.9)] * paso }; };
+    const segTxt = (x) => x.toFixed(x < 10 ? 2 : 1).replace('.', ',') + ' s';
+    let algo = false;
+    [['ios', 'iPhone'], ['otros', 'Android y computadora']].forEach(([pl, nom]) => {
+      const v = mediana('abre_vista_', pl, 0.25), j = mediana('abre_js_', pl, 0.1);
+      if (!v) return; algo = true;
+      g11.append(el('p', nom + ': normalmente ' + segTxt(v.m) + ' en verse Inicio (9 de cada 10 veces, menos de ' + segTxt(v.p90) + ')' + (j ? '; el código principal tarda ' + segTxt(j.m) : '') + ' · ' + v.n + ' aperturas.', 'nota'));
+    });
+    if (!algo) g11.append(el('p', 'Sin medidas todavía: llegan desde la v281 conforme la gente abre la app.', 'nota'));
+    cuerpo.append(kpis, res, g1, g2, g3, g4, g5, g6, g7, g8, g11, g10, g9);
     // ronda 3: catálogo en este teléfono (referencias migradas por fusiones y las que aún usan ejercicios eliminados)
     try {
       const fu = JSON.parse(localStorage.getItem('lode.fusiones.v1') || '{}'), el3 = typeof contarEliminados === 'function' ? contarEliminados() : {};
@@ -15417,6 +15480,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   renderRutinas();
   pintarBanner();
   mostrarTab('inicio');
+  /* v281 · Cuánto tarda en abrir (para la mejora 3, medido en los teléfonos de verdad). En las estadísticas anónimas:
+     abre_vista_NN = desde que se toca el icono hasta que se ve Inicio, en cuartos de segundo; abre_js_NN = lo que tarda el código principal, en décimas. */
+  try {
+    const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    const tipoNav = nav ? nav.type : 'navigate', tFinJs = performance.now();
+    if (!document.hidden && (tipoNav === 'navigate' || tipoNav === 'reload')) requestAnimationFrame(() => setTimeout(() => {
+      if (document.hidden) return;
+      const dd = (n) => String(Math.max(0, Math.min(99, n))).padStart(2, '0');
+      usoEv('abre_vista_' + dd(Math.round(performance.now() / 250)));
+      usoEv('abre_js_' + dd(Math.round((tFinJs - T_INI_JS) / 100)));
+    }, 0));
+  } catch (e) { /* sin medida */ }
 })();
 </script>
 <script src="fondo-estrias.js"></script>
