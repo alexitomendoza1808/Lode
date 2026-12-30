@@ -25,29 +25,38 @@
     });
   }
 
-  // computadora: entradas más amplias, cada bloque con su propio gesto (en el teléfono, la de siempre)
-  var GESTOS = [{ translate: '0 70px' }, { translate: '-90px 0' }, { translate: '90px 0' }, { translate: '0 40px', scale: '.94' }];
+  // v274: en computadora, el mismo gesto que en el teléfono (subir y aparecer), un poco más amplio porque la pantalla es mayor
+  var PC = !!window.LODE_PC, SUBE = PC ? 34 : 18;
   function aparecer(el, retraso) {
-    if (window.LODE_PC) {
-      var g = GESTOS[[].indexOf.call(el.parentElement.children, el) % GESTOS.length];
-      el.animate([Object.assign({ opacity: 0 }, g), { opacity: 1, translate: '0 0', scale: '1' }], { duration: 1000, delay: retraso * 1.6, easing: SUAVE, fill: 'backwards' });
-      return;
-    }
-    el.animate([
-      { opacity: 0, translate: '0 18px' },
+    el.classList.remove('por-entrar');
+    var a = el.animate([
+      { opacity: 0, translate: '0 ' + SUBE + 'px' },
       { opacity: 1, translate: '0 0' }
-    ], { duration: 620, delay: retraso, easing: SUAVE, fill: 'backwards' });
+    ], { duration: PC ? 800 : 620, delay: retraso, easing: SUAVE, fill: 'backwards' });
+    el._entrando = a;
+    a.onfinish = a.oncancel = function () {
+      if (el._entrando !== a) return;
+      el._entrando = null;
+      if (el.offsetParent) { var r = el.getBoundingClientRect(); if (r.top > innerHeight + MARGEN || r.bottom < -MARGEN) espera(el); }
+    };
   }
 
   /* --- Entrada al mostrar una pestaña --- */
   // v171: cada bloque vuelve a aparecer (y sus números a contar) cada vez que regresa a la pantalla, no solo la primera
-  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (en) {
+  // v274: solo «regresa» si antes salió del todo. La propia animación mueve el bloque: si estaba justo en el borde de abajo salía y volvía
+  // a entrar sin parar (el recuadro de abajo brincaba). Por eso una línea dice cuándo salió y otra, más adentro, cuándo entra.
+  var MARGEN = 50, hay = 'IntersectionObserver' in window;
+  function espera(el) { el._lodeFuera = true; if (PC) el.classList.add('por-entrar'); }
+  function entra(el) { if (!el._lodeFuera) return; el._lodeFuera = false; if (sinMovimiento()) { el.classList.remove('por-entrar'); return; } aparecer(el, 0); contarEn(el); }
+  var ioSale = hay ? new IntersectionObserver(function (en) {
     en.forEach(function (e) {
       var el = e.target;
-      if (!e.isIntersecting) { if (el.offsetParent) el._lodeFuera = true; return; }
-      if (el._lodeFuera && !sinMovimiento()) { el._lodeFuera = false; aparecer(el, 0); contarEn(el); }
+      if (!e.isIntersecting && el.offsetParent && !el._entrando) espera(el);
     });
-  }, { rootMargin: '0px 0px -8% 0px' }) : null;
+  }, { rootMargin: MARGEN + 'px 0px' }) : null;
+  var io = hay ? new IntersectionObserver(function (en) {
+    en.forEach(function (e) { if (e.isIntersecting) entra(e.target); });
+  }, { rootMargin: PC ? '0px' : '0px 0px -8% 0px' }) : null;
 
   function entrarVista(vista) {
     if (sinMovimiento()) return;
@@ -55,8 +64,8 @@
     bloques(vista).forEach(function (el) {
       var r = el.getBoundingClientRect();
       if (r.top < alto && r.bottom > 0) { el._lodeFuera = false; if (n < 8) aparecer(el, n++ * 55); }
-      else el._lodeFuera = true;
-      if (io) io.observe(el);
+      else if (io) espera(el);
+      if (io) { io.observe(el); ioSale.observe(el); }
     });
     contarEn(vista);
   }

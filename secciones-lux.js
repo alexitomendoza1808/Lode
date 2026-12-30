@@ -138,7 +138,7 @@
     function bucle(ahora) {
       raf = 0; if (!visible || document.hidden) return;
       const dt = prev ? Math.min(.1, (ahora - prev) / 1000) : 0;
-      if (!prev || (dt >= 1 / 32 && !document.documentElement.classList.contains('desplazando'))) { prev = ahora; t += dt; pintar(); }   // ~30 cuadros por segundo
+      if (!prev || (dt >= 1 / 32 && (window.LODE_PC || !document.documentElement.classList.contains('desplazando')))) { prev = ahora; t += dt; pintar(); }   // ~30 cuadros por segundo
       raf = requestAnimationFrame(bucle);
     }
     const seguir = () => { if (reducido) { pintar(); return; } if (visible && !document.hidden && !raf) { prev = 0; raf = requestAnimationFrame(bucle); } };
@@ -234,13 +234,14 @@
     ents.forEach((en) => {
       const el = en.target;
       // v171: al salir de la pantalla se reinicia, así la animación vuelve a salir cada vez que regresas
+      if (en.intersectionRatio < .12 && en.isIntersecting && en.intersectionRect.height < innerHeight * .3) return; // v274: asoma un poco: ni entra ni se reinicia
       if (!en.isIntersecting) { if (el.offsetParent && el.classList.contains('lx-visto')) { el.classList.remove('lx-visto'); el.querySelectorAll('[data-lx-cuenta]').forEach((b) => { b.textContent = '0'; }); } return; }
       if (el.dataset.lxPerezoso) perezoso(el);
       if (el.classList.contains('lx-visto')) return;
       el.classList.add('lx-visto');
       el.querySelectorAll('[data-lx-cuenta]').forEach(contar);
     });
-  }, { rootMargin: '0px 0px -8% 0px', threshold: .12 }) : null;
+  }, { rootMargin: '0px 0px -8% 0px', threshold: [0, .12] }) : null;
 
   function vigilar(raiz) {
     raiz.querySelectorAll('.lx-hero2, .lx-rev, .lx-stats, [data-lx-perezoso]').forEach((el) => {
