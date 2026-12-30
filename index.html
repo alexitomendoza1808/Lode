@@ -10943,9 +10943,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
           let cod = cp.codigo, r = null;
           if (typeof cp.codigoPend === 'string' && /^[A-Z0-9-]{20,40}$/.test(cp.codigoPend)) { try { r = await apiPerfil('/perfil/yo', { codigo: cp.codigoPend }); cod = cp.codigoPend; } catch (e) { r = null; } }
           if (!r) r = await apiPerfil('/perfil/yo', { codigo: cp.codigo });
-          pp = { usuario: r.usuario, codigo: cod, publico: r.publico, bio: '', multi: true, multiAuto: 3 }; // v278: con el respaldo encendido (v282: mapa y marcas, como estén en la cuenta)
+          pp = { usuario: r.usuario, codigo: cod, publico: r.publico, bio: '', multi: true, multiAuto: 3, verCodigo: cod !== cp.codigo }; // v278: con el respaldo encendido (v282: mapa y marcas, como estén en la cuenta)
           guardarPP(); pintarPerfilPublico();
-          ctaSincronizar().catch(() => false).then(() => sincronizarPerfil(true)); // v282: se publica después de combinar con la cuenta, no antes
+          ctaSincronizar().catch(() => false).then((ok) => { if (ok === true) sincronizarPerfil(true); }); // v282: se publica después de combinar con la cuenta, no antes
           msgPP = ' También recuperé tu perfil @' + r.usuario + '.';
         } catch (err) { msgPP = ' No pude recuperar el perfil @' + (cp.usuario || '') + ': ' + err.message; }
       }
@@ -13538,8 +13538,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* v282 · ¿El servidor ya tiene el código nuevo que se estaba cambiando? Devuelve:
      'si' = el nuevo sirve y se adoptó · 'no' = el nuevo no sirve y el de siempre sí (se olvida el pendiente)
      'ninguno' = no sirve ninguno de los dos (perfil borrado) · 'duda' = sin señal o el servidor no contestó bien: no se toca nada */
-  async function resolverCodigoPend() {
+  // propio: lo llama cambiarCodigo (las demás llamadas esperan a que termine). borrarEnNo: false tras un corte de red, porque el servidor
+  // pudo terminar el cambio después; el pendiente se vuelve a comprobar más tarde.
+  let ultimoPend = 0;
+  async function resolverCodigoPend(propio, borrarEnNo) {
     if (!pp || !pp.codigoPend) return 'no';
+    if (cambiandoCodigo && !propio) return 'duda';
+    if (!propio) { if (Date.now() - ultimoPend < 60000) return 'duda'; ultimoPend = Date.now(); } // como mucho una vez por minuto (límite del servidor)
     const nuevo = pp.codigoPend, viejo = pp.codigo, invalido = (e) => !e.red && e.datos && /código no válido/.test(e.message);
     let r;
     try { r = await apiPerfil('/perfil/yo', { codigo: nuevo }); }
@@ -13547,7 +13552,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (!invalido(e)) return 'duda';
       let st = 'no';
       try { await apiPerfil('/perfil/yo', { codigo: viejo }); } catch (e2) { if (!invalido(e2)) return 'duda'; st = 'ninguno'; }
-      if (pp && pp.codigoPend === nuevo) { delete pp.codigoPend; guardarPP(); }
+      if (pp && pp.codigoPend === nuevo && (borrarEnNo !== false || st === 'ninguno')) { delete pp.codigoPend; guardarPP(); }
       return st;
     }
     if (!pp) return 'duda';
@@ -13564,9 +13569,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (!pp || pp.espera || cambiandoCodigo) return;
     if (vivo) { aviso('Termina el entreno en curso y vuelve a intentarlo.'); return; }
     if (pp.codigoPend) { // v282: hay un cambio anterior sin confirmar: primero se aclara, nunca se pisa
-      const st = await resolverCodigoPend();
+      const st = await resolverCodigoPend(true);
       if (st === 'si') { estadoPP('Tu cambio anterior sí se guardó: tu código nuevo ya está abajo. Guárdalo en tus contraseñas.', 'ok'); return; }
       if (st === 'duda') { estadoPP('Todavía no sé si tu cambio anterior se guardó. Inténtalo otra vez con mejor señal.', 'mal'); return; }
+      if (st === 'ninguno') { estadoPP('Tu código ya no sirve: se cambió desde otro dispositivo o se borró el perfil. Si lo cambiaste, entra otra vez con @usuario y el código nuevo.', 'mal'); return; }
     }
     if (!await confirmar('¿Cambiar tu código de recuperación? El de ahora deja de servir al momento' + (pp.multi ? ' y tus otros dispositivos tendrán que entrar con el nuevo' : '') + '. Después guarda el nuevo en tus contraseñas.', 'Cambiar código')) return;
     cambiandoCodigo = true; if (boton) boton.disabled = true;
@@ -13594,7 +13600,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         const rechazo = e.status >= 400 && e.status < 500 && e.status !== 401; // solo un 4xx claro (400, 409, 429…); un 5xx pudo haber guardado el cambio
         if (rechazo) { if (pp && pp.codigoPend === nuevo) { delete pp.codigoPend; guardarPP(); } }
         else {
-          const st = await resolverCodigoPend();
+          if (pp && pp.codigo === viejo) { pp.codigoPend = nuevo; guardarPP(); } // por si otra comprobación lo borró mientras tanto
+          const st = await resolverCodigoPend(true, false); // no se olvida el nuevo aunque ahora no sirva: el servidor pudo terminar después
           if (st === 'si') { estadoPP('Listo: tu código nuevo ya está abajo. Guárdalo en tus contraseñas; el anterior ya no sirve.', 'ok'); return; }
           if (st === 'duda') throw new Error('No hubo respuesta y aún no sé si se cambió. La app lo comprueba sola en cuanto haya señal; no lo vuelvas a cambiar mientras.');
         }
@@ -15163,8 +15170,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const ctaPronto = (ms) => { clearTimeout(ctaT); ctaT = setTimeout(() => { ctaT = 0; ctaSincronizar(); }, ms); }; // v282: ctaT vuelve a 0
   CTA.alEscribir = (clave) => { if (!CTA.aplicando && pp && pp.multi && CTA_CLAVES.has(clave)) { if (clave !== K_PP) CTA.noCabe = 0; ctaPronto(4000); } };
   document.addEventListener('visibilitychange', () => { if (pp && pp.multi) { if (document.hidden) { if (ctaT) { clearTimeout(ctaT); ctaSincronizar(); } } else ctaPronto(300); } });
-  window.addEventListener('online', () => { if (pp && pp.codigoPend) resolverCodigoPend().catch(() => {}); ctaPronto(800); }); // v282: también el código pendiente
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && pp && pp.codigoPend) resolverCodigoPend().catch(() => {}); });
+  window.addEventListener('online', () => { if (pp && pp.codigoPend && !entrenando()) resolverCodigoPend().catch(() => {}); ctaPronto(800); }); // v282: también el código pendiente
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && pp && pp.codigoPend && !entrenando()) resolverCodigoPend().catch(() => {}); });
   setInterval(() => { if (!document.hidden && pp && pp.multi) ctaSincronizar(); }, 60000);
 
   /* entrar: comprueba el código, trae los datos y solo entonces publica */
