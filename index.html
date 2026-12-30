@@ -3082,7 +3082,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     </section>
         <section class="caja ep-copia" aria-labelledby="tCopia">
           <h3 id="tCopia">💾 Copia de seguridad</h3>
-          <p class="nota">Tus entrenos, rutinas y comidas se guardan solo en este teléfono. Guarda una copia de vez en cuando (en Archivos, iCloud, Drive o un chat contigo) para no perderlos si cambias de teléfono o se borran los datos del navegador. La copia también incluye el código de tu perfil público.</p>
+          <p class="nota" id="copiaExplica">Tus entrenos, rutinas y comidas se guardan solo en este teléfono. Guarda una copia de vez en cuando (en Archivos, iCloud, Drive o un chat contigo) para no perderlos si cambias de teléfono o se borran los datos del navegador. La copia también incluye el código de tu perfil público.</p>
           <p class="nota" id="copiaUltima"></p>
           <p class="nota" id="copiaInstalar" hidden></p>
           <button type="button" class="btn-anotar" id="btnCopiaAjustes">Guardar copia ahora</button>
@@ -9652,9 +9652,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (!pp) {
         estado('estadoPerfil', 'Creando tu perfil…');
         const r = await apiPerfil('/perfil/crear', { body: { usuario: u } });
-        pp = { usuario: r.usuario, codigo: r.codigo, publico: true, mapa: true, records: true, bio: '', verCodigo: true };
+        pp = { usuario: r.usuario, codigo: r.codigo, publico: true, mapa: true, records: true, bio: '', verCodigo: true, multi: true, multiAuto: 1 }; // v278: el respaldo en la cuenta nace encendido
         guardarPP();
         await sincronizarPerfil(true);
+        ctaPronto(800);
         estado('estadoPerfil', '¡Listo! Tu perfil público es @' + r.usuario + '. Guarda tu código de recuperación en tus contraseñas o en una copia de seguridad (abajo, en Perfil público): sin él no se puede recuperar el perfil.', 'bien');
       } else if (u !== pp.usuario) {
         estado('estadoPerfil', 'Cambiando tu usuario…');
@@ -10810,6 +10811,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (!u) return;
     const c = infoCopia();
     const nuevos = Math.max(0, sesionesMeta.length - (c.n || 0));
+    let respaldada = false; try { respaldada = !!(pp && pp.multi && pp.syncDatos && !CTA.error); } catch (e) { /* al arrancar, pp aún no existe */ }
+    const ex = $('copiaExplica');
+    if (ex) { if (!ex.dataset.base) ex.dataset.base = ex.textContent; ex.textContent = respaldada ? 'Tus entrenos, rutinas y comidas se respaldan solos, cifrados, en tu cuenta @' + pp.usuario + '. Si cambias de teléfono, entra con tu usuario y tu código de recuperación. Si quieres, también puedes guardar una copia en archivo.' : ex.dataset.base; } // v278
+    if (respaldada) { u.textContent = 'Tus entrenos se respaldan solos en tu cuenta · último respaldo ' + hace(pp.syncDatos) + '. Esta copia en archivo es opcional.'; } else // v278
     u.textContent = c.t
       ? 'Última copia: ' + fechaLarga(c.t).toLowerCase() + (nuevos ? ' · ' + nuevos + (nuevos === 1 ? ' entreno nuevo' : ' entrenos nuevos') + ' desde entonces.' : ' · al día ✓')
       : 'Todavía no has guardado ninguna copia.';
@@ -10827,6 +10832,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const nuevos = n - (c.n || 0);
     return nuevos >= 10 || (nuevos >= 1 && ahora - c.t >= 14 * 864e5);
   }
+  function irCrearCuenta() { // v278: lleva a Perfil, al campo del @usuario
+    if (!$('vivoResumen').hidden) $('btnVivoSalir').click(); // cierra el resumen del entreno
+    mostrarTab('perfil');
+    setTimeout(() => { const i = $('uUsuario'); if (!i) return; const d = i.closest('details'); if (d) d.open = true; i.scrollIntoView({ block: 'center', behavior: 'smooth' }); try { i.focus({ preventScroll: true }); } catch (e) { /* nada */ } }, 350);
+  }
   function avisoCopiaResumen(caja) {
     if (!tocaCopia()) return;
     const c = infoCopia();
@@ -10836,6 +10846,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const acc = el('div', null, 'acciones');
     const si = el('button', 'Guardar copia', 'btn-sec acid'); si.type = 'button';
     const no = el('button', 'Ahora no', 'btn-sec'); no.type = 'button';
+    if (!pp) { // v278: con una cuenta se respaldan solos
+      const cta = el('button', 'Crear mi cuenta', 'btn-sec'); cta.type = 'button';
+      cta.addEventListener('click', () => { box.remove(); irCrearCuenta(); });
+      box.querySelector('.nota').append(' Con una cuenta se respaldan solos.');
+      acc.append(cta);
+    }
     const est = el('p', '', 'estado'); est.id = 'estadoCopiaVivo'; est.setAttribute('role', 'status');
     si.addEventListener('click', async () => { if (await guardarCopia('estadoCopiaVivo')) { acc.remove(); } });
     no.addEventListener('click', () => { escribir(K_COPIA, Object.assign({}, infoCopia(), { pos: Date.now() + 3 * 864e5 })); box.remove(); });
@@ -10896,8 +10912,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (!pp && cp && typeof cp === 'object' && typeof cp.codigo === 'string' && /^[A-Z0-9-]{20,40}$/.test(cp.codigo)) {
         try { // el código se comprueba con el servidor antes de usarlo
           const r = await apiPerfil('/perfil/yo', { codigo: cp.codigo });
-          pp = { usuario: r.usuario, codigo: cp.codigo, publico: r.publico, mapa: true, records: true, bio: '' };
-          guardarPP(); sincronizarPerfil(true); pintarPerfilPublico();
+          pp = { usuario: r.usuario, codigo: cp.codigo, publico: r.publico, mapa: true, records: true, bio: '', multi: true, multiAuto: 1 }; // v278: con el respaldo encendido
+          guardarPP(); sincronizarPerfil(true); pintarPerfilPublico(); ctaPronto(1500);
           msgPP = ' También recuperé tu perfil @' + r.usuario + '.';
         } catch (err) { msgPP = ' No pude recuperar el perfil @' + (cp.usuario || '') + ': ' + err.message; }
       }
@@ -12087,7 +12103,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v277'; // igual que APP en sw.js
+  const VERSION_APP = 'v278'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -13356,7 +13372,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       interruptor('Mostrar mis mejores marcas', pp.records !== false, (v) => { pp.records = v; guardarPP(); sincronizarPerfil(); }),
       interruptor('Usar mi cuenta en otros dispositivos', !!pp.multi, ponerMulti)
     );
-    c.append(sw, el('p', pp.multi ? 'Tus entrenos, rutinas y comidas se guardan cifrados en tu cuenta. Para entrar en otro dispositivo usa tu usuario y tu código de recuperación.' : 'Enciéndelo para ver tus entrenos también en la computadora. Se guardan cifrados: solo tu código los abre.', 'nota'));
+    c.append(sw, el('p', pp.multi ? 'Tus entrenos, rutinas y comidas se respaldan solos, cifrados, en tu cuenta' + (CTA.error ? ' · sin respaldar ahora: ' + CTA.error : pp.syncDatos ? ' · último respaldo ' + hace(pp.syncDatos) : '') + '. Si cambias de teléfono, entra con tu usuario y tu código de recuperación.' : 'Apagado: tus entrenos están solo en ' + APARATO + '. Enciéndelo para respaldarlos cifrados en tu cuenta (solo tu código los abre) y verlos en otros dispositivos.', 'nota'));
     const bio = el('textarea'); bio.maxLength = 140; bio.rows = 2; bio.placeholder = 'Una frase sobre ti (opcional)'; bio.value = pp.bio || ''; bio.setAttribute('aria-label', 'Descripción');
     bio.addEventListener('change', () => { pp.bio = bio.value.replace(/\s+/g, ' ').trim().slice(0, 140); guardarPP(); sincronizarPerfil(); });
     c.append(bio);
@@ -14962,7 +14978,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
           if (pp.espera) { delete pp.espera; guardarPP(); }
           if (ctaIgual(todo, alla) && r.v) { pp.syncDatos = Date.now(); CTA.error = ''; return true; }
           try {
-            const g = await apiPerfil('/perfil/datos', { codigo: cod, body: { base: r.v, datos: await ctaCifrar(todo) }, espera: 90000 });
+            const cifrados = await ctaCifrar(todo);
+            // v278: el servidor acepta hasta 1 500 000 caracteres; si no caben (muchas fotos de ejercicios propios) no se sube en vano cada minuto
+            if (cifrados.length > 1490000) throw new Error('Tus datos ya no caben en la cuenta (sobre todo por las fotos de tus ejercicios propios). Guarda una copia en archivo.');
+            const g = await apiPerfil('/perfil/datos', { codigo: cod, body: { base: r.v, datos: cifrados }, espera: 90000 });
             if (!mia()) return false;
             escribir(K_CTA, { u: huella(cod), v: g.v, h: ctaHuellas(todo) });
             pp.syncDatos = Date.now(); guardarPP(); CTA.error = '';
@@ -14973,7 +14992,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       } catch (e) {
         CTA.error = /^(ruta|método)$/.test(e.message) ? 'La cuenta en varios dispositivos aún no está disponible en el servidor.' : e.message;
         return false;
-      } finally { ctaEnCurso = null; pintarCuenta(); }
+      } finally { ctaEnCurso = null; pintarCuenta(); try { pintarCopia(); } catch (e) { /* nada */ } } // v278: «último respaldo» al día
     })();
     return ctaEnCurso;
   }
@@ -15062,7 +15081,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (pp.multi) { const x = el('button', 'Cerrar sesión', 'ing-sec'); x.type = 'button'; x.addEventListener('click', salirCuenta); c.append(x); }
   }
   function ponerMulti(v) {
-    if (v) { pp.multi = true; delete pp.espera; } else { delete pp.multi; escribir(K_CTA, null); }
+    if (v) { pp.multi = true; delete pp.espera; delete pp.multiNo; } else { delete pp.multi; pp.multiNo = 1; escribir(K_CTA, null); } // v278: si lo apaga, no se vuelve a encender solo
     guardarPP(); pintarCuenta();
     if (v) { estadoPP('Subiendo tus datos cifrados…'); ctaSincronizar().then((ok) => estadoPP(ok ? 'Listo: tu cuenta ya se puede abrir en otro dispositivo ✓' : CTA.error || 'Se subirán al terminar el entreno.', ok ? 'ok' : 'mal')); }
   }
@@ -15074,6 +15093,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   $('ingreso').addEventListener('click', (e) => { if (e.target === $('ingreso')) cerrarIngreso(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ingreso').hidden && $('dialogo').hidden) cerrarIngreso(); });
   respCargar(new Set([CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_AJ, K_SES, K_EJ, K_FUS_PROPIAS, 'lode.academia.v1', K_CTA]), () => { CTA.aplicando = true; try { FUS_PROP = null; aplicarDatos(); } finally { CTA.aplicando = false; } });
+  // v278 · respaldo automático: los perfiles que ya existían y nunca lo encendieron lo encienden una vez (lo mismo que tocar el interruptor).
+  // Quien lo apaga a mano (pp.multiNo) no lo vuelve a tener encendido solo. pp.espera es otro caso (se entró y la cuenta aún no tiene datos) y no se toca.
+  if (pp && !pp.multi && !pp.multiNo && !pp.multiAuto && !pp.espera && pp.codigo) { pp.multi = true; pp.multiAuto = 1; guardarPP(); }
   pintarCuenta();
   if (pp && pp.multi) ctaPronto(1500);
 
