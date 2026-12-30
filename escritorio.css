@@ -476,3 +476,178 @@ html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card.mapa .mapa-img { max
   html body:not(#_):not(#__) .festejo-insignia .gema { filter: drop-shadow(0 0 14px var(--fs-c, #fff)) drop-shadow(0 0 34px rgba(255, 255, 255, 0.27)); }
   html body:not(#_):not(#__) .festejo-insignia::before { background: radial-gradient(closest-side, var(--fs-c, #fff), rgba(255, 255, 255, 0.21) 45%, transparent); }
 }
+
+/* =====================================================================================================
+   ORDEN (v273, pedido de Alejandro: «muchos apartados aparecen de diferentes tamaños y empalmados… algunos se mirarían mejor como filas»).
+   Una sola regla para toda la app en computadora: todo vive dentro del mismo margen, nada se encima ni se sale por un borde, lo que va junto
+   mide lo mismo, y lo que se lee seguido va en fila. Sustituye a las «composiciones» de v253 donde chocan (este bloque va después).
+   ===================================================================================================== */
+:root { --hueco: 22px; --caja-r: 30px; }
+
+/* ---------- Barra lateral: fondo propio, sin desenfocar lo de detrás (era lo que más pesaba al moverse la página y dejaba letras ilegibles) ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .tabs { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: linear-gradient(180deg, #171a25, #0b0d15 45%, #07080e) !important; }
+
+html body:not(#_):not(#__):not(#___):not(#____) .tabs .lat-prisma, html body:not(#_):not(#__):not(#___):not(#____) .lat .lat-prisma { animation: latPrisma 11s linear infinite; }
+html body:not(#_):not(#__):not(#___):not(#____) .lat-prisma.dos { animation: latPrismaB 16s linear infinite; }
+/* los recuadros van sobre un fondo que ya es borroso: volver a desenfocarlo en cada cuadro no se nota y sí pesa */
+html body:not(#_):not(#__):not(#___):not(#____) .wrap :is(.rutina, .caja, .panel, .lx-vidrio2, .rango-card, .marcador, .conv, .mud-tarj) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html body:not(#_):not(#__):not(#___):not(#____) .pc-cuenta { transition: transform .25s; }
+
+/* ---------- El agua ya no tapa los títulos: solo les moja el pie ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .lx-hero2 .lx-obj.lx-liq { margin-top: calc((100vw - var(--lado) - 2 * var(--margen)) * -.05); height: clamp(240px, 36vh, 400px); }
+
+/* ---------- Inicio: portada · frase y saludo en una fila · los tres cuadros y el convertidor en otra ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-hero { height: clamp(360px, 58vh, 640px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-cuerpo { gap: 34px var(--hueco); align-items: center; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-cuerpo > .v-activa, html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .mud-tarj { grid-column: 1 / -1; grid-row: auto; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-frase { grid-column: 1 / 8; grid-row: auto; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-frase .frase-neon { font-size: clamp(1.7rem, 2.7vw, 3.2rem); line-height: 1.12; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo { grid-column: 8 / -1; grid-row: auto; margin: 0; flex-direction: row; justify-content: flex-end; align-items: center; gap: 26px; order: 1; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-frase { order: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-fila { order: 2; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .conv { order: 3; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .inicio-cuerpo > .v-activa, html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .mud-tarj { order: -1; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .lx-perfil { order: 1; flex: none; width: clamp(150px, 15vw, 230px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .saludo-txt { text-align: right; min-width: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .saludo-1 { font-size: clamp(1.2rem, 1.6vw, 1.7rem); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .v-saludo .saludo-2 { font-size: clamp(1.5rem, 2.2vw, 2.4rem); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .metal-fila { grid-column: 1 / 9; grid-row: auto; margin: 0; gap: var(--hueco); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .conv { grid-column: 9 / -1; grid-row: auto; align-self: stretch; margin: 0; padding: 26px 28px; border-radius: var(--caja-r); display: flex; flex-direction: column; justify-content: space-between; gap: 14px; box-sizing: border-box; min-width: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .conv > * { margin-top: 0; margin-bottom: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaInicio .conv-campo { min-width: 0; }
+
+/* ---------- Entrenar: cada rutina, una fila de la misma altura ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina { border-radius: var(--caja-r); padding: 0 30px; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-cab { padding: 16px 0; min-height: 104px; box-sizing: border-box; align-items: center; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-cab-txt { min-width: 0; gap: 28px; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-cab h3 { transition: none; flex: 1 1 auto; min-width: 0; font-size: clamp(1.6rem, 2.5vw, 2.7rem); line-height: 1.12; letter-spacing: -.04em; font-weight: 600; color: #eef1fa; -webkit-text-stroke: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina.abierta .rut-cab h3 { white-space: normal; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina:hover .rut-cab h3, html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina.abierta .rut-cab h3, html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-cab:focus-visible h3 { translate: 0 0; color: #fff; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .tags { flex: 0 0 46%; }
+html body:not(#_):not(#__):not(#___):not(#____) #listaRutinas .rutina .rut-flecha { width: 48px; height: 48px; flex: none; }
+
+/* ---------- Gráficas ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .seis-fondo { aspect-ratio: 1069 / 330; margin-bottom: 44px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(n) { width: 31.71%; height: 44.24%; padding: 1.7% 2%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(3n + 1) { left: 1.12%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(3n + 2) { left: 34.14%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(3n) { left: 67.17%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(-n + 3) { top: 3.64%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(n + 4) { top: 52.12%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador:nth-child(n) strong { font-size: clamp(2rem, 3.5vw, 4rem); font-weight: 300; line-height: 1; letter-spacing: -.05em; margin: 0; white-space: nowrap; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso #progTiles .marcador.texto:nth-child(n) strong { font-size: clamp(1.5rem, 2.4vw, 2.7rem); letter-spacing: -.04em; }
+
+html body:not(#_):not(#__):not(#___):not(#____) .graficas { gap: 44px var(--hueco); align-items: start; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .mapa-caja { grid-column: 1 / 8; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .frec-caja { grid-column: 8 / -1; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .mapa-caja .mapa-cab > h3.frec-tit { position: static; margin: 0 0 18px; }
+html body:not(#_):not(#__):not(#___):not(#____) .mapa-caja .frec-tit .ft-1, html body:not(#_):not(#__):not(#___):not(#____) .frec-caja .f3-tit .f3-t1 { font-size: clamp(2rem, 3.4vw, 4rem); line-height: 1; letter-spacing: -.01em; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .mapa-caja .frec-tit .ft-2, html body:not(#_):not(#__):not(#___):not(#____) .frec-caja .f3-tit .f3-t2 { font-size: clamp(.86rem, 1.15vw, 1.3rem); line-height: 1.2; letter-spacing: .16em; margin: 8px 0 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .mapa-caja { padding-bottom: 20px; }
+html body:not(#_):not(#__):not(#___):not(#____) .mapa-caja .mapa-color { justify-items: end; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .mapa-caja .mapa-cab > h3.frec-tit, html body:not(#_):not(#__):not(#___):not(#____) .frec-caja > h3.f3-tit { display: grid; justify-items: start; text-align: left; }
+html body:not(#_):not(#__):not(#___):not(#____) .mapa-caja .mapa-cab .calor { left: 0; bottom: 34px; width: 46%; }
+html body:not(#_):not(#__):not(#___):not(#____) .mapa-caja .mapa-img { margin: 0 auto; }
+
+/* las tres gráficas: el mismo recuadro, dentro del margen; texto a la izquierda, dibujo a la derecha */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .graficas > :is(.sem-caja, .vol-caja, .ancho) { grid-column: 1 / -1; margin: 0; padding: 30px 34px; border-radius: var(--caja-r) !important; box-sizing: border-box; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .018)), rgba(8, 10, 17, .82) !important; border: 1px solid rgba(255, 255, 255, .1) !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .graficas > :is(.sem-caja, .vol-caja, .ancho) > h3 { position: static !important; margin: 0 0 18px !important; font-size: clamp(1.4rem, 1.9vw, 2rem) !important; line-height: 1.1; letter-spacing: -.035em; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-card { aspect-ratio: auto; height: clamp(280px, 40vh, 380px); background: none; -webkit-mask-image: none; mask-image: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-card > svg { position: absolute; left: 32%; right: 0; top: 0; bottom: 0; width: 68%; height: 100%; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-cab { left: 0; right: 0; top: 0; padding: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-card { overflow: visible; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-cab .neon-pill { position: absolute; right: 0; top: -56px; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-centro { left: 0; right: auto; top: auto; bottom: 0; width: 30%; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-centro strong { font-size: clamp(3.4rem, 7vw, 8rem); line-height: .9; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .sem-caja .neon-centro .neon-sub { font-size: 1rem; margin-top: 12px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .graficas details.tabla { margin: 18px 0 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-card { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-card > .vol-total strong { font-size: clamp(3.2rem, 5.6vw, 6.4rem); }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-card > .vol-chips { width: 100%; max-width: 460px; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-fila { grid-template-columns: minmax(0, 1fr) 84px 62px; white-space: nowrap; }
+html body:not(#_):not(#__):not(#___):not(#____) .vol-caja .vol-barras { height: clamp(260px, 36vh, 360px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .graficas > .ancho { display: grid; grid-template-columns: minmax(0, 30fr) minmax(0, 68fr); column-gap: 2%; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .ancho > .campo { margin: 0; min-width: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .ancho select { width: 100%; padding-right: 40px; text-overflow: ellipsis; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .ancho > .chart { min-width: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaProgreso .ancho .ola { border-radius: 22px; }
+html body:not(#_):not(#__):not(#___):not(#____) .graficas > .ancho .chart-nota, html body:not(#_):not(#__):not(#___):not(#____) .graficas > .ancho .ola-pie, html body:not(#_):not(#__):not(#___):not(#____) .graficas > .ancho details.tabla { margin-right: 0; }
+
+/* ---------- Perfil: portada · rango e insignias · tus números en una fila · la semana · accesos en pareja · listas a todo el ancho ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil > .layout { gap: var(--hueco); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-tarjeta { height: clamp(380px, 60vh, 600px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-tarjeta .avatar.pf-av { right: var(--margen); top: 50%; translate: 0 -50%; width: clamp(200px, 21vw, 320px); height: clamp(200px, 21vw, 320px); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-usuario { font-size: clamp(2.4rem, 4.8vw, 5.4rem); bottom: 152px; padding-bottom: .06em; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-nombre { bottom: 112px; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-cifra { bottom: 46px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-btns { bottom: 34px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil :is(.rango-card, .mud-tarj) { margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mud-tarj { grid-column: 1 / -1; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mud-tarj:not([hidden]) + .rango-card { margin-top: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .rango-card { grid-column: 1 / 9; border-radius: var(--caja-r) !important; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mis-insignias { grid-column: 9 / -1; align-self: stretch; align-items: center; justify-content: space-around; padding: 20px; box-sizing: border-box; border-radius: var(--caja-r); background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .018)); border: 1px solid rgba(255, 255, 255, .1); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mis-insignias .ins:nth-child(n) { margin: 0; flex: 1 1 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .mis-insignias .ins:nth-child(n) .gema { width: min(100%, clamp(70px, 7vw, 112px)); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles { display: grid; grid-template-columns: minmax(0, 2.1fr) repeat(5, minmax(0, 1fr)); align-items: end; gap: 0 18px; margin: 0; padding: 28px 34px; border-radius: var(--caja-r); background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .018)); border: 1px solid rgba(255, 255, 255, .1); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador { min-width: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador:nth-child(n) strong { font-size: clamp(1.35rem, 2.1vw, 2.5rem); font-weight: 300; line-height: 1; letter-spacing: -.045em; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador:nth-child(4) strong { font-size: clamp(2.2rem, 3.7vw, 4.4rem); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador strong small { font-size: .9rem; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marcador > span { font-size: clamp(.68rem, .95vw, 1rem); white-space: nowrap; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-semana { grid-column: 1 / -1; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--hueco); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .semana > * { width: 100%; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil :is(#catVerAbrir, #pfGym) { order: 2; margin: 0; min-height: 96px; border-radius: var(--caja-r); padding: 0 26px; align-self: stretch; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #catVerAbrir { grid-column: 1 / 7; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #pfGym { grid-column: 7 / -1; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div:has(> #pfGym[hidden]) > #catVerAbrir { grid-column: 1 / -1; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > section.caja:not(.pf-admin) { grid-column: 1 / -1; margin: 0; padding: 30px 34px; border-radius: var(--caja-r); }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > section.caja.pf-admin { margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > details.caja { grid-column: 1 / -1; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-version { margin-top: 18px; }
+
+/* ---------- Nutrición: tus metas en una fila; debajo, el día: lo comido a la izquierda y anotar a la derecha ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > div { gap: var(--hueco); margin-top: var(--hueco); }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > .panel { border-radius: var(--caja-r); }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > div > section:nth-of-type(n) { grid-column: 1 / -1; grid-row: auto; margin: 0; padding: 30px 34px; border-radius: var(--caja-r); box-sizing: border-box; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout :is(#tituloHoy, #tituloMetas) { font-size: clamp(1.6rem, 2.2vw, 2.3rem); letter-spacing: -.045em; line-height: 1.1; margin: 0 0 18px; }
+html body:not(#_):not(#__):not(#___):not(#____) #metas:has(.metas-top) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; column-gap: 54px; align-items: center; }
+html body:not(#_):not(#__):not(#___):not(#____) #metas > * { grid-column: 2; margin-top: 6px; margin-bottom: 6px; }
+html body:not(#_):not(#__):not(#___):not(#____) #metas > .metas-top { grid-column: 1; grid-row: 1 / 3; margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #metas > .metas-sub { grid-column: 1; grid-row: 3; margin: 0; align-self: start; }
+html body:not(#_):not(#__):not(#___):not(#____) #metas > :is(.estado, .nota) { grid-column: 1 / -1; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout .macro-fila { grid-template-columns: 112px 1fr auto; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > div > section:has(> #tituloHoy) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 54px; align-items: start; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > div > section:has(> #tituloHoy) > * { grid-column: 1 / -1; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > div > section:has(> #tituloHoy) > #hoyResumen { grid-column: 1; }
+html body:not(#_):not(#__):not(#___):not(#____) .nutri-layout > div > section:has(> #tituloHoy) > #formComida { grid-column: 2; margin: 0 !important; }
+
+/* ---------- Atletas: tarjetas iguales ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux:not(.viendo-perfil) .com-lista { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); grid-auto-rows: auto; gap: var(--hueco); }
+html body:not(#_):not(#__):not(#___):not(#____) .comunidad.lux .lx-card:is(.lx-card, .m0, .m4) { grid-column: auto; grid-row: auto; height: auto; min-height: 250px; aspect-ratio: 100 / 68; }
+
+/* ---------- Perfil público: título siempre a la izquierda y tarjetas iguales ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed, html body:not(#_):not(#__):not(#___):not(#____) .pl-ed.alt { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); margin-top: 90px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed.alt > * { grid-column: 2; grid-row: auto; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed.alt > .pl-ed-cab { grid-column: 1; grid-row: 1 / 4; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-cab h3 { font-size: clamp(2.4rem, 4.2vw, 5rem); line-height: 1; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-recs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-recs > .rec:nth-child(n) { grid-column: auto; grid-row: auto; min-height: 190px; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-recs > .rec:nth-child(n) strong { font-size: clamp(1.9rem, 2.9vw, 3rem); letter-spacing: -.05em; margin-top: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-recs > .rec:nth-child(n) p { font-size: 1rem; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-ins { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+
+/* ---------- Editar perfil: los recuadros ya no se quedan pegados arriba (al bajar, uno se montaba encima del otro) ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) #editarPerfil .panel { position: static; }
+
+/* ---------- Rangos y registro: en varias columnas, para no recorrer una lista larguísima ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #listaRangos:not([hidden]) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilRegistro { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilRegistro > * { margin: 0; min-width: 0; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilRegistro > :not(.sesion) { grid-column: 1 / -1; }
+
+/* ---------- Entrenar: el formulario de rutina, alineado con el resto ---------- */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaEntrenar #panelRutina { width: 100%; box-sizing: border-box; margin-left: 0; margin-right: 0; padding: 30px 34px; border-radius: var(--caja-r); }
+html body:not(#_):not(#__):not(#___):not(#____) .neon-pill::after { display: none; }
+html body:not(#_):not(#__):not(#___):not(#____) .pl-ed-card:is(.alta, .baja) { min-height: 210px; height: auto; margin-top: 0; align-self: stretch; }

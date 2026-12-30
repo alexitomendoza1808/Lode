@@ -30,7 +30,7 @@
     const brazo = trozo(nv).slice(), zonaV = trozo(nv).slice();
     const img = (n, tipo) => new Promise((ok, ko) => {
       const u = URL.createObjectURL(new Blob([trozo(n)], { type: tipo })), i = new Image();
-      i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); ko(new Error('mapa3d: imagen')); }; i.src = u;
+      i.onload = () => { const fin = () => { URL.revokeObjectURL(u); ok(i); }; if (i.decode) i.decode().then(fin, fin); else fin(); }; /* v273: la imagen se abre en segundo plano, no al subirla a la gráfica */ i.onerror = () => { URL.revokeObjectURL(u); ko(new Error('mapa3d: imagen')); }; i.src = u;
     });
     const [tN, tD, tZ] = await Promise.all([img(C.t[0], 'image/webp'), img(C.t[1], 'image/webp'), img(C.t[2], 'image/png')]);
     // normales por vértice (solo para saber qué vértices son vecinos de verdad)
@@ -310,7 +310,8 @@ float s=c.r>.001?1./c.r:0.;gl_FragColor=vec4(c.r,c.g*s,c.b,c.a*s);}`;
       if (!cv.isConnected) { parar(); return; }
       // en reposo basta con 30 imágenes por segundo (menos batería); al girar o encender, todas
       const activo = arrastra || Math.abs(vGiro) > .05 || moviendoPesos || mez < 1 || mezC < 1 || tEnc < 1 || Math.abs(giro % (2 * Math.PI)) > .01;
-      if (activo || ahora - prev > 28) {
+      const desliza = !arrastra && mez >= 1 && document.documentElement.classList.contains('desplazando'); // v273: mientras se desliza la página, el mapa espera
+      if (!desliza && (activo || ahora - prev > 28)) {
         const dt = Math.min(.05, (ahora - prev) / 1000); prev = ahora; tAnim += dt; medidas(); mover(tAnim, dt); cuadro(dt);
         if (quieto && !activo && ++reposo > 2) return; // sin animaciones: se queda quieto hasta que se toque
       }

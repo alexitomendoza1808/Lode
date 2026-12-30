@@ -213,7 +213,7 @@
 
       // ---------- en reposo: la imagen ya formada + franja de luz + solo los puntos que mueve el dedo ----------
       ctx.globalAlpha = 1; ctx.drawImage(formado, 0, 0, W, H);
-      const barrido = ((t * .16) % 1.6) - .3; // franja de luz que cruza las letras
+      const barrido = ((t * .16) % 3.2) - .3; // franja de luz que cruza las letras
       if (barrido > -.2 && barrido < 1.2) {
         const cx = fx0 + barrido * (fx1 - fx0), an = (fx1 - fx0) / 6;
         const gr = ctx.createLinearGradient(cx - an, 0, cx + an, 0);
@@ -272,13 +272,20 @@
       ctx.globalAlpha = 1;
     }
 
+    let limpio = false;
     function cuadro(ahora) {
       raf = 0;
       if (!activo || !vivo) return;
-      dibujar(ahora);
+      // v273: ya formado y sin dedos encima basta con ~30 cuadros por segundo, y al deslizar se queda quieto (antes copiaba el lienzo entero 60 veces por segundo)
+      var calma = entrada > 0 && ahora - entrada > FIN * 1000 + 100 && !dedos.size && !activos.size;
+      // …y entre una franja de luz y la siguiente la imagen no cambia: no se vuelve a pintar
+      var franja = (((ahora - t0) / 1000 * .16) % 3.2) - .3, luz = franja > -.25 && franja < 1.25;
+      if (!calma || luz) limpio = false;
+      if (calma && !luz) { if (!limpio) { dibujar(ahora); limpio = true; } }
+      else if (!calma || (ahora - ultimo > 31 && !document.documentElement.classList.contains('desplazando'))) dibujar(ahora);
       if (!reducido || (entrada > 0 && ahora - entrada < 400)) raf = requestAnimationFrame(cuadro);
     }
-    function arrancar() { if (activo && !raf && vivo) { ultimo = 0; raf = requestAnimationFrame(cuadro); } }
+    function arrancar() { if (activo && !raf && vivo) { ultimo = 0; limpio = false; raf = requestAnimationFrame(cuadro); } }
 
     const posicion = (e) => { const r = lienzo.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const zona = lienzo.parentElement || lienzo;
@@ -289,7 +296,7 @@
     zona.addEventListener('pointermove', mover, { passive: true });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => zona.addEventListener(n, arriba, { passive: true }));
     let tam = '';
-    const alCambiar = () => { const r = lienzo.getBoundingClientRect(), t2 = Math.round(r.width) + 'x' + Math.round(r.height); if (t2 === tam) return; tam = t2; if (medir()) dibujar(performance.now()); };
+    const alCambiar = () => { const r = lienzo.getBoundingClientRect(), t2 = Math.round(r.width) + 'x' + Math.round(r.height); if (t2 === tam) return; tam = t2; limpio = false; if (medir()) dibujar(performance.now()); };
     window.addEventListener('resize', alCambiar);
     t0 = performance.now();
 
