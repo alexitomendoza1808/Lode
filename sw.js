@@ -1,12 +1,14 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v278';
+const APP = 'lode-app-v279';
 const MEDIOS = 'lode-medios-v1';
-const ARCHIVOS_APP = ['./', './index.html', './entrenador.js', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
+// v279: './' fuera: era la misma página que './index.html' y se bajaba dos veces (la navegación ya responde con './index.html')
+const ARCHIVOS_APP = ['./index.html', './entrenador.js', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
 const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './pie.jpg', './liquida-h.jpg', './logo-lode-o.webp', './logo-letras-o.webp', './mapa-hombre.webp', './mapa-mujer.webp', './assets/3d/mapa_hombre_luz3.webp', './assets/3d/mapa_mujer_luz3.webp', './assets/3d/mapa_hombre_zonas.png', './assets/3d/mapa_mujer_zonas.png', './archivo-ancha.woff2', './montserrat.woff2', './unbounded-800.woff2', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema4-plata.webp', './gema4-oro.webp', './gema4-diamante.webp',
   './metal.webp', './metal-interior.webp', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp',
   './avatar-masc.jpg', './avatar-fem.jpg', './avatar-unisex.jpg',
-  './record-plata.jpg', './record-oro.jpg', './record-diamante.jpg', './record-plata.mp4', './record-oro.mp4', './record-diamante.mp4', './record-plata-hevc.mp4', './record-oro-hevc.mp4', './record-diamante-hevc.mp4'];
+  './record-plata.jpg', './record-oro.jpg', './record-diamante.jpg'];
+// v279: los videos de récord (1,6 MB, en los dos formatos) ya no se bajan al instalar: se guardan la primera vez que salen; mientras, se ve su póster.
 const ES_MEDIO = /\.(mp4|jpg|jpeg|png|webp|mp3|vcf|woff2)(\?|$)/;
 
 self.addEventListener('install', (e) => {
@@ -88,7 +90,7 @@ async function modelo3d(req, evento) {
   return (await c.match(req.url, { ignoreSearch: true })) || Response.error(); // sin conexión: mejor el 3D de la versión anterior que nada
 }
 
-const guardando = new Set(), enMemoria = new Map();
+const enMemoria = new Map();
 // Aviso diario: llega del servidor con el título y la frase ya preparados.
 self.addEventListener('push', (e) => {
   let d = {};
@@ -117,18 +119,22 @@ self.addEventListener('notificationclick', (e) => {
   );
 });
 
+const bajandoVideo = new Map();
 async function videoPorRangos(req, evento) {
   const url = req.url.split('?')[0];
   const c = await caches.open(MEDIOS);
-  const res = await c.match(url);
+  let res = await c.match(url);
   if (!res) {
-    // sin copia: no se hace esperar al video; se sirve directo de internet y se guarda completo en segundo plano
-    if (!guardando.has(url)) {
-      guardando.add(url);
-      const descarga = fetch(url).then((r) => (r.ok ? c.put(url, r) : null)).catch(() => {}).finally(() => guardando.delete(url));
-      if (evento) evento.waitUntil(descarga);
+    // v279: sin copia, se baja UNA vez completo y se responde desde ella. Antes se pedía por trozos a internet y, a la vez, entero
+    // para guardarlo: cada video se bajaba dos veces la primera vez. Los videos tienen póster, así que esperar un momento no se nota.
+    let descarga = bajandoVideo.get(url);
+    if (!descarga) {
+      descarga = fetch(url).then((r) => { if (!r.ok) throw new Error('video ' + r.status); return c.put(url, r); }).finally(() => bajandoVideo.delete(url));
+      bajandoVideo.set(url, descarga);
+      if (evento) evento.waitUntil(descarga.catch(() => {}));
     }
-    return fetch(req);
+    try { await descarga; res = await c.match(url); } catch (err) { /* sin señal o error: directo de internet */ }
+    if (!res) return fetch(req);
   }
   const rango = req.headers.get('range');
   if (!rango) return res;

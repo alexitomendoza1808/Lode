@@ -3126,7 +3126,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     <section class="inicio-hero" aria-label="LODE: registra tus entrenamientos, planifica tu alimentación">
       <!-- Entrada hecha con código (inicio-hero.js): «Lode» en matriz de puntos de luz con órbitas punteadas -->
       <!-- tu animación líquida, girada 180°, detrás del nombre -->
-      <video id="liqVideo" class="video-auto lx-video" aria-hidden="true" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="liquida-h.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
+      <video id="liqVideo" class="video-auto lx-video" aria-hidden="true" muted autoplay playsinline webkit-playsinline loop preload="none" poster="liquida-h.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
       <canvas class="lx-hero" id="heroLx" aria-hidden="true"></canvas>
       <div class="hero-acc">
         <button type="button" class="hero-boton lx-pill blanca" id="btnInicioHoy" aria-label="Comenzar rutina de hoy" hidden>Comenzar rutina de hoy</button>
@@ -3727,7 +3727,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
   <!-- Fondo: vidrio estriado con luz detrás, debajo de las ondas del pie y del contenido. Ver fondo-estrias.js -->
   <canvas id="fondoEstrias" class="fondo-estrias" aria-hidden="true"></canvas>
   <section class="inicio-pie" aria-hidden="true">
-    <video id="pieVideo" class="video-auto" muted autoplay playsinline webkit-playsinline loop preload="auto" poster="pie.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
+    <video id="pieVideo" class="video-auto" muted autoplay playsinline webkit-playsinline loop preload="none" poster="pie.jpg" disableremoteplayback disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
   </section>
 </div>
 
@@ -8420,6 +8420,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (preparando3d || vivo || motor3d || (premotor3d && premotor3d.avatar === archivoAvatar3d()) || !('WebGL2RenderingContext' in window) || (red && (red.saveData || /2g/.test(red.effectiveType || '')))) return;
     preparando3d = true;
     try {
+      // v279: en la primera apertura, primero termina de guardarse la app (para usarla sin internet) y después se baja el 3D, no las dos cosas a la vez
+      if ('serviceWorker' in navigator && !navigator.serviceWorker.controller) { await Promise.race([navigator.serviceWorker.ready, esperar(20000)]); await esperar(2500); }
       await guardar3d([archivoMotor3d(), ...archivosAvatar3d()], true);
       await inicioQuieto();
       await montarPremotor3d();
@@ -11405,16 +11407,29 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 
   /* Video de abajo: solo se reproduce cuando está a la vista */
   const pieV = $('pieVideo'), liqV = $('liqVideo');
-  [[pieV, 'pie'], [liqV, 'liquida-h']].forEach(([v, base]) => {
-    v.src = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? base + '-hevc.mp4' : base + '.mp4';
+  // v279: los dos videos (unos 2,7 MB) se piden solo cuando están cerca de verse; hasta entonces se ve su póster.
+  // Antes se bajaban completos al abrir la app aunque nunca se bajara hasta ellos.
+  const cargarVideo = (v, base) => {
+    if (v._cargado) return; v._cargado = true;
     v.addEventListener('error', () => { if (v.src.indexOf('hevc') > -1) v.src = base + '.mp4'; }, { once: true });
-  });
+    v.preload = 'auto';
+    v.src = v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"') ? base + '-hevc.mp4' : base + '.mp4';
+  };
+  const VIDEOS_PIE = [[pieV, 'pie'], [liqV, 'liquida-h']];
+  if ('IntersectionObserver' in window) {
+    const ioPie = new IntersectionObserver((en) => en.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const par = VIDEOS_PIE.find(([v]) => v === e.target); if (par) cargarVideo(par[0], par[1]);
+      ioPie.unobserve(e.target);
+    }), { rootMargin: '400px 0px' });
+    VIDEOS_PIE.forEach(([v]) => ioPie.observe(v));
+  } else VIDEOS_PIE.forEach(([v, base]) => cargarVideo(v, base));
   // el navegador lo reproduce cuando está a la vista y lo pausa fuera de ella (o en otras pestañas)
   function pieActualizar() {
     [pieV, liqV].forEach((v) => {
       // v273: solo lo que está a la vista (lo dice el vigía de pulido.js); antes seguían corriendo en otras pestañas y se medía la página en cada desplazamiento
       if (document.hidden || v._lejos || (v !== pieV && $('vistaInicio').hidden)) { if (!v.paused) v.pause(); return; }
-      if (v.paused) { const q = v.play(); if (q && q.catch) q.catch(() => {}); }
+      if (v.paused && v._cargado) { const q = v.play(); if (q && q.catch) q.catch(() => {}); }
     });
   }
   ['touchstart', 'pointerdown', 'touchmove'].forEach((t) => document.addEventListener(t, () => {
@@ -12103,7 +12118,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v278'; // igual que APP en sw.js
+  const VERSION_APP = 'v279'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
