@@ -118,7 +118,7 @@ function nuevoCodigo() {
   const c = [...b].map((x) => A[x % A.length]).join('');
   return c.match(/.{4}/g).join('-');
 }
-const INVISIBLES = /[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0<>]/g; // v276: también los invisibles y los que voltean el texto
+const INVISIBLES = /[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u206f\u3164\ufeff\uffa0<>]/g; // v276: también los invisibles y los que voltean el texto (se conservan el unión de emojis U+200D y los selectores de variante, para no romper emojis)
 const texto = (v, max) => (typeof v === 'string' ? v.replace(INVISIBLES, '').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const entero = (v, min, max) => (Number.isFinite(+v) ? Math.max(min, Math.min(max, Math.round(+v))) : min);
 function limpiarDatos(d) {
