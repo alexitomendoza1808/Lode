@@ -118,7 +118,8 @@ function nuevoCodigo() {
   const c = [...b].map((x) => A[x % A.length]).join('');
   return c.match(/.{4}/g).join('-');
 }
-const texto = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+const INVISIBLES = /[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0<>]/g; // v276: también los invisibles y los que voltean el texto
+const texto = (v, max) => (typeof v === 'string' ? v.replace(INVISIBLES, '').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const entero = (v, min, max) => (Number.isFinite(+v) ? Math.max(min, Math.min(max, Math.round(+v))) : min);
 function limpiarDatos(d) {
   d = d && typeof d === 'object' ? d : {};
@@ -208,7 +209,7 @@ async function leerMedio(env, u, tipo) { // { mime, ts, bytes } o null
 }
 function binario(req, mime, bytes, ts) {
   const h = cors(req);
-  h['Content-Type'] = mime; h['Cache-Control'] = 'public, max-age=600'; h['Access-Control-Allow-Origin'] = '*'; h['Cross-Origin-Resource-Policy'] = 'cross-origin';
+  h['Content-Type'] = mime; h['Cache-Control'] = 'public, max-age=600'; h['Access-Control-Allow-Origin'] = '*'; h['Cross-Origin-Resource-Policy'] = 'cross-origin'; h['X-Content-Type-Options'] = 'nosniff';
   if (ts) h.ETag = '"' + ts + '"';
   return new Response(bytes, { status: 200, headers: h });
 }
@@ -307,7 +308,7 @@ async function rutaPerfil(req, env, ruta) {
     if (!USUARIO_RE.test(u)) return resp(req, { error: 'no existe' }, 404);
     const yo = req.headers.get('Authorization') ? await dueño(req, env) : null;
     const moderador = !!yo && yo.usuario === CREADOR; // el creador puede abrir perfiles ocultos para revisarlos
-    const p = await env.DB.prepare('SELECT * FROM perfiles WHERE usuario = ?' + (moderador ? '' : ' AND publico = 1 AND oculto = 0')).bind(u).first();
+    const p = await env.DB.prepare('SELECT * FROM perfiles WHERE usuario = ? AND publico = 1' + (moderador ? '' : ' AND oculto = 0')).bind(u).first(); // v276: el creador ve los ocultos para revisarlos, nunca los privados
     if (!p) return resp(req, { error: 'no existe o es privado' }, 404);
     const perfil = publicoDe(p, true);
     if (moderador) { perfil.oculto = !!p.oculto; perfil.publico = !!p.publico; }
@@ -385,7 +386,7 @@ async function rutaPerfil(req, env, ruta) {
     const buf = new Uint8Array(await req.arrayBuffer());
     if (!buf.length) { await env.DB.prepare('DELETE FROM medios WHERE usuario = ? AND tipo = ?').bind(yo.usuario, tipo).run(); return resp(req, { ok: true, ts: 0 }); }
     const mime = (req.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-    if (buf.length > cfg.max) return resp(req, { error: 'demasiado grande' }, 413);
+    if (buf.length > cfg.max) return resp(req, { error: 'demasiado grande' }, 413); // también sin Content-Length
     if (!cfg.tipos.test(mime)) return resp(req, { error: 'formato no válido' }, 400);
     const ts = Date.now();
     await env.DB.prepare('INSERT INTO medios (usuario, tipo, mime, datos, ts) VALUES (?, ?, ?, ?, ?) ON CONFLICT(usuario, tipo) DO UPDATE SET mime = excluded.mime, datos = excluded.datos, ts = excluded.ts').bind(yo.usuario, tipo, mime, buf, ts).run();
@@ -394,7 +395,8 @@ async function rutaPerfil(req, env, ruta) {
   if (req.method === 'GET' && ruta === '/perfil/moderar') {
     // solo el creador: perfiles con reportes pendientes y perfiles ocultos
     const p = await dueño(req, env);
-    if (!p || p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+    const no = await sinClaveCreador(req, env, p);
+    if (no) return no;
     const { results } = await env.DB.prepare('SELECT p.usuario, p.nombre, p.mini, p.oculto, p.publico, COUNT(r.quien) AS n, MAX(r.ts) AS ult, GROUP_CONCAT(r.motivo, \'|\') AS motivos ' +
       'FROM perfiles p LEFT JOIN reportes r ON r.usuario = p.usuario GROUP BY p.usuario HAVING n > 0 OR p.oculto = 1 ORDER BY (n > 0) DESC, ult DESC LIMIT 100').all();
     return resp(req, { ok: true, perfiles: results.map((x) => {
@@ -404,9 +406,10 @@ async function rutaPerfil(req, env, ruta) {
     }) });
   }
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
-  if ((+req.headers.get('Content-Length') || 0) > (ruta === '/perfil/datos' ? CUENTA_MAX + 200 : 360000)) return resp(req, { error: 'demasiado grande' }, 413);
+  const maxCuerpo = ruta === '/perfil/datos' || ruta === '/perfil/codigo' ? CUENTA_MAX + 400 : 360000;
+  if ((+req.headers.get('Content-Length') || 0) > maxCuerpo) return resp(req, { error: 'demasiado grande' }, 413);
   let d;
-  try { d = await req.json(); } catch (e) { return resp(req, { error: 'json' }, 400); }
+  try { const t = await req.text(); if (t.length > maxCuerpo) return resp(req, { error: 'demasiado grande' }, 413); d = JSON.parse(t); } catch (e) { return resp(req, { error: 'json' }, 400); }
   d = d || {};
   if (ruta === '/perfil/crear') {
     const u = String(d.usuario || '').toLowerCase().trim().replace(/^@/, '');
@@ -433,7 +436,8 @@ async function rutaPerfil(req, env, ruta) {
   }
   if (ruta === '/perfil/moderar') {
     // solo el creador: ocultar, restaurar o descartar los reportes de un perfil (las tres cierran sus reportes)
-    if (p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+    const no = await sinClaveCreador(req, env, p);
+    if (no) return no;
     const u = String(d.usuario || '').toLowerCase();
     if (!USUARIO_RE.test(u) || !['ocultar', 'restaurar', 'descartar'].includes(d.accion)) return resp(req, { error: 'datos' }, 400);
     const ops = [env.DB.prepare('DELETE FROM reportes WHERE usuario = ?').bind(u)];
@@ -447,9 +451,12 @@ async function rutaPerfil(req, env, ruta) {
     if (GROSERIAS.test(nombre)) return resp(req, { error: 'Ese nombre no está permitido.' }, 400);
     if (!fotoValida(d.foto || '', 90000) || !fotoValida(d.mini || '', 12000)) return resp(req, { error: 'foto no válida' }, 400);
     if (d.portada !== undefined && !fotoValida(d.portada || '', 200000)) return resp(req, { error: 'foto de portada no válida' }, 400);
-    const datos = limpiarDatos(d.datos);
+    // v276: un perfil privado solo guarda su nombre y su foto pequeña (para su gimnasio y sus avisos); nada de foto grande, portada ni cifras
+    const privado = d.publico === false;
+    const datos = privado ? limpiarDatos({}) : limpiarDatos(d.datos);
+    const portada = privado ? '' : d.portada === undefined ? null : (d.portada || '');
     await env.DB.prepare('UPDATE perfiles SET nombre = ?, foto = ?, mini = ?, datos = ?, puntos = ?, publico = ?, actualizado = ?, portada = COALESCE(?, portada) WHERE usuario = ?')
-      .bind(nombre, d.foto || '', d.mini || '', JSON.stringify(datos), datos.puntos, d.publico === false ? 0 : 1, Date.now(), d.portada === undefined ? null : (d.portada || ''), p.usuario).run();
+      .bind(nombre, privado ? '' : (d.foto || ''), d.mini || '', JSON.stringify(datos), datos.puntos, privado ? 0 : 1, Date.now(), portada, p.usuario).run();
     await enlazarPush(env, p.usuario, d.push);
     return resp(req, { ok: true, usuario: p.usuario, oculto: !!p.oculto });
   }
@@ -463,6 +470,31 @@ async function rutaPerfil(req, env, ruta) {
       : env.DB.prepare('UPDATE cuentas SET v = v + 1, datos = ?, ts = ? WHERE usuario = ? AND v = ?').bind(d.datos, Date.now(), p.usuario, d.base);
     if ((await st.run()).meta.changes) return resp(req, { ok: true, v: d.base + 1 });
     return resp(req, Object.assign({ error: 'Hay cambios más nuevos en tu cuenta.', choque: true, usuario: p.usuario }, await cuentaLeer(env, p.usuario)), 409);
+  }
+  if (ruta === '/perfil/codigo') {
+    // v276 · cambiar el código: el anterior deja de servir al momento, en todos los dispositivos. Si la cuenta tiene datos
+    // en varios dispositivos, llegan ya cifrados con el código nuevo y se guardan a la vez que él (o no se cambia nada).
+    if (!await limite(env, 'k|' + p.usuario, 5, 86400000)) return resp(req, { error: 'Ya cambiaste tu código varias veces hoy. Intenta mañana.' }, 429);
+    const nuevo = limpiaCodigo(d.nuevo);
+    if (!/^[A-HJ-NP-Z2-9]{20}$/.test(nuevo)) return resp(req, { error: 'código nuevo no válido' }, 400);
+    const hNuevo = await sha(nuevo);
+    if (hNuevo === p.token) return resp(req, { error: 'Es el mismo código.' }, 400);
+    await cuentasTabla(env);
+    const cta = await env.DB.prepare('SELECT v FROM cuentas WHERE usuario = ?').bind(p.usuario).first();
+    if (cta) {
+      if (typeof d.datos !== 'string' || !d.datos || d.datos.length > CUENTA_MAX || !/^[A-Za-z0-9+/]+=*$/.test(d.datos) || !Number.isInteger(d.base)) return resp(req, { error: 'Faltan los datos de tu cuenta cifrados con el código nuevo.', cuenta: true }, 400);
+      if (d.base !== cta.v) return resp(req, Object.assign({ error: 'Hay cambios más nuevos en tu cuenta.', choque: true, usuario: p.usuario }, await cuentaLeer(env, p.usuario)), 409);
+      // en un solo lote (todo o nada): el código cambia solo si la cuenta sigue en esa versión, y la cuenta solo si el código ya cambió
+      const [rT, rC] = await env.DB.batch([
+        env.DB.prepare('UPDATE perfiles SET token = ? WHERE usuario = ? AND token = ? AND (SELECT v FROM cuentas WHERE usuario = ?) = ?').bind(hNuevo, p.usuario, p.token, p.usuario, d.base),
+        env.DB.prepare('UPDATE cuentas SET v = v + 1, datos = ?, ts = ? WHERE usuario = ? AND v = ? AND (SELECT token FROM perfiles WHERE usuario = ?) = ?').bind(d.datos, Date.now(), p.usuario, d.base, p.usuario, hNuevo)
+      ]);
+      if (!rT.meta.changes || !rC.meta.changes) return resp(req, Object.assign({ error: 'Hay cambios más nuevos en tu cuenta.', choque: true, usuario: p.usuario }, await cuentaLeer(env, p.usuario)), 409);
+      return resp(req, { ok: true, usuario: p.usuario, v: d.base + 1 });
+    }
+    const r = await env.DB.prepare('UPDATE perfiles SET token = ? WHERE usuario = ? AND token = ?').bind(hNuevo, p.usuario, p.token).run();
+    if (!r.meta.changes) return resp(req, { error: 'No se pudo cambiar el código. Inténtalo de nuevo.' }, 409);
+    return resp(req, { ok: true, usuario: p.usuario, v: 0 });
   }
   if (ruta === '/perfil/push') {
     if (!await limite(env, 'p|' + p.usuario, 30, 3600000)) return resp(req, { error: 'espera un poco' }, 429);
@@ -601,6 +633,13 @@ async function claveCreadorValida(req, env) {
   for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return dif === 0;
 }
+// v276 · Lo que cambia la app de todos (moderar, catálogo) pide el perfil del creador Y la clave del panel, no solo el código.
+async function sinClaveCreador(req, env, p) {
+  if (p && p.usuario === CREADOR && await claveCreadorValida(req, env)) return null;
+  if (!(await limite(env, 'adm|' + await ipHash(req), 10, 3600000))) return resp(req, { error: 'Demasiados intentos. Espera una hora.' }, 429);
+  if (!p || p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+  return resp(req, { error: 'Clave del panel incorrecta.', clave: true }, 403);
+}
 async function usoResumen(req, env) {
   const p = await dueño(req, env);
   const okClave = p && p.usuario === CREADOR && await claveCreadorValida(req, env);
@@ -645,9 +684,10 @@ function limpiarCatalogo(d) {
 }
 async function configGuardar(req, env) {
   const p = await dueño(req, env);
-  if (!p || p.usuario !== CREADOR) return resp(req, { error: 'solo el creador' }, 403);
+  const no = await sinClaveCreador(req, env, p);
+  if (no) return no;
   let d;
-  try { d = await req.json(); } catch (e) { return resp(req, { error: 'json' }, 400); }
+  try { const t = await req.text(); if (t.length > 120000) return resp(req, { error: 'demasiado grande' }, 413); d = JSON.parse(t); } catch (e) { return resp(req, { error: 'json' }, 400); }
   if (d && d.catalogo !== undefined) {
     const cat = limpiarCatalogo(d.catalogo);
     if (!cat) return resp(req, { error: 'catalogo' }, 400);
@@ -711,7 +751,7 @@ async function rutaGym(req, env, ruta) {
 
   /* --- cualquier usuario --- */
   if (get && ruta === '/gym/mio') {
-    const m = await DB.prepare('SELECT m.gym, m.desde, m.ts, g.nombre FROM gym_miembros m JOIN gimnasios g ON g.id = m.gym WHERE m.usuario = ?').bind(yo).first();
+    const m = await DB.prepare('SELECT m.gym, m.desde, m.ts, m.nota, g.nombre FROM gym_miembros m JOIN gimnasios g ON g.id = m.gym WHERE m.usuario = ?').bind(yo).first(); // v276: con los apuntes del equipo
     const { results } = await DB.prepare('SELECT g.id, g.nombre, e.rol FROM gym_equipo e JOIN gimnasios g ON g.id = e.gym WHERE e.usuario = ? ORDER BY g.nombre').bind(yo).all();
     return resp(req, { ok: true, miembro: m || null, equipo: results });
   }
@@ -795,6 +835,7 @@ async function rutaGym(req, env, ruta) {
   if (!get && ruta === '/gym/equipo') {
     if (d.quitar) {
       if (u === yo) return no('No puedes quitarte a ti.');
+      if (await gymRol(env, g, u) === 'dueño') return no('A un dueño solo lo quita quien administra LODE.', 403); // v276
       await DB.prepare('DELETE FROM gym_equipo WHERE gym = ? AND usuario = ?').bind(g, u).run();
       return resp(req, { ok: true });
     }
@@ -827,7 +868,7 @@ async function peticion(req, env) {
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
   if ((+req.headers.get('Content-Length') || 0) > 20000) return resp(req, { error: 'demasiado grande' }, 413);
   let d;
-  try { d = await req.json(); } catch (e) { return resp(req, { error: 'json' }, 400); }
+  try { const t = await req.text(); if (t.length > 20000) return resp(req, { error: 'demasiado grande' }, 413); d = JSON.parse(t); } catch (e) { return resp(req, { error: 'json' }, 400); }
   const sub = d && d.sub;
   const endpoint = sub && sub.endpoint;
   if (!endpointValido(endpoint)) return resp(req, { error: 'suscripción no válida' }, 400);

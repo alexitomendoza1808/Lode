@@ -11880,21 +11880,21 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (sincronizando) return sincronizando;
     sincronizando = (async () => {
       try {
-        try { await repararPortada(); } catch (e) { /* si el fondo aún no se puede leer, se reintenta luego */ }
-        const foto = await fotoNitida(fotoPerfil(), 420, 86000), mini = await fotoNitida(fotoPerfil(), 144, 11500); // v223: más nítidas (límites del servidor: 90 000 y 12 000)
+        const privado = pp.publico === false; // v276: privado = solo nombre y foto pequeña (para su gimnasio); sin foto grande, portada ni cifras
+        if (!privado) { try { await repararPortada(); } catch (e) { /* si el fondo aún no se puede leer, se reintenta luego */ } }
+        const foto = privado ? '' : await fotoNitida(fotoPerfil(), 420, 86000), mini = await fotoNitida(fotoPerfil(), 144, 11500); // v223: más nítidas (límites del servidor: 90 000 y 12 000)
         const push = await pushActual();
-        const cuerpo = { nombre: usuario.nombre || '', foto, mini, publico: pp.publico !== false, datos: datosPublicos(), push };
-        const conPortada = !!pp.portadaPend;
+        const cuerpo = { nombre: usuario.nombre || '', foto, mini, publico: !privado, datos: privado ? {} : datosPublicos(), push };
+        const conPortada = !privado && !!pp.portadaPend;
         if (conPortada) cuerpo.portada = pp.portada || '';
         const r = await apiPerfil('/perfil/guardar', { codigo: pp.codigo, body: cuerpo });
         if (conPortada) delete pp.portadaPend;
         pp.sync = Date.now(); pp.oculto = !!r.oculto; guardarPP();
         enviarGym();
-        subirFotoGrande();
-        subirMediosLux();
+        if (!privado) { subirFotoGrande(); subirMediosLux(); }
         if (!silencioso) estadoPP('Perfil actualizado ✓', 'ok');
       } catch (e) {
-        if (/código no válido/.test(e.message)) { estadoPP('Este perfil ya no existe en el servidor. Puedes crear uno nuevo.', 'mal'); pp = null; guardarPP(); pintarPerfilPublico(); }
+        if (/código no válido/.test(e.message)) { estadoPP('Tu código ya no sirve: se cambió desde otro dispositivo o se borró el perfil. Si lo cambiaste, entra otra vez con @usuario y el código nuevo.', 'mal'); pp = null; guardarPP(); pintarPerfilPublico(); } // v276
         else if (!silencioso) estadoPP(e.message, 'mal');
       } finally { sincronizando = null; if ($('vistaPerfil') && !$('vistaPerfil').hidden) pintarPerfilPublico(); }
     })();
@@ -12068,7 +12068,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v275'; // igual que APP en sw.js
+  const VERSION_APP = 'v276'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -12385,9 +12385,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     AC.publicando = true; AC.error = ''; pintarEstadoPub();
     try {
       let r;
-      try { r = await fetch(PERFIL_API + '/config', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pp.codigo }, body: JSON.stringify({ catalogo: edicionLimpia(pend) }) }); }
+      if (!claveAdm()) throw new Error('escribe la clave del panel en Administrador'); // v276: el servidor la pide para cambiar el catálogo de todos
+      try { r = await fetch(PERFIL_API + '/config', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pp.codigo, 'X-Clave-Creador': claveAdm() }, body: JSON.stringify({ catalogo: edicionLimpia(pend) }) }); }
       catch (e) { throw new Error('sin conexión'); }
       const d = await r.json().catch(() => ({}));
+      if (r.status === 403 && d.clave) throw new Error('la clave del panel no es correcta: escríbela otra vez en Administrador');
       if (r.ok && d.ok && d.catalogo && Object.keys(edicionLimpia(pend).renombrar).length && !d.catalogo.renombrar) throw new Error('falta actualizar el servidor para los cambios de nombre');
       if (!r.ok || !d.ok || !d.catalogo) throw new Error(r.status === 404 || (r.status === 400 && d.error === 'publico3d') ? 'falta actualizar el servidor' : r.status === 403 ? 'el servidor no reconoce tu perfil de creador' : (d.error || 'error ' + r.status));
       escribir(K_CAT_GLOBAL, edicionLimpia(d.catalogo));
@@ -12921,7 +12923,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       e.preventDefault();
       const v = inp.value.trim(); if (!v) return;
       try { localStorage.setItem(K_CLAVE_ADM, v); } catch (err) { /* nada */ }
-      cargarAdmin();
+      cargarAdmin(); cargarMod();
+      if (leer(K_CAT_ADMIN, null)) publicarCatalogo(); // lo que quedó pendiente por falta de la clave
     });
     cuerpo.append(f); inp.focus();
   }
@@ -13047,8 +13050,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   async function cargarMod() {
     const caja = $('admMod');
     caja.textContent = ''; caja.append(el('h4', 'Reportes'), el('p', 'Cargando…', 'adm-sub'));
+    if (!claveAdm()) { caja.lastChild.textContent = 'Escribe la clave del panel (abajo) para ver los reportes.'; return; } // v276
     let r;
-    try { r = await apiPerfil('/perfil/moderar', { codigo: pp.codigo }); }
+    try { r = await apiPerfil('/perfil/moderar', { codigo: pp.codigo, headers: { 'X-Clave-Creador': claveAdm() } }); }
     catch (e) { caja.lastChild.textContent = e.message; return; }
     pintarMod(r.perfiles || []);
   }
@@ -13076,7 +13080,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const accion = async (a, pregunta) => {
         if (pregunta && !await confirmar(pregunta, a === 'ocultar' ? 'Ocultar' : 'Aceptar')) return;
         acc.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-        try { await apiPerfil('/perfil/moderar', { codigo: pp.codigo, body: { usuario: x.usuario, accion: a } }); aviso(a === 'ocultar' ? '@' + x.usuario + ' quedó oculto.' : a === 'restaurar' ? '@' + x.usuario + ' vuelve a ser visible.' : 'Reportes descartados.'); }
+        try { await apiPerfil('/perfil/moderar', { codigo: pp.codigo, body: { usuario: x.usuario, accion: a }, headers: { 'X-Clave-Creador': claveAdm() } }); aviso(a === 'ocultar' ? '@' + x.usuario + ' quedó oculto.' : a === 'restaurar' ? '@' + x.usuario + ' vuelve a ser visible.' : 'Reportes descartados.'); }
         catch (e) { aviso(e.message); }
         cargarMod();
       };
@@ -13328,7 +13332,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     c.append(el('p', pp.sync ? 'Se actualiza solo al terminar cada entreno · última vez ' + hace(pp.sync) + '.' : 'Aún sin publicar.', 'nota'));
     const sw = el('div', null, 'pp-sws');
     sw.append(
-      interruptor('Perfil visible para otros', pp.publico !== false, (v) => { pp.publico = v; guardarPP(); sincronizarPerfil(); pintarPerfilPublico(); }),
+      interruptor('Perfil visible para otros', pp.publico !== false, (v) => { pp.publico = v; if (v && pp.portada) pp.portadaPend = true; guardarPP(); sincronizarPerfil(); pintarPerfilPublico(); }), // v276: al volver a público se sube otra vez la portada
       interruptor('Mostrar mi mapa corporal', pp.mapa !== false, (v) => { pp.mapa = v; guardarPP(); sincronizarPerfil(); }),
       interruptor('Mostrar mis mejores marcas', pp.records !== false, (v) => { pp.records = v; guardarPP(); sincronizarPerfil(); }),
       interruptor('Usar mi cuenta en otros dispositivos', !!pp.multi, ponerMulti)
@@ -13378,7 +13382,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const cc = el('code', pp.codigo, 'pp-codigo');
     const bc = el('button', 'Copiar', 'btn-sec'); bc.type = 'button';
     bc.addEventListener('click', async () => { try { await navigator.clipboard.writeText(pp.codigo); bc.textContent = 'Copiado ✓'; } catch (e) { bc.textContent = 'Cópialo a mano'; } });
-    cod.append(cc, bc, formLlavero(pp.usuario, pp.codigo));
+    const bCam = el('button', 'Cambiar mi código', 'btn-sec'); bCam.type = 'button'; // v276
+    bCam.addEventListener('click', () => cambiarCodigo(bCam));
+    cod.append(cc, bc, formLlavero(pp.usuario, pp.codigo), el('p', 'Si alguien vio tu código o lo compartiste por error, cámbialo: el de ahora deja de servir al momento en todos lados.', 'nota'), bCam);
     c.append(cod);
     const bBor = el('button', 'Eliminar mi perfil público', 'btn-borrar peq'); bBor.type = 'button';
     bBor.addEventListener('click', async () => {
@@ -13387,6 +13393,44 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       catch (e) { estadoPP(e.message, 'mal'); }
     });
     c.append(bBor);
+  }
+
+  /* v276 · Cambiar el código de recuperación. El nuevo se crea aquí (20 letras y números al azar) para cifrar con él los datos de
+     la cuenta antes de enviarlo; el servidor cambia el código y la cuenta a la vez, o nada. El anterior deja de servir en todos lados. */
+  let cambiandoCodigo = false;
+  async function cambiarCodigo(boton) {
+    if (!pp || pp.espera || cambiandoCodigo) return;
+    if (vivo) { aviso('Termina el entreno en curso y vuelve a intentarlo.'); return; }
+    if (!await confirmar('¿Cambiar tu código de recuperación? El de ahora deja de servir al momento' + (pp.multi ? ' y tus otros dispositivos tendrán que entrar con el nuevo' : '') + '. Después guarda el nuevo en tus contraseñas.', 'Cambiar código')) return;
+    cambiandoCodigo = true; if (boton) boton.disabled = true;
+    estadoPP('Cambiando tu código…');
+    try {
+      const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const nuevo = [...crypto.getRandomValues(new Uint8Array(20))].map((x) => A[x % 32]).join('').match(/.{4}/g).join('-');
+      const viejo = pp.codigo, body = { nuevo };
+      let todo = null;
+      if (pp.multi) {
+        if (!await ctaSincronizar()) throw new Error('Antes, tu cuenta tiene que quedar al día. ' + (CTA.error || 'Revisa tu internet e inténtalo de nuevo.'));
+        const base = leer(K_CTA, null);
+        todo = ctaAplanar();
+        body.base = base && base.u === huella(viejo) ? base.v : 0;
+        body.datos = await ctaCifrar(todo, ctaLlaveDeCodigo(nuevo));
+      }
+      let r;
+      try { r = await apiPerfil('/perfil/codigo', { codigo: viejo, body }); }
+      catch (e) {
+        if (/^ruta$/.test(e.message)) throw new Error('Falta actualizar el servidor para poder cambiar el código.');
+        if (e.datos && e.datos.cuenta) throw new Error('Tu cuenta tiene una copia en la nube: enciende «Usar mi cuenta en otros dispositivos» y vuelve a intentarlo.');
+        if (e.datos && e.datos.choque) { ctaPronto(300); throw new Error('Hubo cambios desde otro dispositivo. Espera unos segundos y vuelve a intentarlo.'); }
+        throw e;
+      }
+      if (!pp || pp.codigo !== viejo) return;
+      pp.codigo = nuevo; pp.verCodigo = true; guardarPP();
+      if (todo && r.v) escribir(K_CTA, { u: huella(nuevo), v: r.v, h: ctaHuellas(todo) });
+      pintarPerfilPublico();
+      estadoPP('Listo: tu código nuevo ya está abajo. Guárdalo en tus contraseñas; el anterior ya no sirve.', 'ok');
+    } catch (e) { estadoPP(e.message, 'mal'); }
+    finally { cambiandoCodigo = false; if (boton) boton.disabled = false; }
   }
 
   /* --- Buscar atletas y ver perfiles --- */
@@ -14842,10 +14886,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return ctaLlaveP;
   }
   const ctaFlujo = async (bytes, tr) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(tr)).arrayBuffer());
-  async function ctaCifrar(m) {
+  function ctaLlaveDeCodigo(cod) { // v276: la llave de un código que todavía no es el de pp (al cambiarlo)
+    const c = String(cod).replace(/[^A-Z0-9]/gi, '').toUpperCase(), en = new TextEncoder();
+    return crypto.subtle.importKey('raw', en.encode(c), 'HKDF', false, ['deriveKey']).then((k) =>
+      crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: en.encode('lode-cuenta'), info: en.encode('datos-v1') }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
+  }
+  async function ctaCifrar(m, llave) {
     let b = new TextEncoder().encode(JSON.stringify([...m])), marca = 0;
     if (window.CompressionStream) { b = await ctaFlujo(b, new CompressionStream('gzip')); marca = 1; }
-    const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await ctaLlave(), b));
+    const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await (llave || ctaLlave()), b));
     const t = new Uint8Array(13 + c.length); t[0] = marca; t.set(iv, 1); t.set(c, 13);
     let s = ''; for (let i = 0; i < t.length; i += 32768) s += String.fromCharCode.apply(null, t.subarray(i, i + 32768));
     return btoa(s);
