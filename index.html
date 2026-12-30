@@ -13186,13 +13186,23 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     } catch (e) { /* nada */ }
   }
   /* --- Lode Premium (en prueba): solo el creador lo ve aquí. Quién es premium lo decide el servidor, nunca este teléfono. --- */
+  let premiumVuelta = (() => { // ?premium=listo o ?premium=cancelado al volver de Stripe: se lee y se quita de la dirección
+    try { const q = new URLSearchParams(location.search), v = q.get('premium'); if (v) { q.delete('premium'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } return v; } catch (e) { return null; }
+  })();
   async function cargarPremium() {
     const caja = $('admPremium'); if (!caja) return;
     caja.textContent = ''; caja.append(el('h4', 'Lode Premium (prueba)'), el('p', 'Cargando…', 'adm-sub'));
     if (!esCreador()) { caja.hidden = true; return; }
     let e;
-    try { e = await apiPerfil('/premium/estado', { codigo: pp.codigo }); }
-    catch (err) { caja.lastChild.textContent = err.message; return; }
+    // al volver de pagar, el aviso de Stripe puede tardar unos segundos: se pregunta otra vez, hasta 5 veces
+    for (let i = 0; i < (premiumVuelta === 'listo' ? 5 : 1); i++) {
+      try { e = await apiPerfil('/premium/estado', { codigo: pp.codigo }); }
+      catch (err) { caja.lastChild.textContent = err.message; return; }
+      if (e.premium || premiumVuelta !== 'listo') break;
+      caja.lastChild.textContent = 'Confirmando tu pago…';
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    premiumVuelta = null;
     const txt = e.premium ? 'Tienes Premium hasta el ' + new Date(e.hasta).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) + '.'
       : e.estado === 'ninguno' ? 'No tienes Premium.' : 'Sin Premium (estado en Stripe: ' + e.estado + ').';
     caja.lastChild.textContent = txt + (e.prueba ? ' Modo de prueba: no se cobra dinero real.' : '') + (e.pagos ? '' : ' Los pagos aún no están conectados en el servidor.');
@@ -13200,7 +13210,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const fila = el('div', null, 'acciones');
     const ir = async (b, ruta, cuerpo) => {
       b.disabled = true;
-      try { const r = await apiPerfil(ruta, { codigo: pp.codigo, body: cuerpo || {} }); if (r.url && /^https:\/\/(checkout|billing)\.stripe\.com\//.test(r.url)) location.href = r.url; }
+      try { const r = await apiPerfil(ruta, { codigo: pp.codigo, body: cuerpo || {} }); if (r.url && /^https:\/\/(checkout|billing)\.stripe\.com\//.test(r.url)) { location.href = r.url; return; } caja.append(el('p', 'No se pudo abrir la página de pago. Inténtalo de nuevo.', 'nota')); b.disabled = false; }
       catch (err) { caja.append(el('p', err.message, 'nota')); b.disabled = false; }
     };
     if (!e.premium) {

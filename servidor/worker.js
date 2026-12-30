@@ -567,13 +567,12 @@ async function rutaPerfil(req, env, ruta) {
     await gymTablas(env);
     await env.DB.batch([env.DB.prepare('UPDATE OR REPLACE gym_miembros SET usuario = ? WHERE usuario = ?').bind(u, v), env.DB.prepare('UPDATE OR REPLACE gym_equipo SET usuario = ? WHERE usuario = ?').bind(u, v)]);
     await premiumTablas(env);
-    await env.DB.prepare('UPDATE OR REPLACE premium SET usuario = ? WHERE usuario = ?').bind(u, v).run(); // Stripe guarda el usuario viejo en metadata: se busca por sub
+    await env.DB.prepare('UPDATE OR IGNORE premium_cuentas SET usuario = ? WHERE usuario = ?').bind(u, v).run(); // Stripe solo conoce el uid, que no cambia
     return resp(req, { ok: true, usuario: u });
   }
   if (ruta === '/perfil/borrar') {
-    await premiumTablas(env);
-    const pm = await env.DB.prepare('SELECT * FROM premium WHERE usuario = ?').bind(p.usuario).first();
-    if (pm && ESTADOS_PREMIUM.has(pm.estado)) return resp(req, { error: 'Primero cancela Lode Premium (Perfil → Premium → Administrar). Si no, se te seguiría cobrando.' }, 409);
+    const pmError = await premiumAntesDeBorrar(env, p.usuario);
+    if (pmError) return resp(req, { error: pmError }, 409);
     await env.DB.prepare('DELETE FROM perfiles WHERE usuario = ?').bind(p.usuario).run();
     const v = p.usuario;
     await env.DB.batch([
@@ -589,7 +588,6 @@ async function rutaPerfil(req, env, ruta) {
     await env.DB.prepare('DELETE FROM cuentas WHERE usuario = ?').bind(v).run();
     await gymTablas(env);
     await env.DB.batch([env.DB.prepare('DELETE FROM gym_miembros WHERE usuario = ?').bind(v), env.DB.prepare('DELETE FROM gym_equipo WHERE usuario = ?').bind(v)]);
-    await env.DB.prepare('DELETE FROM premium WHERE usuario = ?').bind(v).run();
     return resp(req, { ok: true });
   }
   return resp(req, { error: 'ruta' }, 404);
@@ -857,25 +855,42 @@ async function rutaGym(req, env, ruta) {
 
 /* ---------- HTTP ---------- */
 /* ---------- Lode Premium (en prueba, sin publicar) ----------
-   El teléfono NUNCA decide quién es premium: solo lo decide este servidor, con los avisos firmados de Stripe.
-   Secretos (no están en este archivo): STRIPE_SECRETA (sk_test_… mientras no se active PAGOS_EN_VIVO=1),
-   STRIPE_FIRMA (whsec_… del webhook). Variables: STRIPE_PRECIO_MES y STRIPE_PRECIO_ANUAL (price_…). */
-const PREMIUM_GRACIA = 3 * 86400000; // si un cobro falla, Stripe reintenta: 3 días de margen antes de quitar premium
-const ESTADOS_PREMIUM = new Set(['active', 'trialing', 'past_due']);
+   El teléfono NUNCA decide quién es premium: solo lo decide este servidor, con los avisos firmados de Stripe,
+   y siempre pidiendo a Stripe el estado real de la suscripción.
+   A Stripe no se le da el @usuario (cambia), sino un id al azar (premium_cuentas.uid) que sigue al perfil y se borra con él:
+   así nadie hereda la suscripción de otro por tomar su nombre viejo.
+   Secretos (no están en este archivo): STRIPE_SECRETA (solo sk_test_… mientras no se active PAGOS_EN_VIVO=1),
+   STRIPE_FIRMA (whsec_… del webhook). Variables: STRIPE_PRECIO_MES y STRIPE_PRECIO_ANUAL (price_…).
+   En modo de prueba solo el creador puede pagar. */
+const PREMIUM_GRACIA = 3 * 86400000; // si un cobro falla, Stripe reintenta: 3 días de margen desde que empezó el periodo impago
+const VIVAS = new Set(['active', 'trialing', 'past_due', 'unpaid', 'paused']); // suscripciones que pueden volver a cobrar
 let premiumListo = false;
 async function premiumTablas(env) {
   if (premiumListo) return;
   await env.DB.batch([
-    env.DB.prepare('CREATE TABLE IF NOT EXISTS premium (usuario TEXT PRIMARY KEY, estado TEXT NOT NULL, hasta INTEGER NOT NULL DEFAULT 0, cliente TEXT NOT NULL DEFAULT \'\', sub TEXT NOT NULL DEFAULT \'\', actualizado INTEGER NOT NULL)'),
-    env.DB.prepare('CREATE INDEX IF NOT EXISTS ix_premium_sub ON premium(sub)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS premium_cuentas (usuario TEXT PRIMARY KEY, uid TEXT NOT NULL UNIQUE, cliente TEXT NOT NULL DEFAULT \'\', creado INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS premium_subs (sub TEXT PRIMARY KEY, uid TEXT NOT NULL, estado TEXT NOT NULL, inicio INTEGER NOT NULL DEFAULT 0, hasta INTEGER NOT NULL DEFAULT 0, cancela INTEGER NOT NULL DEFAULT 0, vivo INTEGER NOT NULL DEFAULT 0, actualizado INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS ix_premium_subs_uid ON premium_subs(uid)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS stripe_eventos (id TEXT PRIMARY KEY, ts INTEGER NOT NULL)')
   ]);
   premiumListo = true;
 }
-const esPremium = (fila, ahora = Date.now()) => !!fila && ESTADOS_PREMIUM.has(fila.estado) && fila.hasta + PREMIUM_GRACIA > ahora;
+const enVivo = (env) => env.PAGOS_EN_VIVO === '1';
+function subPremium(s, env, ahora = Date.now()) { // ¿esta suscripción da premium ahora?
+  if (!s || !!s.vivo !== enVivo(env)) return false; // las de prueba no cuentan con dinero real, ni al revés
+  if (s.estado === 'active' || s.estado === 'trialing') return s.hasta + PREMIUM_GRACIA > ahora;
+  if (s.estado === 'past_due') return s.inicio + PREMIUM_GRACIA > ahora; // el periodo nuevo no se regala si el cobro falló
+  return false;
+}
+async function premiumDe(env, usuario) { // { cuenta, subs, premium, hasta }
+  const cuenta = await env.DB.prepare('SELECT * FROM premium_cuentas WHERE usuario = ?').bind(usuario).first();
+  const subs = cuenta ? (await env.DB.prepare('SELECT * FROM premium_subs WHERE uid = ?').bind(cuenta.uid).all()).results : [];
+  const buenas = subs.filter((s) => subPremium(s, env));
+  return { cuenta, subs, premium: buenas.length > 0, hasta: buenas.reduce((m, s) => Math.max(m, s.hasta), 0) };
+}
 function pagosListos(env) { // en prueba solo acepta claves de prueba; las de verdad necesitan PAGOS_EN_VIVO=1, que pone Alejandro
   const k = String(env.STRIPE_SECRETA || '');
-  return !!k && (k.startsWith('sk_test_') || env.PAGOS_EN_VIVO === '1');
+  return !!k && (enVivo(env) ? k.startsWith('sk_live_') : k.startsWith('sk_test_'));
 }
 async function stripe(env, metodo, ruta, campos) {
   const cuerpo = campos ? new URLSearchParams(campos).toString() : undefined;
@@ -899,21 +914,22 @@ async function firmaStripeValida(env, cabecera, cuerpo, ahora = Date.now()) {
   const igual = (a, b) => { if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
   return v1.some((f) => igual(f, esperada));
 }
-const finPeriodo = (s) => { // la API nueva lo pone en cada concepto; la vieja, en la suscripción
+const periodo = (s, campo) => { // la API nueva lo pone en cada concepto; la vieja, en la suscripción
   const it = s && s.items && Array.isArray(s.items.data) ? s.items.data : [];
-  const xs = it.map((i) => +i.current_period_end).filter((n) => n > 0);
-  return (xs.length ? Math.max(...xs) : +(s && s.current_period_end) || 0) * 1000;
+  const xs = it.map((i) => +i[campo]).filter((n) => n > 0);
+  return (xs.length ? (campo === 'current_period_end' ? Math.max(...xs) : Math.min(...xs)) : +(s && s[campo]) || 0) * 1000;
 };
-async function guardarSuscripcion(env, s, usuarioDado) {
-  // primero por la suscripción (sigue al perfil aunque cambie de @usuario); el usuario de Stripe solo sirve la primera vez
-  let fila = s.id ? await env.DB.prepare('SELECT usuario FROM premium WHERE sub = ?').bind(String(s.id)).first() : null;
-  if (!fila) { const usuario = String(usuarioDado || (s.metadata && s.metadata.usuario) || '').toLowerCase(); if (USUARIO_RE.test(usuario)) fila = { usuario }; }
-  if (!fila) return; // suscripción que no es de ningún perfil de Lode: se ignora
-  const existe = await env.DB.prepare('SELECT usuario FROM perfiles WHERE usuario = ?').bind(fila.usuario).first();
-  if (!existe) return;
-  await env.DB.prepare('INSERT INTO premium (usuario, estado, hasta, cliente, sub, actualizado) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(usuario) DO UPDATE SET estado = excluded.estado, hasta = excluded.hasta, cliente = excluded.cliente, sub = excluded.sub, actualizado = excluded.actualizado')
-    .bind(fila.usuario, texto(String(s.status || ''), 24), finPeriodo(s), texto(String(s.customer || ''), 64), texto(String(s.id || ''), 64), Date.now()).run();
+const UID_RE = /^[a-f0-9]{32}$/;
+async function guardarSuscripcion(env, s) { // una fila por suscripción: un aviso viejo de otra suscripción no pisa la buena
+  const uid = String((s.metadata && s.metadata.lode) || '');
+  if (!UID_RE.test(uid) || !s.id) return;
+  const cuenta = await env.DB.prepare('SELECT usuario FROM premium_cuentas WHERE uid = ?').bind(uid).first();
+  if (!cuenta) return; // perfil borrado o suscripción ajena: se ignora
+  if (s.customer) await env.DB.prepare("UPDATE premium_cuentas SET cliente = ? WHERE uid = ? AND cliente = ''").bind(texto(String(s.customer), 64), uid).run();
+  await env.DB.prepare('INSERT INTO premium_subs (sub, uid, estado, inicio, hasta, cancela, vivo, actualizado) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(sub) DO UPDATE SET estado = excluded.estado, inicio = excluded.inicio, hasta = excluded.hasta, cancela = excluded.cancela, vivo = excluded.vivo, actualizado = excluded.actualizado WHERE premium_subs.uid = excluded.uid')
+    .bind(texto(String(s.id), 64), uid, texto(String(s.status || ''), 24), periodo(s, 'current_period_start'), periodo(s, 'current_period_end'), s.cancel_at_period_end || s.cancel_at ? 1 : 0, s.livemode ? 1 : 0, Date.now()).run();
 }
+const VOLVER = { 'https://alexitomendoza1808.github.io': '/Lode/', 'https://lode-fit.github.io': '/' };
 async function rutaPremium(req, env, ruta) {
   await premiumTablas(env);
   if (req.method === 'POST' && ruta === '/premium/webhook') { // lo llama Stripe, no el teléfono
@@ -922,22 +938,20 @@ async function rutaPremium(req, env, ruta) {
     if (!await firmaStripeValida(env, req.headers.get('Stripe-Signature'), cuerpo)) return resp(req, { error: 'firma' }, 400);
     let ev; try { ev = JSON.parse(cuerpo); } catch (e) { return resp(req, { error: 'json' }, 400); }
     if (!ev || typeof ev.id !== 'string' || !ev.data || !ev.data.object) return resp(req, { error: 'evento' }, 400);
-    if (env.PAGOS_EN_VIVO !== '1' && ev.livemode) return resp(req, { ok: true, ignorado: 'en vivo' }); // en prueba no se acepta dinero real
+    if (!!ev.livemode !== enVivo(env)) return resp(req, { ok: true, ignorado: 'otro modo' }); // en prueba no se acepta dinero real, ni al revés
     const nuevo = await env.DB.prepare('INSERT OR IGNORE INTO stripe_eventos (id, ts) VALUES (?, ?)').bind(ev.id.slice(0, 80), Date.now()).run();
     if (!nuevo.meta || !nuevo.meta.changes) return resp(req, { ok: true, repetido: true });
     if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM stripe_eventos WHERE ts < ?').bind(Date.now() - 30 * 86400000).run();
     const o = ev.data.object;
-    try {
-      if (ev.type === 'checkout.session.completed' && o.mode === 'subscription' && o.subscription) {
-        // no se cree lo que dice el aviso: se pide la suscripción a Stripe
-        const s = await stripe(env, 'GET', 'subscriptions/' + encodeURIComponent(String(o.subscription)));
-        await guardarSuscripcion(env, s, o.client_reference_id);
-      } else if (/^customer\.subscription\.(created|updated|deleted|paused|resumed)$/.test(ev.type) && o.id) {
-        const s = ev.type.endsWith('deleted') ? o : await stripe(env, 'GET', 'subscriptions/' + encodeURIComponent(String(o.id)));
-        await guardarSuscripcion(env, s);
-      }
-    } catch (e) { // Stripe reintenta si no contestamos 2xx: se borra la marca para procesarlo otra vez
-      await env.DB.prepare('DELETE FROM stripe_eventos WHERE id = ?').bind(ev.id.slice(0, 80)).run();
+    let id = null;
+    if (ev.type === 'checkout.session.completed' && o.mode === 'subscription') id = o.subscription;
+    else if (/^customer\.subscription\./.test(ev.type)) id = o.id;
+    else if (/^invoice\.(paid|payment_failed)$/.test(ev.type)) id = o.subscription || (o.parent && o.parent.subscription_details && o.parent.subscription_details.subscription);
+    if (!id || typeof id !== 'string') return resp(req, { ok: true });
+    try { await guardarSuscripcion(env, await stripe(env, 'GET', 'subscriptions/' + encodeURIComponent(id))); } // no se cree lo que dice el aviso: se pregunta a Stripe
+    catch (e) {
+      if (e.status >= 400 && e.status < 500) return resp(req, { ok: true, ignorado: 'stripe ' + e.status }); // reintentar no lo arregla
+      await env.DB.prepare('DELETE FROM stripe_eventos WHERE id = ?').bind(ev.id.slice(0, 80)).run(); // Stripe reintenta si no hay 2xx
       return resp(req, { error: 'reintentar' }, 500);
     }
     return resp(req, { ok: true });
@@ -945,31 +959,56 @@ async function rutaPremium(req, env, ruta) {
   if (!await limite(env, 'pr|' + await ipHash(req), 30, 600000)) return resp(req, { error: 'demasiados intentos, espera unos minutos' }, 429);
   const p = await dueño(req, env);
   if (!p) return resp(req, { error: 'código no válido' }, 401);
-  const fila = await env.DB.prepare('SELECT * FROM premium WHERE usuario = ?').bind(p.usuario).first();
+  const pm = await premiumDe(env, p.usuario);
   if (req.method === 'GET' && ruta === '/premium/estado') {
-    return resp(req, { ok: true, premium: esPremium(fila), estado: fila ? fila.estado : 'ninguno', hasta: fila ? fila.hasta : 0, pagos: pagosListos(env), prueba: env.PAGOS_EN_VIVO !== '1' });
+    const ultima = pm.subs.slice().sort((a, b) => b.actualizado - a.actualizado)[0];
+    return resp(req, { ok: true, premium: pm.premium, hasta: pm.hasta, estado: ultima ? ultima.estado : 'ninguno', cancela: !!(ultima && ultima.cancela), pagos: pagosListos(env), prueba: !enVivo(env) });
   }
   if (req.method !== 'POST') return resp(req, { error: 'método' }, 405);
   if (!pagosListos(env)) return resp(req, { error: 'Los pagos todavía no están activados.' }, 503);
   const origen = req.headers.get('Origin');
-  const volver = (ORIGENES.includes(origen) ? origen : ORIGENES[0]) + (origen === 'https://alexitomendoza1808.github.io' ? '/Lode/' : '/');
+  const volver = VOLVER[origen] ? origen + VOLVER[origen] : 'https://alexitomendoza1808.github.io/Lode/';
   if (ruta === '/premium/pagar') {
-    if (esPremium(fila)) return resp(req, { error: 'Ya tienes Lode Premium.' }, 409);
+    if (!enVivo(env) && p.usuario !== CREADOR) return resp(req, { error: 'Lode Premium todavía no está a la venta.' }, 403);
+    if (pm.subs.some((s) => VIVAS.has(s.estado) && !!s.vivo === enVivo(env))) return resp(req, { error: 'Ya tienes una suscripción. Adminístrala desde Premium.' }, 409);
     let d = {}; try { d = JSON.parse((await req.text()).slice(0, 2000) || '{}'); } catch (e) { /* nada */ }
     const precio = d.plan === 'anual' ? env.STRIPE_PRECIO_ANUAL : env.STRIPE_PRECIO_MES;
     if (!precio) return resp(req, { error: 'Falta el precio de ese plan.' }, 503);
-    const campos = { mode: 'subscription', 'line_items[0][price]': precio, 'line_items[0][quantity]': '1', client_reference_id: p.usuario,
-      'subscription_data[metadata][usuario]': p.usuario, success_url: volver + '?premium=listo', cancel_url: volver + '?premium=cancelado', locale: 'es-419' };
-    if (fila && fila.cliente) campos.customer = fila.cliente;
+    let cuenta = pm.cuenta;
+    if (!cuenta) {
+      const uid = hex(crypto.getRandomValues(new Uint8Array(16)));
+      await env.DB.prepare('INSERT OR IGNORE INTO premium_cuentas (usuario, uid, creado) VALUES (?, ?, ?)').bind(p.usuario, uid, Date.now()).run();
+      cuenta = await env.DB.prepare('SELECT * FROM premium_cuentas WHERE usuario = ?').bind(p.usuario).first();
+    }
+    const campos = { mode: 'subscription', 'line_items[0][price]': precio, 'line_items[0][quantity]': '1', client_reference_id: cuenta.uid,
+      'subscription_data[metadata][lode]': cuenta.uid, success_url: volver + '?premium=listo', cancel_url: volver + '?premium=cancelado', locale: 'es-419' };
+    if (cuenta.cliente) campos.customer = cuenta.cliente;
     const s = await stripe(env, 'POST', 'checkout/sessions', campos);
+    if (!cuenta.cliente && s.customer) await env.DB.prepare('UPDATE premium_cuentas SET cliente = ? WHERE uid = ?').bind(texto(String(s.customer), 64), cuenta.uid).run();
     return resp(req, { ok: true, url: s.url });
   }
   if (ruta === '/premium/administrar') { // página de Stripe para cancelar o cambiar la tarjeta
-    if (!fila || !fila.cliente) return resp(req, { error: 'Todavía no tienes una suscripción.' }, 404);
-    const s = await stripe(env, 'POST', 'billing_portal/sessions', { customer: fila.cliente, return_url: volver });
+    let cliente = pm.cuenta && pm.cuenta.cliente;
+    if (!cliente && pm.subs.length) { const s = await stripe(env, 'GET', 'subscriptions/' + encodeURIComponent(pm.subs[0].sub)); cliente = s.customer; }
+    if (!cliente) return resp(req, { error: 'Todavía no tienes una suscripción.' }, 404);
+    const s = await stripe(env, 'POST', 'billing_portal/sessions', { customer: String(cliente), return_url: volver });
     return resp(req, { ok: true, url: s.url });
   }
   return resp(req, { error: 'ruta' }, 404);
+}
+// Al borrar el perfil: si alguna suscripción todavía cobraría, se pide cancelar antes; las ya canceladas a fin de periodo
+// se cortan aquí, para que ningún aviso tardío las reviva. Después se borra el id: los avisos que lleguen se ignoran.
+async function premiumAntesDeBorrar(env, usuario) {
+  await premiumTablas(env);
+  const pm = await premiumDe(env, usuario);
+  const vivas = pm.subs.filter((s) => VIVAS.has(s.estado));
+  if (vivas.some((s) => !s.cancela)) return 'Primero cancela Lode Premium (Administrador o el enlace de tu recibo). Si no, se te seguiría cobrando.';
+  for (const s of vivas) {
+    try { await stripe(env, 'DELETE', 'subscriptions/' + encodeURIComponent(s.sub)); }
+    catch (e) { if (!(e.status === 404)) return 'No se pudo cerrar tu suscripción con el sistema de pagos. Inténtalo de nuevo en un momento.'; }
+  }
+  if (pm.cuenta) await env.DB.batch([env.DB.prepare('DELETE FROM premium_subs WHERE uid = ?').bind(pm.cuenta.uid), env.DB.prepare('DELETE FROM premium_cuentas WHERE uid = ?').bind(pm.cuenta.uid)]);
+  return null;
 }
 
 function cors(req) {
@@ -1066,4 +1105,4 @@ export default {
 };
 
 // Para pruebas locales
-export { cifrar, siguiente, partes, firmaVapid, siguienteAzar, avisoPara, franjaDe, firmaStripeValida, esPremium };
+export { cifrar, siguiente, partes, firmaVapid, siguienteAzar, avisoPara, franjaDe, firmaStripeValida, subPremium };
