@@ -9229,6 +9229,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     mostrarResumenVivo(hechos, fin);
     if (hechos.length) { pedirPersistencia(); avisoCopiaResumen($('vivoResumenDatos')); pintarCopia(); }
     if (hechos.length && pp) sincronizarPerfil(true); // el perfil público refleja el entreno recién hecho
+    if (hechos.length && pp && pp.multi) setTimeout(() => ctaPronto(1500), 0); // v282: el entreno recién hecho se respalda ya, aunque se cierre desde el resumen
   }
 
   function mostrarResumenVivo(hechos, fin) {
@@ -10775,7 +10776,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       version: 1, exportado: new Date().toISOString(), registros, rutinas, comidas, perfil, ajustes, usuario, sesiones: sesionesMeta,
       ejercicios: EJ_PROPIOS.map((x) => ({ id: x.id, n: x.n, e: x.e, p: x.p, s: x.s, c: x.c, img: x.img })),
       // con esto el perfil público se recupera desde la copia aunque se pierda el código
-      perfilPublico: pp && pp.usuario && pp.codigo ? { usuario: pp.usuario, codigo: pp.codigo } : null,
+      perfilPublico: pp && pp.usuario && pp.codigo ? Object.assign({ usuario: pp.usuario, codigo: pp.codigo }, pp.codigoPend ? { codigoPend: pp.codigoPend } : {}) : null, // v282: con el código que se estaba cambiando
       academia: leer('lode.academia.v1', null)
     };
   }
@@ -10938,9 +10939,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const cp = d.perfilPublico;
       if (!pp && cp && typeof cp === 'object' && typeof cp.codigo === 'string' && /^[A-Z0-9-]{20,40}$/.test(cp.codigo)) {
         try { // el código se comprueba con el servidor antes de usarlo
-          const r = await apiPerfil('/perfil/yo', { codigo: cp.codigo });
-          pp = { usuario: r.usuario, codigo: cp.codigo, publico: r.publico, mapa: true, records: true, bio: '', multi: true, multiAuto: 3 }; // v278: con el respaldo encendido
-          guardarPP(); sincronizarPerfil(true); pintarPerfilPublico(); ctaPronto(1500);
+          // v282: si la copia trae un código que se estaba cambiando, se prueba primero ese
+          let cod = cp.codigo, r = null;
+          if (typeof cp.codigoPend === 'string' && /^[A-Z0-9-]{20,40}$/.test(cp.codigoPend)) { try { r = await apiPerfil('/perfil/yo', { codigo: cp.codigoPend }); cod = cp.codigoPend; } catch (e) { r = null; } }
+          if (!r) r = await apiPerfil('/perfil/yo', { codigo: cp.codigo });
+          pp = { usuario: r.usuario, codigo: cod, publico: r.publico, bio: '', multi: true, multiAuto: 3 }; // v278: con el respaldo encendido (v282: mapa y marcas, como estén en la cuenta)
+          guardarPP(); pintarPerfilPublico();
+          ctaSincronizar().catch(() => false).then(() => sincronizarPerfil(true)); // v282: se publica después de combinar con la cuenta, no antes
           msgPP = ' También recuperé tu perfil @' + r.usuario + '.';
         } catch (err) { msgPP = ' No pude recuperar el perfil @' + (cp.usuario || '') + ': ' + err.message; }
       }
@@ -11789,7 +11794,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       }
       let d = {};
       try { d = await r.json(); } catch (e) { if (ctrl && ctrl.signal.aborted) { const err = new Error('La señal está muy débil y no hubo respuesta. Inténtalo de nuevo en un momento.'); err.red = true; throw err; } }
-      if (!r.ok) { const err = new Error(d.error || 'Algo falló (' + r.status + ').'); err.datos = d; throw err; }
+      if (!r.ok) { const err = new Error(d.error || 'Algo falló (' + r.status + ').'); err.datos = d; err.status = r.status; throw err; } // v282: status
       return d;
     } finally { clearTimeout(tope); }
   }
@@ -13547,7 +13552,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     }
     if (!pp) return 'duda';
     if (pp.codigo === nuevo) return 'si'; // ya lo adoptó otro proceso
-    if (pp.codigoPend !== nuevo || (r.usuario && pp.usuario && r.usuario !== pp.usuario)) return 'duda';
+    if (pp.codigoPend !== nuevo) return 'duda';
+    if (r.usuario && /^[a-z0-9._]{3,20}$/.test(r.usuario)) pp.usuario = r.usuario; // se renombró desde otro dispositivo
     const base = leer(K_CTA, null);
     pp.codigo = nuevo; pp.verCodigo = true; delete pp.codigoPend; guardarPP();
     if (base && base.u === huella(viejo)) escribir(K_CTA, Object.assign({}, base, { u: huella(nuevo) })); // la próxima sincronización sigue teniendo base
@@ -13560,7 +13566,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (pp.codigoPend) { // v282: hay un cambio anterior sin confirmar: primero se aclara, nunca se pisa
       const st = await resolverCodigoPend();
       if (st === 'si') { estadoPP('Tu cambio anterior sí se guardó: tu código nuevo ya está abajo. Guárdalo en tus contraseñas.', 'ok'); return; }
-      if (st === 'duda' || st === 'ninguno') { estadoPP('Todavía no sé si tu cambio anterior se guardó. Inténtalo otra vez con mejor señal.', 'mal'); return; }
+      if (st === 'duda') { estadoPP('Todavía no sé si tu cambio anterior se guardó. Inténtalo otra vez con mejor señal.', 'mal'); return; }
     }
     if (!await confirmar('¿Cambiar tu código de recuperación? El de ahora deja de servir al momento' + (pp.multi ? ' y tus otros dispositivos tendrán que entrar con el nuevo' : '') + '. Después guarda el nuevo en tus contraseñas.', 'Cambiar código')) return;
     cambiandoCodigo = true; if (boton) boton.disabled = true;
@@ -13585,7 +13591,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       catch (e) {
         // un «no» claro del servidor (choque, falta la cuenta, límite, mismo código) llega antes de cambiar nada. Cualquier otra cosa (sin señal,
         // error 5xx, o «código no válido» porque quizá ya se cambió) se comprueba antes de olvidar el código nuevo
-        const rechazo = e.datos && e.datos.error && !/código no válido/.test(e.datos.error);
+        const rechazo = e.status >= 400 && e.status < 500 && e.status !== 401; // solo un 4xx claro (400, 409, 429…); un 5xx pudo haber guardado el cambio
         if (rechazo) { if (pp && pp.codigoPend === nuevo) { delete pp.codigoPend; guardarPP(); } }
         else {
           const st = await resolverCodigoPend();
@@ -15039,7 +15045,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if ((a === undefined && pa.has(t)) || (b === undefined && pb.has(t))) { out.set(k, a !== undefined ? a : b); return; }
       // nuevo en un lado (o en los dos: manda la cuenta, salvo con ganaAqui). v282: la primera vez de un respaldo encendido solo, si la cuenta ya
       // tenía datos, el respaldo se apaga otra vez antes de llegar aquí (ver multiAuto en ctaSincronizar).
-      if (!base && (k === 'pp:publico' || k === 'pp:mapa' || k === 'pp:records')) { out.set(k, (a === false || b === false) ? false : (b !== undefined ? b : a)); return; } // v282: sin base, gana lo más privado
+      if (h === undefined && (k === 'pp:publico' || k === 'pp:mapa' || k === 'pp:records')) { out.set(k, (a === false || b === false) ? false : (b !== undefined ? b : a)); return; } // v282: sin base, gana lo más privado
       if (h === undefined) { out.set(k, ganaAqui ? (a !== undefined ? a : b) : (b !== undefined ? b : a)); return; }
       if (ca === h) { if (b !== undefined) out.set(k, b); return; }          // aquí no cambió: vale lo de la cuenta (también si lo borró)
       if (cb === h) { if (a !== undefined) out.set(k, a); return; }          // en la cuenta no cambió: vale lo de aquí
@@ -15090,13 +15096,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
 
   let ctaEnCurso = null, ctaT = 0;
+  const entrenando = () => !!vivo && !!$('vivoResumen') && $('vivoResumen').hidden; // v282: hay un entreno en curso (no el resumen del que acaba de terminar)
   // Devuelve true si quedó al día. Nunca borra ni pisa nada si algo falla a la mitad.
   function ctaSincronizar(subirAunqueEspere) {
     if (ctaEnCurso) return ctaEnCurso;
     if (!pp || !pp.multi || !window.crypto || !crypto.subtle) return Promise.resolve(false);
     // v282 (revisión aparte): en pleno entreno no se pide nada (antes bajaba la copia completa en cada serie y se tiraba); se sincroniza al terminar.
     // Y si los datos no cabían en la cuenta, no se vuelve a intentar hasta que cambien o pasen 30 min.
-    if (vivo || (CTA.noCabe && Date.now() - CTA.noCabe < 30 * 60000)) return Promise.resolve(false);
+    if (entrenando() || (CTA.noCabe && Date.now() - CTA.noCabe < 30 * 60000)) return Promise.resolve(false);
     ctaEnCurso = (async () => {
       await RESP.listo; // primero, lo que hubiera en el segundo almacén
       if (!pp || !pp.multi) { ctaEnCurso = null; return false; }
@@ -15110,7 +15117,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
           guardarPP();
         }
         for (let vuelta = 0; vuelta < 5; vuelta++) {
-          if (!mia() || vivo) return false; // en pleno entreno no se cambia nada: se retoma al terminar
+          if (!mia() || entrenando()) return false; // en pleno entreno no se cambia nada: se retoma al terminar (v282: el resumen ya no cuenta como entreno)
           if (r.usuario && r.usuario !== pp.usuario) { pp.usuario = r.usuario; guardarPP(); } // lo cambiaste en el otro dispositivo
           if (!r.v && pp.espera && !subirAunqueEspere) { CTA.error = ''; return false; }
           let alla;
@@ -15120,9 +15127,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
             r = await apiPerfil('/perfil/datos?v=-1', { codigo: cod, espera: 90000 }); continue;
           }
           alla = await ctaDescifrar(r.datos);
-          if (!mia() || vivo) return false;
+          if (!mia() || entrenando()) return false;
           const aqui = ctaAplanar(), baseH = r.v && base ? base.h : null, todo = ctaCombinar(baseH, aqui, alla, false);
-          if (!ctaIgual(todo, aqui)) ctaAplicar(todo);
+          if (!ctaIgual(todo, aqui)) {
+            const priv = (m) => ['publico', 'mapa', 'records'].map((k) => String(m.get('pp:' + k))).join('|');
+            const cambioPriv = priv(todo) !== priv(aqui);
+            ctaAplicar(todo);
+            if (cambioPriv && !pp.espera) setTimeout(() => { sincronizarPerfil(true); }, 0); // v282: el perfil público refleja la privacidad que vino de la cuenta
+          }
           base = { u: huella(cod), v: r.v, h: ctaHuellas(alla) };
           if (r.v) escribir(K_CTA, base);
           if (pp.espera) { delete pp.espera; guardarPP(); }
@@ -15141,6 +15153,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         return false;
       } catch (e) {
         CTA.errRed = !!e.red; // v282
+        if (pp && pp.codigoPend && /código no válido/.test(e.message)) setTimeout(() => { resolverCodigoPend().then((st) => { if (st === 'si') ctaPronto(300); }).catch(() => {}); }, 0); // v282
         CTA.error = /^(ruta|método)$/.test(e.message) ? 'La cuenta en varios dispositivos aún no está disponible en el servidor.' : e.message;
         return false;
       } finally { ctaEnCurso = null; pintarCuenta(); try { pintarCopia(); } catch (e) { /* nada */ } } // v278: «último respaldo» al día
@@ -15150,7 +15163,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const ctaPronto = (ms) => { clearTimeout(ctaT); ctaT = setTimeout(() => { ctaT = 0; ctaSincronizar(); }, ms); }; // v282: ctaT vuelve a 0
   CTA.alEscribir = (clave) => { if (!CTA.aplicando && pp && pp.multi && CTA_CLAVES.has(clave)) { if (clave !== K_PP) CTA.noCabe = 0; ctaPronto(4000); } };
   document.addEventListener('visibilitychange', () => { if (pp && pp.multi) { if (document.hidden) { if (ctaT) { clearTimeout(ctaT); ctaSincronizar(); } } else ctaPronto(300); } });
-  window.addEventListener('online', () => ctaPronto(800));
+  window.addEventListener('online', () => { if (pp && pp.codigoPend) resolverCodigoPend().catch(() => {}); ctaPronto(800); }); // v282: también el código pendiente
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && pp && pp.codigoPend) resolverCodigoPend().catch(() => {}); });
   setInterval(() => { if (!document.hidden && pp && pp.multi) ctaSincronizar(); }, 60000);
 
   /* entrar: comprueba el código, trae los datos y solo entonces publica */
@@ -15232,7 +15246,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (pp.multi) { const x = el('button', 'Cerrar sesión', 'ing-sec'); x.type = 'button'; x.addEventListener('click', salirCuenta); c.append(x); }
   }
   function ponerMulti(v) {
-    if (v) { pp.multi = true; delete pp.espera; delete pp.multiNo; } else { delete pp.multi; pp.multiNo = 1; escribir(K_CTA, null); } // v278: si lo apaga, no se vuelve a encender solo
+    if (v) { pp.multi = true; delete pp.espera; delete pp.multiNo; if (pp.multiAuto === 1) pp.multiAuto = 2; } else { delete pp.multi; pp.multiNo = 1; escribir(K_CTA, null); } // v278: si lo apaga, no se vuelve a encender solo
     guardarPP(); pintarCuenta();
     if (v) { estadoPP('Subiendo tus datos cifrados…'); ctaSincronizar().then((ok) => estadoPP(ok ? 'Listo: tu cuenta ya se puede abrir en otro dispositivo ✓' : CTA.error || 'Se subirán al terminar el entreno.', ok ? 'ok' : 'mal')); }
   }
@@ -15454,7 +15468,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   async function guardarMudanza() { // enciende la cuenta en varios dispositivos y comprueba que los datos quedaron arriba
     if (mud.va) return;
     mud.va = true; mud.msg = ''; pintarMudanza();
-    pp.multi = true; delete pp.espera; guardarPP(); pintarCuenta();
+    pp.multi = true; delete pp.espera; if (pp.multiAuto === 1) pp.multiAuto = 2; guardarPP(); pintarCuenta(); // v282: encendido a mano
     let ok = false;
     try { ok = await ctaSincronizar(); } catch (e) { /* se explica abajo */ }
     mud.va = false; mud.ok = ok === true && !CTA.error;
