@@ -3558,7 +3558,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
             <div id="admRepLista" aria-live="polite"></div>
           </div>
         </section>
-        <p class="pf-version" id="pfVersion">LODE · versión <b id="pfVersionNum"></b> <button type="button" id="pfBuscarAct">Buscar actualización</button></p>
+        <p class="pf-version" id="pfVersion">LODE · versión <b id="pfVersionNum"></b> <button type="button" id="pfBuscarAct">Buscar actualización</button> · <a href="legal.html" id="pfLegal">Términos y privacidad</a></p>
       </div>
     </div>
   </div>
@@ -12118,7 +12118,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v279'; // igual que APP en sw.js
+  const VERSION_APP = 'v280'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -15421,5 +15421,6 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
 </script>
 <script src="fondo-estrias.js"></script>
 <script src="pulido.js"></script>
+<script src="legal-aceptar.js"></script>
 </body>
 </html>

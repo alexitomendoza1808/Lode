@@ -1,9 +1,9 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v279';
+const APP = 'lode-app-v280';
 const MEDIOS = 'lode-medios-v1';
 // v279: './' fuera: era la misma página que './index.html' y se bajaba dos veces (la navegación ya responde con './index.html')
-const ARCHIVOS_APP = ['./index.html', './entrenador.js', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
+const ARCHIVOS_APP = ['./index.html', './legal.html', './legal-aceptar.js', './entrenador.js', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
 const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './pie.jpg', './liquida-h.jpg', './logo-lode-o.webp', './logo-letras-o.webp', './mapa-hombre.webp', './mapa-mujer.webp', './assets/3d/mapa_hombre_luz3.webp', './assets/3d/mapa_mujer_luz3.webp', './assets/3d/mapa_hombre_zonas.png', './assets/3d/mapa_mujer_zonas.png', './archivo-ancha.woff2', './montserrat.woff2', './unbounded-800.woff2', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema4-plata.webp', './gema4-oro.webp', './gema4-diamante.webp',
   './metal.webp', './metal-interior.webp', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp',
   './avatar-masc.jpg', './avatar-fem.jpg', './avatar-unisex.jpg',
@@ -43,6 +43,11 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   // La página de instalación va siempre por internet (no es la app).
   if (req.mode === 'navigate' && /\/instalar(\.html)?\/?$/.test(new URL(req.url).pathname)) return;
+  // v280: términos y aviso de privacidad (también dentro del marco de la app): copia guardada o internet, nunca la app.
+  if (req.mode === 'navigate' && /\/legal(\.html)?\/?$/.test(new URL(req.url).pathname)) {
+    e.respondWith(caches.match('./legal.html').then((g) => g || fetch(req)).catch(() => fetch(req)));
+    return;
+  }
   // La página: se abre al instante con la copia guardada y se renueva en segundo plano.
   if (req.mode === 'navigate' || req.url.endsWith('/index.html')) {
     const red = fetch(req, { cache: 'no-store' }).then((res) => {
