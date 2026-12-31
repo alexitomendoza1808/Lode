@@ -37,10 +37,8 @@
   .b:active { background: #2459dd; }
   .sec { display: flex; align-items: center; justify-content: center; min-height: 44px; color: #b9bdcb; font-size: .92rem; text-underline-offset: 4px; }
   :focus-visible { outline: 2px solid #9dbcff; outline-offset: 3px; }
-  .pasos { margin: 30px 0 0; padding: 20px 20px 22px; border-radius: 20px; background: #12141d; scroll-margin: 20px; }
-  .pasos h2 { margin: 0 0 6px; font-size: 1.2rem; line-height: 1.3; font-weight: 600; color: #fff; }
-  .pasos ol { margin: 0; padding-left: 1.3em; } .pasos li { padding: 7px 0 0 4px; } .pasos b { color: #fff; font-weight: 600; }
-  .pasos textarea { display: block; width: 100%; height: 92px; margin: 12px 0 0; padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .2); background: #05060a; color: #fff; font: 400 16px/1.4 inherit; resize: none; }
+  .listo { margin: 0 0 8px; text-align: center; font-size: 1.02rem; line-height: 1.4; color: #e9eaf0; } .listo:empty { display: none; } .listo b { color: #fff; font-weight: 600; }
+  .pie textarea { display: block; width: 100%; height: 76px; margin: 0 0 8px; padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .25); background: #05060a; color: #fff; font: 400 16px/1.4 inherit; resize: none; }
 </style>
 </head>
 <body>
@@ -49,13 +47,10 @@
   <h1 id="nombre">Rutina</h1>
   <p class="res" id="resumen">Abriendo la rutina…</p>
   <div id="lista"></div>
-  <section class="pasos" id="pasos" tabindex="-1" hidden>
-    <h2 id="pasosTit"></h2>
-    <ol id="pasosLista"></ol>
-    <textarea id="aMano" readonly aria-label="Link de la rutina" hidden></textarea>
-  </section>
 </main>
 <div class="pie" id="pie" hidden><div>
+  <p class="listo" id="listo" role="status"></p>
+  <textarea id="aMano" readonly aria-label="Link de la rutina" hidden></textarea>
   <button type="button" class="b" id="agregar">Agregar a mi Lode</button>
   <a class="sec" id="instalar" href="instalar.html">Todavía no tengo Lode</a>
 </div></div>
@@ -71,23 +66,19 @@
   var estilo = document.createElement('style'); estilo.textContent = L.CSS_LISTA; document.head.append(estilo);
 
   function pintar() {
-    $('lista').textContent = ''; $('pasos').hidden = true;
+    $('lista').textContent = ''; $('listo').textContent = ''; $('aMano').hidden = true; $('agregar').textContent = 'Agregar a mi Lode';
     try { r = L.leer(location.hash); } catch (e) {
       r = null; $('pie').hidden = true; $('nombre').textContent = 'No se puede abrir'; $('resumen').textContent = 'El link de la rutina está incompleto. Pide que te lo manden otra vez.'; return;
     }
     $('nombre').textContent = r.nombre; document.title = r.nombre + ' · Lode'; $('resumen').textContent = L.resumen(r); $('lista').append(L.lista(r)); $('pie').hidden = false;
   }
   async function copiar() { var u = L.enlace(r.codigo); try { await navigator.clipboard.writeText(u); return true; } catch (e) { return false; } }
-  function pasos(titulo, lista, copiado) {
-    $('pasosTit').textContent = titulo; $('pasosLista').textContent = '';
-    lista.forEach(function (t) { var li = document.createElement('li'); t.split('*').forEach(function (p, i) { if (i % 2) { var b = document.createElement('b'); b.textContent = p; li.append(b); } else li.append(p); }); $('pasosLista').append(li); });
-    $('aMano').hidden = copiado; $('aMano').value = L.enlace(r.codigo); $('pasos').hidden = false; $('pasos').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $('pasos').focus({ preventScroll: true });
-  }
   $('agregar').addEventListener('click', async function () {
     // En iPhone, Safari y la app instalada guardan sus datos por separado: agregarla desde aquí no llegaría a la app. Se copia el link y se pega allá.
     if (!iOS && !enApp) { location.href = './#rutina=' + r.codigo; return; }
-    var ok = await copiar();
-    pasos(ok ? 'Link copiado. Ahora pégalo en Lode' : 'Copia este link y pégalo en Lode', (ok ? [] : ['Mantén pulsado el texto de abajo y cópialo.']).concat(['Abre *Lode* desde tu pantalla de inicio.', 'En la pestaña de entrenar, debajo de tus rutinas, toca *Agregar con un link*.', 'Toca *Pegar y agregar*. Listo.']), ok);
+    var ok = await copiar(), t = $('aMano'), b = document.createElement('b'); b.textContent = '«Pegar rutina»';
+    $('listo').textContent = ''; $('listo').append((ok ? '' : 'Copia este link. ') + 'Abre Lode y en Entrenar toca ', b, '.');
+    if (ok) { this.textContent = 'Copiada ✓'; t.hidden = true; } else { t.value = L.enlace(r.codigo); t.hidden = false; t.focus(); t.select(); }
   });
   $('instalar').addEventListener('click', async function (e) {
     if (!iOS && !enApp) return; // en Android y computadora basta con volver a abrir este link

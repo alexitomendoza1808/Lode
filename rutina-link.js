@@ -109,9 +109,15 @@ label{display:block;font-size:.92rem;margin:6px 0 8px;color:#c9ccd8}textarea{dis
     if (api.yaTiene(r)) H.cue.append(h('p', 'Ya tienes esta rutina. Si la agregas otra vez, quedará repetida.'));
     const b = boton('Agregar a mis rutinas', () => { b.disabled = true; try { api.agregar(r); H.cierra(); } catch (e) { b.disabled = false; mal.textContent = e.message; } }); H.pie.append(mal, b);
   }
-  function pegar(api) {
-    const H = hoja('Agregar con un link', 'Pega aquí el link de la rutina que te compartieron.'), ta = document.createElement('textarea'), et = h('label', 'Link de la rutina'), mal = h('p.mal'); mal.setAttribute('role', 'alert');
-    ta.id = 'rlLink'; et.htmlFor = 'rlLink'; ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocomplete', 'off'); ta.spellcheck = false; H.cue.append(et, ta, mal);
+  // texto: lo que había copiado, si el teléfono dejó leerlo. Con una rutina dentro se agrega sin abrir nada; si no, sale el recuadro para pegarla a mano.
+  function pegar(api, texto) {
+    let fallo = '';
+    if (texto && texto.trim()) {
+      let r = null; try { r = leer(texto); } catch (e) { fallo = e.message; }
+      if (r) { if (api.yaTiene(r)) ver(api, r); else try { api.agregar(r); } catch (e) { api.aviso(e.message); } return; }
+    }
+    const H = hoja('Pegar rutina', 'Pega aquí el link de la rutina que te compartieron.'), ta = document.createElement('textarea'), et = h('label', 'Link de la rutina'), mal = h('p.mal'); mal.setAttribute('role', 'alert');
+    ta.id = 'rlLink'; et.htmlFor = 'rlLink'; ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocomplete', 'off'); ta.spellcheck = false; H.cue.append(et, ta, mal); mal.textContent = fallo;
     const va = (callado) => { if (!H.viva()) return; let r; try { r = leer(ta.value); } catch (e) { mal.textContent = callado || !ta.value.trim() ? '' : e.message; return; } ver(api, r); };
     ta.addEventListener('input', (e) => va(e.inputType !== 'insertFromPaste')); // sin «change»: salta al quitar la hoja y abriría otra encima
     const bVer = boton('Ver la rutina', () => { if (!ta.value.trim()) mal.textContent = 'Primero pega el link.'; else va(); }, 'dos');

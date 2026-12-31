@@ -3278,7 +3278,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
         <div id="listaRutinas"></div>
         <div class="acciones">
           <button type="button" class="btn-sec acid" id="btnNuevaRutina">+ Nueva rutina</button>
-          <button type="button" class="btn-sec" id="btnRutinaLink" aria-haspopup="dialog">Agregar con un link</button>
+          <button type="button" class="btn-sec" id="btnRutinaLink">Pegar rutina</button>
           <button type="button" class="btn-sec" id="btnEjemplos">Cargar la rutina recomendada</button>
         </div>
         <p class="estado" id="estadoRutinas" role="status"></p>
@@ -9406,7 +9406,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return rlCarga;
   }
   const mismaRutina = (r, q) => normalizar(r.nombre).replace(/ \(?\d+\)?$/, '') === normalizar(q.nombre).replace(/ \(?\d+\)?$/, '') && r.ejercicios.map((e) => normalizar(e.nombre) + e.series + '×' + e.reps).join('|') === q.ejercicios.map((e) => normalizar(e.nombre) + e.series + '×' + e.reps).join('|');
-  const rutinaLinkApi = () => ({ aviso, telefono: matchMedia('(pointer: coarse)').matches, yaTiene: (r) => rutinas.some((q) => mismaRutina(r, q)), agregar: agregarRutinaRecibida });
+  // yaTiene compara con los nombres del catálogo, como quedan al guardarla
+  const rutinaLinkApi = () => ({ aviso, telefono: matchMedia('(pointer: coarse)').matches, yaTiene: (r) => { const ejercicios = r.ejercicios.map((e) => ({ ...e })); catalogarLista(ejercicios, idxCatalogo()); return rutinas.some((q) => mismaRutina({ nombre: r.nombre, ejercicios }, q)); }, agregar: agregarRutinaRecibida });
   function agregarRutinaRecibida(r) {
     if (rutinas.length >= MAX_RUTINAS) throw new Error('Llegaste al máximo de ' + MAX_RUTINAS + ' rutinas. Borra alguna y vuelve a intentarlo.');
     const nuevos = r.propios.map((q) => limpiarEjPropio({ n: q.n, e: q.e, p: q.p, s: q.s })).filter((q, i, l) => q && !buscarCatalogo(q.n) && r.ejercicios.some((e) => normalizar(e.nombre) === normalizar(q.n)) && l.findIndex((z) => z && normalizar(z.n) === normalizar(q.n)) === i); // solo los que usa la rutina: los que creó quien la mandó; los del catálogo ya los tiene
@@ -9429,7 +9430,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const ya = () => setTimeout(() => cargarRutinaLink().then((L) => { if (location.hash === h) history.replaceState(null, '', location.pathname + location.search); L.recibir(rutinaLinkApi(), h); }).catch((e) => aviso(e.message)), 700);
     if (document.documentElement.classList.contains('con-bienvenida')) window.addEventListener('lode-entrando', ya, { once: true }); else ya();
   }
-  $('btnRutinaLink').addEventListener('click', () => cargarRutinaLink().then((L) => L.pegar(rutinaLinkApi())).catch((e) => aviso(e.message)));
+  let pegando = false;
+  $('btnRutinaLink').addEventListener('click', async () => { // v287: un toque pega y agrega. Lo copiado se lee dentro del toque: después el iPhone ya no deja
+    if (pegando) return; pegando = true;
+    let leido = null; try { leido = navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText().catch(() => '') : ''; } catch (e) { leido = ''; }
+    try { const [t, L] = await Promise.all([leido, cargarRutinaLink()]); L.pegar(rutinaLinkApi(), t); } catch (e) { aviso(e.message); } finally { pegando = false; }
+  });
   window.addEventListener('hashchange', rutinaEnlace);
   window.addEventListener('storage', (e) => { // Lode abierto en dos ventanas (el link abre otra): lo que se agrega en una no se pierde al guardar en la otra
     if ((e.key !== K_RUT && e.key !== K_EJ) || e.newValue === null) return;
@@ -12443,7 +12449,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v286'; // igual que APP en sw.js
+  const VERSION_APP = 'v287'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
