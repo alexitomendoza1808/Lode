@@ -53,7 +53,7 @@
       return !n ? todo : h6 || h3 ? '#' + n.map((x) => x.toString(16).padStart(2, '0')).join('') : todo.replace(/\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}/, n.join(', '));
     });
   }
-  const NO_TOCAR = /error|\.mal\b|peligro|borrar|descartar|danger|\.sobre|\.prot|\.carb|\.gras|\.f3|\.ins\b|insignia|gema|rango|neon-|\.pl[ .:\-{,]|\.pl-|\.lx-card|\.lux|mapa|adm|\.wa|pers-wa|eq-|zona|descanso|crono|\.jg|\.ac-|\.f-/i;
+  const NO_TOCAR = /\.ng-|^#vistaNutri$|error|\.mal\b|peligro|borrar|descartar|danger|\.sobre|\.prot|\.carb|\.gras|\.f3|\.ins\b|insignia|gema|rango|neon-|\.pl[ .:\-{,]|\.pl-|\.lx-card|\.lux|mapa|adm|\.wa|pers-wa|eq-|zona|descanso|crono|\.jg|\.ac-|\.f-/i;
   const ABREV = ['background', 'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-color', 'outline', 'text-decoration', '-webkit-text-stroke', 'column-rule'];
   let cambiadas = [], filtro = null, temaPuesto = '';
   function recorrer(reglas, T) {
