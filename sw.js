@@ -1,6 +1,6 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v286';
+const APP = 'lode-app-v287';
 const MEDIOS = 'lode-medios-v1';
 // v279: './' fuera: era la misma página que './index.html' y se bajaba dos veces (la navegación ya responde con './index.html')
 const ARCHIVOS_APP = ['./index.html', './legal.html', './legal-aceptar.js', './entrenador.js', './rutina.html', './rutina-link.js', './compartir.js', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
@@ -73,6 +73,7 @@ self.addEventListener('fetch', (e) => {
   if (/\/(ejercicio3d(-v2)?\.js|assets\/3d\/avatar_(prueba|mujer)\.(glb|corr\.bin)|assets\/3d\/mapa_(hombre|mujer)\.bin|mapa3d\.js)$/.test(new URL(req.url).pathname)) { e.respondWith(modelo3d(req, e)); return; }
   // Imágenes, sonidos y demás: primero la copia guardada.
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((r) => r || fetch(req).then((res) => {
+    if (res.ok && /\/premium(-calculo)?\.js$/.test(new URL(req.url).pathname)) { const copia = res.clone(); caches.open(APP).then((c) => c.put(req.url.split('?')[0], copia)); } // Lode Premium: se guarda al usarlo, no al instalar
     if (res.ok && ES_MEDIO.test(req.url)) { const copia = res.clone(); caches.open(MEDIOS).then((c) => c.put(req.url.split('?')[0], copia)); }
     return res;
   })));
