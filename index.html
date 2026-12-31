@@ -3774,6 +3774,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     </div>
     <p class="nota adm-nota">Solo tú ves este apartado. Cada teléfono cuenta de forma anónima (sin nombre ni @usuario).</p>
     <section class="adm-graf adm-mod" id="admMod" aria-live="polite"></section>
+    <section class="adm-graf" id="admPremium" aria-live="polite"></section>
     <div class="adm-filtro" role="group" aria-label="Periodo">
       <button type="button" data-dias="7">7 días</button><button type="button" data-dias="30" class="activo">30 días</button><button type="button" data-dias="90">90 días</button>
     </div>
@@ -13119,7 +13120,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       e.preventDefault();
       const v = inp.value.trim(); if (!v) return;
       try { localStorage.setItem(K_CLAVE_ADM, v); } catch (err) { /* nada */ }
-      cargarAdmin(); cargarMod();
+      cargarAdmin(); cargarMod(); cargarPremium();
       if (leer(K_CAT_ADMIN, null)) publicarCatalogo(); // lo que quedó pendiente por falta de la clave
     });
     cuerpo.append(f); inp.focus();
@@ -13262,6 +13263,42 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       cuerpo.append(el('p', `Catálogo en este teléfono: ${fu.n || 0} referencias migradas por fusiones. Ejercicios eliminados: ${partes.length ? partes.join('; ') : 'ninguna referencia'}.`, 'nota'));
     } catch (e) { /* nada */ }
   }
+  /* --- Lode Premium (en prueba): solo el creador lo ve aquí. Quién es premium lo decide el servidor, nunca este teléfono. --- */
+  let premiumVuelta = (() => { // ?premium=listo o ?premium=cancelado al volver de Stripe: se lee y se quita de la dirección
+    try { const q = new URLSearchParams(location.search), v = q.get('premium'); if (v) { q.delete('premium'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } return v; } catch (e) { return null; }
+  })();
+  async function cargarPremium() {
+    const caja = $('admPremium'); if (!caja) return;
+    caja.textContent = ''; caja.append(el('h4', 'Lode Premium (prueba)'), el('p', 'Cargando…', 'adm-sub'));
+    if (!esCreador()) { caja.hidden = true; return; }
+    let e;
+    // al volver de pagar, el aviso de Stripe puede tardar unos segundos: se pregunta otra vez, hasta 5 veces
+    for (let i = 0; i < (premiumVuelta === 'listo' ? 5 : 1); i++) {
+      try { e = await apiPerfil('/premium/estado', { codigo: pp.codigo }); }
+      catch (err) { caja.lastChild.textContent = err.message; return; }
+      if (e.premium || premiumVuelta !== 'listo') break;
+      caja.lastChild.textContent = 'Confirmando tu pago…';
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    premiumVuelta = null;
+    const txt = e.premium ? 'Tienes Premium hasta el ' + new Date(e.hasta).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) + '.'
+      : e.estado === 'ninguno' ? 'No tienes Premium.' : 'Sin Premium (estado en Stripe: ' + e.estado + ').';
+    caja.lastChild.textContent = txt + (e.prueba ? ' Modo de prueba: no se cobra dinero real.' : '') + (e.pagos ? '' : ' Los pagos aún no están conectados en el servidor.');
+    if (!e.pagos) return;
+    const fila = el('div', null, 'acciones');
+    const ir = async (b, ruta, cuerpo) => {
+      b.disabled = true;
+      try { const r = await apiPerfil(ruta, { codigo: pp.codigo, body: cuerpo || {} }); if (r.url && /^https:\/\/(checkout|billing)\.stripe\.com\//.test(r.url)) { location.href = r.url; return; } caja.append(el('p', 'No se pudo abrir la página de pago. Inténtalo de nuevo.', 'nota')); b.disabled = false; }
+      catch (err) { caja.append(el('p', err.message, 'nota')); b.disabled = false; }
+    };
+    if (!e.premium) {
+      const bm = el('button', 'Probar pago mensual', 'btn-sec'); bm.type = 'button'; bm.addEventListener('click', () => ir(bm, '/premium/pagar', { plan: 'mes' }));
+      const ba = el('button', 'Probar pago anual', 'btn-sec'); ba.type = 'button'; ba.addEventListener('click', () => ir(ba, '/premium/pagar', { plan: 'anual' }));
+      fila.append(bm, ba);
+    }
+    if (e.estado !== 'ninguno') { const bp = el('button', 'Administrar o cancelar', 'btn-sec'); bp.type = 'button'; bp.addEventListener('click', () => ir(bp, '/premium/administrar')); fila.append(bp); }
+    caja.append(fila);
+  }
   /* --- Moderación: perfiles reportados y ocultos --- */
   const MOTIVOS_TXT = { ofensivo: 'ofensivo', falso: 'falso', spam: 'spam', otro: 'otro' };
   async function cargarMod() {
@@ -13310,7 +13347,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   $('latAdmin').addEventListener('click', () => {
     if (!esCreador()) return;
-    cerrarLateral(true); mostrarHoja('hojaAdmin'); cargarMod(); cargarAdmin();
+    cerrarLateral(true); mostrarHoja('hojaAdmin'); cargarMod(); cargarPremium(); cargarAdmin();
   });
   $('hojaAdmin').addEventListener('click', (e) => { if (e.target === $('hojaAdmin') || e.target.closest('[data-cerrar]')) ocultarHoja('hojaAdmin'); });
   document.querySelectorAll('.adm-filtro button').forEach((b) => b.addEventListener('click', () => {
