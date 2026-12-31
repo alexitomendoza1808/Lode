@@ -43,9 +43,12 @@ let DB, env;
 function reset() { DB = nuevaDB(); env = { DB, CLAVE_CREADOR: CLAVE, VAPID_PUBLICA: 'x', VAPID_SUB: 'mailto:t@t', VAPID_PRIVADA: '{}', STRIPE_SECRETA: 'sk_test_x', STRIPE_FIRMA: 'whsec_prueba', STRIPE_PRECIO_MES: 'price_mes', STRIPE_PRECIO_ANUAL: 'price_anual' }; STRIPE.subs = {}; STRIPE.pedidos = []; }
 
 // Stripe simulado: guarda lo que se le pide y contesta con suscripciones de mentira
+const IA = { pedidos: [], responde: null };
+const iaTexto = (t, extra) => ({ st: 200, d: Object.assign({ content: [{ type: 'text', text: t }], stop_reason: 'end_turn' }, extra) });
 const STRIPE = { subs: {}, pedidos: [] };
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
+  if (url === 'https://api.anthropic.com/v1/messages') { IA.pedidos.push({ clave: o.headers['x-api-key'], d: JSON.parse(o.body) }); const x = IA.responde; if (x === 'red') throw new Error('red'); return { ok: x.st < 300, status: x.st, json: async () => x.d }; }
   if (!url.startsWith('https://api.stripe.com/v1/')) return { status: 201 };
   const ruta = url.slice(26); STRIPE.pedidos.push({ ruta, metodo: o.method, cuerpo: o.body ? Object.fromEntries(new URLSearchParams(o.body)) : null });
   const j = (st, d) => ({ ok: st < 300, status: st, json: async () => d });
@@ -193,6 +196,55 @@ prueba('si ya canceló a fin de periodo, puede borrar el perfil y la suscripció
 });
 prueba('si Stripe dice que la suscripción no existe, se contesta 200 (sin reintentos eternos)', async () => {
   reset(); const r = await aviso(evSub('evt_1', 'sub_x')); asert(r.status === 200 && r.json.ignorado, JSON.stringify(r.json));
+});
+
+/* --- Coach con IA y foto de comida --- */
+const FOTO = '/9j/' + 'A'.repeat(400);
+const ia = (codigo, cuerpo) => pedir('POST', '/premium/ia', { codigo, cuerpo: Object.assign({ tipo: 'coach', pregunta: '¿Subo de peso?', datos: 'Sentadilla 80 kg x 10', mayor: true }, cuerpo) });
+async function conPremium() { const x = await cuentaCon('ana.fit'); STRIPE.subs.sub_1 = subDe('sub_1', x.uid); await aviso(evSub('evt_1', 'sub_1')); env.CLAVE_IA = 'clave-ia'; IA.pedidos = []; IA.responde = iaTexto('Sube 2,5 kg.'); return x; }
+prueba('IA: sin premium no se usa y no se llama a Anthropic', async () => {
+  reset(); env.CLAVE_IA = 'clave-ia'; IA.pedidos = []; const c = await crear('ana.fit'); const r = await ia(c);
+  asert(r.status === 403 && !IA.pedidos.length, JSON.stringify(r)); asert((await ia(null)).status === 401);
+});
+prueba('IA: con premium responde; la clave solo va en la cabecera y nunca vuelve', async () => {
+  reset(); const { c } = await conPremium(); const r = await ia(c, { charla: [{ p: 'hola', r: 'qué tal' }] });
+  asert(r.status === 200 && r.json.texto === 'Sube 2,5 kg.', JSON.stringify(r.json)); const q = IA.pedidos[0];
+  asert(q.clave === 'clave-ia' && q.d.model === 'claude-haiku-5-5' && q.d.messages.length === 3 && q.d.system.includes('Sentadilla 80 kg'), JSON.stringify(q.d).slice(0, 300)); asert(!JSON.stringify(r.json).includes('clave-ia'));
+});
+prueba('IA: el creador la prueba sin pagar mientras los pagos están en prueba; con pagos reales, no', async () => {
+  reset(); env.CLAVE_IA = 'k'; IA.responde = iaTexto('ok'); await ponerCreador(); asert((await ia(env._codCreador)).status === 200);
+  env.PAGOS_EN_VIVO = '1'; asert((await ia(env._codCreador)).status === 403);
+});
+prueba('IA: menores de 18, preguntas vacías y tipos raros no pasan ni gastan', async () => {
+  reset(); const { c } = await conPremium();
+  asert((await ia(c, { mayor: false })).status === 403); asert((await ia(c, { mayor: 'true' })).status === 403); asert((await ia(c, { pregunta: ' ' })).status === 400); asert((await ia(c, { tipo: 'x' })).status === 400); asert(!IA.pedidos.length);
+  asert(!DB._db.prepare("SELECT COUNT(*) n FROM limites WHERE clave LIKE 'iac|%' OR clave LIKE 'ia|total%'").get().n);
+});
+prueba('IA: tope por persona al día, y no se pierde con la limpieza de contadores', async () => {
+  reset(); const { c } = await conPremium(); env.IA_COACH_DIA = '3';
+  for (let i = 0; i < 3; i++) asert((await ia(c)).status === 200);
+  const azar = Math.random; Math.random = () => 0; await pedir('GET', '/premium/estado', { codigo: c }); Math.random = azar;
+  const r = await ia(c); asert(r.status === 429 && /tope de hoy \(3/.test(r.json.error), JSON.stringify(r)); asert(IA.pedidos.length === 3);
+});
+prueba('IA: freno total del día y fallos que no se le cuentan a la persona', async () => {
+  reset(); const { c } = await conPremium(); env.IA_COACH_DIA = '1'; IA.responde = 'red'; asert((await ia(c)).status === 502);
+  IA.responde = { st: 529, d: { error: { type: 'overloaded_error', message: 'secreto interno' } } }; const r = await ia(c); asert(r.status === 502 && !/secreto/.test(r.json.error));
+  IA.responde = iaTexto('ok'); asert((await ia(c)).status === 200); env.IA_COACH_DIA = '50'; env.IA_TOTAL_DIA = '3'; asert((await ia(c)).status === 503);
+});
+prueba('IA: la foto vuelve con números limpios; una respuesta rota no se cuela', async () => {
+  reset(); const { c } = await conPremium(); IA.responde = iaTexto(JSON.stringify({ nota: 'Supuse <b>una taza</b>', alimentos: [{ nombre: 'Arroz<script>', gramos: 160, kcal: 208, proteina: 4.3, carbos: 45, grasa: -3 }, { nombre: '', kcal: 5 }, { nombre: 'x', kcal: 1e9 }] }));
+  const r = await ia(c, { tipo: 'foto', imagen: FOTO, nota: 'sin aceite' }); asert(r.status === 200 && r.json.alimentos.length === 2, JSON.stringify(r.json));
+  asert(r.json.alimentos[0].g === 0 && r.json.alimentos[1].kcal === 4000 && !/[<>]/.test(JSON.stringify(r.json))); asert(IA.pedidos[0].d.messages[0].content[0].source.media_type === 'image/jpeg');
+  IA.responde = iaTexto('no es json'); asert((await ia(c, { tipo: 'foto', imagen: FOTO })).status === 502);
+  asert((await ia(c, { tipo: 'foto', imagen: 'https://malo.example/x.jpg' })).status === 400); asert((await ia(c, { tipo: 'foto', imagen: '/9j/' + 'A'.repeat(930000) })).status === 413);
+});
+prueba('insignia: solo sale con premium vigente; en prueba, solo el creador en su propio perfil', async () => {
+  reset(); const { c } = await conPremium(); const poner = (cod, u) => pedir('POST', '/perfil/guardar', { codigo: cod, cuerpo: { nombre: 'Ana', publico: true, datos: { deco: { f: 'brasas', s: 1 } } } });
+  asert((await poner(c)).status === 200); const ver = async (u, cod) => (await pedir('GET', '/perfil/u/' + u, { codigo: cod })).json.perfil.datos.deco;
+  asert(await ver('ana.fit') === undefined, 'en prueba no se ve'); await ponerCreador(); await poner(env._codCreador);
+  asert(await ver('alejandro_mendoza') === undefined, 'los demás no ven la del creador en prueba'); asert((await ver('alejandro_mendoza', env._codCreador)).f === 'brasas');
+  env.PAGOS_EN_VIVO = '1'; asert(await ver('ana.fit') === undefined, 'una suscripción de prueba no vale con dinero real');
+  DB._db.prepare('UPDATE premium_subs SET vivo = 1').run(); asert((await ver('ana.fit')).s === 1); DB._db.prepare("UPDATE premium_subs SET estado = 'canceled'").run(); asert(await ver('ana.fit') === undefined, 'al terminar se quita');
 });
 
 for (const [n, f] of casos) {
