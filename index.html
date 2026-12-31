@@ -4189,15 +4189,15 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
   /* Confirmación dentro de la página (las ventanas del sistema se bloquean en algunas vistas) */
-  function confirmar(texto, si) {
+  function confirmar(texto, si, no) { // no: texto del otro botón cuando es una elección entre dos cosas; entonces Escape o tocar fuera dan null (ninguna)
     return new Promise((resolve) => {
       const d = $('dialogo');
       const foco = document.activeElement;
       $('dialogoTexto').textContent = texto;
-      $('dialogoSi').textContent = si || 'Aceptar';
+      $('dialogoSi').textContent = si || 'Aceptar'; $('dialogoNo').textContent = no || 'Cancelar'; const nada = no ? null : false;
       d.hidden = false;
       $('dialogoSi').focus();
-      const tecla = (e) => { if (e.key === 'Escape') fin(false); };
+      const tecla = (e) => { if (e.key === 'Escape') fin(nada); };
       const fin = (v) => {
         d.hidden = true;
         $('dialogoSi').onclick = null;
@@ -4209,7 +4209,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
       };
       $('dialogoSi').onclick = () => fin(true);
       $('dialogoNo').onclick = () => fin(false);
-      d.onclick = (e) => { if (e.target === d) fin(false); };
+      d.onclick = (e) => { if (e.target === d) fin(nada); };
       document.addEventListener('keydown', tecla);
     });
   }
@@ -10663,8 +10663,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (m) { const mes = MESES[normalizar(m[2]).slice(0, 3)]; if (mes != null) return new Date(+m[3], mes, +m[1], hora12(+m[4], m[6]), +m[5]).getTime(); }
     m = s.match(/^([a-zA-Z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})\s*([ap]\.?\s?m\.?)?/i);
     if (m) { const mes = MESES[normalizar(m[1]).slice(0, 3)]; if (mes != null) return new Date(+m[3], mes, +m[2], hora12(+m[4], m[6]), +m[5]).getTime(); }
-    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2}))?/);
-    if (m) return new Date(+m[3], (mesPrimero ? m[1] : m[2]) - 1, +(mesPrimero ? m[2] : m[1]), +(m[4] || 12), +(m[5] || 0)).getTime();
+    m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4}|\d{2})(?:[ ,]+(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]\.?\s?m\.?)?)?/i);
+    if (m) return new Date(+m[3] + (m[3].length === 2 ? 2000 : 0), (mesPrimero ? m[1] : m[2]) - 1, +(mesPrimero ? m[2] : m[1]), m[4] ? hora12(+m[4], m[6]) : 12, +(m[5] || 0)).getTime();
     const t = Date.parse(s);
     return isNaN(t) ? NaN : t;
   }
@@ -10685,13 +10685,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       reps: col('reps', 'repetitions', 'repeticiones'),
       unidad: col('weight_unit', 'unit', 'units', 'unidad', 'unidad_de_peso', 'mass_unit')
     };
-    C.ejercicio = parte(C.ejercicio, /exercise|ejercicio|movement/, /note|nota|categor|id$|index|type|tipo/);
+    const OTRO = /target|goal|objetivo|planned|total|max|1rm|body|corporal|unit|unidad|type|tipo/; // columnas que hablan de otra cosa
+    C.ejercicio = parte(C.ejercicio, /exercise|ejercicio|movement/, /note|nota|categor|id$|index|type|tipo|exercises|ejercicios|count|total/);
     C.inicio = parte(C.inicio, /date|fecha/);
-    C.reps = parte(C.reps, /^reps?_|_reps?$|repetition|repeticion/, /target|goal|objetivo/);
-    if (C.lbs < 0) C.lbs = parte(-1, /(weight|peso|load).*(lb|libra|pound)/, /body|corporal/);
-    if (C.kg < 0 && C.lbs < 0) C.kg = parte(-1, /weight|peso|load/, /body|corporal|unit|unidad|type|tipo/);
+    C.reps = parte(C.reps, /^reps?_|_reps?$|repetition|repeticion/, OTRO);
+    if (C.lbs < 0 && C.kg < 0) C.lbs = parte(-1, /(weight|peso|load).*(lb|libra|pound)/, new RegExp(OTRO.source + '|kg|kilo'));
+    if (C.kg < 0 && C.lbs < 0) C.kg = parte(-1, /weight|peso|load/, OTRO);
     // ¿se sabe si el peso viene en kilos o en libras? «Weight» a secas no lo dice
-    C.sinUnidad = C.lbs < 0 && C.unidad < 0 && C.kg >= 0 && !/kg|kilo/.test(n[C.kg]);
+    C.sinUnidad = C.lbs < 0 && C.kg >= 0 && !(/kg|kilo/.test(n[C.kg]) && !/lb|libra|pound/.test(n[C.kg])); // la columna de unidad se mira fila por fila en analizarImport
     return C;
   }
   // Nombres de Hevy (en inglés) → ejercicio del catálogo. Clave: «nombre|equipo» (equipo vacío = por defecto)
@@ -10778,7 +10779,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function hashTxt(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 
-  function analizarImport(texto, enLibras) { // enLibras: lo que contestó la persona cuando el archivo no lo dice (res.preguntar)
+  function analizarImport(texto, op) { // op: lo que contestó la persona cuando el archivo no lo dice: { libras, mes } (res.preguntar, res.fechaDudosa)
+    op = op || {};
     const filas = leerCSV(texto);
     if (filas.length < 2) throw new Error('El archivo está vacío.');
     const C = columnasImport(filas[0]);
@@ -10788,25 +10790,30 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const sesiones = new Map();
     const nuevos = [];
     const propios = new Set();
-    let calentamiento = 0, sinReps = 0, malas = 0, mayor = null;
+    let calentamiento = 0, sinReps = 0, malas = 0, duda = null;
     // 12/31/2026 o 31/12/2026: si alguna fecha solo tiene sentido con el mes primero, todas van así
-    const cortas = filas.slice(1).map((f) => String(f[C.inicio] || '').match(/^\s*(\d{1,2})\/(\d{1,2})\/\d{4}/)).filter(Boolean);
-    const mesPrimero = !cortas.some((m) => +m[1] > 12) && cortas.some((m) => +m[2] > 12);
+    const cortas = filas.slice(1).map((f) => String(f[C.inicio] || '').match(/^\s*(\d{1,2})([\/.])(\d{1,2})\2(?:\d{4}|\d{2})(?!\d)/)).filter(Boolean);
+    const diaClaro = cortas.some((m) => +m[1] > 12 || m[2] === '.'), mesClaro = !diaClaro && cortas.some((m) => +m[3] > 12), dudosa = !diaClaro && !mesClaro && cortas.find((m) => m[1] !== m[3]); // con puntos siempre va el día primero
+    const mesPrimero = mesClaro || (!!dudosa && !!op.mes);
     const tradCache = new Map();
     filas.slice(1).forEach((f) => {
       const inicio = fechaImport(f[C.inicio], mesPrimero);
       const marca = C.orden >= 0 ? String(f[C.orden] || '').trim() : '';
-      if (/rest|descanso|^note|^nota/i.test(marca)) return; // Strong mete filas de descanso y de notas entre las series
+      if (/^(rest( timer)?|descanso|notes?|notas?)$/i.test(marca)) return; // Strong mete filas de descanso y de notas entre las series
       const ejTxt = (f[C.ejercicio] || '').trim();
       if (!Number.isFinite(inicio) || !ejTxt) { malas++; return; }
       const tipo = C.tipo >= 0 ? normalizar(f[C.tipo] || '') : '';
-      const tipoSerie = /warm|calent/.test(tipo) || /^w/i.test(marca) ? 'w' : /drop/.test(tipo) || /^d/i.test(marca) ? 'd' : /fail|fallo/.test(tipo) || /^f/i.test(marca) ? 'f' : '';
+      const tipoSerie = /warm|calent/.test(tipo) || /^(w\d*|warm.*)$/i.test(marca) ? 'w' : /drop/.test(tipo) || /^(d\d*|drop.*)$/i.test(marca) ? 'd' : /fail|fallo/.test(tipo) || /^(f\d*|fail.*)$/i.test(marca) ? 'f' : '';
       if (tipoSerie === 'w') calentamiento++;
       const reps = parseInt(String(f[C.reps] || '').replace(',', '.'), 10);
       if (!(reps >= 1)) { sinReps++; return; }
       let peso = 0;
       let kg = C.kg >= 0 ? parseFloat(String(f[C.kg] || '').replace(',', '.')) : NaN;
-      if (Number.isFinite(kg) && (/lb|pound|libra/i.test(C.unidad >= 0 ? f[C.unidad] || '' : '') || (C.sinUnidad && enLibras))) kg *= 0.45359237;
+      if (C.sinUnidad && kg > 0) { // la unidad de esta fila, si la trae; si no, lo que diga la persona
+        const u = C.unidad >= 0 ? String(f[C.unidad] || '') : '';
+        if (/lb|pound|libra/i.test(u)) kg *= 0.45359237;
+        else if (!/kg|kilo/i.test(u)) { const crudo = kg; if (!duda || crudo > duda.crudo) duda = { crudo, nombre: ejTxt }; if (op.libras) kg *= 0.45359237; }
+      }
       const lb = C.lbs >= 0 ? parseFloat(String(f[C.lbs] || '').replace(',', '.')) : NaN;
       if (Number.isFinite(kg)) peso = kg; else if (Number.isFinite(lb)) peso = lb * 0.45359237;
       peso = Math.max(0, Math.min(999, Math.round(peso * 100) / 100));
@@ -10821,12 +10828,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const t = tradCache.get(ejTxt);
       if (t.propio) propios.add(t.nombre);
       const orden = C.orden >= 0 ? (f[C.orden] || '') : '';
-      if (tipoSerie !== 'w' && peso > 0 && (!mayor || peso > mayor.peso)) mayor = { nombre: t.nombre, peso, crudo: String(f[C.kg] || '').trim() };
       ses.n++;
       nuevos.push({ id: 'hevy-' + hashTxt(claveSes + '|' + ejTxt + '|' + orden + '|' + ses.n), nombre: t.nombre, series: 1, reps, peso,
                     equipo: t.equipo, fecha: inicio + ses.n * 1000, sesion: ses.id, ...(tipoSerie ? { tipo: tipoSerie } : {}) });
     });
-    return { nuevos, sesiones: [...sesiones.values()], propios: [...propios], calentamiento, sinReps, malas, mayor, preguntar: C.sinUnidad && !!mayor };
+    return { nuevos, sesiones: [...sesiones.values()], propios: [...propios], calentamiento, sinReps, malas, preguntar: duda, fechaDudosa: dudosa ? dudosa[0].trim() : '' };
   }
 
   $('btnHevy').addEventListener('click', () => $('archivoHevy').click());
@@ -10835,15 +10841,24 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('archivoHevy').value = '';
     if (!f) return;
     let res;
-    let texto = '', libras = false;
+    let texto = ''; const op = {};
     try { texto = await f.text(); res = analizarImport(texto); } catch (e) { estado('estadoCopia', e.message, 'mal'); return; }
-    if (res.preguntar) { // v284: el archivo trae pesos pero no dice en qué unidad: guardar 225 lb como 225 kg arruinaría sus récords
-      const no = $('dialogoNo'), antes = no.textContent; no.textContent = 'Libras';
-      const kilos = await confirmar('Tu archivo no dice si los pesos están en kilos o en libras. Tu serie más pesada es ' + res.mayor.crudo + ' en ' + res.mayor.nombre + '. ¿En qué unidad está?', 'Kilos');
-      no.textContent = antes; libras = !kilos; if (libras) res = analizarImport(texto, true);
+    // v284: lo que el archivo no dice se pregunta. Guardar 225 lb como 225 kg arruinaría sus récords. Cerrar la pregunta cancela todo
+    if (res.fechaDudosa) {
+      const q = res.fechaDudosa.split('/'), f2 = (d, m) => new Date(2026, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'long' });
+      const dia = await confirmar('Tu archivo trae la fecha ' + res.fechaDudosa + '. ¿Qué día es?', f2(+q[0], +q[1]), f2(+q[1], +q[0])); if (dia === null) return;
+      op.mes = !dia; res = analizarImport(texto, op);
     }
-    const ids = new Set(registros.map((r) => r.id));
-    const aAñadir = res.nuevos.filter((r) => !ids.has(r.id));
+    if (res.preguntar) {
+      const kilos = await confirmar('Tu archivo no dice si los pesos están en kilos o en libras. Tu serie más pesada es ' + fmt.format(res.preguntar.crudo) + ' en ' + res.preguntar.nombre + '. ¿En qué unidad está?', 'Kilos', 'Libras'); if (kilos === null) return;
+      op.libras = !kilos; res = analizarImport(texto, op);
+    }
+    const yaEsta = new Map(registros.map((r) => [r.id, r]));
+    const aAñadir = res.nuevos.filter((r) => !yaEsta.has(r.id)), otras = res.preguntar ? res.nuevos.filter((r) => yaEsta.has(r.id) && Math.abs(yaEsta.get(r.id).peso - r.peso) > 0.011) : [];
+    if (otras.length && await confirmar(otras.length + (otras.length === 1 ? ' serie de este archivo ya estaba en Lode' : ' series de este archivo ya estaban en Lode') + ' con otro peso (por ejemplo, ' + fmt.format(yaEsta.get(otras[0].id).peso) + ' kg en lugar de ' + fmt.format(otras[0].peso) + ' kg). ¿Corregir esos pesos?', 'Corregir')) {
+      otras.forEach((r) => { yaEsta.get(r.id).peso = r.peso; }); guardar(); recalcPR(); renderProgreso();
+      if (!aAñadir.length) { estado('estadoCopia', 'Pesos corregidos en ' + otras.length + (otras.length === 1 ? ' serie.' : ' series.'), 'bien'); return; }
+    }
     if (!aAñadir.length) {
       estado('estadoCopia', res.nuevos.length ? 'Esos entrenos ya estaban importados.' : 'No encontré series válidas en el archivo.', res.nuevos.length ? '' : 'mal');
       return;
@@ -10855,7 +10870,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       fechaCorta(Math.min(...fechas)) + ' al ' + fechaCorta(Math.max(...fechas)) + '.' +
       (res.calentamiento ? (res.calentamiento === 1 ? ' Incluye 1 serie de calentamiento, que no cuenta' : ' Incluye ' + res.calentamiento + ' series de calentamiento, que no cuentan') + ' para tus récords.' : '') +
       (omitidas ? (res.sinReps === 1 ? ' Se omite 1 serie' : ' Se omiten ' + res.sinReps + ' series') + ' sin repeticiones (por tiempo o distancia).' : '') +
-      (res.preguntar ? ' Los pesos se toman en ' + (libras ? 'libras' : 'kilos') + '.' : '') + ' ¿Importarlos?', 'Importar');
+      (res.malas ? (res.malas === 1 ? ' 1 fila no se pudo leer.' : ' ' + res.malas + ' filas no se pudieron leer.') : '') +
+      (res.preguntar ? ' Los pesos se toman en ' + (op.libras ? 'libras' : 'kilos') + '.' : '') + ' ¿Importarlos?', 'Importar');
     if (!ok) return;
     contarFusion(renombrarFusionados(aAñadir, null)); // v208: nombres fusionados
     aAñadir.forEach((r) => registros.push(r));
