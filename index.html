@@ -7031,13 +7031,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     msgs.forEach((m) => d.append(el('div', m.texto, 'msg ' + m.tipo)));
     return d;
   }
-  function pintarCobertura() {
-    const c = $('coberturaRutinas');
-    c.textContent = '';
-    if (rutinas.length < 2) return;
+  function musculosSinRutina() { // los que ninguna rutina trabaja: lo usan el aviso de Rutinas y el coach con IA, para que digan lo mismo
+    if (rutinas.length < 2) return [];
     const cubiertos = new Set();
     rutinas.forEach((rt) => rt.ejercicios.forEach((e) => { const m = musculosDe({ nombre: e.nombre }); if (m) { cubiertos.add(m.p); m.s.forEach((k) => cubiertos.add(k)); } }));
-    const faltan = ORDEN_MUSCULOS.filter((k) => !cubiertos.has(k));
+    return ORDEN_MUSCULOS.filter((k) => !cubiertos.has(k));
+  }
+  function pintarCobertura() {
+    const c = $('coberturaRutinas'), faltan = musculosSinRutina();
+    c.textContent = '';
     if (faltan.length) c.append(el('div', 'Ninguna de tus rutinas trabaja directamente: ' + faltan.map((k) => MUSCULOS[k]).join(', ') + '. Si te importa, añade algún ejercicio para ' + (faltan.length === 1 ? 'ese músculo.' : 'esos músculos.'), 'msg info'));
   }
   function revisarEditor() {
@@ -12631,6 +12633,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const conPerfil = () => { if (!pp || pp.espera) throw new Error('Primero crea tu perfil en Perfil: ahí queda guardado tu Premium.'); };
     return {
       get registros() { return registros.filter(esValido); }, get rutinas() { return rutinas; }, get metas() { return metas; }, get totales() { return totalesHoy(); }, get perfil() { return perfil; }, get objetivo() { return ajustes.objetivo; }, get hayPerfil() { return !!pp; },
+      sinRutina: () => musculosSinRutina().map((k) => MUSCULOS[k]), revisar: (r) => revisarRutina(r.ejercicios).map((m) => m.texto), // lo mismo que la app avisa en Rutinas
       alimentos: ALIMENTOS, ahora: () => Date.now(), seriesDe, e1rm, claveMovimiento, diaClave, musculosDe, grupo: grupoLegado, nombreGrupo: (g) => (g === 'cuadriceps' ? 'Cuádriceps' : NOMBRE_GRUPO[g] || g), inicioSemana, semanaMas, rango: (n) => rangoDeEj(n, ajustes.objetivo),
       sugerir: (eq, u, n) => sugerirSiguiente(eq, u, ajustes.objetivo, n), unidad: unidadDe, enUnidad: (n, kg) => aUnidad(kg, unidadDe(n)), kilos: (n, kg) => fmt.format(aUnidad(kg, unidadDe(n))) + ' ' + unidadDe(n), textoItem: resumenItem,
       creador: esCreador(), tiene: tienePremium, estado: () => (pp && premEst.usuario === pp.usuario ? premEst : {}), refrescar: premiumRefrescar, probando: () => premiumProbando() || premiumPagado(),

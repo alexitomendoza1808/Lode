@@ -219,16 +219,29 @@
   }
 
   /* ---------- Lo que se le cuenta al coach con IA: entrenos, metas, edad, sexo, peso, alergias y lo comido hoy, tal como lo dice permisoIA. Nunca el nombre, el usuario, el código ni las fotos. ---------- */
+  function semanaPlaneada(api) { // series por músculo que suman sus rutinas en una semana, hechas o no
+    const t = {}; GRUPOS.forEach((g) => { t[g] = 0; });
+    api.rutinas.forEach((r) => { const veces = Math.max(1, (r.dias || []).length); r.ejercicios.forEach((e) => { const mu = api.musculosDe({ nombre: e.nombre }); if (!mu) return;
+      const n = (parseInt(e.series, 10) || 0) * veces, p = api.grupo(mu.p); if (p in t) t[p] += n; new Set(mu.s.map(api.grupo)).forEach((g) => { if (g !== p && g in t) t[g] += n * .5; }); }); });
+    return GRUPOS.map((g) => { const m = metaSeries(g, api.objetivo); return { g, nombre: api.nombreGrupo(g), n: t[g], min: m[0], max: m[1], estado: t[g] < m[0] ? 'falta' : t[g] > m[1] ? 'mucho' : 'bien' }; });
+  }
   function contexto(api, ahora) {
     const l = [], p = api.perfil || {}, sexo = { h: 'hombre', hombre: 'hombre', m: 'mujer', mujer: 'mujer' }[p.sexo];
     l.push('Objetivo: ' + api.objetivo + '.' + (sexo ? ' ' + sexo + '.' : '') + (p.edad ? ' ' + parseInt(p.edad, 10) + ' años.' : '') + (p.peso ? ' Pesa ' + f1.format(+p.peso) + ' kg.' : ''));
     l.push('Alergias y preferencias de comida: ' + (String(p.restr || '').trim() ? '«' + String(p.restr).trim().slice(0, 200) + '»' : 'no lo ha dicho') + '.');
-    api.rutinas.slice(0, 7).forEach((r) => l.push('Rutina «' + r.nombre + '»: ' + r.ejercicios.slice(0, 10).map((e) => e.nombre + ' ' + e.series + 'x' + e.reps).join(', ')));
+    // lo que la app ya le avisa va primero y con los ceros incluidos: sin esto el coach decía que no faltaba nada
+    if (api.rutinas.length) {
+      const sin = api.sinRutina ? api.sinRutina() : [], plan = semanaPlaneada(api), corto = plan.filter((x) => x.estado === 'falta'), mucho = plan.filter((x) => x.estado === 'mucho'), una = (x) => x.nombre + ' ' + f1.format(x.n) + ' (meta ' + x.min + ' a ' + x.max + ')';
+      l.push('REVISIÓN DE LA APP. Músculos que ninguna de sus rutinas trabaja: ' + (sin.length ? sin.join(', ') : 'ninguno, todos aparecen en alguna rutina') + '.');
+      l.push('REVISIÓN DE LA APP. Series por semana que suman sus rutinas, por debajo de la meta: ' + (corto.length ? corto.map(una).join(', ') : 'ninguna') + '. Por arriba: ' + (mucho.length ? mucho.map(una).join(', ') : 'ninguna') + '.');
+      if (api.revisar) api.rutinas.slice(0, 7).forEach((r) => { const v = api.revisar(r); if (v.length) l.push('REVISIÓN DE LA APP en «' + r.nombre + '»: ' + v.slice(0, 3).join(' ')); });
+    }
+    api.rutinas.slice(0, 7).forEach((r) => l.push('Rutina «' + r.nombre + '»' + ((r.dias || []).length > 1 ? ' (' + r.dias.length + ' días por semana)' : '') + ': ' + r.ejercicios.slice(0, 12).map((e) => e.nombre + ' ' + e.series + 'x' + e.reps).join(', ')));
     fuerza(api, ahora - 60 * DIA).slice(0, 10).forEach((e) => l.push(e.nombre + ' (últimas sesiones): ' + e.puntos.slice(-5).map((x) => new Date(x.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + api.kilos(e.nombre, x.peso) + ' x ' + x.reps).join('; ')));
-    const s = semanaMusculos(api, ahora, 3).filter((x) => x.n > 0); if (s.length) l.push('Series por semana (promedio de 3 semanas): ' + s.map((x) => x.nombre + ' ' + f1.format(x.n)).join(', '));
+    const s = semanaMusculos(api, ahora, 3); if (s.some((x) => x.n > 0)) l.push('Series que de verdad hizo por semana (promedio de 3 semanas): ' + s.map((x) => x.nombre + ' ' + f1.format(x.n)).join(', '));
     if (api.metas) l.push('Hoy lleva ' + f0.format(api.totales.kcal) + ' de ' + f0.format(api.metas.kcal) + ' kcal y ' + f0.format(api.totales.p) + ' de ' + f0.format(api.metas.prot) + ' g de proteína.');
-    return l.map((x) => x.slice(0, 400)).join('\n').slice(0, 4900);
+    return l.map((x) => x.slice(0, 520)).join('\n').slice(0, 4900);
   }
 
-  raiz.LODE_PREMIUM_CALC = { GRUPOS, metaSeries, fuerza, seriesPorMusculo, semanaMusculos, mejoras, cifras, meses, comparar, resumen, ajustarRutina, proximos, platos, evitar, sugerirComida, contexto, media, PLATOS };
+  raiz.LODE_PREMIUM_CALC = { GRUPOS, metaSeries, fuerza, seriesPorMusculo, semanaMusculos, mejoras, cifras, meses, comparar, resumen, ajustarRutina, semanaPlaneada, proximos, platos, evitar, sugerirComida, contexto, media, PLATOS };
 })(typeof window !== 'undefined' ? window : globalThis);

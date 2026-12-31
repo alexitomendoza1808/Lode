@@ -424,7 +424,7 @@ input[type=text]{width:100%;min-height:48px;padding:0 14px;border:1px solid var(
   }
   PANT.coach = (P) => permisoIA(P, () => {
     const { api, dentro: d } = P, caja = h('div.charla', { 'aria-live': 'polite' }), mal = h('p.mal', { role: 'alert' }), tx = h('textarea', { rows: '1', maxlength: '500', placeholder: 'Escribe tu pregunta', 'aria-label': 'Tu pregunta' }), b = h('button', { disabled: true }, 'Enviar');
-    const F = C.fuerza(api, api.ahora() - 45 * 864e5)[0], ideas = h('div.ideas', null, [F ? '¿Cómo subo en ' + F.nombre + '?' : '¿Con cuánto peso empiezo?', '¿Qué músculo estoy descuidando?', '¿Cuánto debo descansar entre series?', '¿Qué hago si no avanzo?'].map((t) => h('button', { on: { click: () => { tx.value = t; enviar(); } } }, t)));
+    const F = C.fuerza(api, api.ahora() - 45 * 864e5)[0], ideas = h('div.ideas', null, [F ? '¿Cómo subo en ' + F.nombre + '?' : '¿Con cuánto peso empiezo?', '¿Qué le falta a mi rutina?', '¿Qué músculo estoy descuidando?', '¿Cuánto debo descansar entre series?', '¿Qué hago si no avanzo?'].map((t) => h('button', { on: { click: () => { tx.value = t; enviar(); } } }, t)));
     const intro = h('div', null, h('h2', null, '¿En qué te ayudo?'), h('p.nota', null, 'Veo tus rutinas, tus últimos pesos, tus metas y tus alergias.'), ideas), pon = () => { caja.textContent = ''; charla.forEach((x) => mete(caja, h('div.yo', null, x.p), h('div.el', null, x.r))); intro.hidden = charla.length > 0; };
     let ocupado = false; const vez = P.vez, alto = () => { tx.style.height = 'auto'; tx.style.height = Math.min(130, tx.scrollHeight + 2) + 'px'; b.disabled = ocupado || !tx.value.trim(); };
     async function enviar() {
