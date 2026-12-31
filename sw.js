@@ -73,6 +73,7 @@ self.addEventListener('fetch', (e) => {
   if (/\/(ejercicio3d(-v2)?\.js|assets\/3d\/avatar_(prueba|mujer)\.(glb|corr\.bin)|assets\/3d\/mapa_(hombre|mujer)\.bin|mapa3d\.js)$/.test(new URL(req.url).pathname)) { e.respondWith(modelo3d(req, e)); return; }
   // Imágenes, sonidos y demás: primero la copia guardada.
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((r) => r || fetch(req).then((res) => {
+    if (res.ok && /\/premium(-calculo)?\.js$/.test(new URL(req.url).pathname)) { const copia = res.clone(); caches.open(APP).then((c) => c.put(req.url.split('?')[0], copia)); } // Lode Premium: se guarda al usarlo, no al instalar
     if (res.ok && ES_MEDIO.test(req.url)) { const copia = res.clone(); caches.open(MEDIOS).then((c) => c.put(req.url.split('?')[0], copia)); }
     return res;
   })));

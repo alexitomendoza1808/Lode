@@ -178,5 +178,8 @@
   new MutationObserver(function () { pedir(true); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   medir();
-  window.LODE_FONDO = { medir: medir };
+  var BASE = COLORES;
+  // Lode Premium: colores de las luces según el tema ([azul, azul claro, rojo]); null = los de LODE
+  function colores(l) { COLORES = l || BASE; cache = {}; pedir(true); }
+  window.LODE_FONDO = { medir: medir, colores: colores };
 })();
