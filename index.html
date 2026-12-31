@@ -53,11 +53,23 @@
   }
   /* Efectos sintetizados (sin archivos): cristal, aire y un grave cálido, con una reverb corta de sala.
      Todo pasa por un compresor suave, así que nunca suena fuerte ni «clipea». */
-  function impulso(c, seg, caida) {
-    var n = Math.floor(c.sampleRate * seg), b = c.createBuffer(2, n, c.sampleRate), pre = Math.floor(c.sampleRate * .012);
-    for (var ch = 0; ch < 2; ch++) { var d = b.getChannelData(ch), prev = 0; for (var i = pre; i < n; i++) { prev = prev * .55 + (Math.random() * 2 - 1) * .45; d[i] = prev * Math.pow(1 - (i - pre) / (n - pre), caida); } }
-    return b;
+  // v285: la sala (reverb) y el ruido son ~300 000 muestras. Se calculan antes, a ratos, mientras se ve la bienvenida; hacerlo con el primer
+  // sonido congelaba la entrada a Inicio. Si aún no están (o el teléfono usa otra frecuencia), se calculan al momento, como antes.
+  var LISTAS = {};
+  function muestras(sr) {
+    if (LISTAS[sr]) return LISTAS[sr];
+    var n = Math.floor(sr * 2.3), pre = Math.floor(sr * .012), o = LISTAS[sr] = { ch: [new Float32Array(n), new Float32Array(n)], ruido: new Float32Array(sr * 2), i: 0, prev: 0, fin: n * 2 + sr * 2 };
+    o.avanza = function (cuantas) {
+      for (var hasta = Math.min(o.fin, o.i + cuantas); o.i < hasta; o.i++) {
+        if (o.i >= n * 2) { o.ruido[o.i - n * 2] = Math.random() * 2 - 1; continue; }
+        var ch = o.i < n ? 0 : 1, k = o.i - ch * n; if (k === 0) o.prev = 0; if (k < pre) continue;
+        var q = 1 - (k - pre) / (n - pre); o.prev = o.prev * .55 + (Math.random() * 2 - 1) * .45; o.ch[ch][k] = o.prev * q * q * q;
+      }
+      return o.i >= o.fin;
+    };
+    return o;
   }
+  setTimeout(function paso() { if (!activo()) return; if (!muestras(48000).avanza(9000) || !muestras(44100).avanza(9000)) setTimeout(paso, 16); }, 400); // las dos frecuencias que usan los teléfonos
   function cadena(c) {
     if (c.__lode) return c.__lode;
     var comp = c.createDynamicsCompressor();
@@ -65,11 +77,11 @@
     var sal = c.createGain(); sal.gain.value = .85; comp.connect(sal); sal.connect(c.destination);
     var seco = c.createGain(); seco.connect(comp);
     var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380;
-    var conv = c.createConvolver(); conv.buffer = impulso(c, 2.3, 3);
+    var conv = c.createConvolver(); var mu = muestras(c.sampleRate); mu.avanza(mu.fin);
+    var im = c.createBuffer(2, mu.ch[0].length, c.sampleRate); im.getChannelData(0).set(mu.ch[0]); im.getChannelData(1).set(mu.ch[1]); conv.buffer = im;
     var hum = c.createGain(); hum.gain.value = .3;
     hp.connect(conv); conv.connect(hum); hum.connect(comp);
-    var ruido = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), rd = ruido.getChannelData(0);
-    for (var i = 0; i < rd.length; i++) rd[i] = Math.random() * 2 - 1;
+    var ruido = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); ruido.getChannelData(0).set(mu.ruido);
     return (c.__lode = { seco: seco, envio: hp, ruido: ruido });
   }
   function salida(c, nodo, pan, envio) { // nodo → paneo → seco + reverb
@@ -2984,12 +2996,13 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     document.addEventListener('click', bloquear, true);
     setTimeout(function () { document.removeEventListener('click', bloquear, true); }, 750);
     bv.classList.add('saliendo'); bv.classList.remove('arrastrando');
+    if (adn && adn.pausar) adn.pausar(); // v285: la hélice se queda quieta mientras sube: todo el teléfono para lo que está entrando
     if (window.LODE_SONIDO) LODE_SONIDO.efecto('entrada');
     try { window.dispatchEvent(new Event('lode-entrando')); } catch (e) { /* nada */ }
     H = window.innerHeight || 800;
     pintar(-H * 1.08, 'transform .62s cubic-bezier(.22, .8, .24, 1), border-radius .62s ease, box-shadow .62s ease');
     setTimeout(function () {
-      if (adn) { adn.destruir(); adn = null; } // libera WebGL y partículas
+      setTimeout(function () { if (adn) { adn.destruir(); adn = null; } }, 1400); // libera WebGL y partículas cuando el nombre ya se formó (soltarlo en medio daba un tirón)
       bv.remove();
       var de = document.documentElement;
       de.classList.remove('con-bienvenida', 'bv-soltando'); de.style.removeProperty('--bv-p');
@@ -3552,7 +3565,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
         </details>
         <button type="button" class="adm-cat-abrir" id="pfGym" aria-haspopup="dialog" hidden>
           <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="aca-txt"><strong>Mi gimnasio</strong><small id="pfGymSub">Comparte tu progreso con tu entrenador</small></span>
+          <span class="aca-txt"><strong>Mi gimnasio</strong><small id="pfGymSub">Que tu entrenador vea cómo vas</small></span>
           <span class="aca-flecha" aria-hidden="true"></span>
         </button>
         <section class="caja pf-admin" id="pfAdmin" aria-labelledby="tAdmin" hidden>
@@ -11587,6 +11600,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const heroSec = document.querySelector('.inicio-hero');
   const heroLx = window.LODE_HERO ? LODE_HERO.crear($('heroLx')) : null;
   let heroListo = !document.getElementById('bienvenida');
+  // v285: mientras se ve la bienvenida se mide y se hornea el nombre; al entrar solo falta moverlo (antes ese trabajo caía justo en la entrada)
+  if (!heroListo) setTimeout(() => { if (!heroListo) ajustarHero(); }, 700);
   if (heroListo) { heroSec.classList.add('visible', 'botones'); requestAnimationFrame(() => { ajustarHero(); if (heroLx) heroLx.entrar(); }); }
   window.addEventListener('lode-entrando', () => {
     // la app aparece: los puntos llegan volando y forman el nombre; luego aparecen los botones
@@ -11595,7 +11610,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     ajustarHero();
     if (heroLx) heroLx.entrar();
     heroActualizar();
-    setTimeout(() => { heroSec.classList.add('botones'); requestAnimationFrame(ajustarTextosCristal); }, 1500);
+    setTimeout(() => { heroSec.classList.add('botones'); requestAnimationFrame(ajustarTextosCristal); }, 850);
   });
   function heroActualizar() {
     if (!heroLx) return;
@@ -12521,7 +12536,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   $('pfGym').addEventListener('click', () => abrirGym('miembro'));
   $('admGym').addEventListener('click', (e) => { const b = e.target.closest('[data-gym]'); if (b) abrirGym(b.dataset.gym, null, b.dataset.gym !== 'admin'); });
-  function pintarPfGym() { $('pfGym').hidden = !(GYM_PARA_TODOS || esCreador()); $('pfGymSub').textContent = pp && pp.gym && pp.gym !== 'sí' ? pp.gym : 'Comparte tu progreso con tu entrenador'; }
+  function pintarPfGym() { $('pfGym').hidden = !(GYM_PARA_TODOS || esCreador()); $('pfGymSub').textContent = pp && pp.gym && pp.gym !== 'sí' ? pp.gym : 'Que tu entrenador vea cómo vas'; }
   function gymEnlace() { // enlace o QR del gimnasio: ?gym=CÓDIGO
     const c = (/[?&]gym=([a-z0-9]{6})\b/i.exec(location.search) || [])[1]; if (!c) return;
     history.replaceState(null, '', location.pathname + location.hash);
