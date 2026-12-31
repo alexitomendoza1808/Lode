@@ -69,6 +69,7 @@ self.addEventListener('fetch', (e) => {
   // Imágenes, sonidos y demás: primero la copia guardada.
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((r) => r || fetch(req).then((res) => {
     if (res.ok && /\/premium(-calculo)?\.js$/.test(new URL(req.url).pathname)) { const copia = res.clone(); caches.open(APP).then((c) => c.put(req.url.split('?')[0], copia)); } // Lode Premium: se guarda al usarlo, no al instalar
+    if (res.ok && /\/compartir\.js$/.test(new URL(req.url).pathname)) { const copia = res.clone(); caches.open(APP).then((c) => c.put(req.url.split('?')[0], copia)); } // tarjetas para compartir: se guarda al usarlo
     if (res.ok && ES_MEDIO.test(req.url)) { const copia = res.clone(); caches.open(MEDIOS).then((c) => c.put(req.url.split('?')[0], copia)); }
     return res;
   })));
