@@ -12666,7 +12666,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const K_PREM = 'lode.premium.v1', K_PREM_ANTES = 'lode.premiumAntes.v1';
   let premEst = (() => { const x = leer(K_PREM, {}); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; })();
   const premiumVisible = () => PREMIUM_PARA_TODOS || esCreador();
-  const premiumProbando = () => esCreador() && premEst.probar === 1; // el creador lo ve como si hubiera pagado; en el servidor no cambia nada
+  const premiumProbando = () => esCreador() && premEst.probar !== 0; // v287 (pedido de Alejandro): él lo tiene todo encendido de entrada, solo en su perfil; «Sin Premium» en su pantalla lo apaga. En el servidor no cambia nada
   const premiumPagado = () => !!(pp && premEst.usuario === pp.usuario && premEst.premium && premEst.hasta + 3 * 864e5 > Date.now());
   const tienePremium = () => premiumVisible() && (premiumPagado() || premiumProbando());
   const premPref = () => (ajustes.premium && typeof ajustes.premium === 'object' && !Array.isArray(ajustes.premium) ? ajustes.premium : {});
