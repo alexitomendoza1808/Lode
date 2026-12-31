@@ -2418,6 +2418,7 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-rango{color:#fff;font-weight:500;letter-spacing:.02em}
 .pl-rango::before,.pl-rango::after{color:var(--brasa);font-weight:300}
 .pl-rango::before{content:'[ '}.pl-rango::after{content:' ]'}
+.pl-creador{font-size:.84rem;color:var(--tx2)}
 .pl-bio{margin:14px 0 0;max-width:34em;font-size:.92rem;line-height:1.5;color:#c9c9ce}
 .pl-acc{display:flex;align-items:center;gap:10px;margin:20px 0 6px}
 .pl-pild{flex:0 1 auto;min-width:0;height:42px;padding:0 20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .9rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.01em;color:#fff;cursor:pointer;background:rgba(var(--t1),.14);border:1px solid rgba(var(--t1),.85);box-shadow:0 0 22px rgba(var(--t1),.22),inset 0 1px 0 rgba(255,255,255,.12);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .25s,border-color .25s,color .25s,box-shadow .25s}
@@ -12236,7 +12237,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v283'; // igual que APP en sw.js
+  const VERSION_APP = 'v284'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -14576,7 +14577,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const fila = propio ? cab : el('div', null, 'pl-fila'); // v229: en perfiles ajenos, «Seguir» va al lado del nombre
     if (p.nombre) fila.append(el('h2', p.nombre, 'pl-nomreal')); // v225: el nombre real, debajo de la foto
     if (fila !== cab) cab.append(fila);
-    const id = el('div', null, 'pl-id'); id.append(el('span', (d.rango && d.rango.n) || 'Novato', 'pl-rango')); cab.append(id);
+    const id = el('div', null, 'pl-id'); id.append(el('span', (d.rango && d.rango.n) || 'Novato', 'pl-rango')); if (p.usuario === CREADOR) id.append(el('span', 'Creador de Lode', 'pl-creador')); cab.append(id); // v284: solo en su perfil; el servidor tiene reservado ese @usuario
     if (d.bio) cab.append(el('p', d.bio, 'pl-bio'));
     cuerpo.append(cab);
     // acciones
