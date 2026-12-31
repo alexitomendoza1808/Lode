@@ -4,7 +4,9 @@
 CREATE TABLE IF NOT EXISTS premium_cuentas (
   usuario TEXT PRIMARY KEY,
   uid     TEXT NOT NULL UNIQUE,
-  cliente TEXT NOT NULL DEFAULT '',   -- id del cliente en Stripe (cus_…)
+  cliente TEXT NOT NULL DEFAULT '',   -- id del cliente en Stripe con dinero real (cus_…)
+  cliente_prueba TEXT NOT NULL DEFAULT '', -- el de modo de prueba: Stripe no los mezcla
+  pagando INTEGER NOT NULL DEFAULT 0, -- cuándo abrió la última página de pago (ms)
   creado  INTEGER NOT NULL
 );
 -- una fila por suscripción: un aviso tardío de una suscripción vieja no pisa la buena

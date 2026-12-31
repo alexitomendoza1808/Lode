@@ -99,7 +99,8 @@
 
   /* ---------- Rutina que se ajusta: como mucho 3 cambios por rutina a la semana, siempre pequeños y con su motivo ---------- */
   function ajustarRutina(api, rt, ahora) {
-    const ini = api.inicioSemana(ahora), hace4 = api.semanaMas(ini, -4), F = new Map(fuerza(api, 0).map((e) => [e.clave, e]));
+    // «desde»: el último ajuste de esta rutina. Solo cuentan entrenos posteriores; si no, el mismo dato ajustaría dos lunes seguidos
+    const ini = api.inicioSemana(ahora), desde = api.ajustada ? api.ajustada(rt.id) : 0, hace4 = Math.max(api.semanaMas(ini, -4), desde), F = new Map(fuerza(api, 0).map((e) => [e.clave, e]));
     const prom = seriesPorMusculo(api, api.semanaMas(ini, -3), ini), cambios = [], tocados = new Set();
     const semanasConDatos = new Set(api.registros.filter((r) => r.fecha >= api.semanaMas(ini, -3) && r.fecha < ini).map((r) => api.inicioSemana(r.fecha))).size;
     const nueva = { ...rt, ejercicios: rt.ejercicios.map((e) => ({ ...e })) };
@@ -115,7 +116,7 @@
         if (reps !== e.reps) { cambios.push({ i, nombre: e.nombre, que: e.reps + ' → ' + reps + ' repeticiones', motivo: 'Llevas 4 sesiones con la misma fuerza. ' + (reps < e.reps ? 'Menos repeticiones con algo más de peso' : 'Más repeticiones con algo menos de peso') + ' suele desatorarlo.' }); e.reps = reps; tocados.add(i); }
       }
     });
-    if (semanasConDatos >= 2) { // el volumen solo se toca con al menos 2 de las últimas 3 semanas entrenadas
+    if (semanasConDatos >= 2 && (!desde || (desde < api.semanaMas(ini, -2) && api.registros.some((r) => r.fecha > desde)))) { // el volumen solo se toca con al menos 2 de las últimas 3 semanas entrenadas
       const vistos = new Set();
       nueva.ejercicios.forEach((e, i) => {
         const mu = api.musculosDe({ nombre: e.nombre }), g = mu && api.grupo(mu.p); if (!g || !(g in prom) || vistos.has(g)) return; vistos.add(g);
@@ -167,20 +168,21 @@
   ];
   const TIENE = { // qué lleva cada alimento que mucha gente evita
     lacteo: /leche (entera|desc|semi|desl)|yogur|queso|prote[ií]na en polvo/i, huevo: /huevo|clara/i, pescado: /at[uú]n|salm[oó]n|pescado/i, marisco: /camar/i,
-    gluten: /pan |pasta|avena/i, soya: /tofu|prote[ií]na vegetal|pan |at[uú]n/i, nuez: /almendra|nuez/i, cacahuate: /cacahuate/i, carne: /pollo|bistec|pavo/i, cerdo: /cerdo|jam[oó]n/i, leguminosa: /frijol|lenteja|garbanzo/i, platano: /pl[aá]tano/i
+    gluten: /pan |pasta|avena/i, soya: /tofu|prote[ií]na vegetal|pan |at[uú]n/i, nuez: /almendra|nuez/i, cacahuate: /cacahuate/i, carne: /pollo|bistec|pavo/i, cerdo: /cerdo|jam[oó]n/i, leguminosa: /frijol|lenteja|garbanzo/i, platano: /pl[aá]tano/i, fresa: /fresa|fruta picada/i, fruta: /fresa|fruta|pl[aá]tano|manzana|papaya/i, jitomate: /jitomate|pico de gallo|ensalada|verduras al vapor|caldo/i, aguacate: /aguacate/i, maiz: /tortilla|tostada/i, arroz: /arroz/i, papa: /\bpapa\b|caldo/i, verdura: /verdura|ensalada/i
   };
   // cuidado: ante una alergia se quita de más, nunca de menos (soya: el atún enlatado y el pan suelen llevarla; avena: suele tener gluten)
   const EVITA = [
-    [/lact|lacte|leche|queso|yogur|suero/, ['lacteo'], 'lácteos'], [/huevo/, ['huevo'], 'huevo'], [/pescad|atun|salmon/, ['pescado'], 'pescado'], [/marisc|camaron|crustace/, ['marisco'], 'mariscos'],
-    [/gluten|celia|trigo/, ['gluten'], 'gluten'], [/soya|soja/, ['soya'], 'soya'], [/nuez|nuece|almendra|frutos? secos?/, ['nuez', 'cacahuate'], 'nueces'], [/cacahuate|mani\b/, ['cacahuate', 'nuez'], 'cacahuate'],
+    [/lact|lacte|leche|queso|yogur|suero|caseina|crema|mantequilla/, ['lacteo'], 'lácteos'], [/huevo/, ['huevo'], 'huevo'], [/pescad|atun|salmon|sardina|tilapia/, ['pescado'], 'pescado'], [/marisc|camaron|crustace|molusc|\bmar\b/, ['marisco', 'pescado'], 'mariscos y pescado'],
+    [/gluten|celia|trigo|harina|\bpan(es)?\b|pasta|avena|cebada|centeno/, ['gluten'], 'gluten'], [/soya|soja/, ['soya'], 'soya'], [/nuez|nuece|almendra|frutos? secos?|avellana|pistach|pinon|macadamia|maranon|pecan/, ['nuez', 'cacahuate'], 'nueces'], [/cacahuate|cacahuete|\bmani\b/, ['cacahuate', 'nuez'], 'cacahuate'],
     [/vegan/, ['lacteo', 'huevo', 'pescado', 'marisco', 'carne', 'cerdo'], 'productos animales'], [/vegetarian/, ['pescado', 'marisco', 'carne', 'cerdo'], 'carnes'],
-    [/cerdo|puerco/, ['cerdo'], 'cerdo'], [/pollo|\bres\b|carne/, ['carne'], 'carnes'], [/frijol|legumin|lenteja|garbanzo/, ['leguminosa'], 'leguminosas'], [/platano/, ['platano'], 'plátano']
+    [/cerdo|puerco/, ['cerdo'], 'cerdo'], [/pollo|\baves?\b|pavo|\bres\b|carne/, ['carne', 'cerdo'], 'carnes'], [/frijol|legumin|legumbre|lenteja|garbanzo|chicharo|\bhabas?\b/, ['leguminosa', 'soya', 'cacahuate'], 'leguminosas'], [/platano|banana/, ['platano'], 'plátano'],
+    [/fresa|frutos rojos|\bmoras?\b/, ['fresa'], 'fresas'], [/\bfrutas?\b/, ['fruta'], 'fruta'], [/tomate/, ['jitomate'], 'jitomate'], [/aguacate/, ['aguacate'], 'aguacate'], [/\bmaiz\b|tortilla/, ['maiz'], 'maíz'], [/arroz/, ['arroz'], 'arroz'], [/\bpapas?\b/, ['papa'], 'papa'], [/verdura/, ['verdura'], 'verduras']
   ];
   const simple = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   function evitar(restr) { // { quita: Set, nombres, dudas }: lo que no se reconoce se dice, no se ignora
     const quita = new Set(), nombres = [], dudas = [];
     String(restr || '').split(/[,;.\n]| y | e /i).map((x) => x.trim()).filter(Boolean).forEach((trozo) => {
-      const t = simple(trozo); if (/^(no|ningun[ao]?|nada|sin alergias|no tengo.*)$/.test(t)) return;
+      const t = simple(trozo); if (/^(no|ningun[ao]?|nada|sin (alergias|restricciones)|(no tengo|ninguna|no) ?(ningun[ao]?)? ?(alergias?|restriccion(es)?)?)[ .!]*$/.test(t)) return; // solo la frase completa: «no tengo tolerancia a la lactosa» no es «no tengo alergias»
       let vio = false; EVITA.forEach(([re, q, n]) => { if (re.test(t)) { vio = true; q.forEach((x) => quita.add(x)); if (!nombres.includes(n)) nombres.push(n); } });
       if (!vio) dudas.push(trozo);
     });
@@ -203,11 +205,12 @@
     }).filter(Boolean);
     return { lista, ev };
   }
-  function sugerirComida(api, hora, restr) {
+  function sugerirComida(api, hora, restr, revisado) { // con algo que no se entendió, no se propone nada hasta que la persona lo aclare (revisado)
     const { lista, ev } = platos(api, restr), t = api.totales, m = api.metas;
     const falta = { kcal: Math.round(m.kcal - t.kcal), p: Math.max(0, Math.round(m.prot - t.p)), c: Math.max(0, Math.round(m.carb - t.c)), g: Math.max(0, Math.round(m.gras - t.g)) };
     const momento = hora < 12 ? 'm' : hora < 18 ? 't' : 'n';
     if (falta.kcal < 80) return { falta, ev, opciones: [], lleno: true };
+    if (ev.dudas.length && !revisado) return { falta, ev, opciones: [], aclarar: true };
     const quedan = hora < 12 ? 3 : hora < 17 ? 2 : 1, kObj = falta.kcal / quedan, pObj = Math.min(45, falta.p / quedan); // lo que falta se reparte en las comidas que quedan
     const opciones = lista.filter((x) => x.kcal <= falta.kcal * 1.08 + 30).map((x) => ({ ...x, pto: Math.abs(x.kcal - kObj) / Math.max(250, kObj) + (pObj > 5 ? Math.max(0, pObj - x.p) / pObj * 1.4 : 0) + (x.cuando.includes(momento) ? 0 : 1.2) }))
       .sort((a, b) => a.pto - b.pto);
@@ -215,10 +218,11 @@
     return { falta, ev, opciones: sal };
   }
 
-  /* ---------- Lo que se le cuenta al coach con IA: solo entrenos y metas. Nunca el nombre, el usuario, el código ni las fotos. ---------- */
+  /* ---------- Lo que se le cuenta al coach con IA: entrenos, metas, edad, sexo, peso, alergias y lo comido hoy, tal como lo dice permisoIA. Nunca el nombre, el usuario, el código ni las fotos. ---------- */
   function contexto(api, ahora) {
     const l = [], p = api.perfil || {}, sexo = { h: 'hombre', hombre: 'hombre', m: 'mujer', mujer: 'mujer' }[p.sexo];
     l.push('Objetivo: ' + api.objetivo + '.' + (sexo ? ' ' + sexo + '.' : '') + (p.edad ? ' ' + parseInt(p.edad, 10) + ' años.' : '') + (p.peso ? ' Pesa ' + f1.format(+p.peso) + ' kg.' : ''));
+    l.push('Alergias y preferencias de comida: ' + (String(p.restr || '').trim() ? '«' + String(p.restr).trim().slice(0, 200) + '»' : 'no lo ha dicho') + '.');
     api.rutinas.slice(0, 7).forEach((r) => l.push('Rutina «' + r.nombre + '»: ' + r.ejercicios.slice(0, 10).map((e) => e.nombre + ' ' + e.series + 'x' + e.reps).join(', ')));
     fuerza(api, ahora - 60 * DIA).slice(0, 10).forEach((e) => l.push(e.nombre + ' (últimas sesiones): ' + e.puntos.slice(-5).map((x) => new Date(x.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + api.kilos(e.nombre, x.peso) + ' x ' + x.reps).join('; ')));
     const s = semanaMusculos(api, ahora, 3).filter((x) => x.n > 0); if (s.length) l.push('Series por semana (promedio de 3 semanas): ' + s.map((x) => x.nombre + ' ' + f1.format(x.n)).join(', '));

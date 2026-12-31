@@ -40,7 +40,7 @@ function nuevaDB() {
 
 const CLAVE = 'clave-del-creador-123456';
 let DB, env;
-function reset() { DB = nuevaDB(); env = { DB, CLAVE_CREADOR: CLAVE, VAPID_PUBLICA: 'x', VAPID_SUB: 'mailto:t@t', VAPID_PRIVADA: '{}', STRIPE_SECRETA: 'sk_test_x', STRIPE_FIRMA: 'whsec_prueba', STRIPE_PRECIO_MES: 'price_mes', STRIPE_PRECIO_ANUAL: 'price_anual' }; STRIPE.subs = {}; STRIPE.pedidos = []; }
+function reset() { DB = nuevaDB(); env = { DB, CLAVE_CREADOR: CLAVE, VAPID_PUBLICA: 'x', VAPID_SUB: 'mailto:t@t', VAPID_PRIVADA: '{}', STRIPE_SECRETA: 'sk_test_x', STRIPE_FIRMA: 'whsec_prueba', STRIPE_PRECIO_MES: 'price_mes', STRIPE_PRECIO_ANUAL: 'price_anual' }; STRIPE.subs = {}; STRIPE.pedidos = []; STRIPE.falla = 0; STRIPE.abiertas = []; }
 
 // Stripe simulado: guarda lo que se le pide y contesta con suscripciones de mentira
 const IA = { pedidos: [], responde: null };
@@ -52,6 +52,11 @@ globalThis.fetch = async (url, o = {}) => {
   if (!url.startsWith('https://api.stripe.com/v1/')) return { status: 201 };
   const ruta = url.slice(26); STRIPE.pedidos.push({ ruta, metodo: o.method, cuerpo: o.body ? Object.fromEntries(new URLSearchParams(o.body)) : null });
   const j = (st, d) => ({ ok: st < 300, status: st, json: async () => d });
+  if (STRIPE.falla) return j(STRIPE.falla, { error: { message: 'pasajero' } });
+  if (ruta === 'customers') return j(200, { id: 'cus_' + o.body.length });
+  if (ruta.startsWith('subscriptions?')) return j(200, { data: Object.values(STRIPE.subs) });
+  if (ruta.startsWith('checkout/sessions?')) return j(200, { data: STRIPE.abiertas || [] });
+  if (ruta.endsWith('/expire')) { STRIPE.abiertas = []; return j(200, {}); }
   if (ruta.startsWith('subscriptions/') && o.method === 'DELETE') return j(200, { id: ruta.slice(14), status: 'canceled' });
   if (ruta.startsWith('subscriptions/')) { const s = STRIPE.subs[decodeURIComponent(ruta.slice(14))]; return s ? j(200, s) : j(404, { error: { message: 'no existe' } }); }
   if (ruta === 'checkout/sessions') return j(200, { url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
@@ -198,6 +203,22 @@ prueba('si Stripe dice que la suscripción no existe, se contesta 200 (sin reint
   reset(); const r = await aviso(evSub('evt_1', 'sub_x')); asert(r.status === 200 && r.json.ignorado, JSON.stringify(r.json));
 });
 
+prueba('un fallo pasajero de Stripe (429, 401, 409, 500) no pierde el pago: el reintento lo da', async () => {
+  for (const st of [429, 401, 409, 500]) { reset(); const { c, uid } = await cuentaCon('ana.fit'); STRIPE.subs.sub_1 = subDe('sub_1', uid); STRIPE.falla = st;
+    asert((await aviso(evSub('evt_1', 'sub_1'))).status === 500, 'pide reintento con ' + st); STRIPE.falla = 0; await aviso(evSub('evt_1', 'sub_1')); asert((await estado(c)).premium === true, 'premium tras ' + st); }
+});
+prueba('no se puede pagar dos veces: un cliente, una página abierta y se pregunta a Stripe antes', async () => {
+  reset(); await ponerCreador(); const pagar = () => pedir('POST', '/premium/pagar', { codigo: env._codCreador, cuerpo: { plan: 'mes' } });
+  const dos = await Promise.all([pagar(), pagar()]); asert(dos.map((r) => r.status).sort().join() === '200,429', JSON.stringify(dos));
+  const u = uidDe('alejandro_mendoza'), libre = () => DB._db.prepare('UPDATE premium_cuentas SET pagando = 1').run(), cli = DB._db.prepare('SELECT * FROM premium_cuentas').get(); asert(cli.cliente_prueba && !cli.cliente, 'cliente de prueba aparte');
+  libre(); STRIPE.abiertas = [{ id: 'cs_vieja' }]; asert((await pagar()).status === 200); asert(STRIPE.pedidos.some((x) => x.ruta === 'checkout/sessions/cs_vieja/expire'), 'cierra la anterior'); asert(STRIPE.pedidos.filter((x) => x.ruta === 'customers').length === 1, 'un solo cliente');
+  asert(STRIPE.pedidos.filter((x) => x.ruta === 'checkout/sessions').every((x) => x.cuerpo.customer === cli.cliente_prueba));
+  libre(); STRIPE.subs.sub_1 = subDe('sub_1', u); const r = await pagar(); asert(r.status === 409, 'pagó y el aviso no llegó: ' + r.status); asert((await estado(env._codCreador)).premium === true);
+});
+prueba('si el aviso no llega, al volver de pagar se le pregunta a Stripe', async () => {
+  reset(); await ponerCreador(); await pedir('POST', '/premium/pagar', { codigo: env._codCreador, cuerpo: {} }); STRIPE.subs.sub_1 = subDe('sub_1', uidDe('alejandro_mendoza')); asert((await estado(env._codCreador)).premium === true);
+});
+
 /* --- Coach con IA y foto de comida --- */
 const FOTO = '/9j/' + 'A'.repeat(400);
 const ia = (codigo, cuerpo) => pedir('POST', '/premium/ia', { codigo, cuerpo: Object.assign({ tipo: 'coach', pregunta: '¿Subo de peso?', datos: 'Sentadilla 80 kg x 10', mayor: true }, cuerpo) });
@@ -229,7 +250,7 @@ prueba('IA: tope por persona al día, y no se pierde con la limpieza de contador
 prueba('IA: freno total del día y fallos que no se le cuentan a la persona', async () => {
   reset(); const { c } = await conPremium(); env.IA_COACH_DIA = '1'; IA.responde = 'red'; asert((await ia(c)).status === 502);
   IA.responde = { st: 529, d: { error: { type: 'overloaded_error', message: 'secreto interno' } } }; const r = await ia(c); asert(r.status === 502 && !/secreto/.test(r.json.error));
-  IA.responde = iaTexto('ok'); asert((await ia(c)).status === 200); env.IA_COACH_DIA = '50'; env.IA_TOTAL_DIA = '3'; asert((await ia(c)).status === 503);
+  IA.responde = iaTexto('ok'); asert((await ia(c)).status === 200); env.IA_COACH_DIA = '5'; env.IA_TOTAL_DIA = '2'; const usados = () => DB._db.prepare("SELECT n FROM limites WHERE clave LIKE 'iac|%'").get().n, n = usados(); asert((await ia(c)).status === 503); asert(usados() === n, 'el freno total no le gasta');
 });
 prueba('IA: la foto vuelve con números limpios; una respuesta rota no se cuela', async () => {
   reset(); const { c } = await conPremium(); IA.responde = iaTexto(JSON.stringify({ nota: 'Supuse <b>una taza</b>', alimentos: [{ nombre: 'Arroz<script>', gramos: 160, kcal: 208, proteina: 4.3, carbos: 45, grasa: -3 }, { nombre: '', kcal: 5 }, { nombre: 'x', kcal: 1e9 }] }));
@@ -237,6 +258,10 @@ prueba('IA: la foto vuelve con números limpios; una respuesta rota no se cuela'
   asert(r.json.alimentos[0].g === 0 && r.json.alimentos[1].kcal === 4000 && !/[<>]/.test(JSON.stringify(r.json))); asert(IA.pedidos[0].d.messages[0].content[0].source.media_type === 'image/jpeg');
   IA.responde = iaTexto('no es json'); asert((await ia(c, { tipo: 'foto', imagen: FOTO })).status === 502);
   asert((await ia(c, { tipo: 'foto', imagen: 'https://malo.example/x.jpg' })).status === 400); asert((await ia(c, { tipo: 'foto', imagen: '/9j/' + 'A'.repeat(930000) })).status === 413);
+});
+prueba('IA: mandar fotos rotas una y otra vez no agota el tope de todos', async () => {
+  reset(); const { c } = await conPremium(); env.IA_FOTO_DIA = '3'; env.IA_TOTAL_DIA = '30'; IA.responde = { st: 400, d: { error: { type: 'invalid_request_error' } } }; const st = [];
+  for (let i = 0; i < 8; i++) st.push((await ia(c, { tipo: 'foto', imagen: FOTO })).status); asert(st.filter((x) => x === 502).length === 3 && st[7] === 429, st.join()); asert(IA.pedidos.length === 3);
 });
 prueba('insignia: solo sale con premium vigente; en prueba, solo el creador en su propio perfil', async () => {
   reset(); const { c } = await conPremium(); const poner = (cod, u) => pedir('POST', '/perfil/guardar', { codigo: cod, cuerpo: { nombre: 'Ana', publico: true, datos: { deco: { f: 'brasas', s: 1 } } } });

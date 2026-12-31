@@ -12558,12 +12558,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       ia: async (body) => { conPerfil(); usoEv('coach_ia'); return apiPerfil('/premium/ia', { codigo: pp.codigo, body, espera: 60000 }); },
       aviso, entrenando: () => !!vivo, irNutricion: () => mostrarTab('nutri'),
       anotar: (items) => { mostrarTab('nutri'); editandoComida = null; estado('estadoComida', ''); abrirRevision(items.map((x) => Object.assign({}, x))); },
-      ajustadas: () => { const x = leer(K_PREM_ANTES, null); return new Set(x && Array.isArray(x.antes) && x.t >= inicioSemana(Date.now()) ? x.antes.map((a) => a.id) : []); }, // las que ya se ajustaron esta semana
+      ajustada: (id) => +((premPref().aj || {})[id]) || 0, // cuándo se ajustó esa rutina; viaja con la cuenta, para que dos dispositivos no la ajusten dos veces
+      ajustadas: () => { const a = premPref().aj || {}, s = inicioSemana(Date.now()); return new Set(Object.keys(a).filter((id) => a[id] >= s)); }, // las que ya se ajustaron esta semana
       aplicar: premiumAplicar, previo: () => { const x = leer(K_PREM_ANTES, null); return x && Array.isArray(x.antes) && x.antes.length ? x : null; },
       deshacer: () => { // solo vuelve atrás lo que sigue tal como lo dejó el ajuste: si la persona ya la editó, se respeta
-        const x = leer(K_PREM_ANTES, null); let n = 0; if (!x || !Array.isArray(x.antes)) return 0;
-        x.antes.forEach((a, i) => { const v = limpiarRutina(a), k = v ? rutinas.findIndex((q) => q.id === v.id) : -1; if (k >= 0 && JSON.stringify(rutinas[k]) === x.puestas[i]) { rutinas[k] = v; n++; } });
-        escribir(K_PREM_ANTES, {}); if (n) { guardarRutinas(); renderRutinas(); } return n;
+        const x = leer(K_PREM_ANTES, null), aj = Object.assign({}, premPref().aj); let n = 0; if (!x || !Array.isArray(x.antes)) return 0;
+        x.antes.forEach((a, i) => { const v = limpiarRutina(a), k = v ? rutinas.findIndex((q) => q.id === v.id) : -1; if (k >= 0 && JSON.stringify(rutinas[k]) === x.puestas[i]) { rutinas[k] = v; n++; delete aj[v.id]; } });
+        escribir(K_PREM_ANTES, {}); if (n) { ajustes.premium = Object.assign({}, premPref(), { aj }); guardarAjustes(); guardarRutinas(); renderRutinas(); } return n;
       },
       fondo: (c) => { if (window.LODE_FONDO && LODE_FONDO.colores) LODE_FONDO.colores(c); }
     };
@@ -12575,7 +12576,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     guardarRutinas(); let puestas = ids.map((id) => JSON.stringify(rutinas.find((q) => q.id === id)));
     const p = leer(K_PREM_ANTES, null); // las demás rutinas ajustadas esta misma semana siguen pudiéndose deshacer
     if (p && Array.isArray(p.antes) && p.t >= inicioSemana(Date.now())) p.antes.forEach((a, i) => { if (!ids.includes(a.id)) { antes.push(a); puestas = puestas.concat(p.puestas[i]); } });
-    escribir(K_PREM_ANTES, { t: Date.now(), antes, puestas }); renderRutinas(); return ids.length;
+    escribir(K_PREM_ANTES, { t: Date.now(), antes, puestas });
+    const aj = {}, va = premPref().aj || {}; rutinas.forEach((r) => { if (ids.includes(r.id)) aj[r.id] = Date.now(); else if (va[r.id]) aj[r.id] = va[r.id]; }); ajustes.premium = Object.assign({}, premPref(), { aj }); guardarAjustes();
+    renderRutinas(); return ids.length;
   }
   async function abrirPremium(donde, extra) {
     if (!premiumVisible()) return;
@@ -14572,6 +14575,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     LUX.raf = requestAnimationFrame(tickLux);
   }
   function limpiarPerfilLux() {
+    document.querySelectorAll('#comPerfil .pl-media').forEach((m) => { if (m._premQuita) { m._premQuita(); m._premQuita = null; } }); // el fondo animado suelta su WebGL
     if (LUX.heroObs) { LUX.heroObs.disconnect(); LUX.heroObs = null; }
     document.querySelectorAll('#comPerfil video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); });
     if (ANIM_MAPA) { ANIM_MAPA.parar(); ANIM_MAPA = null; }
@@ -15825,7 +15829,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const recargar = () => { if (recargada) return; recargada = true; location.reload(); };
       // v277: tampoco se recarga mientras la persona escribe o tiene algo abierto sin guardar (rutina, comida, perfil, hojas):
       // se ofrece «Actualizar» y, si no lo toca, la versión nueva entra al salir de la app con todo guardado.
-      const ABIERTOS = ['panelRutina', 'revisionComida', 'editarPerfil', 'hoja', 'hojaCrear', 'hojaRut', 'dialogoRep', 'admCat', 'teclado', 'pesoVivo', 'ingreso', 'lodePremium'];
+      const ABIERTOS = ['panelRutina', 'revisionComida', 'editarPerfil', 'hoja', 'hojaCrear', 'hojaRut', 'dialogoRep', 'admCat', 'teclado', 'pesoVivo', 'ingreso', 'lodePremium', 'lodeCompartir'];
       const ocupado = () => {
         const a = document.activeElement;
         if (a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;

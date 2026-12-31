@@ -138,7 +138,7 @@ c+=(h(gl_FragCoord.xy+t)-.5)*.022;gl_FragColor=vec4(c,1.);}`;
         u = { r: gl.getUniformLocation(pr, 'r'), t: gl.getUniformLocation(pr, 't') }; gl.uniform1i(gl.getUniformLocation(pr, 'f'), FONDOS.indexOf(F));
         cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; cancelAnimationFrame(raf); raf = 0; cv.remove(); });
         capa.append(cv); document.addEventListener('visibilitychange', pedir);
-        if ('IntersectionObserver' in window) { obs = new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) pedir(); }); obs.observe(capa); }
+        if ('IntersectionObserver' in window) { obs = new IntersectionObserver((es) => { if (!capa.isConnected) { quitar(); return; } visible = es[es.length - 1].isIntersecting; if (visible) pedir(); }); obs.observe(capa); }
         requestAnimationFrame(pedir);
       }
     } catch (e) { gl = null; cv.remove(); }
@@ -275,17 +275,22 @@ input[type=text]{width:100%;min-height:48px;padding:0 14px;border:1px solid var(
     pintar();
     return [grupo, linea, b, mal, h('p.peq', null, 'Precios en pesos mexicanos. Se renueva solo cada ' + 'mes o cada año, según tu plan. Lo cancelas aquí mismo cuando quieras y conservas Premium hasta que termine lo que ya pagaste.'), e.prueba !== false && h('p.peq', null, 'Pagos en modo de prueba: todavía no se cobra dinero real.')];
   }
+  function administrar(api, cl, txt) { // abre la página de Stripe
+    const m = h('p.mal', { role: 'alert' }), b = h('button.' + cl, { on: { click: async () => { b.disabled = true; m.textContent = ''; try { await api.administrar(); } catch (er) { m.textContent = er.message; } b.disabled = false; } } }, txt); return [b, m];
+  }
   function inicio(P, vuelta) {
     const api = P.api, d = P.dentro, e = api.estado(), si = api.tiene(), vez = P.vez;
     if (vuelta === 'listo' && !e.premium) { // el aviso del pago puede tardar unos segundos
       const p = h('p.estado', { role: 'status' }, 'Confirmando tu pago…'); mete(d, p); let n = 0;
-      const otra = async () => { await api.refrescar(); if (P.vez !== vez) return; if (api.estado().premium) P.ir('', 'hecho'); else if (++n < 6) setTimeout(otra, 3000); else p.textContent = 'Tu pago todavía no aparece. Si ya te llegó el recibo, vuelve a abrir esta pantalla en unos minutos.'; }; otra();
+      const otra = async () => { await api.refrescar(); if (P.vez !== vez) return; if (api.estado().premium) P.ir('', 'hecho'); else if (++n < 6) setTimeout(otra, 3000); else p.textContent = 'Tu pago todavía no aparece. No pagues otra vez: si ya te llegó el recibo, vuelve a abrir esta pantalla en unos minutos.'; }; otra();
     }
     if (vuelta === 'hecho') mete(d, h('p.estado', { role: 'status' }, 'Listo, ya tienes Lode Premium. Gracias por apoyar la app.'));
     if (vuelta === 'cancelado') mete(d, h('p.estado', { role: 'status' }, 'No se hizo ningún cobro.'));
     if (si) {
       mete(d, h('h2', null, 'Ya es tuyo'), h('p.nota', null, e.premium ? (e.cancela ? 'Cancelado. Sigues con Premium hasta el ' : 'Se renueva el ') + new Date(e.hasta).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) + '.' : 'Lo estás viendo como si lo hubieras pagado.'), filas(P));
-      if (e.premium) { const m = h('p.mal', { role: 'alert' }), b = h('button.enl', { on: { click: async () => { b.disabled = true; try { await api.administrar(); } catch (er) { m.textContent = er.message; } b.disabled = false; } } }, 'Cancelar o cambiar la tarjeta'); mete(d, b, m); }
+      if (e.premium) mete(d, administrar(api, 'enl', 'Cancelar o cambiar la tarjeta'));
+    } else if (/^(past_due|unpaid|paused)$/.test(e.estado || '')) { // el cobro falló: no se ofrece pagar otra vez, se arregla la tarjeta
+      mete(d, h('h2', null, 'Tu último pago no pasó'), h('p', null, 'Tu suscripción sigue abierta, pero Premium está en pausa. Cambia la tarjeta para recuperarlo, o cancélala si ya no la quieres.'), administrar(api, 'bt', 'Cambiar la tarjeta o cancelar'));
     } else {
       mete(d, h('h2', null, 'Entrena sabiendo exactamente qué sigue'), h('p.nota', null, 'Un coach que conoce tus pesos, rutinas que se ajustan contigo y la app con tus colores.'), planes(P), h('h2', null, 'Qué incluye'), filas(P),
         h('h3', null, 'Lo que sigue gratis'), h('p.nota', null, 'Todos los ejercicios en 3D, rutinas, entreno en vivo con coach, nutrición, gráficas, perfil público, los colores de tu perfil y los del mapa corporal.'));
@@ -395,16 +400,17 @@ input[type=text]{width:100%;min-height:48px;padding:0 14px;border:1px solid var(
   };
 
   /* ---------- Qué comer hoy ---------- */
-  PANT.comida = (P) => {
+  PANT.comida = (P, revisado) => {
     const { api, dentro: d } = P;
     if (!api.metas) { mete(d, h('h2', null, 'Faltan tus metas'), h('p', null, 'Completa tu perfil en Nutrición y pulsa «Calcular mis metas». Con eso te propongo platos a tu medida.'), h('button.bt', { on: { click: () => { P.cerrar(true); api.irNutricion(); } } }, 'Ir a Nutrición')); return; }
-    const r = C.sugerirComida(api, new Date(api.ahora()).getHours(), (api.perfil || {}).restr), f = r.falta;
+    const r = C.sugerirComida(api, new Date(api.ahora()).getHours(), (api.perfil || {}).restr, revisado === true), f = r.falta;
     if (r.lleno) mete(d, h('h2', null, 'Ya llegaste a tu meta de hoy'), h('p', null, 'No hace falta comer más para cumplir, ni compensar mañana si te pasaste. Si tienes hambre, come tranquilo.'));
-    else mete(d, h('h2', null, f.p > 0 ? 'Te faltan ' + f0.format(f.p) + ' g de proteína' : 'Tu proteína de hoy ya está'), h('p.nota', null, 'Y te quedan ' + f0.format(f.kcal) + ' kcal para tu meta de hoy. Estos platos se acercan:'));
+    else mete(d, h('h2', null, f.p > 0 ? 'Te faltan ' + f0.format(f.p) + ' g de proteína' : 'Tu proteína de hoy ya está'), h('p.nota', null, 'Y te quedan ' + f0.format(f.kcal) + ' kcal para tu meta de hoy.' + (r.opciones.length ? ' Estos platos se acercan:' : '')));
     if (r.ev.nombres.length) mete(d, h('p.alerta', null, 'Quité los platos con ' + r.ev.nombres.join(', ') + ', como pusiste en tu perfil. Si tienes alergia, revisa siempre los ingredientes y las etiquetas.'));
-    if (r.ev.dudas.length) mete(d, h('p.alerta', null, 'No estoy seguro de haber entendido «' + r.ev.dudas.join(', ') + '» de tus alergias o preferencias. Revisa cada plato antes de elegir.'));
+    if (r.ev.dudas.length) mete(d, h('p.alerta', null, 'No estoy seguro de haber entendido «' + r.ev.dudas.join(', ') + '» de tus alergias o preferencias. ' + (r.aclarar ? 'Prefiero no proponerte nada hasta estar seguro. Escríbelo con otras palabras en tu perfil de Nutrición, por ejemplo «lácteos» o «nueces».' : 'Revisa los ingredientes de cada plato antes de elegir.')));
+    if (r.aclarar) mete(d, h('button.bt', { on: { click: () => { P.cerrar(true); api.irNutricion(); } } }, 'Corregir mi perfil'), h('button.bt.dos', { on: { click: () => { d.textContent = ''; PANT.comida(P, true); } } }, 'Ver platos y revisarlos yo'));
     r.opciones.forEach((o) => mete(d, h('div.op', null, h('h3', null, o.nombre), h('div.m', null, h('span', null, h('b', null, f0.format(o.p) + ' g'), ' proteína'), h('span', null, h('b', null, f0.format(o.kcal)), ' kcal'), h('span', null, f0.format(o.c) + ' g carbos'), h('span', null, f0.format(o.g) + ' g grasas')), h('p.nota', null, o.items.map(api.textoItem).join(', ')), h('button.enl', { on: { click: () => { P.cerrar(true); api.anotar(o.items); } } }, 'Pasar a mi diario'))));
-    if (!r.lleno && !r.opciones.length) mete(d, h('p', null, 'No encontré un plato que cuadre con lo que te queda. Una fruta o un yogur suele ser suficiente.'));
+    if (!r.lleno && !r.aclarar && !r.opciones.length) mete(d, h('p', null, 'No encontré un plato que cuadre con lo que te queda. Algo ligero que ya comas normalmente es suficiente.'));
     if (r.falta.kcal >= 80) mete(d, h('p.peq', { style: 'margin-top:20px' }, 'Son estimaciones y no reemplazan a un nutriólogo.' + (+((api.perfil || {}).edad) < 18 ? ' Eres menor de edad: habla de tus metas con tu familia y un profesional de salud.' : '')));
   };
 
@@ -412,14 +418,14 @@ input[type=text]{width:100%;min-height:48px;padding:0 14px;border:1px solid var(
   function permisoIA(P, sigue) { // edad y consentimiento, antes de mandar nada
     const { api, dentro: d } = P, edad = parseInt((api.perfil || {}).edad, 10);
     if (Number.isFinite(edad) && edad < 18) { mete(d, h('h2', null, 'Es para mayores de 18'), h('p', null, 'El coach con IA no está disponible para menores de edad. El coach en vivo de tus entrenos sigue funcionando igual.')); return; }
-    if (api.pref().iaOk) { sigue(); return; }
-    mete(d, h('h2', null, 'Antes de usar la IA'), h('p', null, 'Para responderte, tu pregunta, un resumen de tus entrenos y metas, y las fotos de comida que elijas pasan por el servidor de Lode y se procesan con Claude, la IA de Anthropic.'), h('p', null, 'No se mandan tu nombre, tu usuario ni tu código, y Lode no guarda lo que preguntas ni tus fotos.'),
-      h('p', null, 'La IA se puede equivocar. No es un médico ni un nutriólogo: si algo te duele, para y consulta a un profesional.'), h('button.bt', { on: { click: () => { api.guardar({ iaOk: 1 }); d.textContent = ''; sigue(); } } }, 'Tengo 18 años o más y acepto'), h('button.bt.dos', { on: { click: () => P.cerrar() } }, 'Ahora no'));
+    if (api.pref().iaOk === 2) { sigue(); return; } // 2: la versión del texto de abajo; si cambia lo que se manda, súbela
+    mete(d, h('h2', null, 'Antes de usar la IA'), h('p', null, 'Para responderte se procesa con Claude, la IA de Anthropic, pasando por el servidor de Lode:'), h('p', null, 'Tu pregunta y las fotos de comida que elijas. Tus rutinas, con el nombre que les pusiste, y tus últimos pesos y repeticiones. Tu objetivo, edad, sexo, peso corporal, alergias o preferencias, y las calorías y proteína que llevas hoy.'), h('p', null, 'No se mandan tu nombre, tu usuario ni tu código, y Lode no guarda lo que preguntas ni tus fotos.'),
+      h('p', null, 'La IA se puede equivocar. No es un médico ni un nutriólogo: si algo te duele, para y consulta a un profesional.'), h('button.bt', { on: { click: () => { api.guardar({ iaOk: 2 }); d.textContent = ''; sigue(); } } }, 'Tengo 18 años o más y acepto'), h('button.bt.dos', { on: { click: () => P.cerrar() } }, 'Ahora no'));
   }
   PANT.coach = (P) => permisoIA(P, () => {
     const { api, dentro: d } = P, caja = h('div.charla', { 'aria-live': 'polite' }), mal = h('p.mal', { role: 'alert' }), tx = h('textarea', { rows: '1', maxlength: '500', placeholder: 'Escribe tu pregunta', 'aria-label': 'Tu pregunta' }), b = h('button', { disabled: true }, 'Enviar');
     const F = C.fuerza(api, api.ahora() - 45 * 864e5)[0], ideas = h('div.ideas', null, [F ? '¿Cómo subo en ' + F.nombre + '?' : '¿Con cuánto peso empiezo?', '¿Qué músculo estoy descuidando?', '¿Cuánto debo descansar entre series?', '¿Qué hago si no avanzo?'].map((t) => h('button', { on: { click: () => { tx.value = t; enviar(); } } }, t)));
-    const intro = h('div', null, h('h2', null, '¿En qué te ayudo?'), h('p.nota', null, 'Veo tus rutinas, tus últimos pesos y tus metas.'), ideas), pon = () => { caja.textContent = ''; charla.forEach((x) => mete(caja, h('div.yo', null, x.p), h('div.el', null, x.r))); intro.hidden = charla.length > 0; };
+    const intro = h('div', null, h('h2', null, '¿En qué te ayudo?'), h('p.nota', null, 'Veo tus rutinas, tus últimos pesos, tus metas y tus alergias.'), ideas), pon = () => { caja.textContent = ''; charla.forEach((x) => mete(caja, h('div.yo', null, x.p), h('div.el', null, x.r))); intro.hidden = charla.length > 0; };
     let ocupado = false; const vez = P.vez, alto = () => { tx.style.height = 'auto'; tx.style.height = Math.min(130, tx.scrollHeight + 2) + 'px'; b.disabled = ocupado || !tx.value.trim(); };
     async function enviar() {
       const p = tx.value.trim(); if (!p || ocupado) return; ocupado = true; mal.textContent = ''; tx.value = ''; alto(); intro.hidden = true;
