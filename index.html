@@ -2951,6 +2951,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
 .mud-tarj strong{display:block;font:600 1.02rem/1.25 -apple-system,system-ui,sans-serif;letter-spacing:-.01em;color:#fff}
 .mud-tarj small{display:block;margin-top:3px;font:400 .86rem/1.35 -apple-system,system-ui,sans-serif;color:rgba(235,238,250,.74)}
 .mud-tarj svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+@media (max-width: 640px) { .rutina .rut-acc { flex-wrap: nowrap; gap: 6px; } body #vistaEntrenar .rutina .rut-acc > button.btn-sec, body #vistaEntrenar .rutina .rut-acc > button.btn-borrar { flex: 1 1 auto; min-width: 0; margin: 0; padding-left: 4px !important; padding-right: 4px !important; font-size: clamp(.74rem, 3.6vw, .88rem) !important; white-space: nowrap; } } /* v286: los cuatro botones, chicos y en una sola fila */
 </style>
 </head>
 <body>
@@ -3278,6 +3279,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
         <div id="listaRutinas"></div>
         <div class="acciones">
           <button type="button" class="btn-sec acid" id="btnNuevaRutina">+ Nueva rutina</button>
+          <button type="button" class="btn-sec" id="btnRutinaLink" aria-haspopup="dialog">Agregar con un link</button>
           <button type="button" class="btn-sec" id="btnEjemplos">Cargar la rutina recomendada</button>
         </div>
         <p class="estado" id="estadoRutinas" role="status"></p>
@@ -6562,7 +6564,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* ====================================================================
      MÚSCULOS, HISTORIAL Y COACH EN VIVO
      ==================================================================== */
-  const MUSCULOS = { // el orden importa: es el número de cada zona en los cuerpos del mapa (assets/3d/mapa_*)
+  const MUSCULOS = { __proto__: null, // v286: sin nombres heredados: «constructor» no es un músculo, aunque venga en una rutina o un archivo de otra persona
+    // el orden importa: es el número de cada zona en los cuerpos del mapa (assets/3d/mapa_*)
     pecho_sup: 'Pecho superior', pecho_med: 'Pecho medio', pecho_inf: 'Pecho inferior',
     delt_ant: 'Deltoides anterior', delt_lat: 'Deltoides lateral', delt_post: 'Deltoides posterior',
     trap_sup: 'Trapecio superior', trap_med: 'Trapecio medio e inferior', dorsal: 'Dorsal ancho', romboides: 'Romboides',
@@ -7354,7 +7357,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const uv = ultimaVezRutina(rt.id);
       if ((rt.dias || []).length) cuerpoR.append(el('p', 'Toca: ' + nombresDias(rt.dias), 'meta'));
       cuerpoR.append(el('p', uv ? 'Última vez: ' + fechaCorta(uv) : 'Aún sin entrenar', 'meta'));
-      const acc = el('div', null, 'acciones');
+      const acc = el('div', null, 'acciones rut-acc');
       const bEnt = el('button', 'Entrenar', 'btn-sec acid'); bEnt.type = 'button';
       bEnt.addEventListener('click', () => iniciarRutina(rt.id));
       const bEd = el('button', 'Editar', 'btn-sec'); bEd.type = 'button';
@@ -7382,7 +7385,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         if (editando === rt.id) nuevoBorrador();
         renderRutinas();
       });
-      acc.append(bEnt, bEd, bDel);
+      const bCom = el('button', 'Compartir', 'btn-sec'); bCom.type = 'button'; bCom.setAttribute('aria-label', 'Compartir la rutina ' + rt.nombre); // v286
+      bCom.addEventListener('pointerdown', () => cargarRutinaLink().catch(() => {}), { once: true }); bCom.addEventListener('click', () => compartirRutina(rt));
+      acc.append(bEnt, bEd, bCom, bDel);
       cuerpoR.append(acc);
       card.append(envol);
       lista.append(card);
@@ -9400,9 +9405,52 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     pararTick();
     mostrarResumenVivo(hechos, fin);
     if (hechos.length) { pedirPersistencia(); avisoCopiaResumen($('vivoResumenDatos')); pintarCopia(); }
+    if (hechos.length) ofrecerTarjeta(hechos, fin);
     if (hechos.length && pp) sincronizarPerfil(true); // el perfil público refleja el entreno recién hecho
     if (hechos.length && pp && pp.multi) setTimeout(() => ctaPronto(1500), 0); // v282: el entreno recién hecho se respalda ya, aunque se cierre desde el resumen
   }
+
+  /* ---------- Rutinas por link (v286, rutina-link.js): compartir una rutina y agregar la que te mandan ---------- */
+  let rlCarga = null;
+  function cargarRutinaLink() {
+    if (window.LODE_RUTINA) return Promise.resolve(window.LODE_RUTINA);
+    if (!rlCarga) rlCarga = new Promise((ok, no) => { const x = document.createElement('script'); x.src = './rutina-link.js'; x.onload = () => ok(window.LODE_RUTINA); x.onerror = () => { rlCarga = null; x.remove(); no(new Error('Sin conexión. Inténtalo de nuevo.')); }; document.head.append(x); });
+    return rlCarga;
+  }
+  const mismaRutina = (r, q) => normalizar(r.nombre).replace(/ \(?\d+\)?$/, '') === normalizar(q.nombre).replace(/ \(?\d+\)?$/, '') && r.ejercicios.map((e) => normalizar(e.nombre) + e.series + '×' + e.reps).join('|') === q.ejercicios.map((e) => normalizar(e.nombre) + e.series + '×' + e.reps).join('|');
+  const rutinaLinkApi = () => ({ aviso, telefono: matchMedia('(pointer: coarse)').matches, yaTiene: (r) => rutinas.some((q) => mismaRutina(r, q)), agregar: agregarRutinaRecibida });
+  function agregarRutinaRecibida(r) {
+    if (rutinas.length >= MAX_RUTINAS) throw new Error('Llegaste al máximo de ' + MAX_RUTINAS + ' rutinas. Borra alguna y vuelve a intentarlo.');
+    const nuevos = r.propios.map((q) => limpiarEjPropio({ n: q.n, e: q.e, p: q.p, s: q.s })).filter((q, i, l) => q && !buscarCatalogo(q.n) && r.ejercicios.some((e) => normalizar(e.nombre) === normalizar(q.n)) && l.findIndex((z) => z && normalizar(z.n) === normalizar(q.n)) === i); // solo los que usa la rutina: los que creó quien la mandó; los del catálogo ya los tiene
+    if (nuevos.length) { EJ_PROPIOS = EJ_PROPIOS.concat(nuevos); guardarEjPropios(); if (typeof pintarMisEj === 'function') pintarMisEj(); }
+    const hay = new Set(rutinas.map((q) => normalizar(q.nombre))); let nombre = r.nombre; for (let i = 2; hay.has(normalizar(nombre)); i++) nombre = r.nombre.slice(0, 55) + ' (' + i + ')';
+    const dias = r.dias.filter((d) => !rutinas.some((q) => (q.dias || []).includes(d))); // un día que ya tiene rutina no se toca
+    const rt = limpiarRutina({ id: idNuevo(), nombre, ejercicios: r.ejercicios, dias }); if (!rt) throw new Error('No se pudo agregar esta rutina.');
+    rutinas.push(rt); RUT_ABIERTAS.add(rt.id); guardarRutinas(); renderRutinas(); usoEv('rutina_recibida');
+    if (entrenando()) { aviso('Rutina agregada. La verás al terminar tu entreno.'); return; }
+    mostrarTab('entrenar'); estado('estadoRutinas', '«' + rt.nombre + '» ya está en tus rutinas.' + (r.dias.length > dias.length ? ' Quedó sin día porque ya tienes otra ' + (r.dias.length === 1 ? 'ese día' : 'en esos días') + '; puedes elegirlo en Editar.' : ''), 'bien');
+    setTimeout(() => { const c = document.getElementById('rutCuerpo-' + rt.id); if (c) c.closest('.rutina').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350);
+  }
+  function compartirRutina(rt) {
+    const propios = [...new Set(rt.ejercicios.map((e) => PROPIO_MAP.get(normalizar(e.nombre))).filter(Boolean))].map((x) => ({ n: x.n, e: x.e, p: x.p, s: x.s }));
+    cargarRutinaLink().then((L) => { usoEv('rutina_compartida'); return L.compartir(rutinaLinkApi(), rt, propios); }).catch((e) => aviso(e.message));
+  }
+  function rutinaEnlace() { // #rutina=CÓDIGO: lo pone rutina.html al tocar «Agregar a mi Lode»
+    const h = location.hash; if (!/^#rutina=/.test(h)) return;
+    // la dirección se limpia al enseñar la rutina y no antes: si la app se recarga para actualizarse, el link sigue ahí
+    const ya = () => setTimeout(() => cargarRutinaLink().then((L) => { if (location.hash === h) history.replaceState(null, '', location.pathname + location.search); L.recibir(rutinaLinkApi(), h); }).catch((e) => aviso(e.message)), 700);
+    if (document.documentElement.classList.contains('con-bienvenida')) window.addEventListener('lode-entrando', ya, { once: true }); else ya();
+  }
+  $('btnRutinaLink').addEventListener('click', () => cargarRutinaLink().then((L) => L.pegar(rutinaLinkApi())).catch((e) => aviso(e.message)));
+  window.addEventListener('hashchange', rutinaEnlace);
+  window.addEventListener('storage', (e) => { // Lode abierto en dos ventanas (el link abre otra): lo que se agrega en una no se pierde al guardar en la otra
+    if ((e.key !== K_RUT && e.key !== K_EJ) || e.newValue === null) return;
+    let d; try { d = JSON.parse(e.newValue); } catch (x) { return; } if (!Array.isArray(d)) return;
+    if (typeof CACHE === 'object' && CACHE && e.key in CACHE) CACHE[e.key] = d;
+    if (e.key === K_EJ) { cargarEjPropios(); return; }
+    rutinas = d.map(limpiarRutina).filter(Boolean); if (editando && !rutinas.some((r) => r.id === editando)) editando = null; // el borrador abierto se conserva
+    if (!vivo) renderRutinas();
+  });
 
   /* ---------- Tarjetas para compartir (31 dic 2026, compartir.js) · Para todos desde la v284; con COMPARTIR_PARA_TODOS = false solo las ve el creador. Es gratis, no es premium. ---------- */
   const COMPARTIR_PARA_TODOS = true;
@@ -9425,6 +9473,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     };
   }
   async function abrirCompartir(cual, x) { let L; try { L = await cargarCompartir(); } catch (e) { aviso(e.message); return; } usoEv('compartir_' + cual); L[cual](compartirApi(), x); }
+  // v286 (pedido de Alejandro): al terminar, la tarjeta de ese entreno sale sola una vez y se puede omitir. Después sigue el botón del resumen. Sin conexión no dice nada.
+  function ofrecerTarjeta(hechos, fin) {
+    if (!compartirVisible() || !vivo) return;
+    const s = { id: vivo.sesion, nombre: vivo.nombre, inicio: vivo.inicio, fin, registros: hechos.slice().sort((a, b) => a.fecha - b.fecha) }, carga = cargarCompartir().catch(() => null);
+    setTimeout(async () => { const L = await carga; for (let i = 0; i < 25 && document.querySelector('.festejo'); i++) await new Promise((ok) => setTimeout(ok, 250)); if (!L || !vivo || vivo.sesion !== s.id || !$('vivoResumen').getClientRects().length || !$('dialogo').hidden || document.getElementById('lodeCompartir')) return; usoEv('tarjeta_fin'); L.entreno(compartirApi(), s, true); }, 900);
+  }
   function botonCompartir(txt, sesion) { const b = el('button', txt, 'btn-sec'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); b.addEventListener('click', () => abrirCompartir('entreno', sesion)); return b; }
   $('btnRepasoMes').addEventListener('click', () => { const d = new Date(); abrirCompartir('mes', d.getFullYear() * 12 + d.getMonth() - (d.getDate() <= 5 ? 1 : 0)); }); // los primeros 5 días del mes abre el que acaba de terminar
 
@@ -12406,7 +12460,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v285'; // igual que APP en sw.js
+  const VERSION_APP = 'v286'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -15115,7 +15169,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   setTimeout(() => { if (pp && Date.now() - (pp.sync || 0) > 3 * 3600000) sincronizarPerfil(true); }, 4000);
   setTimeout(() => { if (pp && !pp.espera && pp.sync && !document.hidden) { subirFotoGrande(); subirMediosLux(); } }, 15000); // v266: lo que quedó sin subir (app cerrada mientras se preparaba el video) se sube al volver a abrirla; si está al día no hace nada
   setTimeout(() => { if (pp) cargarSocial(true); marcarTab(); }, 5000);
-  gymEnlace();
+  gymEnlace(); rutinaEnlace();
   if (location.hash === '#actividad') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irActividad, 600); }
 
   /* ---------- Pestañas ---------- */
@@ -15927,7 +15981,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const recargar = () => { if (recargada) return; recargada = true; location.reload(); };
       // v277: tampoco se recarga mientras la persona escribe o tiene algo abierto sin guardar (rutina, comida, perfil, hojas):
       // se ofrece «Actualizar» y, si no lo toca, la versión nueva entra al salir de la app con todo guardado.
-      const ABIERTOS = ['panelRutina', 'revisionComida', 'editarPerfil', 'hoja', 'hojaCrear', 'hojaRut', 'dialogoRep', 'admCat', 'teclado', 'pesoVivo', 'ingreso', 'lodePremium', 'lodeCompartir'];
+      const ABIERTOS = ['panelRutina', 'revisionComida', 'editarPerfil', 'hoja', 'hojaCrear', 'hojaRut', 'dialogoRep', 'admCat', 'teclado', 'pesoVivo', 'ingreso', 'lodePremium', 'lodeCompartir', 'lodeRutina'];
       const ocupado = () => {
         const a = document.activeElement;
         if (a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;

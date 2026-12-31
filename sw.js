@@ -1,9 +1,9 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v285';
+const APP = 'lode-app-v286';
 const MEDIOS = 'lode-medios-v1';
 // v279: './' fuera: era la misma página que './index.html' y se bajaba dos veces (la navegación ya responde con './index.html')
-const ARCHIVOS_APP = ['./index.html', './legal.html', './legal-aceptar.js', './entrenador.js', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
+const ARCHIVOS_APP = ['./index.html', './legal.html', './legal-aceptar.js', './entrenador.js', './rutina.html', './rutina-link.js', './compartir.js', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
 const MEDIOS_LIGEROS = ['./icono-180.png', './icono-192.png', './icono-512.png', './icono-512-maskable.png', './pie.jpg', './liquida-h.jpg', './logo-lode-o.webp', './logo-letras-o.webp', './mapa-hombre.webp', './mapa-mujer.webp', './assets/3d/mapa_hombre_luz3.webp', './assets/3d/mapa_mujer_luz3.webp', './assets/3d/mapa_hombre_zonas.png', './assets/3d/mapa_mujer_zonas.png', './archivo-ancha.woff2', './montserrat.woff2', './unbounded-800.woff2', './portada-anim.jpg', './portada-anim.mp4', './gema-plata.png', './gema-oro.png', './gema-diamante.png', './gema4-plata.webp', './gema4-oro.webp', './gema4-diamante.webp',
   './metal.webp', './metal-interior.webp', './caja-saludo.webp', './caja-frase.webp', './boton-azul.webp', './boton-verde.webp', './luz-azul.webp', './luz-verde.webp',
   './avatar-masc.jpg', './avatar-fem.jpg', './avatar-unisex.jpg',
@@ -48,6 +48,11 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.match('./legal.html').then((g) => g || fetch(req)).catch(() => fetch(req)));
     return;
   }
+  // v286: la rutina que alguien comparte por link se ve en su propia página, nunca en la app.
+  if (req.mode === 'navigate' && /\/rutina(\.html)?\/?$/.test(new URL(req.url).pathname)) {
+    e.respondWith(caches.match('./rutina.html').then((g) => g || fetch(req)).catch(() => fetch(req)));
+    return;
+  }
   // La página: se abre al instante con la copia guardada y se renueva en segundo plano.
   if (req.mode === 'navigate' || req.url.endsWith('/index.html')) {
     const red = fetch(req, { cache: 'no-store' }).then((res) => {
@@ -69,7 +74,6 @@ self.addEventListener('fetch', (e) => {
   // Imágenes, sonidos y demás: primero la copia guardada.
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((r) => r || fetch(req).then((res) => {
     if (res.ok && /\/premium(-calculo)?\.js$/.test(new URL(req.url).pathname)) { const copia = res.clone(); caches.open(APP).then((c) => c.put(req.url.split('?')[0], copia)); } // Lode Premium: se guarda al usarlo, no al instalar
-    if (res.ok && /\/compartir\.js$/.test(new URL(req.url).pathname)) { const copia = res.clone(); caches.open(APP).then((c) => c.put(req.url.split('?')[0], copia)); } // tarjetas para compartir: se guarda al usarlo
     if (res.ok && ES_MEDIO.test(req.url)) { const copia = res.clone(); caches.open(MEDIOS).then((c) => c.put(req.url.split('?')[0], copia)); }
     return res;
   })));

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Rutina de entrenamiento · Lode</title>
+<meta name="description" content="Mira la rutina completa y agrégala a tu Lode.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Te compartieron una rutina">
+<meta property="og:description" content="Mira la rutina completa y agrégala a tu Lode.">
+<meta property="og:image" content="https://lode-fit.github.io/icono-512.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-180.png?v=2">
+<script>
+  // Un service worker de antes de la v286 puede guardar esta página como si fuera la app. Si alguien abre la app y sale esto, se quita esa copia y se vuelve a cargar.
+  if (!/\/rutina(\.html)?\/?$/.test(location.pathname)) (async function () {
+    try { for (const k of await caches.keys()) if (/^lode-app-/.test(k)) await (await caches.open(k)).delete('./index.html'); const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) { /* sin service worker */ }
+    if (!/[?&]arreglo\b/.test(location.search)) location.replace(location.pathname + '?arreglo' + location.hash);
+  })();
+</script>
+<style>
+  @font-face { font-family: 'Montserrat Lode'; src: url('montserrat.woff2') format('woff2'); font-weight: 300 600; font-display: swap; }
+  @font-face { font-family: 'Unbounded Lode'; src: url('unbounded-800.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  html, body { margin: 0; background: #000; color: #e9eaf0; }
+  body { font: 400 1rem/1.5 'Montserrat Lode', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+  main { width: min(620px, 100%); margin: 0 auto; padding: calc(26px + env(safe-area-inset-top)) 22px calc(150px + env(safe-area-inset-bottom)); }
+  .logo { display: block; width: 104px; height: auto; margin-left: -2px; }
+  h1 { margin: 44px 0 0; font: 800 clamp(1.75rem, 8.2vw, 2.9rem)/1.1 'Unbounded Lode', 'Montserrat Lode', sans-serif; letter-spacing: -.02em; color: #fff; overflow-wrap: anywhere; text-wrap: balance; }
+  .res { margin: 14px 0 26px; color: #a7abba; }
+  .pie { position: fixed; left: 0; right: 0; bottom: 0; padding: 30px 22px calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(0, 0, 0, 0), #000 26px); }
+  .pie > div { width: min(576px, 100%); margin: 0 auto; display: grid; gap: 4px; }
+  .b { min-height: 54px; padding: 0 20px; border: 0; border-radius: 16px; background: #2f6bff; color: #fff; font: 600 1.02rem 'Montserrat Lode', -apple-system, system-ui, sans-serif; cursor: pointer; }
+  .b:active { background: #2459dd; }
+  .sec { display: flex; align-items: center; justify-content: center; min-height: 44px; color: #b9bdcb; font-size: .92rem; text-underline-offset: 4px; }
+  :focus-visible { outline: 2px solid #9dbcff; outline-offset: 3px; }
+  .pasos { margin: 30px 0 0; padding: 20px 20px 22px; border-radius: 20px; background: #12141d; scroll-margin: 20px; }
+  .pasos h2 { margin: 0 0 6px; font-size: 1.2rem; line-height: 1.3; font-weight: 600; color: #fff; }
+  .pasos ol { margin: 0; padding-left: 1.3em; } .pasos li { padding: 7px 0 0 4px; } .pasos b { color: #fff; font-weight: 600; }
+  .pasos textarea { display: block; width: 100%; height: 92px; margin: 12px 0 0; padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .2); background: #05060a; color: #fff; font: 400 16px/1.4 inherit; resize: none; }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="logo-lode-o.webp" alt="Lode" width="984" height="237">
+  <h1 id="nombre">Rutina</h1>
+  <p class="res" id="resumen">Abriendo la rutina…</p>
+  <div id="lista"></div>
+  <section class="pasos" id="pasos" tabindex="-1" hidden>
+    <h2 id="pasosTit"></h2>
+    <ol id="pasosLista"></ol>
+    <textarea id="aMano" readonly aria-label="Link de la rutina" hidden></textarea>
+  </section>
+</main>
+<div class="pie" id="pie" hidden><div>
+  <button type="button" class="b" id="agregar">Agregar a mi Lode</button>
+  <a class="sec" id="instalar" href="instalar.html">Todavía no tengo Lode</a>
+</div></div>
+<script src="rutina-link.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, L = window.LODE_RUTINA, r = null, ua = navigator.userAgent || '';
+  if (!/\/rutina(\.html)?\/?$/.test(location.pathname)) return;
+  if (!L) { $('resumen').textContent = 'No se pudo cargar la página. Revisa tu conexión y vuelve a abrir el link.'; return; }
+  var iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var enApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|Snapchat|musical_ly|Twitter|LinkedInApp|GSA\/|; wv\)/.test(ua); // navegadores dentro de otras apps
+  var estilo = document.createElement('style'); estilo.textContent = L.CSS_LISTA; document.head.append(estilo);
+
+  function pintar() {
+    $('lista').textContent = ''; $('pasos').hidden = true;
+    try { r = L.leer(location.hash); } catch (e) {
+      r = null; $('pie').hidden = true; $('nombre').textContent = 'No se puede abrir'; $('resumen').textContent = 'El link de la rutina está incompleto. Pide que te lo manden otra vez.'; return;
+    }
+    $('nombre').textContent = r.nombre; document.title = r.nombre + ' · Lode'; $('resumen').textContent = L.resumen(r); $('lista').append(L.lista(r)); $('pie').hidden = false;
+  }
+  async function copiar() { var u = L.enlace(r.codigo); try { await navigator.clipboard.writeText(u); return true; } catch (e) { return false; } }
+  function pasos(titulo, lista, copiado) {
+    $('pasosTit').textContent = titulo; $('pasosLista').textContent = '';
+    lista.forEach(function (t) { var li = document.createElement('li'); t.split('*').forEach(function (p, i) { if (i % 2) { var b = document.createElement('b'); b.textContent = p; li.append(b); } else li.append(p); }); $('pasosLista').append(li); });
+    $('aMano').hidden = copiado; $('aMano').value = L.enlace(r.codigo); $('pasos').hidden = false; $('pasos').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $('pasos').focus({ preventScroll: true });
+  }
+  $('agregar').addEventListener('click', async function () {
+    // En iPhone, Safari y la app instalada guardan sus datos por separado: agregarla desde aquí no llegaría a la app. Se copia el link y se pega allá.
+    if (!iOS && !enApp) { location.href = './#rutina=' + r.codigo; return; }
+    var ok = await copiar();
+    pasos(ok ? 'Link copiado. Ahora pégalo en Lode' : 'Copia este link y pégalo en Lode', (ok ? [] : ['Mantén pulsado el texto de abajo y cópialo.']).concat(['Abre *Lode* desde tu pantalla de inicio.', 'En la pestaña de entrenar, debajo de tus rutinas, toca *Agregar con un link*.', 'Toca *Pegar y agregar*. Listo.']), ok);
+  });
+  $('instalar').addEventListener('click', async function (e) {
+    if (!iOS && !enApp) return; // en Android y computadora basta con volver a abrir este link
+    e.preventDefault(); await copiar(); location.href = 'instalar.html';
+  });
+  window.addEventListener('hashchange', pintar); pintar();
+})();
+</script>
+</body>
+</html>
