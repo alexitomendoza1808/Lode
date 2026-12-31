@@ -12690,6 +12690,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function pintarPfPremium() {
     const si = premiumVisible(); document.querySelectorAll('.prem-ent').forEach((b) => { b.hidden = !si; });
+    if (!tienePremium() && window.LODE_PREMIUM) window.LODE_PREMIUM.ponerTema('', premiumApi()); // se perdió la sesión con la app abierta: vuelven los colores de siempre
     if (si) $('pfPremiumSub').textContent = premiumPagado() ? 'Lo tienes activo' : PREMIUM_PARA_TODOS ? 'Coach con IA, colores y gráficas a fondo' : 'En prueba: solo tú lo ves';
   }
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-prem]'); if (b) abrirPremium(b.dataset.prem); });
@@ -15645,6 +15646,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const conDatos = !pp.espera;
     pp = null; guardarPP(); escribir(K_CTA, null);
     if (conDatos) [CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_SES, K_EJ, K_FUS_PROPIAS, 'lode.academia.v1'].forEach((k) => escribir(k, null));
+    if (conDatos && ajustes.premium) { delete ajustes.premium; escribir(K_AJ, ajustes); } // lo de Premium es de la cuenta, no del teléfono (la sesión ya está cerrada: no se borra en la cuenta)
     await RESP.cola;
     location.reload();
   }

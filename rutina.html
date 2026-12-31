@@ -66,7 +66,7 @@
   var estilo = document.createElement('style'); estilo.textContent = L.CSS_LISTA; document.head.append(estilo);
 
   function pintar() {
-    $('lista').textContent = ''; $('listo').textContent = ''; $('aMano').hidden = true; $('agregar').textContent = 'Agregar a mi Lode';
+    $('lista').textContent = ''; $('listo').textContent = ''; $('aMano').hidden = true; $('agregar').textContent = 'Agregar a mi Lode'; document.querySelector('main').style.paddingBottom = '';
     try { r = L.leer(location.hash); } catch (e) {
       r = null; $('pie').hidden = true; $('nombre').textContent = 'No se puede abrir'; $('resumen').textContent = 'El link de la rutina está incompleto. Pide que te lo manden otra vez.'; return;
     }
@@ -79,6 +79,7 @@
     var ok = await copiar(), t = $('aMano'), b = document.createElement('b'); b.textContent = '«Pegar rutina»';
     $('listo').textContent = ''; $('listo').append((ok ? '' : 'Copia este link. ') + 'Abre Lode y en Entrenar toca ', b, '.');
     if (ok) { this.textContent = 'Copiada ✓'; t.hidden = true; } else { t.value = L.enlace(r.codigo); t.hidden = false; t.focus(); t.select(); }
+    document.querySelector('main').style.paddingBottom = $('pie').offsetHeight + 12 + 'px'; // el mensaje hace más alto el pie: que no tape el último ejercicio
   });
   $('instalar').addEventListener('click', async function (e) {
     if (!iOS && !enApp) return; // en Android y computadora basta con volver a abrir este link
