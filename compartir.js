@@ -49,8 +49,8 @@
     y = bloque(x, s.nombre || 'Entreno', y, { peso: 600, max: 104, min: 60, lineas: 2, fam: MON, col: '#fff', alto: 1.08 });
     // la huella: una barra por serie, agrupadas por ejercicio. Alto = trabajo de esa serie frente a la mejor de ese ejercicio en este entreno
     const ej = new Map(); rs.forEach((r) => { const k = api.clave(r.nombre); if (!ej.has(k)) ej.set(k, { nombre: r.nombre, s: [] }); api.seriesDe(r).forEach((q, j) => ej.get(k).s.push({ r, reps: q.reps, peso: q.peso, w: q.tipo === 'w', rec: ((api.records[r.id] || [])[j] || []).length > 0 })); });
-    const grupos = [...ej.values()], total = grupos.reduce((n, g) => n + g.s.length, 0), y0 = Math.max(y + 60, 600), y1 = y0 + 380, hueco = grupos.length > 1 ? Math.min(44, 300 / grupos.length) : 0, sep = total > 30 ? 5 : 9;
-    const an = Math.min(64, (W - 2 * M - hueco * (grupos.length - 1) - sep * (total - grupos.length)) / total); let px = M;
+    const grupos = [...ej.values()], total = grupos.reduce((n, g) => n + g.s.length, 0), y0 = Math.max(y + 60, 600), y1 = y0 + 380, hueco = grupos.length > 1 ? Math.min(44, 300 / grupos.length) : 0, sep = Math.min(total > 30 ? 5 : 9, 300 / total);
+    const an = Math.max(1.5, Math.min(64, (W - 2 * M - hueco * (grupos.length - 1) - sep * (total - grupos.length)) / total)); let px = M;
     grupos.forEach((g) => {
       const t = (q) => (q.peso > 0 ? q.peso * q.reps : q.reps), mx = Math.max(...g.s.map(t), 1);
       g.s.forEach((q) => { const h = Math.max(an, (y1 - y0) * (.16 + .84 * Math.pow(t(q) / mx, 1.6))); caja(x, px, y1 - h, an, h, an / 2); if (q.w) { x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 3; x.stroke(); } else { x.fillStyle = q.rec ? css(A) : 'rgba(255,255,255,.9)'; x.fill(); } px += an + sep; }); px += hueco - sep;
@@ -87,13 +87,13 @@
     const por = new Map(); rs.forEach((r) => { const c = api.clave(r.nombre), e = por.get(c) || { r, n: 0 }; e.n += ef(api, r).reduce((a, q) => a + q.reps * Math.max(q.peso, 5), 0); if (r.peso >= e.r.peso) e.r = r; por.set(c, e); });
     return { k, rs, dias, ses: ses.size, vol, series, av, top, mus, fav: [...por.values()].sort((a, b) => b.n - a.n)[0], lb: enLibras(api, rs), curso: k === llaveMes(Date.now()) };
   }
-  async function avatar(api, d) { // el avatar 3D de la persona haciendo su ejercicio del mes, con su peso. null si el teléfono no puede
+  async function avatar(api, d, sigue) { // el avatar 3D de la persona haciendo su ejercicio del mes, con su peso. null si el teléfono no puede
     if (!d.fav || (navigator.deviceMemory && navigator.deviceMemory <= 2)) return null;
     let mo = null; const c = document.createElement('div'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:fixed;left:-700px;top:0;width:540px;height:960px;overflow:hidden;pointer-events:none;contain:strict'; document.body.append(c);
     try {
-      const m = await api.modulo3d(); let listo; const p = new Promise((ok) => { listo = ok; });
+      const m = await api.modulo3d(); if (!sigue()) return null; let listo; const p = new Promise((ok) => { listo = ok; });
       mo = m.crearMotor(c, { estudio: api.estudio(), calidadFija: true, avatar: api.archivoAvatar(), alAvatar: (b) => listo(b), alPerder: () => listo(false) }); if (!mo) return null;
-      mo.pausar(true); if (!await Promise.race([p, espera(20000).then(() => false)])) return null;
+      mo.pausar(true); const tope = Date.now() + 20000; let va = null; p.then((b) => { va = b; }); while (va === null && sigue() && Date.now() < tope) await espera(60); if (!va || !sigue()) return null; // si cambia de mes o cierra, se suelta el motor ya
       const r = d.fav.r; let a = api.escena(r); for (let i = 0; !a && i < 20; i++) { await espera(50); a = api.escena(r); } // la lista de animaciones llega un instante después del motor
       if (!a || !mo.ejercicio(a.ejercicio)) return null;
       mo.estilo({ discos: a.discos, etiqueta: false }); mo.carga(a.carga); if (mo.margenes) mo.margenes(240, 265, 0); await espera(160);
@@ -112,8 +112,8 @@
     const gr = x.createLinearGradient(cx - rx, 0, cx + rx, 0); gr.addColorStop(0, 'rgba(0,0,0,.28)'); gr.addColorStop(.3, 'rgba(255,255,255,.2)'); gr.addColorStop(.62, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.36)'); x.fillStyle = gr; x.fill();
     const el = (k, col) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, y, rx * k, ry * k, 0, 0, 7); x.fill(); }; el(1, css(mez(base, luz, .12))); el(.8, css(mez(base, NEGRO, .2))); el(.34, css(mez(base, luz, .24))); el(.13, css(NEGRO));
   }
-  async function dibujarMes(api, k, im) {
-    const d = datosMes(api, k), { a: A, b: B } = api.colores(), nombre = NMES(k), sal = [], [foto, mapa] = [await avatar(api, d), await cuerpo(api, d, A)]; // uno tras otro: dos motores 3D a la vez pesan demasiado
+  async function dibujarMes(api, k, im, sigue = () => true) {
+    const d = datosMes(api, k), { a: A, b: B } = api.colores(), nombre = NMES(k), sal = [], foto = await avatar(api, d, sigue); if (!sigue()) return sal; const mapa = await cuerpo(api, d, A); // uno tras otro: dos motores 3D a la vez pesan demasiado
     /* 1 · portada */
     { const x = lienzo(mez(A, NEGRO, .1)), ti = tinta(A);
       if (foto) { x.drawImage(foto, 0, 0); x.globalCompositeOperation = 'color'; x.fillStyle = css(A, .3); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; }
@@ -161,7 +161,7 @@
 .e{margin:auto;padding:30px;text-align:center;color:#b6bac4}.g{width:34px;height:34px;margin:0 auto 16px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:g 1s linear infinite}@keyframes g{to{transform:rotate(1turn)}}
 .p{flex:none;display:flex;justify-content:center;gap:7px;height:24px;align-items:center}.p i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}.p i.s{background:#fff}
 .b{flex:none;width:100%;max-width:480px;margin:0 auto;padding:4px 20px calc(env(safe-area-inset-bottom) + 14px)}.b button{width:100%;min-height:50px;border:0;border-radius:14px;background:#fff;color:#08090c;font:600 1rem 'Montserrat Lode',system-ui,sans-serif;cursor:pointer}.b .d{display:flex;gap:8px;margin-top:8px}.b .d button{background:rgba(255,255,255,.12);color:#fff;min-height:46px;font-size:.92rem}.b button:disabled{opacity:.4}.b p{margin:6px 0 0;min-height:1.3em;font-size:.82rem;color:#b6bac4;text-align:center}:focus-visible{outline:2px solid #fff;outline-offset:2px}@media (prefers-reduced-motion:reduce){.g{animation-duration:3s}}`;
-  let abierta = null;
+  let abierta = null, turno = Promise.resolve(); // un solo dibujo a la vez, aunque se cambie rápido de mes o se cierre y abra: cada uno monta su motor 3D
   function abrir(op) { // op: { titulo, pintar(clave) → [lienzos], clave, otra(clave, ±1) → clave | null, nombre(clave), archivo(clave) }
     if (abierta) abierta(); const host = document.createElement('div'); host.id = 'lodeCompartir'; const sh = host.attachShadow({ mode: 'open' }), foco = document.activeElement, antes = document.documentElement.style.overflow;
     const tit = h('h1'), izq = h('button', { 'aria-label': 'Mes anterior' }, ICO('M14 6l-6 6 6 6')), der = h('button', { 'aria-label': 'Mes siguiente' }, ICO('M10 6l6 6-6 6')), x = h('button', { 'aria-label': 'Cerrar' }, ICO('M6 6l12 12M18 6L6 18')), v = h('div.v', { tabindex: '0', 'aria-label': 'Vista previa' }), pts = h('div.p', { 'aria-hidden': 'true' });
@@ -175,16 +175,18 @@
     const punto = () => { const c = v.scrollLeft + v.clientWidth / 2, l = [...v.querySelectorAll('img')]; if (!l.length) return; i = l.reduce((m, n, k) => (Math.abs(n.offsetLeft + n.offsetWidth / 2 - c) < Math.abs(l[m].offsetLeft + l[m].offsetWidth / 2 - c) ? k : m), 0); [...pts.children].forEach((p, k) => p.classList.toggle('s', k === i)); }; v.addEventListener('scroll', punto, { passive: true });
     const baja = (l) => l.forEach((f, k) => setTimeout(() => { const a = document.createElement('a'); a.href = urls[arch.indexOf(f)]; a.download = f.name; sh.append(a); a.click(); a.remove(); }, k * 350));
     const comparte = async (l) => { msg.textContent = ''; if (!puede(l)) { baja(l); msg.textContent = l.length > 1 ? 'Imágenes guardadas. Ya las puedes subir.' : 'Imagen guardada. Ya la puedes subir.'; return; } try { await navigator.share({ files: l }); } catch (e) { if (e && e.name === 'AbortError') return; msg.textContent = 'No se pudo abrir el menú de compartir. Guarda la imagen y súbela desde tus fotos.'; } }; // «Cancelar» no es un fallo
-    bC.addEventListener('click', () => comparte(arch.slice())); bU.addEventListener('click', () => comparte([arch[i]])); bG.addEventListener('click', () => { baja([arch[i]]); msg.textContent = 'Imagen guardada.'; });
+    bC.addEventListener('click', () => comparte(arch.slice())); bU.addEventListener('click', () => comparte([arch[i]])); const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    bG.addEventListener('click', () => { if (IOS && puede([arch[i]])) { comparte([arch[i]]); msg.textContent = 'Elige «Guardar imagen» en el menú.'; return; } baja([arch[i]]); msg.textContent = 'Imagen guardada.'; }); // en la app instalada del iPhone, una descarga no llega a Fotos
     async function pon() {
-      const yo = ++vez; limpia(); i = 0; tit.textContent = op.nombre(clave); [bC, bU, bG].forEach((b) => { b.disabled = true; }); pts.textContent = ''; msg.textContent = ''; v.textContent = ''; v.append(h('div.e', { role: 'status' }, h('div.g'), op.espera)); if (op.otra) { izq.disabled = op.otra(clave, -1) == null; der.disabled = op.otra(clave, 1) == null; }
+      const yo = ++vez, antes3d = turno; let suelta; turno = new Promise((ok) => { suelta = ok; }); limpia(); i = 0; tit.textContent = op.nombre(clave); [bC, bU, bG].forEach((b) => { b.disabled = true; }); pts.textContent = ''; msg.textContent = ''; v.textContent = ''; v.append(h('div.e', { role: 'status' }, h('div.g'), op.espera)); if (op.otra) { izq.disabled = op.otra(clave, -1) == null; der.disabled = op.otra(clave, 1) == null; }
       try {
         await Promise.all([document.fonts.load("800 80px 'Unbounded Lode'", 'Áñ1'), document.fonts.load("600 40px 'Montserrat Lode'", 'Áñ1'), document.fonts.load("500 40px 'Montserrat Lode'", 'Áñ1')]).catch(() => {});
-        const im = { logo: await imagen('logo-letras-o.webp') }, l = await op.pintar(clave, im); if (yo !== vez) return;
+        await antes3d; if (yo !== vez) return;
+        const im = { logo: await imagen('logo-letras-o.webp') }, l = await op.pintar(clave, im, () => yo === vez); if (yo !== vez) return;
         const bl = []; for (const c of l) { bl.push(await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .93))); c.width = c.height = 1; } if (yo !== vez) return; if (bl.some((b) => !b)) throw new Error('imagen');
         arch = bl.map((b, k) => new File([b], op.archivo(clave) + (bl.length > 1 ? '-' + (k + 1) : '') + '.jpg', { type: 'image/jpeg' })); urls = arch.map((f) => URL.createObjectURL(f)); v.textContent = ''; urls.forEach((u, k) => v.append(h('img', { src: u, alt: op.nombre(clave) + (urls.length > 1 ? ', lámina ' + (k + 1) + ' de ' + urls.length : '') })));
         const varias = arch.length > 1; if (varias) urls.forEach((u, k) => pts.append(h('i' + (k ? '' : '.s')))); bU.hidden = !varias; const todas = puede(arch); bC.textContent = varias && todas ? 'Compartir las ' + arch.length : 'Compartir'; if (varias && !todas && puede([arch[0]])) { bC.hidden = true; } else bC.hidden = false; [bC, bU, bG].forEach((b) => { b.disabled = false; }); v.scrollLeft = 0;
-      } catch (e) { if (yo !== vez) return; v.textContent = ''; v.append(h('div.e', { role: 'alert' }, 'No se pudo crear la imagen. Cierra e inténtalo de nuevo.')); }
+      } catch (e) { if (yo !== vez) return; v.textContent = ''; v.append(h('div.e', { role: 'alert' }, 'No se pudo crear la imagen. Cierra e inténtalo de nuevo.')); } finally { suelta(); }
     }
     if (op.otra) { izq.addEventListener('click', () => { const k = op.otra(clave, -1); if (k != null) { clave = k; pon(); } }); der.addEventListener('click', () => { const k = op.otra(clave, 1); if (k != null) { clave = k; pon(); } }); }
     pon(); x.focus({ preventScroll: true });
@@ -193,7 +195,7 @@
   function entreno(api, s) { if (!s || !s.registros.length) return; const d = new Date(s.inicio); abrir({ titulo: 'Compartir entreno', espera: 'Dibujando tu entreno…', clave: 0, nombre: () => 'Tu entreno', archivo: () => 'lode-entreno-' + api.dia(d.getTime()), pintar: async (k, im) => dibujarEntreno(api, s, im) }); }
   function mes(api, k) {
     const l = [...new Set(api.registros.map((r) => llaveMes(r.fecha)))].sort((a, b) => a - b); if (!l.length) return; if (!l.includes(k)) k = l[l.length - 1];
-    abrir({ titulo: 'Repaso del mes', espera: 'Preparando tu mes con tu avatar…', clave: k, nombre: (q) => NMES(q) + ' de ' + Math.floor(q / 12), archivo: (q) => 'lode-' + NMES(q).toLowerCase() + '-' + Math.floor(q / 12), otra: (q, p) => { const i = l.indexOf(q) + p; return i >= 0 && i < l.length ? l[i] : null; }, pintar: (q, im) => dibujarMes(api, q, im) });
+    abrir({ titulo: 'Repaso del mes', espera: 'Preparando tu mes con tu avatar…', clave: k, nombre: (q) => NMES(q) + ' de ' + Math.floor(q / 12), archivo: (q) => 'lode-' + NMES(q).toLowerCase() + '-' + Math.floor(q / 12), otra: (q, p) => { const i = l.indexOf(q) + p; return i >= 0 && i < l.length ? l[i] : null; }, pintar: (q, im, sigue) => dibujarMes(api, q, im, sigue) });
   }
   window.LODE_COMPARTIR = { entreno, mes, _: { dibujarEntreno, dibujarMes, datosMes } };
 })();

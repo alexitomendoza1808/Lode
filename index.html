@@ -2443,13 +2443,13 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .ng-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 12px;font-family:var(--ng-l)}.ng-tres>div{border-top:3px solid var(--ng);padding-top:9px}.ng-tres span,.ng-tres small{display:block;font-size:.82rem;color:#a9a9b6}.ng-tres b{display:block;font-size:1.18rem;font-weight:600;color:#fff;margin:1px 0}#vistaNutri .metas-sub{font:400 .86rem/1.5 var(--ng-l)}
 #vistaNutri .ng-seg{display:flex;gap:4px;padding:4px;border-radius:13px;background:rgba(255,255,255,.06);margin:12px 0}#vistaNutri .ng-seg button{flex:1;min-height:40px;padding:4px 6px;border:0;border-radius:10px;background:none;box-shadow:none;color:#a9a9b6;font:500 .86rem var(--ng-l);letter-spacing:0;text-transform:none;cursor:pointer}#vistaNutri .ng-seg button[aria-pressed=true]{background:rgba(255,255,255,.15);color:#fff}
 .ng-dice,.ng-det{margin:14px 0 0;font:400 .95rem/1.5 var(--ng-l);color:#c9c9d3}.ng-dice b{color:#fff;font-weight:600}.ng-det{min-height:3em;font-size:.88rem;color:#a9a9b6}
-.ng-graf{position:relative;display:flex;align-items:stretch;gap:0;height:180px;margin:20px 0 34px}.ng-graf::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(255,255,255,.2)}
+.ng-graf{touch-action:pan-y;position:relative;display:flex;align-items:stretch;gap:0;height:180px;margin:20px 0 34px}.ng-graf::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(255,255,255,.2)}
 .ng-meta{position:absolute;left:0;right:0;background:rgba(255,255,255,.08);border-block:1px dashed rgba(255,255,255,.28);pointer-events:none}.ng-ley{display:flex;align-items:center;gap:8px;margin:8px 0 0;font:400 .82rem/1.4 var(--ng-l);color:#a9a9b6}.ng-ley i{flex:none;width:20px;height:10px;background:rgba(255,255,255,.12);border-block:1px dashed rgba(255,255,255,.4)}
 body #vistaNutri .ng-caja{background:rgba(9,9,13,.82)!important}#vistaNutri .ng-vacia .ng-seg{display:none}#vistaNutri .ng-caja details.tabla{margin:10px 0}#vistaNutri .ng-caja details.tabla summary{border:0;background:none;box-shadow:none;padding:10px 0;font:500 .86rem var(--ng-l);letter-spacing:0;text-transform:none;color:#c9c9d3;cursor:pointer}
 #vistaNutri .ng-graf button{position:relative;flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer}.ng-graf button i{display:block;width:min(26px,62%);border-radius:4px 4px 0 0;background:var(--ng);transition:filter .2s}.ng-graf.muchos button i{width:calc(100% - 2px);max-width:10px;border-radius:2px 2px 0 0}
 .ng-graf button.hoy i{background:linear-gradient(var(--ng),var(--ng)) center/calc(100% - 4px) calc(100% - 4px) no-repeat;background:none;border:2px solid var(--ng);border-bottom:0}.ng-graf.muchos button.hoy i{border-width:1.5px}.ng-graf button.nada i{height:3px;width:min(12px,40%);border-radius:2px;background:rgba(255,255,255,.22);margin-bottom:5px}
 .ng-graf button.sel i{filter:brightness(1.45)}.ng-graf button span{position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);font:500 .78rem var(--ng-l);color:#a9a9b6;white-space:nowrap}.ng-graf button.sel span,.ng-graf button.hoy span{color:#fff}
-@media (min-width:960px){.ng-hoy{grid-template-columns:250px 1fr;align-items:center;gap:40px}.ng-graf{height:240px}}@media (prefers-reduced-motion:reduce){.ng-parte,.ng-mac em{transition:none}}
+@media (max-width:350px){#vistaNutri .ng-seg button{font-size:.76rem;padding:4px 2px}}@media (min-width:960px){.ng-hoy{grid-template-columns:250px 1fr;align-items:center;gap:40px}.ng-graf{height:240px}}@media (prefers-reduced-motion:reduce){.ng-parte,.ng-mac em{transition:none}}
 .pl-bio{margin:14px 0 0;max-width:34em;font-size:.92rem;line-height:1.5;color:#c9c9ce}
 .pl-acc{display:flex;align-items:center;gap:10px;margin:20px 0 6px}
 .pl-pild{flex:0 1 auto;min-width:0;height:42px;padding:0 20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .9rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.01em;color:#fff;cursor:pointer;background:rgba(var(--t1),.14);border:1px solid rgba(var(--t1),.85);box-shadow:0 0 22px rgba(var(--t1),.22),inset 0 1px 0 rgba(255,255,255,.12);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .25s,border-color .25s,color .25s,box-shadow .25s}
@@ -5589,16 +5589,19 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     if (metas.aviso) c.append(el('p', metas.aviso, 'estado'));
   }
 
-  function totalesHoy() {
-    const lista = comidas[hoyClave()] || [];
-    return lista.reduce((t, x) => ({ kcal: t.kcal + x.kcal, p: t.p + x.p, c: t.c + x.c, g: t.g + x.g }), { kcal: 0, p: 0, c: 0, g: 0 });
-  }
+  const comidasDe = (k) => (Array.isArray(comidas[k]) ? comidas[k].filter((x) => x && typeof x === 'object') : []); // un dato dañado no debe parar la app
+  const sumaComidas = (l) => l.reduce((t, x) => ({ kcal: t.kcal + (+x.kcal || 0), p: t.p + (+x.p || 0), c: t.c + (+x.c || 0), g: t.g + (+x.g || 0) }), { kcal: 0, p: 0, c: 0, g: 0 });
+  function totalesHoy() { return sumaComidas(comidasDe(hoyClave())); }
+  let diaPintado = ''; // si la app se queda abierta y cambia el día, «Hoy» se vuelve a pintar
+  const revisarDia = () => { if (diaPintado && diaPintado !== hoyClave()) pintarHoy(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarDia(); });
 
   function pintarHoy() {
+    diaPintado = hoyClave();
     const c = $('hoyResumen');
     c.textContent = '';
     pintarMetas();   // las barras de «Tus metas diarias» también reflejan lo comido hoy
-    const t = totalesHoy(), lista = comidas[hoyClave()] || [], meta = metas ? metas.kcal : 0;
+    const t = totalesHoy(), lista = comidasDe(hoyClave()), meta = metas ? metas.kcal : 0;
     const plato = el('div', null, 'ng-plato'); plato.append(platoHoy(lista, t.kcal, meta));
     const cen = el('div', null, 'ng-centro'); cen.append(el('b', fmt0.format(t.kcal)), el('span', meta ? 'de ' + fmt0.format(meta) + ' kcal' : 'kcal')); plato.append(cen);
     const mac = el('div', null, 'ng-macros');
@@ -5629,8 +5632,8 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
   const NG = { dias: 7, que: 'kcal', sel: '' };
   const NG_QUE = { kcal: ['Calorías', 'kcal', 'kcal'], p: ['Proteína', 'g', 'prot'], c: ['Carbos', 'g', 'carb'], g: ['Grasas', 'g', 'gras'] };
   function diasNutri(n) {
-    const l = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); const k = diaClave(d.getTime()), cs = Array.isArray(comidas[k]) ? comidas[k] : [];
-      l.push(Object.assign({ k, d, hoy: !i, hay: cs.length > 0 }, cs.reduce((t, x) => ({ kcal: t.kcal + (+x.kcal || 0), p: t.p + (+x.p || 0), c: t.c + (+x.c || 0), g: t.g + (+x.g || 0) }), { kcal: 0, p: 0, c: 0, g: 0 }))); }
+    const l = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); const k = diaClave(d.getTime()), cs = comidasDe(k);
+      l.push(Object.assign({ k, d, hoy: !i, hay: cs.length > 0 }, sumaComidas(cs))); }
     return l;
   }
   function pintarDiasNutri() {
@@ -5652,7 +5655,8 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
       if (NG.dias <= 7) b.append(el('span', x.hoy ? 'Hoy' : x.d.toLocaleDateString('es', { weekday: 'short' }).slice(0, 3))); else if (x.hoy || (l.length - 1 - i) % 7 === 0) b.append(el('span', x.hoy ? 'Hoy' : String(x.d.getDate())));
       b.addEventListener('click', () => elegir(x)); graf.append(b);
     });
-    if (meta) { const y = el('p', null, 'ng-ley'); y.append(el('i'), 'Tu meta: ' + fmt0.format(meta) + ' ' + uni + ', con 10 % de margen'); caja.append(dice, y, graf, det); } else caja.append(dice, graf, det); const s = l.find((x) => x.k === NG.sel); if (s) elegir(s); else det.textContent = 'Toca un día para ver el detalle.';
+    if (meta) { const y = el('p', null, 'ng-ley'); y.append(el('i'), 'Tu meta: ' + fmt0.format(meta) + ' ' + uni + ', con 10 % de margen'); caja.append(dice, y, graf, det); } else caja.append(dice, graf, det); const s = l.find((x) => x.k === NG.sel); if (s) elegir(s); else det.textContent = NG.dias > 7 ? 'Desliza el dedo por la gráfica para ver cada día.' : 'Toca un día para ver el detalle.';
+    graf.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) return; const r = graf.getBoundingClientRect(), x = l[Math.floor((e.clientX - r.left) / r.width * l.length)]; if (x && x.k !== NG.sel) elegir(x); }); // con 30 días las barras son finas: se recorren con el dedo
     tablaDatos(caja, ['Día', 'kcal', 'Prot.', 'Carbos', 'Grasas'], l.filter((x) => x.hay).reverse().map((x) => [x.hoy ? 'Hoy' : fechaCorta(x.d.getTime()), fmt0.format(x.kcal), fmt0.format(x.p) + ' g', fmt0.format(x.c) + ' g', fmt0.format(x.g) + ' g']));
   }
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-ng-dias],[data-ng-que]'); if (!b) return; if (b.dataset.ngDias) NG.dias = +b.dataset.ngDias; else NG.que = b.dataset.ngQue; pintarDiasNutri(); });
@@ -5660,14 +5664,14 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
   function pintarListaComidas() {
     const cont = $('listaComidas');
     cont.textContent = '';
-    const lista = comidas[hoyClave()] || [];
+    const lista = comidasDe(hoyClave());
     if (!lista.length) { cont.append(el('p', 'Aún no has anotado nada hoy.', 'nota')); return; }
     lista.forEach((x) => {
       const fila = el('div', null, 'comida');
       const info = el('div');
       info.append(el('strong', x.tipo || x.nombre));
       if (x.tipo) info.append(el('span', x.nombre, 'comida-det'));
-      info.append(el('small', fmt0.format(x.kcal) + ' kcal · P ' + fmt.format(x.p) + ' · C ' + fmt.format(x.c) + ' · G ' + fmt.format(x.g) + (x.hora ? ' · ' + x.hora : '')));
+      info.append(el('small', fmt0.format(+x.kcal || 0) + ' kcal · P ' + fmt.format(+x.p || 0) + ' · C ' + fmt.format(+x.c || 0) + ' · G ' + fmt.format(+x.g || 0) + (x.hora ? ' · ' + x.hora : '')));
       const b = el('button', 'Borrar', 'btn-borrar peq');
       b.type = 'button';
       b.setAttribute('aria-label', 'Borrar ' + x.nombre);
@@ -11096,7 +11100,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function irCrearCuenta() { // v278: lleva a Perfil, al campo del @usuario
     if (!$('vivoResumen').hidden) $('btnVivoSalir').click(); // cierra el resumen del entreno
-    mostrarTab('perfil');
+    mostrarTab('perfil'); abrirEditar(); // el campo vive en «Editar perfil»
     setTimeout(() => { const i = $('uUsuario'); if (!i) return; const d = i.closest('details'); if (d) d.open = true; i.scrollIntoView({ block: 'center', behavior: 'smooth' }); try { i.focus({ preventScroll: true }); } catch (e) { /* nada */ } }, 350);
   }
   function avisoCopiaResumen(caja) {
@@ -12563,7 +12567,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       try { if (codigo) localStorage.setItem(K_GYM_PEND, codigo); else codigo = localStorage.getItem(K_GYM_PEND); if (pp) localStorage.removeItem(K_GYM_PEND); } catch (e) { /* nada */ }
     }
     if (cual === 'admin' && !claveAdm()) { $('latAdmin').click(); return; } // primero se escribe la clave del panel
-    L[cual]({ demo, usuario: pp && pp.usuario, irPerfil: () => $('tabPerfil').click(),
+    L[cual]({ demo, usuario: pp && pp.usuario, irPerfil: () => { if (pp) $('tabPerfil').click(); else irCrearCuenta(); },
       api: (ruta, body, conClave) => {
         if (!pp) return Promise.reject(Object.assign(new Error('Para unirte necesitas un usuario de LODE: créalo en Perfil y vuelve a «Mi gimnasio». Si ya usas LODE en este teléfono, abre la app desde su icono y escribe el código' + (codigo ? ' ' + codigo : '') + ' en Perfil, «Mi gimnasio».'), { sinCuenta: true }));
         return apiPerfil(ruta, { codigo: pp.codigo, body: body || undefined, headers: conClave ? { 'X-Clave-Creador': claveAdm() } : undefined });
@@ -15178,6 +15182,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   window.addEventListener('resize', () => { const cv = document.querySelector('.gorro-santa'); if (cv && !$('vistaPerfil').hidden) gorroSanta(); });
   function mostrarTab(cual) {
     usoEv('tab_' + cual);
+    if (cual === 'nutri') revisarDia();
     if (!$('editarPerfil').hidden) { if (epHistoria) { epHistoria = false; history.back(); } else cerrarEditar(); }
     TABS.forEach((t) => {
       const sel = t === cual;
@@ -15911,6 +15916,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const ocupado = () => {
         const a = document.activeElement;
         if (a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
+        if (document.querySelector('.lode-entrenador')) return true; // vive en su shadow root: ahí no se ve qué campo tiene el foco
         return ABIERTOS.some((id) => { const n = document.getElementById(id); return !!n && !n.hidden; });
       };
       const ofrecer = () => {
