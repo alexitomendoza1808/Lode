@@ -48,6 +48,7 @@
 
   // rt: { nombre, dias, ejercicios }; propios: los que creó la persona y salen en la rutina [{ n, e, p, s }]
   async function crear(rt, propios) {
+    if (rt.ejercicios.length > MAX_EJ) throw new Error('Una rutina de más de ' + MAX_EJ + ' ejercicios no cabe en un link. Divídela en dos.');
     const x = [rt.nombre, rt.dias || [], rt.ejercicios.slice(0, MAX_EJ).map((e) => { const f = [e.nombre, +e.series, +e.reps, e.equipo && e.equipo !== 'auto' ? e.equipo : '', e.unir ? 1 : 0]; while (!f[f.length - 1]) f.pop(); return f; })];
     if (propios && propios.length) x.push(propios.map((q) => [q.n, q.e, q.p, q.s || []]));
     const u = new TextEncoder().encode(JSON.stringify(x)), c = await comprimir(u), usa = c && c.length < u.length, t = aB64(usa ? c : u);
@@ -99,7 +100,7 @@ label{display:block;font-size:.92rem;margin:6px 0 8px;color:#c9ccd8}textarea{dis
     const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); cierra(); } else if (e.key === 'Tab') { const l = [...r.querySelectorAll('button,textarea')].filter((n) => !n.disabled && n.getClientRects().length); if (!l.length) return; const i = l.indexOf(r.activeElement); if (e.shiftKey ? i <= 0 : i === l.length - 1) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); } } };
     const cierra = () => { if (abierta !== cierra) return; abierta = null; document.removeEventListener('keydown', tecla, true); an.remove(); if (antes && antes.focus && document.contains(antes)) antes.focus({ preventScroll: true }); };
     document.addEventListener('keydown', tecla, true); x.addEventListener('click', cierra); velo.addEventListener('click', (e) => { if (e.target === velo) cierra(); }); abierta = cierra; ho.focus({ preventScroll: true });
-    return { cue, pie, cierra, ho };
+    return { cue, pie, cierra, ho, viva: () => abierta === cierra };
   }
   const boton = (t, fn, cl) => { const b = h('button.b' + (cl ? '.' + cl : ''), t); b.type = 'button'; b.addEventListener('click', fn); return b; };
   function ver(api, r) {
@@ -111,8 +112,8 @@ label{display:block;font-size:.92rem;margin:6px 0 8px;color:#c9ccd8}textarea{dis
   function pegar(api) {
     const H = hoja('Agregar con un link', 'Pega aquí el link de la rutina que te compartieron.'), ta = document.createElement('textarea'), et = h('label', 'Link de la rutina'), mal = h('p.mal'); mal.setAttribute('role', 'alert');
     ta.id = 'rlLink'; et.htmlFor = 'rlLink'; ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocomplete', 'off'); ta.spellcheck = false; H.cue.append(et, ta, mal);
-    const va = (callado) => { let r; try { r = leer(ta.value); } catch (e) { mal.textContent = callado || !ta.value.trim() ? '' : e.message; return; } ver(api, r); };
-    ta.addEventListener('input', (e) => va(e.inputType !== 'insertFromPaste')); ta.addEventListener('change', () => va());
+    const va = (callado) => { if (!H.viva()) return; let r; try { r = leer(ta.value); } catch (e) { mal.textContent = callado || !ta.value.trim() ? '' : e.message; return; } ver(api, r); };
+    ta.addEventListener('input', (e) => va(e.inputType !== 'insertFromPaste')); // sin «change»: salta al quitar la hoja y abriría otra encima
     const bVer = boton('Ver la rutina', () => { if (!ta.value.trim()) mal.textContent = 'Primero pega el link.'; else va(); }, 'dos');
     if (navigator.clipboard && navigator.clipboard.readText) H.pie.append(boton('Pegar', async () => { try { ta.value = await navigator.clipboard.readText(); va(); } catch (e) { mal.textContent = 'El teléfono no dejó leer lo copiado. Mantén pulsado el recuadro y elige Pegar.'; ta.focus(); } })); else bVer.classList.remove('dos');
     H.pie.append(bVer);

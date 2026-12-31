@@ -6554,7 +6554,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* ====================================================================
      MÚSCULOS, HISTORIAL Y COACH EN VIVO
      ==================================================================== */
-  const MUSCULOS = { // el orden importa: es el número de cada zona en los cuerpos del mapa (assets/3d/mapa_*)
+  const MUSCULOS = { __proto__: null, // v286: sin nombres heredados: «constructor» no es un músculo, aunque venga en una rutina o un archivo de otra persona
+    // el orden importa: es el número de cada zona en los cuerpos del mapa (assets/3d/mapa_*)
     pecho_sup: 'Pecho superior', pecho_med: 'Pecho medio', pecho_inf: 'Pecho inferior',
     delt_ant: 'Deltoides anterior', delt_lat: 'Deltoides lateral', delt_post: 'Deltoides posterior',
     trap_sup: 'Trapecio superior', trap_med: 'Trapecio medio e inferior', dorsal: 'Dorsal ancho', romboides: 'Romboides',
@@ -9408,7 +9409,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const rutinaLinkApi = () => ({ aviso, telefono: matchMedia('(pointer: coarse)').matches, yaTiene: (r) => rutinas.some((q) => mismaRutina(r, q)), agregar: agregarRutinaRecibida });
   function agregarRutinaRecibida(r) {
     if (rutinas.length >= MAX_RUTINAS) throw new Error('Llegaste al máximo de ' + MAX_RUTINAS + ' rutinas. Borra alguna y vuelve a intentarlo.');
-    const nuevos = r.propios.map((q) => limpiarEjPropio({ n: q.n, e: q.e, p: q.p, s: q.s })).filter((q) => q && !buscarCatalogo(q.n)); // los que creó quien la mandó; los del catálogo ya los tiene
+    const nuevos = r.propios.map((q) => limpiarEjPropio({ n: q.n, e: q.e, p: q.p, s: q.s })).filter((q, i, l) => q && !buscarCatalogo(q.n) && r.ejercicios.some((e) => normalizar(e.nombre) === normalizar(q.n)) && l.findIndex((z) => z && normalizar(z.n) === normalizar(q.n)) === i); // solo los que usa la rutina: los que creó quien la mandó; los del catálogo ya los tiene
     if (nuevos.length) { EJ_PROPIOS = EJ_PROPIOS.concat(nuevos); guardarEjPropios(); if (typeof pintarMisEj === 'function') pintarMisEj(); }
     const hay = new Set(rutinas.map((q) => normalizar(q.nombre))); let nombre = r.nombre; for (let i = 2; hay.has(normalizar(nombre)); i++) nombre = r.nombre.slice(0, 55) + ' (' + i + ')';
     const dias = r.dias.filter((d) => !rutinas.some((q) => (q.dias || []).includes(d))); // un día que ya tiene rutina no se toca
@@ -9424,12 +9425,20 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function rutinaEnlace() { // #rutina=CÓDIGO: lo pone rutina.html al tocar «Agregar a mi Lode»
     const h = location.hash; if (!/^#rutina=/.test(h)) return;
-    history.replaceState(null, '', location.pathname + location.search);
-    const ya = () => setTimeout(() => cargarRutinaLink().then((L) => L.recibir(rutinaLinkApi(), h)).catch((e) => aviso(e.message)), 700);
+    // la dirección se limpia al enseñar la rutina y no antes: si la app se recarga para actualizarse, el link sigue ahí
+    const ya = () => setTimeout(() => cargarRutinaLink().then((L) => { if (location.hash === h) history.replaceState(null, '', location.pathname + location.search); L.recibir(rutinaLinkApi(), h); }).catch((e) => aviso(e.message)), 700);
     if (document.documentElement.classList.contains('con-bienvenida')) window.addEventListener('lode-entrando', ya, { once: true }); else ya();
   }
   $('btnRutinaLink').addEventListener('click', () => cargarRutinaLink().then((L) => L.pegar(rutinaLinkApi())).catch((e) => aviso(e.message)));
   window.addEventListener('hashchange', rutinaEnlace);
+  window.addEventListener('storage', (e) => { // Lode abierto en dos ventanas (el link abre otra): lo que se agrega en una no se pierde al guardar en la otra
+    if ((e.key !== K_RUT && e.key !== K_EJ) || e.newValue === null) return;
+    let d; try { d = JSON.parse(e.newValue); } catch (x) { return; } if (!Array.isArray(d)) return;
+    if (typeof CACHE === 'object' && CACHE && e.key in CACHE) CACHE[e.key] = d;
+    if (e.key === K_EJ) { cargarEjPropios(); return; }
+    rutinas = d.map(limpiarRutina).filter(Boolean); if (editando && !rutinas.some((r) => r.id === editando)) editando = null; // el borrador abierto se conserva
+    if (!vivo) renderRutinas();
+  });
 
   /* ---------- Tarjetas para compartir (31 dic 2026, compartir.js) · Para todos desde la v284; con COMPARTIR_PARA_TODOS = false solo las ve el creador. Es gratis, no es premium. ---------- */
   const COMPARTIR_PARA_TODOS = true;
@@ -9456,7 +9465,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function ofrecerTarjeta(hechos, fin) {
     if (!compartirVisible() || !vivo) return;
     const s = { id: vivo.sesion, nombre: vivo.nombre, inicio: vivo.inicio, fin, registros: hechos.slice().sort((a, b) => a.fecha - b.fecha) }, carga = cargarCompartir().catch(() => null);
-    setTimeout(async () => { const L = await carga; for (let i = 0; i < 25 && document.querySelector('.festejo'); i++) await new Promise((ok) => setTimeout(ok, 250)); if (!L || !vivo || vivo.sesion !== s.id || $('vivoResumen').hidden || !$('dialogo').hidden || document.getElementById('lodeCompartir')) return; usoEv('tarjeta_fin'); L.entreno(compartirApi(), s, true); }, 900);
+    setTimeout(async () => { const L = await carga; for (let i = 0; i < 25 && document.querySelector('.festejo'); i++) await new Promise((ok) => setTimeout(ok, 250)); if (!L || !vivo || vivo.sesion !== s.id || !$('vivoResumen').getClientRects().length || !$('dialogo').hidden || document.getElementById('lodeCompartir')) return; usoEv('tarjeta_fin'); L.entreno(compartirApi(), s, true); }, 900);
   }
   function botonCompartir(txt, sesion) { const b = el('button', txt, 'btn-sec'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); b.addEventListener('click', () => abrirCompartir('entreno', sesion)); return b; }
   $('btnRepasoMes').addEventListener('click', () => { const d = new Date(); abrirCompartir('mes', d.getFullYear() * 12 + d.getMonth() - (d.getDate() <= 5 ? 1 : 0)); }); // los primeros 5 días del mes abre el que acaba de terminar
