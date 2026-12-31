@@ -87,13 +87,14 @@
     const por = new Map(); rs.forEach((r) => { const c = api.clave(r.nombre), e = por.get(c) || { r, n: 0 }; e.n += ef(api, r).reduce((a, q) => a + q.reps * Math.max(q.peso, 5), 0); if (r.peso >= e.r.peso) e.r = r; por.set(c, e); });
     return { k, rs, dias, ses: ses.size, vol, series, av, top, mus, fav: [...por.values()].sort((a, b) => b.n - a.n)[0], lb: enLibras(api, rs), curso: k === llaveMes(Date.now()) };
   }
+  const tope = (p, ms) => Promise.race([p, espera(ms).then(() => { throw new Error('tardó demasiado'); })]); // una descarga colgada no debe dejar la tarjeta esperando
   async function avatar(api, d, sigue) { // el avatar 3D de la persona haciendo su ejercicio del mes, con su peso. null si el teléfono no puede
     if (!d.fav || (navigator.deviceMemory && navigator.deviceMemory <= 2)) return null;
     let mo = null; const c = document.createElement('div'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:fixed;left:-700px;top:0;width:540px;height:960px;overflow:hidden;pointer-events:none;contain:strict'; document.body.append(c);
     try {
-      const m = await api.modulo3d(); if (!sigue()) return null; let listo; const p = new Promise((ok) => { listo = ok; });
+      const m = await tope(api.modulo3d(), 20000); if (!sigue()) return null; let listo; const p = new Promise((ok) => { listo = ok; });
       mo = m.crearMotor(c, { estudio: api.estudio(), calidadFija: true, avatar: api.archivoAvatar(), alAvatar: (b) => listo(b), alPerder: () => listo(false) }); if (!mo) return null;
-      mo.pausar(true); const tope = Date.now() + 20000; let va = null; p.then((b) => { va = b; }); while (va === null && sigue() && Date.now() < tope) await espera(60); if (!va || !sigue()) return null; // si cambia de mes o cierra, se suelta el motor ya
+      mo.pausar(true); const fin = Date.now() + 20000; let va = null; p.then((b) => { va = b; }); while (va === null && sigue() && Date.now() < fin) await espera(60); if (!va || !sigue()) return null; // si cambia de mes o cierra, se suelta el motor ya
       const r = d.fav.r; let a = api.escena(r); for (let i = 0; !a && i < 20; i++) { await espera(50); a = api.escena(r); } // la lista de animaciones llega un instante después del motor
       if (!a || !mo.ejercicio(a.ejercicio)) return null;
       mo.estilo({ discos: a.discos, etiqueta: false }); mo.carga(a.carga); if (mo.margenes) mo.margenes(240, 265, 0); await espera(160);
@@ -104,8 +105,8 @@
   async function cuerpo(api, d, color) { // el mapa corporal (frente y espalda) con lo que trabajó encendido
     const pesos = new Float32Array(32), mx = Math.max(1, ...Object.values(d.mus).map((s) => s.size)); api.ordenMusculos.forEach((k, i) => { const n = d.mus[k] ? d.mus[k].size : 0; pesos[i + 1] = n ? .42 + .58 * n / mx : 0; });
     const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;left:-1200px;top:0;width:1000px;height:1060px;pointer-events:none'; document.body.append(c); let v = null;
-    try { const V = await api.visorMapa(), B = await V.cargar(api.archivoMapa()); v = V.crear(c, B, { pesos, color, quieto: true, captura: true }); if (!v) throw new Error('sin webgl'); v._.foto(0); v._.foto(0); const f = document.createElement('canvas'); f.width = c.width; f.height = c.height; f.getContext('2d').drawImage(c, 0, 0); return f; }
-    catch (e) { return imagen('mapa-' + api.sexo() + '.webp'); } finally { if (v) try { v.parar(); } catch (e) { /* nada */ } c.remove(); }
+    try { const V = await tope(api.visorMapa(), 12000), B = await tope(V.cargar(api.archivoMapa()), 12000); v = V.crear(c, B, { pesos, color, quieto: true, captura: true }); if (!v) throw new Error('sin webgl'); v._.foto(0); v._.foto(0); const f = document.createElement('canvas'); f.width = c.width; f.height = c.height; f.getContext('2d').drawImage(c, 0, 0); return f; }
+    catch (e) { return await tope(imagen('mapa-' + api.sexo() + '.webp'), 8000).catch(() => null); } finally { if (v) try { v.parar(); } catch (e) { /* nada */ } c.remove(); }
   }
   function discoAcostado(x, cx, y, rx, g, base, luz) { // un disco visto un poco desde arriba, para apilar
     const ry = rx * .2; x.fillStyle = css(mez(base, NEGRO, .42)); x.beginPath(); x.ellipse(cx, y + g, rx, ry, 0, 0, Math.PI); x.lineTo(cx - rx, y); x.ellipse(cx, y, rx, ry, 0, Math.PI, 0, true); x.closePath(); x.fill();
@@ -174,14 +175,15 @@
     const puede = (l) => { try { return !!(navigator.canShare && navigator.share && l.length && navigator.canShare({ files: l })); } catch (e) { return false; } };
     const punto = () => { const c = v.scrollLeft + v.clientWidth / 2, l = [...v.querySelectorAll('img')]; if (!l.length) return; i = l.reduce((m, n, k) => (Math.abs(n.offsetLeft + n.offsetWidth / 2 - c) < Math.abs(l[m].offsetLeft + l[m].offsetWidth / 2 - c) ? k : m), 0); [...pts.children].forEach((p, k) => p.classList.toggle('s', k === i)); }; v.addEventListener('scroll', punto, { passive: true });
     const baja = (l) => l.forEach((f, k) => setTimeout(() => { const a = document.createElement('a'); a.href = urls[arch.indexOf(f)]; a.download = f.name; sh.append(a); a.click(); a.remove(); }, k * 350));
-    const comparte = async (l) => { msg.textContent = ''; if (!puede(l)) { baja(l); msg.textContent = l.length > 1 ? 'Imágenes guardadas. Ya las puedes subir.' : 'Imagen guardada. Ya la puedes subir.'; return; } try { await navigator.share({ files: l }); } catch (e) { if (e && e.name === 'AbortError') return; msg.textContent = 'No se pudo abrir el menú de compartir. Guarda la imagen y súbela desde tus fotos.'; } }; // «Cancelar» no es un fallo
+    const comparte = async (l) => { msg.textContent = ''; if (!puede(l)) { baja(l); msg.textContent = l.length > 1 ? 'Imágenes guardadas. Ya las puedes subir.' : 'Imagen guardada. Ya la puedes subir.'; return; } try { await navigator.share({ files: l }); } catch (e) { if (e && e.name === 'AbortError') return; msg.textContent = IOS ? 'No se pudo abrir el menú. Mantén pulsada la imagen y elige «Guardar en Fotos».' : 'No se pudo abrir el menú de compartir. Guarda la imagen y súbela desde tus fotos.'; } }; // «Cancelar» no es un fallo
     bC.addEventListener('click', () => comparte(arch.slice())); bU.addEventListener('click', () => comparte([arch[i]])); const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     bG.addEventListener('click', () => { if (IOS && puede([arch[i]])) { comparte([arch[i]]); msg.textContent = 'Elige «Guardar imagen» en el menú.'; return; } baja([arch[i]]); msg.textContent = 'Imagen guardada.'; }); // en la app instalada del iPhone, una descarga no llega a Fotos
     async function pon() {
-      const yo = ++vez, antes3d = turno; let suelta; turno = new Promise((ok) => { suelta = ok; }); limpia(); i = 0; tit.textContent = op.nombre(clave); [bC, bU, bG].forEach((b) => { b.disabled = true; }); pts.textContent = ''; msg.textContent = ''; v.textContent = ''; v.append(h('div.e', { role: 'status' }, h('div.g'), op.espera)); if (op.otra) { izq.disabled = op.otra(clave, -1) == null; der.disabled = op.otra(clave, 1) == null; }
+      const yo = ++vez, conCola = !!op.otra, antes3d = turno; let suelta = () => {}; if (conCola) turno = new Promise((ok) => { suelta = ok; }); // la de un entreno no monta 3D: no espera a nadie
+      limpia(); i = 0; tit.textContent = op.nombre(clave); [bC, bU, bG].forEach((b) => { b.disabled = true; }); pts.textContent = ''; msg.textContent = ''; v.textContent = ''; v.append(h('div.e', { role: 'status' }, h('div.g'), op.espera)); if (op.otra) { izq.disabled = op.otra(clave, -1) == null; der.disabled = op.otra(clave, 1) == null; }
       try {
         await Promise.all([document.fonts.load("800 80px 'Unbounded Lode'", 'Áñ1'), document.fonts.load("600 40px 'Montserrat Lode'", 'Áñ1'), document.fonts.load("500 40px 'Montserrat Lode'", 'Áñ1')]).catch(() => {});
-        await antes3d; if (yo !== vez) return;
+        if (conCola) await Promise.race([antes3d, espera(30000)]); if (yo !== vez) return;
         const im = { logo: await imagen('logo-letras-o.webp') }, l = await op.pintar(clave, im, () => yo === vez); if (yo !== vez) return;
         const bl = []; for (const c of l) { bl.push(await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .93))); c.width = c.height = 1; } if (yo !== vez) return; if (bl.some((b) => !b)) throw new Error('imagen');
         arch = bl.map((b, k) => new File([b], op.archivo(clave) + (bl.length > 1 ? '-' + (k + 1) : '') + '.jpg', { type: 'image/jpeg' })); urls = arch.map((f) => URL.createObjectURL(f)); v.textContent = ''; urls.forEach((u, k) => v.append(h('img', { src: u, alt: op.nombre(clave) + (urls.length > 1 ? ', lámina ' + (k + 1) + ' de ' + urls.length : '') })));
