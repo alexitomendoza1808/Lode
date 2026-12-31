@@ -10725,7 +10725,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (m) { const mes = MESES[normalizar(m[2]).slice(0, 3)]; if (mes != null) return new Date(+m[3], mes, +m[1], hora12(+m[4], m[6]), +m[5]).getTime(); }
     m = s.match(/^([a-zA-Z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})\s*([ap]\.?\s?m\.?)?/i);
     if (m) { const mes = MESES[normalizar(m[1]).slice(0, 3)]; if (mes != null) return new Date(+m[3], mes, +m[2], hora12(+m[4], m[6]), +m[5]).getTime(); }
-    m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4}|\d{2})(?:[ ,]+(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]\.?\s?m\.?)?)?/i);
+    m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})(?:[ ,]+(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]\.?\s?m\.?)?)?/i);
     if (m) return new Date(+m[3] + (m[3].length === 2 ? 2000 : 0), (mesPrimero ? m[1] : m[2]) - 1, +(mesPrimero ? m[2] : m[1]), m[4] ? hora12(+m[4], m[6]) : 12, +(m[5] || 0)).getTime();
     const t = Date.parse(s);
     return isNaN(t) ? NaN : t;
@@ -10854,7 +10854,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const propios = new Set();
     let calentamiento = 0, sinReps = 0, malas = 0, duda = null;
     // 12/31/2026 o 31/12/2026: si alguna fecha solo tiene sentido con el mes primero, todas van así
-    const cortas = filas.slice(1).map((f) => String(f[C.inicio] || '').match(/^\s*(\d{1,2})([\/.])(\d{1,2})\2(?:\d{4}|\d{2})(?!\d)/)).filter(Boolean);
+    const cortas = filas.slice(1).map((f) => String(f[C.inicio] || '').match(/^\s*(\d{1,2})([\/.-])(\d{1,2})\2(?:\d{4}|\d{2})(?!\d)/)).filter(Boolean);
     const diaClaro = cortas.some((m) => +m[1] > 12 || m[2] === '.'), mesClaro = !diaClaro && cortas.some((m) => +m[3] > 12), dudosa = !diaClaro && !mesClaro && cortas.find((m) => m[1] !== m[3]); // con puntos siempre va el día primero
     const mesPrimero = mesClaro || (!!dudosa && !!op.mes);
     const tradCache = new Map();
@@ -10907,7 +10907,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     try { texto = await f.text(); res = analizarImport(texto); } catch (e) { estado('estadoCopia', e.message, 'mal'); return; }
     // v284: lo que el archivo no dice se pregunta. Guardar 225 lb como 225 kg arruinaría sus récords. Cerrar la pregunta cancela todo
     if (res.fechaDudosa) {
-      const q = res.fechaDudosa.split('/'), f2 = (d, m) => new Date(2026, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'long' });
+      const q = res.fechaDudosa.split(/[\/-]/), f2 = (d, m) => new Date(2026, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'long' });
       const dia = await confirmar('Tu archivo trae la fecha ' + res.fechaDudosa + '. ¿Qué día es?', f2(+q[0], +q[1]), f2(+q[1], +q[0])); if (dia === null) return;
       op.mes = !dia; res = analizarImport(texto, op);
     }
@@ -10918,8 +10918,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const yaEsta = new Map(registros.map((r) => [r.id, r]));
     const aAñadir = res.nuevos.filter((r) => !yaEsta.has(r.id)), otras = res.preguntar ? res.nuevos.filter((r) => yaEsta.has(r.id) && Math.abs(yaEsta.get(r.id).peso - r.peso) > 0.011) : [];
     if (otras.length && await confirmar(otras.length + (otras.length === 1 ? ' serie de este archivo ya estaba en Lode' : ' series de este archivo ya estaban en Lode') + ' con otro peso (por ejemplo, ' + fmt.format(yaEsta.get(otras[0].id).peso) + ' kg en lugar de ' + fmt.format(otras[0].peso) + ' kg). ¿Corregir esos pesos?', 'Corregir')) {
-      otras.forEach((r) => { yaEsta.get(r.id).peso = r.peso; }); guardar(); recalcPR(); renderProgreso();
-      if (!aAñadir.length) { estado('estadoCopia', 'Pesos corregidos en ' + otras.length + (otras.length === 1 ? ' serie.' : ' series.'), 'bien'); return; }
+      const p = new Map(otras.map((r) => [r.id, r.peso])); registros.forEach((r) => { if (p.has(r.id)) r.peso = p.get(r.id); }); guardar(); // se busca de nuevo: con la pregunta abierta pudo llegar algo de otro dispositivo
+      recalcPR(); renderProgreso();
+      estado('estadoCopia', 'Pesos corregidos en ' + otras.length + (otras.length === 1 ? ' serie.' : ' series.'), 'bien'); if (!aAñadir.length) return;
     }
     if (!aAñadir.length) {
       estado('estadoCopia', res.nuevos.length ? 'Esos entrenos ya estaban importados.' : 'No encontré series válidas en el archivo.', res.nuevos.length ? '' : 'mal');
