@@ -2419,6 +2419,7 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-rango::before,.pl-rango::after{color:var(--brasa);font-weight:300}
 .pl-rango::before{content:'[ '}.pl-rango::after{content:' ]'}
 .pl-creador{font-size:.84rem;color:var(--tx2)}
+.prem-ent[hidden]{display:none!important}.prem-fila{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.prem-fila .btn-sec{flex:1 1 150px;margin:0}
 .pl-bio{margin:14px 0 0;max-width:34em;font-size:.92rem;line-height:1.5;color:#c9c9ce}
 .pl-acc{display:flex;align-items:center;gap:10px;margin:20px 0 6px}
 .pl-pild{flex:0 1 auto;min-width:0;height:42px;padding:0 20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .9rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.01em;color:#fff;cursor:pointer;background:rgba(var(--t1),.14);border:1px solid rgba(var(--t1),.85);box-shadow:0 0 22px rgba(var(--t1),.22),inset 0 1px 0 rgba(255,255,255,.12);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .25s,border-color .25s,color .25s,box-shadow .25s}
@@ -3342,6 +3343,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
           <section class="caja coach" aria-labelledby="tituloVivoCoach">
             <h3 id="tituloVivoCoach">Coach en vivo</h3>
             <div id="vivoMensajes" aria-live="polite"></div>
+            <button type="button" class="btn-sec prem-ent" data-prem="coach" aria-haspopup="dialog" hidden>Preguntar al coach con IA</button>
             <div class="acciones solo-ia">
               <button type="button" class="btn-sec acid" id="btnVivoIA">Pedir consejo a la IA</button>
             </div>
@@ -3432,6 +3434,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     </div>
 
     <div class="graficas">
+      <div class="prem-fila prem-ent" hidden><button type="button" class="btn-sec" data-prem="progreso" aria-haspopup="dialog">Gráficas a fondo</button><button type="button" class="btn-sec" data-prem="semana" aria-haspopup="dialog">Resumen de la semana</button></div>
       <section class="caja mapa-caja" aria-labelledby="tCuerpo">
         <div class="mapa-cab" id="mapaCab"><h3 id="tCuerpo" class="frec-tit" aria-label="Mapa corporal"><span class="ft-1" aria-hidden="true">Mapa</span><span class="ft-2" aria-hidden="true">corporal</span></h3></div>
         <div class="chart" id="mapaCuerpo"></div>
@@ -3532,6 +3535,11 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
           <summary id="tRegistro"><span>Registro de entrenos</span><i class="pr-flecha" aria-hidden="true"></i></summary>
           <div id="perfilRegistro"></div>
         </details>
+        <button type="button" class="adm-cat-abrir prem-ent" id="pfPremium" data-prem="" aria-haspopup="dialog" hidden>
+          <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="aca-txt"><strong>Lode Premium</strong><small id="pfPremiumSub">Coach con IA, colores y gráficas a fondo</small></span>
+          <span class="aca-flecha" aria-hidden="true"></span>
+        </button>
         <button type="button" class="adm-cat-abrir" id="pfGym" aria-haspopup="dialog" hidden>
           <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="aca-txt"><strong>Mi gimnasio</strong><small id="pfGymSub">Comparte tu progreso con tu entrenador</small></span>
@@ -3675,6 +3683,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
           </div>
           <datalist id="listaAlimentos"></datalist>
 
+          <div class="prem-fila prem-ent" hidden><button type="button" class="btn-sec" data-prem="foto" aria-haspopup="dialog">Foto de mi comida</button><button type="button" class="btn-sec" data-prem="comida" aria-haspopup="dialog">Qué comer hoy</button></div>
           <div id="listaComidas" style="margin-top:8px"></div>
         </section>
 
@@ -4079,7 +4088,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
   const CACHE = {};
   const NUBE = { col: null, docs: {}, ultimo: {}, colas: {}, timers: {}, error: false, pendiente: false };
   const CTA = { alEscribir: null, aplicando: false, error: '' }; // v253 (ver «CUENTA EN VARIOS DISPOSITIVOS»)
-  const SOLO_LOCAL = new Set([PREFIJO + 'ia.v1', PREFIJO + 'catalogoGlobal.v1']); // v219: los cambios del catálogo publicados llegan del servidor, no de tu cuenta
+  const SOLO_LOCAL = new Set([PREFIJO + 'ia.v1', PREFIJO + 'catalogoGlobal.v1', PREFIJO + 'premium.v1', PREFIJO + 'premiumAntes.v1']); // v219: los cambios del catálogo publicados llegan del servidor, no de tu cuenta
   /* v259 · Segundo almacén (IndexedDB, con mucho más espacio): lo que no cabe en localStorage se guarda aquí y se recupera al abrir.
      Antes, con la memoria llena, los entrenos vivían solo en la cuenta: la app abría en cero hasta que se sincronizaba. */
   const RESP = { fallidas: new Set(), listo: null, cargado: false, sirve: true, cola: Promise.resolve() };
@@ -12008,6 +12017,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       volumen: Math.round(registros.reduce((s, r) => s + (r.tipo === 'w' ? 0 : (r.series || 0) * (r.reps || 0) * (r.peso || 0)), 0))
     };
     if (temaValido(pp.tema)) d.tema = { a: pp.tema.a, b: pp.tema.b };
+    const deco = decoPropia(); if (deco) d.deco = deco; // Lode Premium: el servidor la quita si no hay suscripción
     if (pp.mapa !== false) {
       const dias = {};
       registros.filter((r) => r.fecha >= hace30).forEach((r) => {
@@ -12427,8 +12437,105 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (document.documentElement.classList.contains('con-bienvenida')) window.addEventListener('lode-entrando', ya, { once: true }); else ya(); // después de la bienvenida
   }
 
+  /* ====================================================================
+     LODE PREMIUM (31 dic 2026) · Con PREMIUM_PARA_TODOS = false solo lo ve el creador. Alejandro decide cuándo abrirlo (hacia el 1 de febrero de 2027).
+     Quién tiene Premium lo dice el servidor (/premium/estado); aquí solo se recuerda para que funcione sin internet, hasta 3 días después de su fecha.
+     La pantalla es premium.js, los cálculos premium-calculo.js, y se bajan solo al usarlos. Lo que la persona elige va en ajustes.premium
+     (viaja con su cuenta): { tema, fondo, sello, auto, autoSem, iaOk }. Nada de lo que hoy es gratis se cierra.
+     ==================================================================== */
+  const PREMIUM_PARA_TODOS = false;
+  const K_PREM = 'lode.premium.v1', K_PREM_ANTES = 'lode.premiumAntes.v1';
+  let premEst = (() => { const x = leer(K_PREM, {}); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; })();
+  const premiumVisible = () => PREMIUM_PARA_TODOS || esCreador();
+  const premiumProbando = () => esCreador() && premEst.probar === 1; // el creador lo ve como si hubiera pagado; en el servidor no cambia nada
+  const premiumPagado = () => !!(pp && premEst.usuario === pp.usuario && premEst.premium && premEst.hasta + 3 * 864e5 > Date.now());
+  const tienePremium = () => premiumVisible() && (premiumPagado() || premiumProbando());
+  const premPref = () => (ajustes.premium && typeof ajustes.premium === 'object' && !Array.isArray(ajustes.premium) ? ajustes.premium : {});
+  function decoPropia() { const x = premPref(); return tienePremium() && (x.fondo || x.sello) ? { f: x.fondo || '', s: x.sello ? 1 : 0 } : null; }
+  let premCarga = null;
+  function cargarPremium() {
+    if (window.LODE_PREMIUM) return Promise.resolve(window.LODE_PREMIUM);
+    const uno = (src) => new Promise((ok, no) => { const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = () => { x.remove(); no(new Error('Sin conexión. Inténtalo de nuevo.')); }; document.head.append(x); });
+    if (!premCarga) premCarga = uno('./premium-calculo.js').then(() => uno('./premium.js')).then(() => window.LODE_PREMIUM).catch((e) => { premCarga = null; throw e; });
+    return premCarga;
+  }
+  async function premiumRefrescar() { // pregunta al servidor; true si cambió algo
+    if (!pp || pp.espera || !premiumVisible()) return false;
+    const u = pp.usuario, antes = JSON.stringify([premEst.usuario, premEst.premium, premEst.hasta, premEst.cancela]);
+    try {
+      const e = await apiPerfil('/premium/estado', { codigo: pp.codigo }); if (!pp || pp.usuario !== u) return false;
+      premEst = { usuario: u, premium: !!e.premium, hasta: +e.hasta || 0, estado: String(e.estado || ''), cancela: !!e.cancela, pagos: !!e.pagos, prueba: e.prueba !== false, ia: !!e.ia, ts: Date.now(), probar: premEst.probar }; escribir(K_PREM, premEst);
+    } catch (e) { return false; } // sin señal, o el servidor todavía no lo tiene: vale lo último que se supo
+    pintarPfPremium();
+    return antes !== JSON.stringify([premEst.usuario, premEst.premium, premEst.hasta, premEst.cancela]);
+  }
+  function pintarPfPremium() {
+    const si = premiumVisible(); document.querySelectorAll('.prem-ent').forEach((b) => { b.hidden = !si; });
+    if (si) $('pfPremiumSub').textContent = premiumPagado() ? 'Lo tienes activo' : PREMIUM_PARA_TODOS ? 'Coach con IA, colores y gráficas a fondo' : 'En prueba: solo tú lo ves';
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-prem]'); if (b) abrirPremium(b.dataset.prem); });
+  let premSubir = 0;
+  function premiumApi() {
+    const irStripe = async (ruta, body) => { const r = await apiPerfil(ruta, { codigo: pp.codigo, body }); if (!r.url || !/^https:\/\/(checkout|billing)\.stripe\.com\//.test(r.url)) throw new Error('No se pudo abrir la página de pago. Inténtalo de nuevo.'); location.href = r.url; };
+    const conPerfil = () => { if (!pp || pp.espera) throw new Error('Primero crea tu perfil en Perfil: ahí queda guardado tu Premium.'); };
+    return {
+      get registros() { return registros.filter(esValido); }, get rutinas() { return rutinas; }, get metas() { return metas; }, get totales() { return totalesHoy(); }, get perfil() { return perfil; }, get objetivo() { return ajustes.objetivo; }, get hayPerfil() { return !!pp; },
+      alimentos: ALIMENTOS, ahora: () => Date.now(), seriesDe, e1rm, claveMovimiento, diaClave, musculosDe, grupo: grupoLegado, nombreGrupo: (g) => (g === 'cuadriceps' ? 'Cuádriceps' : NOMBRE_GRUPO[g] || g), inicioSemana, semanaMas, rango: (n) => rangoDeEj(n, ajustes.objetivo),
+      sugerir: (eq, u, n) => sugerirSiguiente(eq, u, ajustes.objetivo, n), unidad: unidadDe, enUnidad: (n, kg) => aUnidad(kg, unidadDe(n)), kilos: (n, kg) => fmt.format(aUnidad(kg, unidadDe(n))) + ' ' + unidadDe(n), textoItem: resumenItem,
+      creador: esCreador(), tiene: tienePremium, estado: () => (pp && premEst.usuario === pp.usuario ? premEst : {}), refrescar: premiumRefrescar, probando: () => premiumProbando() || premiumPagado(),
+      probar: (v) => { if (!esCreador()) return; premEst.probar = v ? 1 : 0; escribir(K_PREM, premEst); },
+      pref: premPref, guardar: (x) => { ajustes.premium = Object.assign({}, premPref(), x); guardarAjustes(); if (pp && ('fondo' in x || 'sello' in x)) { clearTimeout(premSubir); premSubir = setTimeout(() => sincronizarPerfil(true), 2500); } },
+      pagar: async (plan) => { conPerfil(); usoEv('premium_pagar'); await irStripe('/premium/pagar', { plan }); }, administrar: async () => { conPerfil(); await irStripe('/premium/administrar', {}); },
+      ia: async (body) => { conPerfil(); usoEv('coach_ia'); return apiPerfil('/premium/ia', { codigo: pp.codigo, body, espera: 60000 }); },
+      aviso, entrenando: () => !!vivo, irNutricion: () => mostrarTab('nutri'),
+      anotar: (items) => { mostrarTab('nutri'); editandoComida = null; estado('estadoComida', ''); abrirRevision(items.map((x) => Object.assign({}, x))); },
+      ajustadas: () => { const x = leer(K_PREM_ANTES, null); return new Set(x && Array.isArray(x.antes) && x.t >= inicioSemana(Date.now()) ? x.antes.map((a) => a.id) : []); }, // las que ya se ajustaron esta semana
+      aplicar: premiumAplicar, previo: () => { const x = leer(K_PREM_ANTES, null); return x && Array.isArray(x.antes) && x.antes.length ? x : null; },
+      deshacer: () => { // solo vuelve atrás lo que sigue tal como lo dejó el ajuste: si la persona ya la editó, se respeta
+        const x = leer(K_PREM_ANTES, null); let n = 0; if (!x || !Array.isArray(x.antes)) return 0;
+        x.antes.forEach((a, i) => { const v = limpiarRutina(a), k = v ? rutinas.findIndex((q) => q.id === v.id) : -1; if (k >= 0 && JSON.stringify(rutinas[k]) === x.puestas[i]) { rutinas[k] = v; n++; } });
+        escribir(K_PREM_ANTES, {}); if (n) { guardarRutinas(); renderRutinas(); } return n;
+      },
+      fondo: (c) => { if (window.LODE_FONDO && LODE_FONDO.colores) LODE_FONDO.colores(c); }
+    };
+  }
+  function premiumAplicar(nuevas) {
+    if (vivo) return 0; const antes = [], ids = [];
+    nuevas.forEach((x) => { const v = limpiarRutina(x), k = v ? rutinas.findIndex((q) => q.id === v.id) : -1; if (k < 0) return; antes.push(JSON.parse(JSON.stringify(rutinas[k]))); rutinas[k] = v; ids.push(v.id); });
+    if (!ids.length) return 0;
+    guardarRutinas(); let puestas = ids.map((id) => JSON.stringify(rutinas.find((q) => q.id === id)));
+    const p = leer(K_PREM_ANTES, null); // las demás rutinas ajustadas esta misma semana siguen pudiéndose deshacer
+    if (p && Array.isArray(p.antes) && p.t >= inicioSemana(Date.now())) p.antes.forEach((a, i) => { if (!ids.includes(a.id)) { antes.push(a); puestas = puestas.concat(p.puestas[i]); } });
+    escribir(K_PREM_ANTES, { t: Date.now(), antes, puestas }); renderRutinas(); return ids.length;
+  }
+  async function abrirPremium(donde, extra) {
+    if (!premiumVisible()) return;
+    let L; try { L = await cargarPremium(); } catch (e) { aviso(e.message); return; }
+    usoEv('premium_abre'); L.abrir(premiumApi(), donde, extra); premiumRefrescar();
+  }
+  async function premiumArranque() { // al abrir la app: colores, ajuste del lunes y vuelta de la página de pago
+    let vuelta = null; // ?premium=listo o ?premium=cancelado: se lee y se quita de la dirección
+    try { const q = new URLSearchParams(location.search); vuelta = q.get('premium'); if (vuelta) { q.delete('premium'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } } catch (e) { /* nada */ }
+    if (!premiumVisible()) return;
+    pintarPfPremium();
+    try {
+      if (vuelta) { const ya = () => abrirPremium('plan', vuelta === 'listo' ? 'listo' : 'cancelado'); if (document.documentElement.classList.contains('con-bienvenida')) window.addEventListener('lode-entrando', ya, { once: true }); else ya(); }
+      if (tienePremium()) {
+        const x = premPref(), api = premiumApi(); if (x.tema) (await cargarPremium()).ponerTema(x.tema, api);
+        await new Promise((ok) => setTimeout(ok, 3000)); // primero, que termine de cargar lo guardado y de sincronizar
+        const sem = inicioSemana(Date.now());
+        if (x.auto && !vivo && rutinas.length && (x.autoSem || 0) < sem) {
+          const l = (await cargarPremium()).ajustarTodo(api); if (vivo) return; api.guardar({ autoSem: sem });
+          if (premiumAplicar(l.map((r) => r.nueva))) aviso('Ajusté tu rutina para esta semana. Míralo en Perfil, Lode Premium.');
+        }
+      }
+      if (Date.now() - (premEst.ts || 0) > 12 * 36e5) { const tenia = tienePremium(); await premiumRefrescar(); if (tenia && !tienePremium() && window.LODE_PREMIUM) window.LODE_PREMIUM.ponerTema('', premiumApi()); }
+    } catch (e) { console.warn('premium', e); } // nunca debe estorbar a la app
+  }
+
+  var premListo = false;
   function revisarAdmin() {
-    pintarPfGym();
+    pintarPfGym(); if (premListo) pintarPfPremium();
     const si = esCreador();
     if (si && typeof rutinaDelCreador === 'function') rutinaDelCreador();
     $('latAdmin').hidden = !si;
@@ -13121,7 +13228,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       e.preventDefault();
       const v = inp.value.trim(); if (!v) return;
       try { localStorage.setItem(K_CLAVE_ADM, v); } catch (err) { /* nada */ }
-      cargarAdmin(); cargarMod(); cargarPremium();
+      cargarAdmin(); cargarMod(); cargarPremium0();
       if (leer(K_CAT_ADMIN, null)) publicarCatalogo(); // lo que quedó pendiente por falta de la clave
     });
     cuerpo.append(f); inp.focus();
@@ -13264,41 +13371,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       cuerpo.append(el('p', `Catálogo en este teléfono: ${fu.n || 0} referencias migradas por fusiones. Ejercicios eliminados: ${partes.length ? partes.join('; ') : 'ninguna referencia'}.`, 'nota'));
     } catch (e) { /* nada */ }
   }
-  /* --- Lode Premium (en prueba): solo el creador lo ve aquí. Quién es premium lo decide el servidor, nunca este teléfono. --- */
-  let premiumVuelta = (() => { // ?premium=listo o ?premium=cancelado al volver de Stripe: se lee y se quita de la dirección
-    try { const q = new URLSearchParams(location.search), v = q.get('premium'); if (v) { q.delete('premium'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } return v; } catch (e) { return null; }
-  })();
-  async function cargarPremium() {
+  /* --- Lode Premium en el panel: solo el estado y la entrada (la pantalla está en premium.js) --- */
+  async function cargarPremium0() {
     const caja = $('admPremium'); if (!caja) return;
-    caja.textContent = ''; caja.append(el('h4', 'Lode Premium (prueba)'), el('p', 'Cargando…', 'adm-sub'));
-    if (!esCreador()) { caja.hidden = true; return; }
-    let e;
-    // al volver de pagar, el aviso de Stripe puede tardar unos segundos: se pregunta otra vez, hasta 5 veces
-    for (let i = 0; i < (premiumVuelta === 'listo' ? 5 : 1); i++) {
-      try { e = await apiPerfil('/premium/estado', { codigo: pp.codigo }); }
-      catch (err) { caja.lastChild.textContent = err.message; return; }
-      if (e.premium || premiumVuelta !== 'listo') break;
-      caja.lastChild.textContent = 'Confirmando tu pago…';
-      await new Promise((r) => setTimeout(r, 3000));
-    }
-    premiumVuelta = null;
-    const txt = e.premium ? 'Tienes Premium hasta el ' + new Date(e.hasta).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) + '.'
-      : e.estado === 'ninguno' ? 'No tienes Premium.' : 'Sin Premium (estado en Stripe: ' + e.estado + ').';
-    caja.lastChild.textContent = txt + (e.prueba ? ' Modo de prueba: no se cobra dinero real.' : '') + (e.pagos ? '' : ' Los pagos aún no están conectados en el servidor.');
-    if (!e.pagos) return;
-    const fila = el('div', null, 'acciones');
-    const ir = async (b, ruta, cuerpo) => {
-      b.disabled = true;
-      try { const r = await apiPerfil(ruta, { codigo: pp.codigo, body: cuerpo || {} }); if (r.url && /^https:\/\/(checkout|billing)\.stripe\.com\//.test(r.url)) { location.href = r.url; return; } caja.append(el('p', 'No se pudo abrir la página de pago. Inténtalo de nuevo.', 'nota')); b.disabled = false; }
-      catch (err) { caja.append(el('p', err.message, 'nota')); b.disabled = false; }
-    };
-    if (!e.premium) {
-      const bm = el('button', 'Probar pago mensual', 'btn-sec'); bm.type = 'button'; bm.addEventListener('click', () => ir(bm, '/premium/pagar', { plan: 'mes' }));
-      const ba = el('button', 'Probar pago anual', 'btn-sec'); ba.type = 'button'; ba.addEventListener('click', () => ir(ba, '/premium/pagar', { plan: 'anual' }));
-      fila.append(bm, ba);
-    }
-    if (e.estado !== 'ninguno') { const bp = el('button', 'Administrar o cancelar', 'btn-sec'); bp.type = 'button'; bp.addEventListener('click', () => ir(bp, '/premium/administrar')); fila.append(bp); }
-    caja.append(fila);
+    caja.hidden = !esCreador(); if (caja.hidden) return;
+    caja.textContent = ''; const t = el('p', 'Cargando…', 'adm-sub'), b = el('button', 'Abrir Lode Premium', 'btn-sec'); b.type = 'button'; b.addEventListener('click', () => { ocultarHoja('hojaAdmin'); abrirPremium(''); });
+    caja.append(el('h4', 'Lode Premium'), t, b);
+    await premiumRefrescar();
+    t.textContent = (PREMIUM_PARA_TODOS ? 'Abierto a todos. ' : 'Solo tú lo ves. ') + '69 pesos al mes o 599 al año. ' + (premEst.pagos ? (premEst.prueba === false ? 'Cobrando con dinero real.' : 'Pagos en modo de prueba.') : 'Los pagos aún no están conectados en el servidor.') + (premEst.ia ? '' : ' La IA tampoco.');
   }
   /* --- Moderación: perfiles reportados y ocultos --- */
   const MOTIVOS_TXT = { ofensivo: 'ofensivo', falso: 'falso', spam: 'spam', otro: 'otro' };
@@ -13348,7 +13428,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   $('latAdmin').addEventListener('click', () => {
     if (!esCreador()) return;
-    cerrarLateral(true); mostrarHoja('hojaAdmin'); cargarMod(); cargarPremium(); cargarAdmin();
+    cerrarLateral(true); mostrarHoja('hojaAdmin'); cargarMod(); cargarPremium0(); cargarAdmin();
   });
   $('hojaAdmin').addEventListener('click', (e) => { if (e.target === $('hojaAdmin') || e.target.closest('[data-cerrar]')) ocultarHoja('hojaAdmin'); });
   document.querySelectorAll('.adm-filtro button').forEach((b) => b.addEventListener('click', () => {
@@ -14469,6 +14549,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const md = p.medios || {};
     const ocultarFoto = (v) => v.addEventListener('playing', () => setTimeout(() => { if (v.isConnected) media.querySelectorAll('img').forEach((i) => { i.style.visibility = 'hidden'; }); }, 400), { once: true });
     let poster = '';
+    const dc = propio ? decoPropia() : p.datos && p.datos.deco;
+    if (media._premQuita) { media._premQuita(); media._premQuita = null; }
+    if (dc && dc.f) { // Lode Premium: fondo animado en lugar de la foto o el video
+      cargarPremium().then((L) => { if (media.isConnected && LUX.turno === turno) media._premQuita = L.ponerFondo(media, dc.f); }).catch(() => {});
+      return null;
+    }
     if (propio && fondoLocal) {
       const url = fondoUrl || (fondoUrl = URL.createObjectURL(fondoLocal.blob));
       if (fondoLocal.tipo === 'video') {
@@ -14575,7 +14661,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     // nombre, @usuario y rango
     const cab = el('div');
     const fila = propio ? cab : el('div', null, 'pl-fila'); // v229: en perfiles ajenos, «Seguir» va al lado del nombre
-    if (p.nombre) fila.append(el('h2', p.nombre, 'pl-nomreal')); // v225: el nombre real, debajo de la foto
+    if (p.nombre) {
+      const nom = el('h2', p.nombre, 'pl-nomreal'), dc = propio ? decoPropia() : d.deco; fila.append(nom); // v225: el nombre real, debajo de la foto
+      if (dc && dc.s) cargarPremium().then((L) => { if (nom.isConnected) nom.append(L.sello()); }).catch(() => {});
+    }
     if (fila !== cab) cab.append(fila);
     const id = el('div', null, 'pl-id'); id.append(el('span', (d.rango && d.rango.n) || 'Novato', 'pl-rango')); if (p.usuario === CREADOR) id.append(el('span', 'Creador de Lode', 'pl-creador')); cab.append(id); // v284: solo en su perfil; el servidor tiene reservado ese @usuario
     if (d.bio) cab.append(el('p', d.bio, 'pl-bio'));
@@ -15667,7 +15756,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const recargar = () => { if (recargada) return; recargada = true; location.reload(); };
       // v277: tampoco se recarga mientras la persona escribe o tiene algo abierto sin guardar (rutina, comida, perfil, hojas):
       // se ofrece «Actualizar» y, si no lo toca, la versión nueva entra al salir de la app con todo guardado.
-      const ABIERTOS = ['panelRutina', 'revisionComida', 'editarPerfil', 'hoja', 'hojaCrear', 'hojaRut', 'dialogoRep', 'admCat', 'teclado', 'pesoVivo', 'ingreso'];
+      const ABIERTOS = ['panelRutina', 'revisionComida', 'editarPerfil', 'hoja', 'hojaCrear', 'hojaRut', 'dialogoRep', 'admCat', 'teclado', 'pesoVivo', 'ingreso', 'lodePremium'];
       const ocupado = () => {
         const a = document.activeElement;
         if (a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
@@ -15706,6 +15795,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   renderRutinas();
   pintarBanner();
   mostrarTab('inicio');
+  premListo = true; pintarPfPremium(); setTimeout(premiumArranque, 0); // Lode Premium
   /* v281 · Cuánto tarda en abrir (para la mejora 3, medido en los teléfonos de verdad). En las estadísticas anónimas:
      abre_vista_NN = desde que se toca el icono hasta que se ve Inicio, en cuartos de segundo; abre_js_NN = lo que tarda el código principal, en décimas. */
   try {
