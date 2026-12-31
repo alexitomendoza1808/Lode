@@ -69,7 +69,7 @@
 
     let tapado = 0, borde = 0; // parte del lienzo tapada arriba (encabezado / barra de estado)
     function medir() {
-      const r = lienzo.getBoundingClientRect();
+      const r = { width: lienzo.offsetWidth, height: lienzo.offsetHeight }; // sin transformaciones: así vale lo medido mientras Inicio espera encogido detrás de la bienvenida
       const sonda = document.createElement('div'); sonda.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
       document.body.appendChild(sonda); const seguro = sonda.offsetHeight; sonda.remove();
       let y = 0; for (let n = lienzo; n; n = n.offsetParent) y += n.offsetTop;
@@ -84,6 +84,7 @@
       return true;
     }
 
+    let caja = { x: 0, y: 0, w: 1, h: 1 }; // solo el rectángulo de las letras (en px enteros de pantalla): antes se copiaba el lienzo entero dos veces por cuadro
     let mapa = new Map(), formado = null, fx0 = 0, fx1 = 1, fy0 = 0, fy1 = 1, activos = new Set(), FR = 60;
     const desvanece = (y) => y <= fy0 ? 1 : 1 - Math.min(1, (y - fy0) / (fy1 - fy0)) * .42; // difuminado suave de abajo hacia arriba
     function muestrear() {
@@ -106,13 +107,15 @@
         // cada punto sale de un lugar al azar alrededor y llega con un retraso según su posición
         const ang = azar(i, j, 1) * Math.PI * 2, dist = (.22 + azar(i, j, 2) * .45) * Math.max(W, H);
         const p = { tx, ty, x: tx, y: ty, vx: 0, vy: 0, a: Math.max(a, .55), sx: tx + Math.cos(ang) * dist, sy: ty + Math.sin(ang) * dist * .7,
-          d: (i / cw) * .4 + azar(i, j, 3) * .3, r: paso * (.6 + Math.min(1, a) * .1), u: i / cw, h: 0, k: .5, f: 0, vuela: (i + j * 2) % 3 === 0 };
+          d: (i / cw) * .18 + azar(i, j, 3) * .16, r: paso * (.6 + Math.min(1, a) * .1), u: i / cw, h: 0, k: .5, f: 0, vuela: (i + j * 2) % 3 === 0 };
         p.f = desvanece(ty); p.base = .62 + p.a * .25;
         const key = Math.floor(tx / FR) + ',' + Math.floor(ty / FR);
         (mapa.get(key) || mapa.set(key, []).get(key)).push(puntos.length);
         puntos.push(p);
       }
-      hornear(alto);
+      const m = 14, q = (v) => Math.round(v * dpr) / dpr;
+      caja = { x: q(Math.max(0, ox - m)), y: q(Math.max(0, oy - m)), w: 0, h: 0 }; caja.w = q(Math.min(W, ox + ancho + m)) - caja.x; caja.h = q(Math.min(H, oy + alto + 22)) - caja.y;
+      hornear();
       centro = { x: W / 2, y: oy + alto / 2, rx: ancho * .68, ry: alto * 1.15 };
       // el video de fondo se ve completo: tan grande como quepa entre lo tapado arriba y el borde de abajo
       if (lienzo.parentElement) {
@@ -122,9 +125,9 @@
       }
     }
     // el nombre ya formado se pinta una sola vez en una imagen: en reposo solo se copia (rápido y sin tirones)
-    function hornear(alto) {
-      formado = document.createElement('canvas'); formado.width = lienzo.width; formado.height = lienzo.height;
-      const g = formado.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    function hornear() {
+      formado = document.createElement('canvas'); formado.width = Math.max(1, Math.round(caja.w * dpr)); formado.height = Math.max(1, Math.round(caja.h * dpr));
+      const g = formado.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, -caja.x * dpr, -caja.y * dpr);
       g.fillStyle = '#f4f6fb';
       const NIV = 10, cubos = []; for (let n = 0; n <= NIV; n++) cubos.push([]);
       puntos.forEach((p) => cubos[Math.min(NIV, Math.round(p.base * NIV))].push(p));
@@ -144,7 +147,7 @@
       q.getContext('2d').drawImage(formado, 0, 0, q.width, q.height);
       const v = document.createElement('canvas'); v.width = formado.width; v.height = formado.height;
       const vg = v.getContext('2d'); vg.imageSmoothingEnabled = true; vg.drawImage(q, 0, 0, v.width, v.height);
-      const m = vg.createLinearGradient(0, fy0 * dpr, 0, fy1 * dpr + 4 * dpr);
+      const m = vg.createLinearGradient(0, (fy0 - caja.y) * dpr, 0, (fy1 - caja.y + 4) * dpr);
       m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(0,0,0,.5)');
       vg.globalCompositeOperation = 'destination-in'; vg.fillStyle = m; vg.fillRect(0, 0, v.width, v.height);
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(v, 0, 0);
@@ -153,7 +156,7 @@
     mascara.onload = () => { muestrear(); dibujar(performance.now()); };
 
     function entrar() {
-      entrada = performance.now() + (reducido ? 0 : 450); // empieza cuando la bienvenida ya casi salió: así se ve toda la formación sin tirones
+      entrada = performance.now() + (reducido ? 0 : 90); // casi con el gesto: cuando la bienvenida termina de subir, el nombre ya se está formando
       if (!W) medir();
       if (reducido) entrada -= 10000;
       arrancar();
@@ -162,13 +165,13 @@
     // copia una franja de la imagen formada en «aux», recortada con un degradado horizontal
     const aux = document.createElement('canvas'), ax = aux.getContext('2d');
     function mezclar(x0, x1, gr) {
-      if (aux.width !== lienzo.width || aux.height !== lienzo.height) { aux.width = lienzo.width; aux.height = lienzo.height; }
+      if (aux.width !== formado.width || aux.height !== formado.height) { aux.width = formado.width; aux.height = formado.height; }
       ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalCompositeOperation = 'source-over'; ax.clearRect(0, 0, aux.width, aux.height);
-      x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(W, Math.ceil(x1)); if (x1 <= x0) return;
-      ax.drawImage(formado, x0 * dpr, 0, (x1 - x0) * dpr, aux.height, x0 * dpr, 0, (x1 - x0) * dpr, aux.height);
-      ax.setTransform(dpr, 0, 0, dpr, 0, 0); ax.globalCompositeOperation = 'destination-in'; ax.fillStyle = gr; ax.fillRect(x0, 0, x1 - x0, H);
+      const a = Math.max(0, Math.floor((x0 - caja.x) * dpr)), b = Math.min(aux.width, Math.ceil((x1 - caja.x) * dpr)); if (b <= a) return;
+      ax.drawImage(formado, a, 0, b - a, aux.height, a, 0, b - a, aux.height);
+      ax.globalCompositeOperation = 'destination-in'; ax.setTransform(dpr, 0, 0, dpr, -caja.x * dpr, 0); ax.fillStyle = gr; ax.fillRect(caja.x + a / dpr, 0, (b - a) / dpr, caja.h);
     }
-    const FIN = 2.6; // segundos que dura la formación
+    const VUELO = .85, FIN = 1.3; // segundos que tarda cada punto y que dura toda la formación (antes 1,7 y 2,6)
     function dibujar(ahora) {
       if (!W && !medir()) return;
       if (!formado) return;
@@ -183,16 +186,16 @@
         // 1) el nombre aparece de izquierda a derecha conforme llegan los puntos (máscara con degradado: sin franjas)
         const gr = ctx.createLinearGradient(fx0, 0, fx1, 0);
         for (let n = 0; n <= 16; n++) {
-          const u = n / 16, al = suave((te - .1 - (u * .4 + .2)) / 1.7), v = Math.max(0, Math.min(1, (al - .55) / .45));
+          const u = n / 16, al = suave((te - (u * .18 + .06)) / VUELO), v = Math.max(0, Math.min(1, (al - .55) / .45));
           gr.addColorStop(u, 'rgba(0,0,0,' + (v * v * (3 - 2 * v)).toFixed(3) + ')');
         }
-        mezclar(fx0 - 4, fx1 + 4, gr, 1);
-        ctx.drawImage(aux, 0, 0, W, H);
+        mezclar(fx0 - 4, fx1 + 4, gr);
+        ctx.drawImage(aux, caja.x, caja.y, caja.w, caja.h);
         // 2) una parte de los puntos vuela a su lugar y se funde al llegar
         const NIV = 6, cubos = []; for (let n = 0; n <= NIV; n++) cubos.push([]);
         for (let k = 0; k < puntos.length; k++) {
           const p = puntos[k]; if (!p.vuela) continue;
-          const e = suave((te - .1 - p.d) / 1.7);
+          const e = suave((te - p.d) / VUELO);
           if (e >= .995) continue;
           const llega = Math.max(0, (e - .7) / .3);
           const al = Math.min(1, e * 1.6) * (1 - llega * llega) * .95 * p.f;
@@ -204,7 +207,7 @@
         for (let n = 1; n <= NIV; n++) {
           const c = cubos[n]; if (!c.length) continue;
           ctx.globalAlpha = n / NIV; ctx.beginPath();
-          for (let k = 0; k < c.length; k++) { const p = c[k]; ctx.moveTo(p.x + p.rr, p.y); ctx.arc(p.x, p.y, p.rr, 0, 6.2832); }
+          for (let k = 0; k < c.length; k++) { const p = c[k], l = p.rr * 1.78; ctx.rect(p.x - l / 2, p.y - l / 2, l, l); } // miden 2 o 3 píxeles y van volando: cuadrados se ven igual que círculos y cuestan mucho menos
           ctx.fill();
         }
         ctx.globalAlpha = 1;
@@ -212,14 +215,14 @@
       }
 
       // ---------- en reposo: la imagen ya formada + franja de luz + solo los puntos que mueve el dedo ----------
-      ctx.globalAlpha = 1; ctx.drawImage(formado, 0, 0, W, H);
+      ctx.globalAlpha = 1; ctx.drawImage(formado, caja.x, caja.y, caja.w, caja.h);
       const barrido = ((t * .16) % 3.2) - .3; // franja de luz que cruza las letras
       if (barrido > -.2 && barrido < 1.2) {
         const cx = fx0 + barrido * (fx1 - fx0), an = (fx1 - fx0) / 6;
         const gr = ctx.createLinearGradient(cx - an, 0, cx + an, 0);
         gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, 'rgba(0,0,0,.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-        mezclar(cx - an, cx + an, gr, 1);
-        ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(aux, 0, 0, W, H);
+        mezclar(cx - an, cx + an, gr);
+        ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(aux, caja.x, caja.y, caja.w, caja.h);
         ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       }
 
@@ -296,7 +299,7 @@
     zona.addEventListener('pointermove', mover, { passive: true });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => zona.addEventListener(n, arriba, { passive: true }));
     let tam = '';
-    const alCambiar = () => { const r = lienzo.getBoundingClientRect(), t2 = Math.round(r.width) + 'x' + Math.round(r.height); if (t2 === tam) return; tam = t2; limpio = false; if (medir()) dibujar(performance.now()); };
+    const alCambiar = () => { const t2 = lienzo.offsetWidth + 'x' + lienzo.offsetHeight; if (t2 === tam) return; tam = t2; limpio = false; if (medir()) dibujar(performance.now()); };
     window.addEventListener('resize', alCambiar);
     t0 = performance.now();
 
