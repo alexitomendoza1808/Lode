@@ -3547,7 +3547,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
         </details>
         <button type="button" class="adm-cat-abrir" id="pfGym" aria-haspopup="dialog" hidden>
           <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="aca-txt"><strong>Mi gimnasio</strong><small id="pfGymSub">Comparte tu progreso con tu entrenador</small></span>
+          <span class="aca-txt"><strong>Mi gimnasio</strong><small id="pfGymSub">Que tu entrenador vea cómo vas</small></span>
           <span class="aca-flecha" aria-hidden="true"></span>
         </button>
         <section class="caja pf-admin" id="pfAdmin" aria-labelledby="tAdmin" hidden>
@@ -12432,7 +12432,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   $('pfGym').addEventListener('click', () => abrirGym('miembro'));
   $('admGym').addEventListener('click', (e) => { const b = e.target.closest('[data-gym]'); if (b) abrirGym(b.dataset.gym, null, b.dataset.gym !== 'admin'); });
-  function pintarPfGym() { $('pfGym').hidden = !(GYM_PARA_TODOS || esCreador()); $('pfGymSub').textContent = pp && pp.gym && pp.gym !== 'sí' ? pp.gym : 'Comparte tu progreso con tu entrenador'; }
+  function pintarPfGym() { $('pfGym').hidden = !(GYM_PARA_TODOS || esCreador()); $('pfGymSub').textContent = pp && pp.gym && pp.gym !== 'sí' ? pp.gym : 'Que tu entrenador vea cómo vas'; }
   function gymEnlace() { // enlace o QR del gimnasio: ?gym=CÓDIGO
     const c = (/[?&]gym=([a-z0-9]{6})\b/i.exec(location.search) || [])[1]; if (!c) return;
     history.replaceState(null, '', location.pathname + location.hash);
