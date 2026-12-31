@@ -53,11 +53,23 @@
   }
   /* Efectos sintetizados (sin archivos): cristal, aire y un grave cálido, con una reverb corta de sala.
      Todo pasa por un compresor suave, así que nunca suena fuerte ni «clipea». */
-  function impulso(c, seg, caida) {
-    var n = Math.floor(c.sampleRate * seg), b = c.createBuffer(2, n, c.sampleRate), pre = Math.floor(c.sampleRate * .012);
-    for (var ch = 0; ch < 2; ch++) { var d = b.getChannelData(ch), prev = 0; for (var i = pre; i < n; i++) { prev = prev * .55 + (Math.random() * 2 - 1) * .45; d[i] = prev * Math.pow(1 - (i - pre) / (n - pre), caida); } }
-    return b;
+  // v284: la sala (reverb) y el ruido son ~300 000 muestras. Se calculan antes, a ratos, mientras se ve la bienvenida; hacerlo con el primer
+  // sonido congelaba la entrada a Inicio. Si aún no están (o el teléfono usa otra frecuencia), se calculan al momento, como antes.
+  var LISTAS = {};
+  function muestras(sr) {
+    if (LISTAS[sr]) return LISTAS[sr];
+    var n = Math.floor(sr * 2.3), pre = Math.floor(sr * .012), o = LISTAS[sr] = { ch: [new Float32Array(n), new Float32Array(n)], ruido: new Float32Array(sr * 2), i: 0, prev: 0, fin: n * 2 + sr * 2 };
+    o.avanza = function (cuantas) {
+      for (var hasta = Math.min(o.fin, o.i + cuantas); o.i < hasta; o.i++) {
+        if (o.i >= n * 2) { o.ruido[o.i - n * 2] = Math.random() * 2 - 1; continue; }
+        var ch = o.i < n ? 0 : 1, k = o.i - ch * n; if (k === 0) o.prev = 0; if (k < pre) continue;
+        var q = 1 - (k - pre) / (n - pre); o.prev = o.prev * .55 + (Math.random() * 2 - 1) * .45; o.ch[ch][k] = o.prev * q * q * q;
+      }
+      return o.i >= o.fin;
+    };
+    return o;
   }
+  setTimeout(function paso() { if (!activo()) return; if (!muestras(48000).avanza(9000) || !muestras(44100).avanza(9000)) setTimeout(paso, 16); }, 400); // las dos frecuencias que usan los teléfonos
   function cadena(c) {
     if (c.__lode) return c.__lode;
     var comp = c.createDynamicsCompressor();
@@ -65,11 +77,11 @@
     var sal = c.createGain(); sal.gain.value = .85; comp.connect(sal); sal.connect(c.destination);
     var seco = c.createGain(); seco.connect(comp);
     var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380;
-    var conv = c.createConvolver(); conv.buffer = impulso(c, 2.3, 3);
+    var conv = c.createConvolver(); var mu = muestras(c.sampleRate); mu.avanza(mu.fin);
+    var im = c.createBuffer(2, mu.ch[0].length, c.sampleRate); im.getChannelData(0).set(mu.ch[0]); im.getChannelData(1).set(mu.ch[1]); conv.buffer = im;
     var hum = c.createGain(); hum.gain.value = .3;
     hp.connect(conv); conv.connect(hum); hum.connect(comp);
-    var ruido = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), rd = ruido.getChannelData(0);
-    for (var i = 0; i < rd.length; i++) rd[i] = Math.random() * 2 - 1;
+    var ruido = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); ruido.getChannelData(0).set(mu.ruido);
     return (c.__lode = { seco: seco, envio: hp, ruido: ruido });
   }
   function salida(c, nodo, pan, envio) { // nodo → paneo → seco + reverb
@@ -2418,6 +2430,25 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-rango{color:#fff;font-weight:500;letter-spacing:.02em}
 .pl-rango::before,.pl-rango::after{color:var(--brasa);font-weight:300}
 .pl-rango::before{content:'[ '}.pl-rango::after{content:' ]'}
+.pl-creador{font-size:.84rem;color:var(--tx2)}
+/* v284 · Gráficas de Nutrición */
+#vistaNutri{--ng:#1f9d63;--ng-l:'Montserrat Lode',-apple-system,system-ui,sans-serif}#vistaNutri .ng-prot{--ng:#2f8fe8}#vistaNutri .ng-carb{--ng:#c98a12}#vistaNutri .ng-gras{--ng:#e0568a}
+@media (max-width:959px){.nutri-layout>div{display:flex;flex-direction:column}.nutri-layout>div>*{width:100%}.nutri-layout>div>section[aria-labelledby=tituloMetas]{order:2}.nutri-layout>div>.ng-caja{order:1}.nutri-layout>div>details{order:3}}
+.ng-hoy{display:grid;gap:22px;margin-top:10px}.ng-plato{position:relative;width:min(250px,72vw);margin:0 auto}.ng-plato svg{display:block;width:100%;transform:rotate(-90deg)}
+.ng-plato circle{fill:none}.ng-plato .ng-fondo{fill:rgba(255,255,255,.03);stroke:rgba(255,255,255,.07);stroke-width:1}.ng-aro{stroke:rgba(255,255,255,.1);stroke-width:14}.ng-parte{stroke:var(--ng);stroke-width:14;transition:stroke-dasharray .5s}
+.ng-centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--ng-l);pointer-events:none}.ng-centro b{font-size:2.9rem;line-height:1;font-weight:500;letter-spacing:-.04em;color:#fff}.ng-centro span{margin-top:6px;font-size:.88rem;color:#a9a9b6}
+.ng-macros{display:grid;gap:14px;font-family:var(--ng-l)}.ng-mac>div{display:flex;justify-content:space-between;gap:12px;font-size:.92rem;margin-bottom:6px}.ng-mac span{color:#c9c9d3}.ng-mac b{font-weight:600;color:#fff}.ng-mac i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.ng-mac em{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--ng);transition:width .5s}
+#vistaNutri .quedan{margin:18px 0 0;font:400 1rem/1.5 var(--ng-l)}#vistaNutri .quedan b{font-weight:600}
+.ng-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 12px;font-family:var(--ng-l)}.ng-tres>div{border-top:3px solid var(--ng);padding-top:9px}.ng-tres span,.ng-tres small{display:block;font-size:.82rem;color:#a9a9b6}.ng-tres b{display:block;font-size:1.18rem;font-weight:600;color:#fff;margin:1px 0}#vistaNutri .metas-sub{font:400 .86rem/1.5 var(--ng-l)}
+#vistaNutri .ng-seg{display:flex;gap:4px;padding:4px;border-radius:13px;background:rgba(255,255,255,.06);margin:12px 0}#vistaNutri .ng-seg button{flex:1;min-height:40px;padding:4px 6px;border:0;border-radius:10px;background:none;box-shadow:none;color:#a9a9b6;font:500 .86rem var(--ng-l);letter-spacing:0;text-transform:none;cursor:pointer}#vistaNutri .ng-seg button[aria-pressed=true]{background:rgba(255,255,255,.15);color:#fff}
+.ng-dice,.ng-det{margin:14px 0 0;font:400 .95rem/1.5 var(--ng-l);color:#c9c9d3}.ng-dice b{color:#fff;font-weight:600}.ng-det{min-height:3em;font-size:.88rem;color:#a9a9b6}
+.ng-graf{touch-action:pan-y;position:relative;display:flex;align-items:stretch;gap:0;height:180px;margin:20px 0 34px}.ng-graf::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(255,255,255,.2)}
+.ng-meta{position:absolute;left:0;right:0;background:rgba(255,255,255,.08);border-block:1px dashed rgba(255,255,255,.28);pointer-events:none}.ng-ley{display:flex;align-items:center;gap:8px;margin:8px 0 0;font:400 .82rem/1.4 var(--ng-l);color:#a9a9b6}.ng-ley i{flex:none;width:20px;height:10px;background:rgba(255,255,255,.12);border-block:1px dashed rgba(255,255,255,.4)}
+body #vistaNutri .ng-caja{background:rgba(9,9,13,.82)!important}#vistaNutri .ng-vacia .ng-seg{display:none}#vistaNutri .ng-caja details.tabla{margin:10px 0}#vistaNutri .ng-caja details.tabla summary{border:0;background:none;box-shadow:none;padding:10px 0;font:500 .86rem var(--ng-l);letter-spacing:0;text-transform:none;color:#c9c9d3;cursor:pointer}
+#vistaNutri .ng-graf button{position:relative;flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer}.ng-graf button i{display:block;width:min(26px,62%);border-radius:4px 4px 0 0;background:var(--ng);transition:filter .2s}.ng-graf.muchos button i{width:calc(100% - 2px);max-width:10px;border-radius:2px 2px 0 0}
+.ng-graf button.hoy i{background:linear-gradient(var(--ng),var(--ng)) center/calc(100% - 4px) calc(100% - 4px) no-repeat;background:none;border:2px solid var(--ng);border-bottom:0}.ng-graf.muchos button.hoy i{border-width:1.5px}.ng-graf button.nada i{height:3px;width:min(12px,40%);border-radius:2px;background:rgba(255,255,255,.22);margin-bottom:5px}
+.ng-graf button.sel i{filter:brightness(1.45)}.ng-graf button span{position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);font:500 .78rem var(--ng-l);color:#a9a9b6;white-space:nowrap}.ng-graf button.sel span,.ng-graf button.hoy span{color:#fff}
+@media (max-width:350px){#vistaNutri .ng-seg button{font-size:.76rem;padding:4px 2px}}@media (min-width:960px){.ng-hoy{grid-template-columns:250px 1fr;align-items:center;gap:40px}.ng-graf{height:240px}}@media (prefers-reduced-motion:reduce){.ng-parte,.ng-mac em{transition:none}}
 .pl-bio{margin:14px 0 0;max-width:34em;font-size:.92rem;line-height:1.5;color:#c9c9ce}
 .pl-acc{display:flex;align-items:center;gap:10px;margin:20px 0 6px}
 .pl-pild{flex:0 1 auto;min-width:0;height:42px;padding:0 20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 .9rem 'Montserrat Lode',system-ui,sans-serif;letter-spacing:.01em;color:#fff;cursor:pointer;background:rgba(var(--t1),.14);border:1px solid rgba(var(--t1),.85);box-shadow:0 0 22px rgba(var(--t1),.22),inset 0 1px 0 rgba(255,255,255,.12);-webkit-tap-highlight-color:transparent;transition:transform .15s,background .25s,border-color .25s,color .25s,box-shadow .25s}
@@ -2965,12 +2996,13 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     document.addEventListener('click', bloquear, true);
     setTimeout(function () { document.removeEventListener('click', bloquear, true); }, 750);
     bv.classList.add('saliendo'); bv.classList.remove('arrastrando');
+    if (adn && adn.pausar) adn.pausar(); // v284: la hélice se queda quieta mientras sube: todo el teléfono para lo que está entrando
     if (window.LODE_SONIDO) LODE_SONIDO.efecto('entrada');
     try { window.dispatchEvent(new Event('lode-entrando')); } catch (e) { /* nada */ }
     H = window.innerHeight || 800;
     pintar(-H * 1.08, 'transform .62s cubic-bezier(.22, .8, .24, 1), border-radius .62s ease, box-shadow .62s ease');
     setTimeout(function () {
-      if (adn) { adn.destruir(); adn = null; } // libera WebGL y partículas
+      setTimeout(function () { if (adn) { adn.destruir(); adn = null; } }, 1400); // libera WebGL y partículas cuando el nombre ya se formó (soltarlo en medio daba un tirón)
       bv.remove();
       var de = document.documentElement;
       de.classList.remove('con-bienvenida', 'bv-soltando'); de.style.removeProperty('--bv-p');
@@ -3430,6 +3462,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
       <section class="marcadores seis" id="progTiles" aria-label="Resumen del periodo"></section>
     </div>
 
+    <button type="button" class="btn-sec" id="btnRepasoMes" aria-haspopup="dialog" hidden style="width:100%;margin:0 0 16px">Compartir mi mes</button>
     <div class="graficas">
       <section class="caja mapa-caja" aria-labelledby="tCuerpo">
         <div class="mapa-cab" id="mapaCab"><h3 id="tCuerpo" class="frec-tit" aria-label="Mapa corporal"><span class="ft-1" aria-hidden="true">Mapa</span><span class="ft-2" aria-hidden="true">corporal</span></h3></div>
@@ -3533,7 +3566,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
         </details>
         <button type="button" class="adm-cat-abrir" id="pfGym" aria-haspopup="dialog" hidden>
           <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="aca-txt"><strong>Mi gimnasio</strong><small id="pfGymSub">Comparte tu progreso con tu entrenador</small></span>
+          <span class="aca-txt"><strong>Mi gimnasio</strong><small id="pfGymSub">Que tu entrenador vea cómo vas</small></span>
           <span class="aca-flecha" aria-hidden="true"></span>
         </button>
         <section class="caja pf-admin" id="pfAdmin" aria-labelledby="tAdmin" hidden>
@@ -3675,6 +3708,13 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
           <datalist id="listaAlimentos"></datalist>
 
           <div id="listaComidas" style="margin-top:8px"></div>
+        </section>
+
+        <section class="caja ng-caja" aria-labelledby="tituloDiasNutri">
+          <h3 id="tituloDiasNutri">Tus últimos días</h3>
+          <div class="ng-seg" role="group" aria-label="Qué ver"><button type="button" data-ng-que="kcal">Calorías</button><button type="button" data-ng-que="p">Proteína</button><button type="button" data-ng-que="c">Carbos</button><button type="button" data-ng-que="g">Grasas</button></div>
+          <div id="diasNutri"></div>
+          <div class="ng-seg dos" role="group" aria-label="Cuántos días"><button type="button" data-ng-dias="7">7 días</button><button type="button" data-ng-dias="30">30 días</button></div>
         </section>
 
         <section class="caja ia solo-ia" aria-labelledby="tituloSug">
@@ -4188,15 +4228,15 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
   /* Confirmación dentro de la página (las ventanas del sistema se bloquean en algunas vistas) */
-  function confirmar(texto, si) {
+  function confirmar(texto, si, no) { // no: texto del otro botón cuando es una elección entre dos cosas; entonces Escape o tocar fuera dan null (ninguna)
     return new Promise((resolve) => {
       const d = $('dialogo');
       const foco = document.activeElement;
       $('dialogoTexto').textContent = texto;
-      $('dialogoSi').textContent = si || 'Aceptar';
+      $('dialogoSi').textContent = si || 'Aceptar'; $('dialogoNo').textContent = no || 'Cancelar'; const nada = no ? null : false;
       d.hidden = false;
       $('dialogoSi').focus();
-      const tecla = (e) => { if (e.key === 'Escape') fin(false); };
+      const tecla = (e) => { if (e.key === 'Escape') fin(nada); };
       const fin = (v) => {
         d.hidden = true;
         $('dialogoSi').onclick = null;
@@ -4208,7 +4248,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
       };
       $('dialogoSi').onclick = () => fin(true);
       $('dialogoNo').onclick = () => fin(false);
-      d.onclick = (e) => { if (e.target === d) fin(false); };
+      d.onclick = (e) => { if (e.target === d) fin(nada); };
       document.addEventListener('keydown', tecla);
     });
   }
@@ -5533,54 +5573,95 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     }
     const top = el('div', null, 'metas-top');
     top.append(el('span', fmt0.format(metas.kcal), 'meta-big'), el('span', 'kcal al día', 'meta-unidad'));
-    c.append(top, el('p', 'Metabolismo basal ' + fmt0.format(metas.bmr) + ' kcal · gasto total estimado ' + fmt0.format(metas.tdee) + ' kcal', 'metas-sub'));
-    const k = metas.kcal, t = totalesHoy();
-    // la barra se llena solo con lo que has anotado hoy (vacía si no has comido nada); el texto sigue mostrando tu meta
-    [['Proteína', metas.prot, 4, 'prot', t.p], ['Carbohidratos', metas.carb, 4, 'carb', t.c], ['Grasas', metas.gras, 9, 'gras', t.g]].forEach(([n, g, f, cl, comido]) => {
-      const fl = el('div', null, 'macro-fila');
-      fl.append(el('span', n, 'nom'), barra(g > 0 ? (comido / g) * 100 : 0, cl), el('span', fmt0.format(g) + ' g · ' + Math.round((g * f / k) * 100) + '%', 'val'));
-      c.append(fl);
-    });
+    const tres = el('div', null, 'ng-tres'); // v284: aquí solo la meta; lo comido va en el plato de «Hoy has comido»
+    [['Proteína', metas.prot, 4, 'prot'], ['Carbos', metas.carb, 4, 'carb'], ['Grasas', metas.gras, 9, 'gras']].forEach(([n, g, f, cl]) => { const x = el('div', null, 'ng-' + cl); x.append(el('span', n), el('b', fmt0.format(g) + ' g'), el('small', Math.round((g * f / metas.kcal) * 100) + ' %')); tres.append(x); });
+    c.append(top, tres, el('p', 'Tu cuerpo gasta unas ' + fmt0.format(metas.tdee) + ' kcal al día con tu actividad (' + fmt0.format(metas.bmr) + ' en reposo).', 'metas-sub'));
     if (metas.aviso) c.append(el('p', metas.aviso, 'estado'));
   }
 
-  function totalesHoy() {
-    const lista = comidas[hoyClave()] || [];
-    return lista.reduce((t, x) => ({ kcal: t.kcal + x.kcal, p: t.p + x.p, c: t.c + x.c, g: t.g + x.g }), { kcal: 0, p: 0, c: 0, g: 0 });
-  }
+  const comidasDe = (k) => (Array.isArray(comidas[k]) ? comidas[k].filter((x) => x && typeof x === 'object') : []); // un dato dañado no debe parar la app
+  const sumaComidas = (l) => l.reduce((t, x) => ({ kcal: t.kcal + (+x.kcal || 0), p: t.p + (+x.p || 0), c: t.c + (+x.c || 0), g: t.g + (+x.g || 0) }), { kcal: 0, p: 0, c: 0, g: 0 });
+  function totalesHoy() { return sumaComidas(comidasDe(hoyClave())); }
+  let diaPintado = ''; // si la app se queda abierta y cambia el día, «Hoy» se vuelve a pintar
+  const revisarDia = () => { if (diaPintado && diaPintado !== hoyClave()) pintarHoy(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarDia(); });
 
   function pintarHoy() {
+    diaPintado = hoyClave();
     const c = $('hoyResumen');
     c.textContent = '';
     pintarMetas();   // las barras de «Tus metas diarias» también reflejan lo comido hoy
-    const t = totalesHoy();
-    c.append(fila('Calorías', t.kcal, metas ? metas.kcal : 0, 'kcal'));
-    c.append(fila('Proteína', t.p, metas ? metas.prot : 0, 'g', 'prot'));
-    c.append(fila('Carbos', t.c, metas ? metas.carb : 0, 'g', 'carb'));
-    c.append(fila('Grasas', t.g, metas ? metas.gras : 0, 'g', 'gras'));
-    if (metas) {
-      const q = el('p', null, 'quedan');
-      const resta = metas.kcal - t.kcal;
-      if (resta >= 0) q.append('Te quedan ', el('b', fmt0.format(resta) + ' kcal'), ' · ' + fmt0.format(Math.max(0, metas.prot - t.p)) + ' g de proteína');
-      else q.append('Te pasaste por ', el('b', fmt0.format(-resta) + ' kcal'), ' respecto a tu meta de hoy.');
+    const t = totalesHoy(), lista = comidasDe(hoyClave()), meta = metas ? metas.kcal : 0;
+    const plato = el('div', null, 'ng-plato'); plato.append(platoHoy(lista, t.kcal, meta));
+    const cen = el('div', null, 'ng-centro'); cen.append(el('b', fmt0.format(t.kcal)), el('span', meta ? 'de ' + fmt0.format(meta) + ' kcal' : 'kcal')); plato.append(cen);
+    const mac = el('div', null, 'ng-macros');
+    [['Proteína', t.p, metas ? metas.prot : 0, 'prot'], ['Carbos', t.c, metas ? metas.carb : 0, 'carb'], ['Grasas', t.g, metas ? metas.gras : 0, 'gras']].forEach(([n, v, m, cl]) => {
+      const f = el('div', null, 'ng-mac ng-' + cl), l = el('div'), b = el('i'), z = el('em'); l.append(el('span', n), el('b', fmt0.format(v) + (m ? ' de ' + fmt0.format(m) : '') + ' g')); b.append(z); z.style.width = (m ? Math.min(100, v / m * 100) : 0) + '%'; f.append(l, b); mac.append(f);
+    });
+    const hoy = el('div', null, 'ng-hoy'); hoy.append(plato, mac); c.append(hoy);
+    if (metas) { // en tono neutro: pasarse un día no es un error
+      const resta = metas.kcal - t.kcal, fp = Math.max(0, Math.round(metas.prot - t.p)), q = el('p', null, 'quedan');
+      if (resta >= 0) q.append('Te quedan ', el('b', fmt0.format(resta) + ' kcal'), fp ? ' y ' + fmt0.format(fp) + ' g de proteína.' : '. Ya cubriste tu proteína.');
+      else q.append('Hoy vas ', el('b', fmt0.format(-resta) + ' kcal'), ' arriba de tu meta', fp ? '.' : ' y ya cubriste tu proteína.', ' Mañana sigue normal, no hace falta compensar.');
       c.append(q);
-    } else {
-      c.append(el('p', 'Calcula tus metas en el perfil para ver cuánto te falta.', 'nota'));
-    }
+    } else c.append(el('p', 'Calcula tus metas en el perfil para ver cuánto te falta.', 'nota'));
+    pintarDiasNutri();
     pintarListaComidas();
   }
+
+  /* v284 · Gráficas de Nutrición (pedido de Alejandro, 31 dic 2026). «platoHoy»: el borde del plato es tu meta de calorías y cada comida ocupa su parte.
+     «pintarDiasNutri»: tus últimos 7 o 30 días contra tu meta. Los días sin anotar salen vacíos, nunca como cero, y hoy no entra en el promedio. */
+  const svgN = (t, at) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); Object.keys(at).forEach((k) => e.setAttribute(k, at[k])); return e; };
+  function platoHoy(lista, total, meta) {
+    const R = 88, L = 2 * Math.PI * R, base = Math.max(meta, total, 1), svg = svgN('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': meta ? 'Llevas ' + fmt0.format(total) + ' de ' + fmt0.format(meta) + ' kilocalorías' : fmt0.format(total) + ' kilocalorías' });
+    svg.append(svgN('circle', { cx: 100, cy: 100, r: 72, class: 'ng-fondo' }), svgN('circle', { cx: 100, cy: 100, r: R, class: 'ng-aro' }));
+    let va = 0; const hueco = lista.length > 1 ? 3 : 0;
+    lista.forEach((x) => { const k = +x.kcal || 0, largo = k / base * L; if (largo > .5) { const c = svgN('circle', { cx: 100, cy: 100, r: R, class: 'ng-parte', 'stroke-dasharray': Math.max(1, largo - hueco) + ' ' + L, 'stroke-dashoffset': -va }); const t = svgN('title', {}); t.textContent = (x.tipo || x.nombre) + ': ' + fmt0.format(k) + ' kcal'; c.append(t); svg.append(c); } va += largo; });
+    return svg;
+  }
+  const NG = { dias: 7, que: 'kcal', sel: '' };
+  const NG_QUE = { kcal: ['Calorías', 'kcal', 'kcal'], p: ['Proteína', 'g', 'prot'], c: ['Carbos', 'g', 'carb'], g: ['Grasas', 'g', 'gras'] };
+  function diasNutri(n) {
+    const l = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); const k = diaClave(d.getTime()), cs = comidasDe(k);
+      l.push(Object.assign({ k, d, hoy: !i, hay: cs.length > 0 }, sumaComidas(cs))); }
+    return l;
+  }
+  function pintarDiasNutri() {
+    const caja = $('diasNutri'); if (!caja) return;
+    const l = diasNutri(NG.dias), [nom, uni, cl] = NG_QUE[NG.que], meta = metas ? { kcal: metas.kcal, p: metas.prot, c: metas.carb, g: metas.gras }[NG.que] : 0, cerrados = l.filter((x) => x.hay && !x.hoy);
+    document.querySelectorAll('[data-ng-dias]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.ngDias === NG.dias))); document.querySelectorAll('[data-ng-que]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ngQue === NG.que)));
+    caja.textContent = ''; caja.className = 'ng-dias ng-' + cl; caja.parentNode.classList.toggle('ng-vacia', !diasNutri(30).some((x) => x.hay));
+    if (!l.some((x) => x.hay)) { caja.append(el('p', 'Anota lo que comes y aquí verás tus días uno junto al otro.', 'nota')); return; }
+    const prom = cerrados.length ? cerrados.reduce((t, x) => t + x[NG.que], 0) / cerrados.length : 0, dice = el('p', null, 'ng-dice');
+    if (cerrados.length) { dice.append(el('b', fmt0.format(prom) + ' ' + uni), ' en promedio, con ' + cerrados.length + (cerrados.length === 1 ? ' día anotado' : ' días anotados') + '.'); if (NG.que === 'p' && meta) { const si = cerrados.filter((x) => x.p >= meta * .95).length; dice.append(' Cubriste tu proteína en ' + si + ' de ' + cerrados.length + '.'); } }
+    else dice.append('Hoy es tu primer día anotado. Mañana ya podrás comparar.');
+    const mx = Math.max(meta * 1.15, ...l.map((x) => x[NG.que]), 1) * 1.04, graf = el('div', null, 'ng-graf' + (NG.dias > 7 ? ' muchos' : '')), det = el('p', null, 'ng-det'); det.setAttribute('aria-live', 'polite');
+    if (meta) { const m = el('div', null, 'ng-meta'); m.style.bottom = meta * .9 / mx * 100 + '%'; m.style.height = meta * .2 / mx * 100 + '%'; graf.append(m); }
+    const fecha = (d) => { const t = d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
+    const elegir = (x) => { NG.sel = x.k; graf.querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.k === x.k)); det.textContent = (x.hoy ? 'Hoy' : fecha(x.d)) + (x.hay ? ': ' + fmt0.format(x.kcal) + ' kcal, ' + fmt0.format(x.p) + ' g de proteína, ' + fmt0.format(x.c) + ' de carbos y ' + fmt0.format(x.g) + ' de grasas.' : ': sin anotar.'); };
+    l.forEach((x, i) => {
+      const b = el('button', null, (x.hoy ? 'hoy' : '') + (x.hay ? '' : ' nada')); b.type = 'button'; b.dataset.k = x.k; b.setAttribute('aria-label', (x.hoy ? 'Hoy' : fecha(x.d)) + ', ' + (x.hay ? fmt0.format(x[NG.que]) + ' ' + uni : 'sin anotar'));
+      const z = el('i'); z.style.height = x.hay ? Math.max(1.5, x[NG.que] / mx * 100) + '%' : ''; b.append(z);
+      if (NG.dias <= 7) b.append(el('span', x.hoy ? 'Hoy' : x.d.toLocaleDateString('es', { weekday: 'short' }).slice(0, 3))); else if (x.hoy || (l.length - 1 - i) % 7 === 0) b.append(el('span', x.hoy ? 'Hoy' : String(x.d.getDate())));
+      b.addEventListener('click', () => elegir(x)); graf.append(b);
+    });
+    if (meta) { const y = el('p', null, 'ng-ley'); y.append(el('i'), 'Tu meta: ' + fmt0.format(meta) + ' ' + uni + ', con 10 % de margen'); caja.append(dice, y, graf, det); } else caja.append(dice, graf, det); const s = l.find((x) => x.k === NG.sel); if (s) elegir(s); else det.textContent = NG.dias > 7 ? 'Desliza el dedo por la gráfica para ver cada día.' : 'Toca un día para ver el detalle.';
+    graf.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) return; const r = graf.getBoundingClientRect(), x = l[Math.floor((e.clientX - r.left) / r.width * l.length)]; if (x && x.k !== NG.sel) elegir(x); }); // con 30 días las barras son finas: se recorren con el dedo
+    tablaDatos(caja, ['Día', 'kcal', 'Prot.', 'Carbos', 'Grasas'], l.filter((x) => x.hay).reverse().map((x) => [x.hoy ? 'Hoy' : fechaCorta(x.d.getTime()), fmt0.format(x.kcal), fmt0.format(x.p) + ' g', fmt0.format(x.c) + ' g', fmt0.format(x.g) + ' g']));
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-ng-dias],[data-ng-que]'); if (!b) return; if (b.dataset.ngDias) NG.dias = +b.dataset.ngDias; else NG.que = b.dataset.ngQue; pintarDiasNutri(); });
 
   function pintarListaComidas() {
     const cont = $('listaComidas');
     cont.textContent = '';
-    const lista = comidas[hoyClave()] || [];
+    const lista = comidasDe(hoyClave());
     if (!lista.length) { cont.append(el('p', 'Aún no has anotado nada hoy.', 'nota')); return; }
     lista.forEach((x) => {
       const fila = el('div', null, 'comida');
       const info = el('div');
       info.append(el('strong', x.tipo || x.nombre));
       if (x.tipo) info.append(el('span', x.nombre, 'comida-det'));
-      info.append(el('small', fmt0.format(x.kcal) + ' kcal · P ' + fmt.format(x.p) + ' · C ' + fmt.format(x.c) + ' · G ' + fmt.format(x.g) + (x.hora ? ' · ' + x.hora : '')));
+      info.append(el('small', fmt0.format(+x.kcal || 0) + ' kcal · P ' + fmt.format(+x.p || 0) + ' · C ' + fmt.format(+x.c || 0) + ' · G ' + fmt.format(+x.g || 0) + (x.hora ? ' · ' + x.hora : '')));
       const b = el('button', 'Borrar', 'btn-borrar peq');
       b.type = 'button';
       b.setAttribute('aria-label', 'Borrar ' + x.nombre);
@@ -9310,6 +9391,30 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (hechos.length && pp && pp.multi) setTimeout(() => ctaPronto(1500), 0); // v282: el entreno recién hecho se respalda ya, aunque se cierre desde el resumen
   }
 
+  /* ---------- Tarjetas para compartir (31 dic 2026, compartir.js) · Para todos desde la v284; con COMPARTIR_PARA_TODOS = false solo las ve el creador. Es gratis, no es premium. ---------- */
+  const COMPARTIR_PARA_TODOS = true;
+  const compartirVisible = () => COMPARTIR_PARA_TODOS || esCreador();
+  let compCarga = null;
+  function cargarCompartir() {
+    if (window.LODE_COMPARTIR) return Promise.resolve(window.LODE_COMPARTIR);
+    if (!compCarga) compCarga = new Promise((ok, no) => { const x = document.createElement('script'); x.src = './compartir.js'; x.onload = () => ok(window.LODE_COMPARTIR); x.onerror = () => { compCarga = null; x.remove(); no(new Error('Sin conexión. Inténtalo de nuevo.')); }; document.head.append(x); });
+    return compCarga;
+  }
+  function compartirApi() {
+    recalcPR();
+    return {
+      registros: registros.filter(esValido), records: RECORDS, seriesDe, e1rm, clave: claveMovimiento, sesionDe: claveSesion, dia: diaClave, unidad: unidadDe, aUnidad: (kg, u) => aUnidad(kg, u, u === 'lb'), musculosDe, ordenMusculos: ORDEN_MUSCULOS,
+      nombreGrupo: (k) => (grupoLegado(k) === 'cuadriceps' ? 'Pierna' : NOMBRE_GRUPO[grupoLegado(k)] || MUSCULOS[k]),
+      grupos: (rs) => { const t = {}; rs.forEach((r) => { const m = musculosDe(r); if (m) { const g = grupoLegado(m.p); t[g] = (t[g] || 0) + seriesDe(r).length; } }); return Object.keys(t).sort((a, b) => t[b] - t[a]).map((g) => (g === 'cuadriceps' ? 'Pierna' : NOMBRE_GRUPO[g] || g)); },
+      colores: () => { const t = pp && temaValido(pp.tema) ? pp.tema : { a: '#1d4dff', b: '#e3152b' }, n = (x) => colorLegible(x, 2.6).split(',').map(Number); return { a: n(colorMapaElegido() || t.a), b: n(t.b) }; },
+      sexo: avatar3d, visorMapa: visorMapa3d, archivoMapa: () => './assets/3d/mapa_' + avatar3d() + '.bin?v=' + VERSION_MAPA, modulo3d: cargarModulo3d, estudio: () => estudioMontado, archivoAvatar: archivoAvatar3d,
+      escena: (r) => { const g = reg3dDe(r.nombre, r.equipo); if (!g) return null; const u = r.u === 'lb' || unidadDe(r.nombre) === 'lb' ? 'lb' : 'kg'; return { discos: ajustes3d().estilo, ejercicio: { clip: g.clip, focos: (g.focos || []).map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: g.tempo, camaras: g.camaras }, carga: calcularCarga(g.carga === 'discos' ? 'smith' : g.otroEq || r.equipo, aUnidad(r.peso, u, u === 'lb'), u, g.una || false) }; }
+    };
+  }
+  async function abrirCompartir(cual, x) { let L; try { L = await cargarCompartir(); } catch (e) { aviso(e.message); return; } usoEv('compartir_' + cual); L[cual](compartirApi(), x); }
+  function botonCompartir(txt, sesion) { const b = el('button', txt, 'btn-sec'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); b.addEventListener('click', () => abrirCompartir('entreno', sesion)); return b; }
+  $('btnRepasoMes').addEventListener('click', () => { const d = new Date(); abrirCompartir('mes', d.getFullYear() * 12 + d.getMonth() - (d.getDate() <= 5 ? 1 : 0)); }); // los primeros 5 días del mes abre el que acaba de terminar
+
   function mostrarResumenVivo(hechos, fin) {
     usoEv('entreno_fin');
     if (hechos.length && window.LODE_SONIDO) LODE_SONIDO.efecto('fin');
@@ -9326,6 +9431,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const orden = hechos.slice().sort((a, b) => a.fecha - b.fecha);
     const vol = orden.reduce((s, r) => s + r.series * r.reps * r.peso, 0);
     const prs = orden.filter((r) => ((RECORDS[r.id] || [[]])[0] || []).length).length;
+    if (compartirVisible()) c.append(botonCompartir('Compartir entreno', { id: vivo.sesion, nombre: vivo.nombre, inicio: vivo.inicio, fin, registros: orden }));
     const datos = el('div', null, 'vivo-datos');
     datos.append(
       dato('Duración', [mmss(fin - vivo.inicio)]),
@@ -9717,6 +9823,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         borrarGrupo(g.recs, g.id);
         pintarPerfil();
       });
+      if (compartirVisible()) acc.append(botonCompartir('Compartir', { id: g.id, nombre: titulo, inicio: meta ? meta.inicio : g.fecha, fin: meta ? meta.fin : 0, registros: g.recs }));
       acc.append(bB);
       caja.append(acc);
       reg.append(caja);
@@ -10361,6 +10468,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   ];
   const DEGRADADOS_MUSCULO = Array.from({ length: 20 }, (_, i) => MORADO_AZUL[i % 3]);
   function renderProgreso() {
+    $('btnRepasoMes').hidden = !(compartirVisible() && registros.length);
     const ahora = Date.now();
     const desde = periodo ? ahora - periodo * DIA : 0;
     const regs = registros.filter((r) => r.fecha >= desde);
@@ -10622,12 +10730,12 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   });
 
   /* ====================================================================
-     IMPORTAR DESDE HEVY (archivo CSV de «Exportar entrenamientos»)
+     IMPORTAR DESDE OTRA APP: el CSV de Hevy («Exportar entrenamientos») y, desde la v284, Strong, FitNotes y otros con una fila por serie
      ==================================================================== */
   function leerCSV(texto) {
     texto = String(texto).replace(/^﻿/, '');
     const primera = texto.split(/\r?\n/, 1)[0] || '';
-    const sep = (primera.match(/;/g) || []).length > (primera.match(/,/g) || []).length ? ';' : ',';
+    const cuantos = (re) => (primera.match(re) || []).length, sep = cuantos(/\t/g) > cuantos(/[,;]/g) ? '\t' : cuantos(/;/g) > cuantos(/,/g) ? ';' : ',';
     const filas = [];
     let fila = [], campo = '', comillas = false;
     for (let i = 0; i < texto.length; i++) {
@@ -10650,7 +10758,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   const MESES = { jan: 0, ene: 0, feb: 1, mar: 2, apr: 3, abr: 3, may: 4, jun: 5, jul: 6, aug: 7, ago: 7, sep: 8, set: 8, oct: 9, nov: 10, dec: 11, dic: 11 };
   function hora12(h, ampm) { if (!ampm) return h; return (h % 12) + (/^p/i.test(ampm) ? 12 : 0); }
-  function fechaImport(txt) {
+  function fechaImport(txt, mesPrimero) {
     const s = String(txt || '').trim();
     if (!s) return NaN;
     let m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
@@ -10662,15 +10770,17 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (m) { const mes = MESES[normalizar(m[2]).slice(0, 3)]; if (mes != null) return new Date(+m[3], mes, +m[1], hora12(+m[4], m[6]), +m[5]).getTime(); }
     m = s.match(/^([a-zA-Z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})\s*([ap]\.?\s?m\.?)?/i);
     if (m) { const mes = MESES[normalizar(m[1]).slice(0, 3)]; if (mes != null) return new Date(+m[3], mes, +m[2], hora12(+m[4], m[6]), +m[5]).getTime(); }
-    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2}))?/);
-    if (m) return new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 12), +(m[5] || 0)).getTime();
+    m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})(?:[ ,]+(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]\.?\s?m\.?)?)?/i);
+    if (m) return new Date(+m[3] + (m[3].length === 2 ? 2000 : 0), (mesPrimero ? m[1] : m[2]) - 1, +(mesPrimero ? m[2] : m[1]), m[4] ? hora12(+m[4], m[6]) : 12, +(m[5] || 0)).getTime();
     const t = Date.parse(s);
     return isNaN(t) ? NaN : t;
   }
   function columnasImport(cab) {
     const n = cab.map((h) => normalizar(h).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, ''));
     const col = (...alias) => { for (const a of alias) { const i = n.indexOf(a); if (i >= 0) return i; } return -1; };
-    return {
+    // v284: archivos de otras apps. Si el nombre exacto no está, vale la primera columna que lo contenga
+    const parte = (i, re, no) => (i >= 0 ? i : n.findIndex((h) => re.test(h) && !(no && no.test(h))));
+    const C = {
       titulo: col('title', 'workout_name', 'workout', 'titulo', 'nombre_del_entrenamiento', 'entrenamiento', 'rutina'),
       inicio: col('start_time', 'date', 'start', 'fecha', 'inicio', 'hora_de_inicio'),
       fin: col('end_time', 'end', 'fin', 'hora_de_fin'),
@@ -10679,8 +10789,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       tipo: col('set_type', 'type', 'tipo', 'tipo_de_serie'),
       kg: col('weight_kg', 'weight_kgs', 'peso_kg', 'weight', 'peso'),
       lbs: col('weight_lbs', 'weight_lb', 'peso_lbs', 'peso_lb'),
-      reps: col('reps', 'repetitions', 'repeticiones')
+      reps: col('reps', 'repetitions', 'repeticiones'),
+      unidad: col('weight_unit', 'unit', 'units', 'unidad', 'unidad_de_peso', 'mass_unit')
     };
+    const OTRO = /target|goal|objetivo|planned|total|max|1rm|body|corporal|unit|unidad|type|tipo/; // columnas que hablan de otra cosa
+    C.ejercicio = parte(C.ejercicio, /exercise|ejercicio|movement/, /note|nota|categor|id$|index|type|tipo|exercises|ejercicios|count|total/);
+    C.inicio = parte(C.inicio, /date|fecha/);
+    C.reps = parte(C.reps, /^reps?_|_reps?$|repetition|repeticion/, OTRO);
+    if (C.lbs < 0 && C.kg < 0) C.lbs = parte(-1, /(weight|peso|load).*(lb|libra|pound)/, new RegExp(OTRO.source + '|kg|kilo'));
+    if (C.kg < 0 && C.lbs < 0) C.kg = parte(-1, /weight|peso|load/, OTRO);
+    // ¿se sabe si el peso viene en kilos o en libras? «Weight» a secas no lo dice
+    C.sinUnidad = C.lbs < 0 && C.kg >= 0 && !(/kg|kilo/.test(n[C.kg]) && !/lb|libra|pound/.test(n[C.kg])); // la columna de unidad se mira fila por fila en analizarImport
+    return C;
   }
   // Nombres de Hevy (en inglés) → ejercicio del catálogo. Clave: «nombre|equipo» (equipo vacío = por defecto)
   const HEVY_TXT = [
@@ -10766,36 +10886,48 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function hashTxt(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 
-  function analizarImport(texto) {
+  function analizarImport(texto, op) { // op: lo que contestó la persona cuando el archivo no lo dice: { libras, mes } (res.preguntar, res.fechaDudosa)
+    op = op || {};
     const filas = leerCSV(texto);
     if (filas.length < 2) throw new Error('El archivo está vacío.');
     const C = columnasImport(filas[0]);
     if (C.ejercicio < 0 || C.inicio < 0 || C.reps < 0) {
-      throw new Error('No reconozco este archivo. Usa el CSV de Hevy: Perfil → Ajustes → Exportar e importar datos → Exportar entrenamientos.');
+      throw new Error('No reconozco este archivo. En tu app de entrenos busca «Exportar datos» o «Exportar entrenamientos» y elige CSV. Debe traer una fila por serie, con fecha, ejercicio y repeticiones.');
     }
     const sesiones = new Map();
     const nuevos = [];
     const propios = new Set();
-    let calentamiento = 0, sinReps = 0, malas = 0;
+    let calentamiento = 0, sinReps = 0, malas = 0, duda = null;
+    // 12/31/2026 o 31/12/2026: si alguna fecha solo tiene sentido con el mes primero, todas van así
+    const cortas = filas.slice(1).map((f) => String(f[C.inicio] || '').match(/^\s*(\d{1,2})([\/.-])(\d{1,2})\2(?:\d{4}|\d{2})(?!\d)/)).filter(Boolean);
+    const diaClaro = cortas.some((m) => +m[1] > 12 || m[2] === '.'), mesClaro = !diaClaro && cortas.some((m) => +m[3] > 12), dudosa = !diaClaro && !mesClaro && cortas.find((m) => m[1] !== m[3]); // con puntos siempre va el día primero
+    const mesPrimero = mesClaro || (!!dudosa && !!op.mes);
     const tradCache = new Map();
     filas.slice(1).forEach((f) => {
-      const inicio = fechaImport(f[C.inicio]);
+      const inicio = fechaImport(f[C.inicio], mesPrimero);
+      const marca = C.orden >= 0 ? String(f[C.orden] || '').trim() : '';
+      if (/^(rest( timer)?|descanso|notes?|notas?)$/i.test(marca)) return; // Strong mete filas de descanso y de notas entre las series
       const ejTxt = (f[C.ejercicio] || '').trim();
       if (!Number.isFinite(inicio) || !ejTxt) { malas++; return; }
       const tipo = C.tipo >= 0 ? normalizar(f[C.tipo] || '') : '';
-      const tipoSerie = /warm|calent/.test(tipo) ? 'w' : /drop/.test(tipo) ? 'd' : /fail|fallo/.test(tipo) ? 'f' : '';
+      const tipoSerie = /warm|calent/.test(tipo) || /^(w\d*|warm.*)$/i.test(marca) ? 'w' : /drop/.test(tipo) || /^(d\d*|drop.*)$/i.test(marca) ? 'd' : /fail|fallo/.test(tipo) || /^(f\d*|fail.*)$/i.test(marca) ? 'f' : '';
       if (tipoSerie === 'w') calentamiento++;
       const reps = parseInt(String(f[C.reps] || '').replace(',', '.'), 10);
       if (!(reps >= 1)) { sinReps++; return; }
       let peso = 0;
-      const kg = C.kg >= 0 ? parseFloat(String(f[C.kg] || '').replace(',', '.')) : NaN;
+      let kg = C.kg >= 0 ? parseFloat(String(f[C.kg] || '').replace(',', '.')) : NaN;
+      if (C.sinUnidad && kg > 0) { // la unidad de esta fila, si la trae; si no, lo que diga la persona
+        const u = C.unidad >= 0 ? String(f[C.unidad] || '') : '';
+        if (/lb|pound|libra/i.test(u)) kg *= 0.45359237;
+        else if (!/kg|kilo/i.test(u)) { const crudo = kg; if (!duda || crudo > duda.crudo) duda = { crudo, nombre: ejTxt }; if (op.libras) kg *= 0.45359237; }
+      }
       const lb = C.lbs >= 0 ? parseFloat(String(f[C.lbs] || '').replace(',', '.')) : NaN;
       if (Number.isFinite(kg)) peso = kg; else if (Number.isFinite(lb)) peso = lb * 0.45359237;
       peso = Math.max(0, Math.min(999, Math.round(peso * 100) / 100));
       const titulo = C.titulo >= 0 ? (f[C.titulo] || '').trim() : '';
       const claveSes = titulo + '|' + inicio;
       if (!sesiones.has(claveSes)) {
-        const fin = C.fin >= 0 ? fechaImport(f[C.fin]) : NaN;
+        const fin = C.fin >= 0 ? fechaImport(f[C.fin], mesPrimero) : NaN;
         sesiones.set(claveSes, { id: 'hevy-' + hashTxt(claveSes), nombre: (titulo || 'Entreno').slice(0, 60), rutinaId: null, inicio, fin: Number.isFinite(fin) && fin > inicio ? fin : inicio, n: 0 });
       }
       const ses = sesiones.get(claveSes);
@@ -10807,7 +10939,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       nuevos.push({ id: 'hevy-' + hashTxt(claveSes + '|' + ejTxt + '|' + orden + '|' + ses.n), nombre: t.nombre, series: 1, reps, peso,
                     equipo: t.equipo, fecha: inicio + ses.n * 1000, sesion: ses.id, ...(tipoSerie ? { tipo: tipoSerie } : {}) });
     });
-    return { nuevos, sesiones: [...sesiones.values()], propios: [...propios], calentamiento, sinReps, malas };
+    return { nuevos, sesiones: [...sesiones.values()], propios: [...propios], calentamiento, sinReps, malas, preguntar: duda, fechaDudosa: dudosa ? dudosa[0].trim() : '' };
   }
 
   $('btnHevy').addEventListener('click', () => $('archivoHevy').click());
@@ -10816,9 +10948,25 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('archivoHevy').value = '';
     if (!f) return;
     let res;
-    try { res = analizarImport(await f.text()); } catch (e) { estado('estadoCopia', e.message, 'mal'); return; }
-    const ids = new Set(registros.map((r) => r.id));
-    const aAñadir = res.nuevos.filter((r) => !ids.has(r.id));
+    let texto = ''; const op = {};
+    try { texto = await f.text(); res = analizarImport(texto); } catch (e) { estado('estadoCopia', e.message, 'mal'); return; }
+    // v284: lo que el archivo no dice se pregunta. Guardar 225 lb como 225 kg arruinaría sus récords. Cerrar la pregunta cancela todo
+    if (res.fechaDudosa) {
+      const q = res.fechaDudosa.split(/[\/-]/), f2 = (d, m) => new Date(2026, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'long' });
+      const dia = await confirmar('Tu archivo trae la fecha ' + res.fechaDudosa + '. ¿Qué día es?', f2(+q[0], +q[1]), f2(+q[1], +q[0])); if (dia === null) return;
+      op.mes = !dia; res = analizarImport(texto, op);
+    }
+    if (res.preguntar) {
+      const kilos = await confirmar('Tu archivo no dice si los pesos están en kilos o en libras. Tu serie más pesada es ' + fmt.format(res.preguntar.crudo) + ' en ' + res.preguntar.nombre + '. ¿En qué unidad está?', 'Kilos', 'Libras'); if (kilos === null) return;
+      op.libras = !kilos; res = analizarImport(texto, op);
+    }
+    const yaEsta = new Map(registros.map((r) => [r.id, r]));
+    const aAñadir = res.nuevos.filter((r) => !yaEsta.has(r.id)), otras = res.preguntar ? res.nuevos.filter((r) => yaEsta.has(r.id) && Math.abs(yaEsta.get(r.id).peso - r.peso) > 0.011) : [];
+    if (otras.length && await confirmar(otras.length + (otras.length === 1 ? ' serie de este archivo ya estaba en Lode' : ' series de este archivo ya estaban en Lode') + ' con otro peso (por ejemplo, ' + fmt.format(yaEsta.get(otras[0].id).peso) + ' kg en lugar de ' + fmt.format(otras[0].peso) + ' kg). ¿Corregir esos pesos?', 'Corregir')) {
+      const p = new Map(otras.map((r) => [r.id, r.peso])); registros.forEach((r) => { if (p.has(r.id)) r.peso = p.get(r.id); }); guardar(); // se busca de nuevo: con la pregunta abierta pudo llegar algo de otro dispositivo
+      recalcPR(); renderProgreso();
+      estado('estadoCopia', 'Pesos corregidos en ' + otras.length + (otras.length === 1 ? ' serie.' : ' series.'), 'bien'); if (!aAñadir.length) return;
+    }
     if (!aAñadir.length) {
       estado('estadoCopia', res.nuevos.length ? 'Esos entrenos ya estaban importados.' : 'No encontré series válidas en el archivo.', res.nuevos.length ? '' : 'mal');
       return;
@@ -10829,7 +10977,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const ok = await confirmar('Encontré ' + sesNuevas + (sesNuevas === 1 ? ' entreno' : ' entrenos') + ' con ' + aAñadir.length + ' series, del ' +
       fechaCorta(Math.min(...fechas)) + ' al ' + fechaCorta(Math.max(...fechas)) + '.' +
       (res.calentamiento ? (res.calentamiento === 1 ? ' Incluye 1 serie de calentamiento, que no cuenta' : ' Incluye ' + res.calentamiento + ' series de calentamiento, que no cuentan') + ' para tus récords.' : '') +
-      (omitidas ? (res.sinReps === 1 ? ' Se omite 1 serie' : ' Se omiten ' + res.sinReps + ' series') + ' sin repeticiones (por tiempo o distancia).' : '') + ' ¿Importarlos?', 'Importar');
+      (omitidas ? (res.sinReps === 1 ? ' Se omite 1 serie' : ' Se omiten ' + res.sinReps + ' series') + ' sin repeticiones (por tiempo o distancia).' : '') +
+      (res.malas ? (res.malas === 1 ? ' 1 fila no se pudo leer.' : ' ' + res.malas + ' filas no se pudieron leer.') : '') +
+      (res.preguntar ? ' Los pesos se toman en ' + (op.libras ? 'libras' : 'kilos') + '.' : '') + ' ¿Importarlos?', 'Importar');
     if (!ok) return;
     contarFusion(renombrarFusionados(aAñadir, null)); // v208: nombres fusionados
     aAñadir.forEach((r) => registros.push(r));
@@ -10841,7 +10991,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     guardarSesiones();
     recalcPR();
     renderProgreso();
-    estado('estadoCopia', 'Importados ' + sesNuevas + ' entrenos y ' + aAñadir.length + ' series de Hevy.' +
+    estado('estadoCopia', 'Importados ' + sesNuevas + ' entrenos y ' + aAñadir.length + ' series.' +
       (res.propios.length ? ' Estos ejercicios no están en el catálogo y se guardaron con su nombre original: ' + res.propios.slice(0, 6).join(', ') + (res.propios.length > 6 ? '…' : '') + '.' : ''), 'bien');
   });
 
@@ -10940,7 +11090,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function irCrearCuenta() { // v278: lleva a Perfil, al campo del @usuario
     if (!$('vivoResumen').hidden) $('btnVivoSalir').click(); // cierra el resumen del entreno
-    mostrarTab('perfil');
+    mostrarTab('perfil'); abrirEditar(); // el campo vive en «Editar perfil»
     setTimeout(() => { const i = $('uUsuario'); if (!i) return; const d = i.closest('details'); if (d) d.open = true; i.scrollIntoView({ block: 'center', behavior: 'smooth' }); try { i.focus({ preventScroll: true }); } catch (e) { /* nada */ } }, 350);
   }
   function avisoCopiaResumen(caja) {
@@ -11482,6 +11632,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const heroSec = document.querySelector('.inicio-hero');
   const heroLx = window.LODE_HERO ? LODE_HERO.crear($('heroLx')) : null;
   let heroListo = !document.getElementById('bienvenida');
+  // v284: mientras se ve la bienvenida se mide y se hornea el nombre; al entrar solo falta moverlo (antes ese trabajo caía justo en la entrada)
+  if (!heroListo) setTimeout(() => { if (!heroListo) ajustarHero(); }, 700);
   if (heroListo) { heroSec.classList.add('visible', 'botones'); requestAnimationFrame(() => { ajustarHero(); if (heroLx) heroLx.entrar(); }); }
   window.addEventListener('lode-entrando', () => {
     // la app aparece: los puntos llegan volando y forman el nombre; luego aparecen los botones
@@ -11490,7 +11642,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     ajustarHero();
     if (heroLx) heroLx.entrar();
     heroActualizar();
-    setTimeout(() => { heroSec.classList.add('botones'); requestAnimationFrame(ajustarTextosCristal); }, 1500);
+    setTimeout(() => { heroSec.classList.add('botones'); requestAnimationFrame(ajustarTextosCristal); }, 850);
   });
   function heroActualizar() {
     if (!heroLx) return;
@@ -12235,7 +12387,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v283'; // igual que APP en sw.js
+  const VERSION_APP = 'v284'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -12404,7 +12556,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       try { if (codigo) localStorage.setItem(K_GYM_PEND, codigo); else codigo = localStorage.getItem(K_GYM_PEND); if (pp) localStorage.removeItem(K_GYM_PEND); } catch (e) { /* nada */ }
     }
     if (cual === 'admin' && !claveAdm()) { $('latAdmin').click(); return; } // primero se escribe la clave del panel
-    L[cual]({ demo, usuario: pp && pp.usuario, irPerfil: () => $('tabPerfil').click(),
+    L[cual]({ demo, usuario: pp && pp.usuario, irPerfil: () => { if (pp) $('tabPerfil').click(); else irCrearCuenta(); },
       api: (ruta, body, conClave) => {
         if (!pp) return Promise.reject(Object.assign(new Error('Para unirte necesitas un usuario de LODE: créalo en Perfil y vuelve a «Mi gimnasio». Si ya usas LODE en este teléfono, abre la app desde su icono y escribe el código' + (codigo ? ' ' + codigo : '') + ' en Perfil, «Mi gimnasio».'), { sinCuenta: true }));
         return apiPerfil(ruta, { codigo: pp.codigo, body: body || undefined, headers: conClave ? { 'X-Clave-Creador': claveAdm() } : undefined });
@@ -12416,7 +12568,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   $('pfGym').addEventListener('click', () => abrirGym('miembro'));
   $('admGym').addEventListener('click', (e) => { const b = e.target.closest('[data-gym]'); if (b) abrirGym(b.dataset.gym, null, b.dataset.gym !== 'admin'); });
-  function pintarPfGym() { $('pfGym').hidden = !(GYM_PARA_TODOS || esCreador()); $('pfGymSub').textContent = pp && pp.gym && pp.gym !== 'sí' ? pp.gym : 'Comparte tu progreso con tu entrenador'; }
+  function pintarPfGym() { $('pfGym').hidden = !(GYM_PARA_TODOS || esCreador()); $('pfGymSub').textContent = pp && pp.gym && pp.gym !== 'sí' ? pp.gym : 'Que tu entrenador vea cómo vas'; }
   function gymEnlace() { // enlace o QR del gimnasio: ?gym=CÓDIGO
     const c = (/[?&]gym=([a-z0-9]{6})\b/i.exec(location.search) || [])[1]; if (!c) return;
     history.replaceState(null, '', location.pathname + location.hash);
@@ -14539,7 +14691,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const fila = propio ? cab : el('div', null, 'pl-fila'); // v229: en perfiles ajenos, «Seguir» va al lado del nombre
     if (p.nombre) fila.append(el('h2', p.nombre, 'pl-nomreal')); // v225: el nombre real, debajo de la foto
     if (fila !== cab) cab.append(fila);
-    const id = el('div', null, 'pl-id'); id.append(el('span', (d.rango && d.rango.n) || 'Novato', 'pl-rango')); cab.append(id);
+    const id = el('div', null, 'pl-id'); id.append(el('span', (d.rango && d.rango.n) || 'Novato', 'pl-rango')); if (p.usuario === CREADOR) id.append(el('span', 'Creador de Lode', 'pl-creador')); cab.append(id); // v284: solo en su perfil; el servidor tiene reservado ese @usuario
     if (d.bio) cab.append(el('p', d.bio, 'pl-bio'));
     cuerpo.append(cab);
     // acciones
@@ -14900,6 +15052,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   window.addEventListener('resize', () => { const cv = document.querySelector('.gorro-santa'); if (cv && !$('vistaPerfil').hidden) gorroSanta(); });
   function mostrarTab(cual) {
     usoEv('tab_' + cual);
+    if (cual === 'nutri') revisarDia();
     if (!$('editarPerfil').hidden) { if (epHistoria) { epHistoria = false; history.back(); } else cerrarEditar(); }
     TABS.forEach((t) => {
       const sel = t === cual;
@@ -15629,10 +15782,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const recargar = () => { if (recargada) return; recargada = true; location.reload(); };
       // v277: tampoco se recarga mientras la persona escribe o tiene algo abierto sin guardar (rutina, comida, perfil, hojas):
       // se ofrece «Actualizar» y, si no lo toca, la versión nueva entra al salir de la app con todo guardado.
-      const ABIERTOS = ['panelRutina', 'revisionComida', 'editarPerfil', 'hoja', 'hojaCrear', 'hojaRut', 'dialogoRep', 'admCat', 'teclado', 'pesoVivo', 'ingreso'];
+      const ABIERTOS = ['panelRutina', 'revisionComida', 'editarPerfil', 'hoja', 'hojaCrear', 'hojaRut', 'dialogoRep', 'admCat', 'teclado', 'pesoVivo', 'ingreso', 'lodeCompartir'];
       const ocupado = () => {
         const a = document.activeElement;
         if (a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
+        if (document.querySelector('.lode-entrenador')) return true; // vive en su shadow root: ahí no se ve qué campo tiene el foco
         return ABIERTOS.some((id) => { const n = document.getElementById(id); return !!n && !n.hidden; });
       };
       const ofrecer = () => {

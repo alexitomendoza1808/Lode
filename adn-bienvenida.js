@@ -351,6 +351,7 @@ void main(){
 
     return {
       particulas: () => N,
+      pausar() { pausar(); vivo && document.removeEventListener('visibilitychange', alVisibilidad); },
       destruir() {
         if (!vivo) return; vivo = false; pausar();
         document.removeEventListener('visibilitychange', alVisibilidad);

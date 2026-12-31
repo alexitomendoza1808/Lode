@@ -73,6 +73,14 @@
   }
   const diasEn = (d, a, b) => new Set(d.filter((x) => x[0] >= a && x[0] < b).map((x) => dia0(x[0]))).size;
   const ESTADOS = { ausente: ['Ausente', 'mal', '!'], baja: ['Bajó el ritmo', 'ojo', '↓'], nuevo: ['Nuevo', 'azul', '+'], estancado: ['Sin progreso', 'ojo', '='], poco: ['Viene poco', 'ojo', '↓'], bien: ['Al día', 'bien', '✓'], espera: ['Sin datos', 'gris', '…'] };
+  const GUIA = { // lo mismo en la ayuda, al filtrar y en la ficha: [qué significa, qué hacer]
+    ausente: ['10 días o más sin registrar un entreno.', 'Escríbele hoy. Mientras menos días pasen, más fácil es que vuelva.'],
+    baja: ['Está entrenando mucho menos que el mes pasado.', 'Pregúntale si cambió su horario y ofrécele menos días por semana.'],
+    poco: ['No llega a los días que se propuso.', 'Bájale la meta o dale una rutina más corta que sí pueda cumplir.'],
+    estancado: ['Lleva 4 semanas o más sin subir en varios ejercicios.', 'Entra a su ficha y cámbiale el peso o las repeticiones.'],
+    nuevo: ['Acaba de unirse.', 'Acompáñalo en sus primeros entrenos: es cuando más gente se va.'],
+    espera: ['Aceptó compartir, pero todavía no llega ningún entreno.', 'Pídele que abra Lode con internet y registre su entreno ahí.'],
+    bien: ['Cumple los días que se propuso.', 'Felicítalo: también cuenta.'] };
   function analizar(m, ahora = Date.now()) { // añade a cada usuario lo que se calcula con la fecha de hoy
     const r = m.res || { d: [], meta: 3, rec: [], est: [], mej: [], mus: {}, tot: 0, ult: 0 }, L = lunes(ahora), a = { r };
     a.sem = []; for (let i = 11; i >= 0; i--) a.sem.push(diasEn(r.d, mas(L, -7 * i), mas(L, -7 * i + 7)));
@@ -89,8 +97,8 @@
     const nuevo = difDias(ahora, m.desde) <= 14 && r.tot < 6;
     a.est = !m.res ? 'espera' : !r.tot ? (difDias(ahora, m.desde) > 7 ? 'ausente' : 'nuevo') : a.sin >= 10 ? 'ausente' : nuevo ? 'nuevo' : a.prev >= 1.75 && a.rit <= a.prev * 0.6 ? 'baja' : (r.est || []).length >= 2 && r.est.length > (r.mej || []).length ? 'estancado' : a.cumple < 60 ? 'poco' : 'bien';
     a.recSem = (r.rec || []).filter((x) => x.f >= mas(dia0(ahora), -6));
-    a.motivo = { poco: 'Entrena ' + n1(a.prom) + ' de los ' + a.meta + ' días de su meta', espera: 'Aceptó compartir, pero su app aún no envía nada', ausente: r.tot ? 'Lleva ' + a.sin + ' días sin entrenar' : 'Se unió ' + haceDias(m.desde) + ' y no ha empezado',
-      baja: 'Pasó de ' + n1(a.prev) + ' a ' + n1(a.rit) + ' días por semana', nuevo: r.tot ? 'Lleva ' + plural(r.tot, 'entreno', 'entrenos') + ' desde que empezó' : 'Se unió ' + haceDias(m.desde) + ', falta su primer entreno',
+    a.motivo = { poco: 'Entrena ' + n1(a.prom) + ' de los ' + a.meta + ' días de su meta', espera: 'Aceptó, pero aún no llega ningún entreno', ausente: r.tot ? 'Lleva ' + a.sin + ' días sin entrenar' : 'Se unió ' + haceDias(m.desde) + ' y no ha empezado',
+      baja: 'Pasó de ' + n1(a.prev) + ' a ' + n1(a.rit) + (n1(a.rit) === '1' ? ' día' : ' días') + ' por semana', nuevo: r.tot ? 'Lleva ' + plural(r.tot, 'entreno', 'entrenos') + ' desde que empezó' : 'Se unió ' + haceDias(m.desde) + ', falta su primer entreno',
       estancado: r.est && r.est.length ? 'Sin subir en ' + r.est[0].e + ' desde hace ' + r.est[0].sem + ' semanas' : '', bien: a.racha >= 2 ? a.racha + ' semanas seguidas cumpliendo su meta' : 'Entrena ' + n1(a.prom) + ' días por semana' }[a.est];
     m.a = a; return m;
   }
@@ -99,7 +107,7 @@
     const a = m.a, n = primero(m), r = a.r;
     if (tipo === 'felicita' && a.recSem.length) { const x = a.recSem[0]; return '¡' + n + ', qué gran semana! 💪 Nueva marca en ' + x.e + ': ' + (x.kg ? peso(x.kg) + ' × ' + x.r : x.r + ' repeticiones') + '. Se nota el trabajo, ¡sigue así!'; }
     if (tipo === 'felicita') return '¡' + n + ', llevas ' + a.racha + ' semanas seguidas cumpliendo tu meta! 👏 Esa constancia es lo que da resultados.';
-    return { espera: 'Hola, ' + n + '. Ya estás en el grupo del gimnasio en LODE. Abre la app con internet para que me lleguen tus entrenos y pueda ayudarte mejor.',
+    return { espera: 'Hola, ' + n + '. Ya estás en el grupo del gimnasio en Lode. Abre la app con internet para que me lleguen tus entrenos y pueda ayudarte mejor.',
       ausente: r.tot ? 'Hola, ' + n + '. Hace ' + a.sin + ' días que no te vemos por aquí, ¿todo bien? Si quieres, preparamos un entreno corto para retomar esta semana. ¿Qué día te queda mejor?' : 'Hola, ' + n + '. ¡Qué bueno tenerte en el gimnasio! ¿Te ayudo con tu primer entreno? Dime qué día puedes y lo hacemos juntos.',
       baja: 'Hola, ' + n + '. Vi que estas semanas has podido venir menos. ¿Se complicó el horario? Podemos ajustar tu rutina a ' + Math.max(2, Math.round(a.rit) + 1) + ' días para que sigas avanzando.',
       nuevo: 'Hola, ' + n + '. ¿Cómo te has sentido en tus primeros días? Si tienes dudas con algún ejercicio o con el peso, dime y lo revisamos.',
@@ -228,9 +236,15 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
 .av2 { position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 9; background: #e9eefa; color: #0b0e15; padding: 11px 18px; border-radius: 12px; font-size: .9rem; font-weight: 500; max-width: 88%; text-align: center; }
 .vacio { padding: 34px 0; text-align: center; color: var(--t2); font-size: .94rem; } .marca { padding-left: 0; list-style: none; display: grid; gap: 9px; font-size: .94rem; } .marca li { display: grid; grid-template-columns: 20px 1fr; gap: 9px; } .marca li::before { content: '✓'; color: #6da7ec; font-weight: 700; } .marca.no li::before { content: '✕'; color: var(--t3); }
 .acepta { display: grid; grid-template-columns: 24px 1fr; gap: 12px; font-size: .92rem; cursor: pointer; } .acepta input { width: 24px; height: 24px; accent-color: #3987e5; } .err { color: #ff9d9d; font-size: .88rem; }
-@media (min-width: 760px) { .dentro { padding: 28px 28px 60px; gap: 40px; } .cab { padding-inline: 28px; } .nav { padding-inline: 24px; } .nav button { flex: 0 0 auto; padding-inline: 18px; } .cifras { grid-template-columns: repeat(4, 1fr); } .dos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; } .frase { font-size: 1.5rem; max-width: 34em; } .chips { margin: 0; padding: 2px 0; flex-wrap: wrap; } .velo { align-items: center; } .hoja { border-radius: 22px; padding: 26px; } }
+.pasos { list-style: none; padding: 0; margin-bottom: 8px; display: grid; gap: 16px; } .pasos li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; } .pasos i { font: 600 .92rem/30px 'Montserrat Lode', -apple-system, system-ui, sans-serif; width: 30px; height: 30px; border-radius: 50%; text-align: center; background: #1c3a63; color: #dbe9fd; } .pasos b { display: block; font-weight: 600; } .pasos span { font-size: .92rem; color: var(--t2); display: block; } .pasos b + span { margin-top: 1px; }
+.grande { font-size: 1.5rem; line-height: 1.25; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; } .grande + p { color: var(--t2); margin-top: 8px; } .guia { background: #131c2c; border-radius: 18px; padding: 18px; display: grid; gap: 16px; } .estrecho { display: grid; gap: 14px; max-width: 480px; width: 100%; } .enl { color: #8ebcf5; font-weight: 500; font-size: .92rem; min-height: 44px; text-align: left; }
+.sig { display: grid; gap: 2px; padding: 12px 0; } .sig p { font-size: .9rem; color: var(--t2); } .sig p b { color: var(--t); font-weight: 500; } .cta { width: 100%; min-height: 52px; font-size: 1rem; font-weight: 600; } .plega { border-top: 1px solid var(--raya); border-bottom: 1px solid var(--raya); } .plega > div { padding: 4px 0 20px; } .plega summary::after { content: '+'; font-size: 1.3rem; line-height: 1; color: var(--t2); } .plega[open] summary::after { content: '−'; } .plega + .plega { border-top: 0; margin-top: -28px; }
+@media (min-width: 760px) { .plega + .plega { margin-top: -40px; } .dentro { padding: 28px 28px 60px; gap: 40px; } .cab { padding-inline: 28px; } .nav { padding-inline: 24px; } .nav button { flex: 0 0 auto; padding-inline: 18px; } .cifras { grid-template-columns: repeat(4, 1fr); } .dos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; } .frase { font-size: 1.5rem; max-width: 34em; } .chips { margin: 0; padding: 2px 0; flex-wrap: wrap; } .velo { align-items: center; } .hoja { border-radius: 22px; padding: 26px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }`;
   const ico = { atras: 'M15 5l-7 7 7 7', cerrar: 'M6 6l12 12M18 6L6 18' };
+  const pasos = (l) => h('ol.pasos', null, l.map(([t, d], i) => h('li', null, h('i', { 'aria-hidden': 'true' }, String(i + 1)), h('div', null, h('b', null, t), h('span', null, d)))));
+  const plega = (t, ...x) => h('details.plega', null, h('summary', null, t), h('div', null, x));
+  const PEDIR = 'https://wa.me/526591028510?text=' + encodeURIComponent('Hola Alejandro, quiero mi panel de entrenador en Lode.'); // el mismo contacto que ya sale en la app
   const icono = (k) => s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: ico[k], fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   const estado = (k) => h('span.est.' + ESTADOS[k][1], null, h('i', { 'aria-hidden': 'true' }, ESTADOS[k][2]), ESTADOS[k][0]);
   function avatar(m) { const e = h('span.av', { 'aria-hidden': 'true' }); if (/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(m.mini || '')) e.style.backgroundImage = 'url(' + m.mini + ')'; else e.textContent = (m.nombre || m.u).split(/[ ._]/).slice(0, 2).map((x) => x[0] || '').join('').toUpperCase(); return e; }
@@ -303,36 +317,46 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
       hoja(...x) { const velo = h('div.velo', { onclick: (e) => { if (e.target === velo) velo.remove(); } }), hj = h('div.hoja', { role: 'dialog', 'aria-modal': 'true', tabindex: '-1' }, x); velo.append(hj); app.append(velo); hj.focus({ preventScroll: true }); return () => velo.remove(); },
       confirma(t, boton) { return new Promise((ok) => { const c = V.hoja(h('h2', null, t), h('div.bots', null, h('button.b.rojo', { onclick: () => { c(); ok(true); } }, boton), h('button.b', { onclick: () => { c(); ok(false); } }, 'Cancelar'))); }); },
       async copia(t, dicho) { try { await navigator.clipboard.writeText(t); V.aviso(dicho || 'Copiado'); } catch (e) { V.hoja(h('h2', null, 'Copia el texto'), h('textarea.campo', { readonly: true, style: 'min-height:200px' }, t)); } } };
-    const tecla = (e) => { if (e.key !== 'Escape') return; e.stopPropagation(); const v = [...app.querySelectorAll('.velo')].pop(); if (v) v.remove(); else V.volver(); };
+    const tecla = (e) => { if (e.key !== 'Escape' || host !== [...document.querySelectorAll('.lode-entrenador')].pop()) return; e.stopPropagation(); const v = [...app.querySelectorAll('.velo')].pop(); if (v) v.remove(); else V.volver(); };
     addEventListener('keydown', tecla, true); app.tabIndex = -1; app.focus({ preventScroll: true });
     return V;
   }
   const cargando = (V) => V.pinta(h('p.vacio', { role: 'status' }, 'Cargando…'));
-  const fallo = (V, e, otra) => V.pinta(h('div.vacio', { role: 'alert' }, h('p', { style: 'margin-bottom:14px' }, e.message), e.sinCuenta ? h('button.b.pri', { onclick: () => { V.cerrar(); V.ctx.irPerfil(); } }, 'Ir a mi perfil') : otra && h('button.b', { onclick: otra }, 'Volver a intentar')));
+  const fallo = (V, e, otra) => V.pinta(h('div.vacio', { role: 'alert' }, h('p', { style: 'margin-bottom:14px' }, e.message), e.sinCuenta ? h('button.b.pri', { onclick: () => { V.cerrar(); V.ctx.irPerfil(); } }, 'Crear mi cuenta') : otra && h('button.b', { onclick: otra }, 'Volver a intentar')));
 
   /* ---------- panel del entrenador ---------- */
   async function abrir(ctx) {
-    const api = ctx.demo ? demoApi : ctx.api, V = marco(ctx, 'Entrenador');
+    const api = ctx.demo ? demoApi : ctx.api, V = marco(ctx, 'Panel de entrenador');
     cargando(V);
     let P, G, US, tab = 'hoy', filtro = 'todos', busca = '', orden = 'atencion', semana = 0, ejSel = null;
     async function carga(id) {
       try {
-        if (!id) { const r = await api('/gym/mio'); if (!r.equipo.length) { V.pinta(h('p.vacio', null, 'Todavía no eres parte del equipo de ningún gimnasio. Quien administra LODE debe darte de alta.')); return; } id = r.equipo[0].id; carga.todos = r.equipo; }
+        if (!id) { const r = await api('/gym/mio'); if (!r.equipo.length) { V.pinta(sinPanel()); return; } id = r.equipo[0].id; carga.todos = r.equipo; }
         P = await api('/gym/panel?g=' + encodeURIComponent(id)); G = P.gym; US = P.usuarios.map((m) => analizar(m)); base();
       } catch (e) { fallo(V, e, () => carga(id)); }
     }
-    const TABS = [['hoy', 'Hoy'], ['usuarios', 'Usuarios'], ['asistencia', 'Asistencia'], ['informe', 'Informe']];
+    const TABS = [['hoy', 'Hoy'], ['usuarios', 'Clientes'], ['asistencia', 'Asistencia'], ['informe', 'Informe']];
     function base() {
-      V.volver = () => V.cerrar(); V.tit.textContent = G.nombre; V.subt.textContent = P.rol === 'dueño' ? 'Dueño · ' + plural(US.length, 'usuario', 'usuarios') : 'Entrenador · ' + plural(US.length, 'usuario', 'usuarios');
-      V.der.replaceChildren(h('button.b.chi', { onclick: gimnasio }, 'Invitar'));
+      V.volver = () => V.cerrar(); V.tit.textContent = G.nombre; V.subt.textContent = plural(US.length, 'cliente', 'clientes');
+      V.der.replaceChildren(h('div', { style: 'display:flex;gap:8px;align-items:center' }, h('button.red', { onclick: ayuda, 'aria-label': 'Cómo funciona el panel', style: 'font-weight:600;font-size:1.05rem' }, '?'), US.length > 0 && h('button.b.chi.pri', { onclick: gimnasio }, 'Invitar')));
       V.nav.hidden = false; V.nav.replaceChildren(...TABS.map(([k, t]) => h('button', { role: 'tab', 'aria-selected': String(k === tab), onclick: () => { tab = k; base(); } }, t)));
       ({ hoy, usuarios, asistencia, informe })[tab]();
     }
+    const K_GUIA = 'lode.entrenador.guia'; let guia = true; try { guia = localStorage.getItem(K_GUIA) !== '1'; } catch (e) { /* nada */ }
+    const COMO = [['Invita a tus clientes', 'Con tu código o tu QR. Cada quien acepta desde su teléfono.'], ['Ellos entrenan como siempre', 'Lo que registran en Lode te llega solo al terminar.'], ['Abre «Hoy» cada día', 'Te dice a quién escribirle y por qué, con el mensaje ya listo.']];
+    const explica = (k) => h('div.sig', null, estado(k), h('p', null, GUIA[k][0]), h('p', null, h('b', null, 'Qué hacer: '), GUIA[k][1]));
+    function ayuda() {
+      const c = V.hoja(h('h2', null, 'Cómo funciona tu panel'), pasos(COMO), h('h2', { style: 'margin-top:8px' }, 'Qué significa cada aviso'), h('div.lista', null, ['ausente', 'baja', 'poco', 'estancado', 'nuevo', 'espera', 'bien'].map(explica)),
+        h('p.sub', null, 'Todo sale de lo que cada quien registra en Lode. Si alguien va al gimnasio pero no lo anota, aquí aparece como ausente.'), !ctx.demo && h('button.enl', { onclick: () => { c(); abrir({ demo: true }); } }, 'Ver un ejemplo con personas inventadas'), h('button.b.pri.cta', { onclick: () => c() }, 'Entendido'));
+    }
+    const dibujaQr = () => { const M = qr(enlace()); return M && h('div.qr', null, s('svg', { viewBox: '-2 -2 33 33', role: 'img', 'aria-label': 'Código QR para unirse', 'shape-rendering': 'crispEdges', style: 'display:block;width:100%' }, s('path', { d: M.map((f, y) => f.map((v, x) => (v ? `M${x} ${y}h1v1h-1z` : '')).join('')).join(''), fill: '#000' }))); };
+    const enlace = () => (ctx.base || 'https://lode-fit.github.io/') + '?gym=' + G.codigo;
+    const invita = () => V.copia('Únete a ' + G.nombre + ' en Lode para que pueda ver cómo vas y ayudarte.\n' + enlace() + '\nCódigo: ' + G.codigo, 'Invitación copiada: pégala en WhatsApp');
     const contactado = (m) => m.contacto > 0 && Date.now() - m.contacto < 7 * DIA;
     async function apunta(m, d) { const r = await api('/gym/nota', Object.assign({ g: G.id, u: m.u }, d)); if (d.contacto) m.contacto = r.contacto || Date.now(); if (typeof d.nota === 'string') m.nota = d.nota; }
     function escribir(m, tipo) {
       const t = h('textarea.campo', { 'aria-label': 'Mensaje', style: 'min-height:150px' }, mensaje(m, tipo)), hecho = async () => { c(); try { await apunta(m, { contacto: true }); } catch (e) { V.aviso(e.message); } if (V.volver.ficha) ficha(m); else base(); };
-      const c = V.hoja(h('h2', null, 'Mensaje para ' + primero(m)), h('p.sub', null, 'Cámbialo si quieres. LODE no lo envía: se abre en tu WhatsApp o lo copias.'), t,
+      const c = V.hoja(h('h2', null, 'Mensaje para ' + primero(m)), h('p.sub', null, 'Cámbialo si quieres. Lode no lo envía: se abre en tu WhatsApp o lo copias.'), t,
         h('div.bots', null, h('button.b.pri', { onclick: () => { window.open('https://wa.me/?text=' + encodeURIComponent(t.value), '_blank', 'noopener'); hecho(); } }, 'Abrir WhatsApp'), h('button.b', { onclick: async () => { await V.copia(t.value, 'Mensaje copiado'); hecho(); } }, 'Copiar')));
     }
     const persona = (m, txt) => h('button.per', { onclick: () => ficha(m) }, avatar(m), h('span', null, h('strong', null, m.nombre || '@' + m.u), h('small', null, txt || m.a.motivo), contactado(m) && h('small.ya', null, 'Le escribiste ' + haceDias(m.contacto))), h('span'));
@@ -345,17 +369,22 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
       return { ses: de(L, ahora), ant: de(pas, ahora - 7 * DIA), pasada: de(pas, L), act: US.filter((m) => m.a.hoyN).length, act14: US.filter((m) => m.a.sin != null && m.a.sin < 14).length };
     }
 
+    function vacio(t, d) {
+      V.pinta(h('section.estrecho', null, h('div', null, h('h2.grande', null, t), h('p', null, d)), dibujaQr(), h('p.codigo', null, G.codigo), h('button.b.pri.cta', { onclick: invita }, 'Copiar invitación')),
+        h('section', null, h('h2', null, 'Así funciona'), pasos(COMO)), h('div', null, !ctx.demo && h('button.enl', { onclick: () => abrir({ demo: true }) }, 'Ver un ejemplo con personas inventadas'), h('button.enl', { style: 'display:block', onclick: gimnasio }, 'Añadir a otro entrenador')));
+    }
     function hoy() {
-      if (!US.length) { V.pinta(h('div.vacio', null, h('p', { style: 'margin-bottom:14px' }, 'Aún no hay usuarios. Comparte el código de tu gimnasio para que se unan.'), h('button.b.pri', { onclick: gimnasio }, 'Ver el código'))); return; }
+      if (!US.length) { vacio('Invita a tu primer cliente', 'Enséñale este QR o mándale la invitación. En cuanto acepte, aparece aquí.'); return; }
       const w = semanaGym(), at = atencion(), aus = US.filter((m) => m.a.est === 'ausente').length, fel = US.filter((m) => !['ausente', 'baja'].includes(m.a.est) && (m.a.recSem.length || m.a.racha >= 4)).sort((a, b) => b.a.recSem.length - a.a.recSem.length || b.a.racha - a.a.racha);
       const L = lunes(Date.now()), sm = [], et = []; for (let i = 11; i >= 0; i--) { const a = mas(L, -7 * i), b = mas(a, 7); sm.push(US.reduce((n, m) => n + m.a.r.d.filter((x) => x[0] >= a && x[0] < b).length, 0)); et.push(corta(a)); }
       const dif = w.ses - w.ant, cum = US.filter((m) => m.a.r.tot), prom = cum.length ? Math.round(cum.reduce((a, m) => a + m.a.cumple, 0) / cum.length) : 0, cl = calor(US), todas = hoy.todas;
-      V.pinta(
-        h('p.frase', null, 'Esta semana entrenaron ', h('b', null, w.act + ' de ' + US.length), ' usuarios. ', at.length ? [h('b', null, plural(at.length, 'persona necesita', 'personas necesitan')), ' tu atención', aus ? [' y ', h('b', null, aus), aus === 1 ? ' está dejando de venir.' : ' están dejando de venir.'] : '.'] : 'Todos van al día.'),
-        cifras([['Entrenos esta semana', n1(w.ses), dif === 0 ? 'Igual que la pasada a estas horas' : (dif > 0 ? '+' : '−') + Math.abs(dif) + ' que la pasada a estas horas'], ['Activos', w.act14 + ' de ' + US.length, 'Entrenaron en 14 días'], ['Cumplen su meta', prom + '%', 'Promedio de 4 semanas'], ['Ausentes', n1(aus), '10 días o más sin entrenar']]),
+      const primera = guia && h('section.guia', null, h('h2', null, 'Así funciona tu panel'), pasos(COMO), h('div.bots', null, h('button.b.pri', { onclick: () => { guia = false; try { localStorage.setItem(K_GUIA, '1'); } catch (e) { /* nada */ } primera.remove(); } }, 'Entendido'), h('button.b', { onclick: ayuda }, 'Ver los avisos')));
+      V.pinta(primera,
+        h('p.frase', null, 'Esta semana entrenaron ', h('b', null, w.act + ' de ' + US.length), ' clientes. ', at.length ? ['Hay ', h('b', null, plural(at.length, 'persona', 'personas')), ' a quien conviene escribirle.'] : 'Todos van al día.'),
         h('div.dos', null,
-          h('section', null, h('h2', null, 'Necesitan tu atención'), h('p.sub', null, 'Con un mensaje ya escrito para cada quien'), at.length ? h('div.lista', null, at.slice(0, todas ? 99 : 5).map((m) => conMensaje(m, null, null, 'Escribir'))) : h('p.vacio', null, 'Nadie pendiente por ahora.'), at.length > 5 && !todas && h('button.b', { style: 'margin-top:10px', onclick: () => { hoy.todas = true; const y = V.cont.scrollTop; hoy(); V.cont.scrollTop = y; } }, 'Ver los ' + at.length)),
-          h('section', null, h('h2', null, 'Para felicitar'), h('p.sub', null, 'Marcas nuevas y semanas seguidas cumpliendo'), fel.length ? h('div.lista', null, fel.slice(0, 5).map((m) => { const x = m.a.recSem[0]; return conMensaje(m, x ? 'Marca en ' + x.e + ': ' + (x.kg ? peso(x.kg) + ' × ' + x.r : x.r + ' reps') : m.a.racha + ' semanas seguidas cumpliendo su meta', 'felicita', 'Felicitar'); })) : h('p.vacio', null, 'Aún no hay marcas nuevas esta semana.'))),
+          h('section', null, h('h2', null, 'A quién escribirle hoy'), h('p.sub', null, 'Toca «Escribir»: el mensaje ya está listo y lo puedes cambiar'), at.length ? h('div.lista', null, at.slice(0, todas ? 99 : 5).map((m) => conMensaje(m, null, null, 'Escribir'))) : h('p.vacio', null, 'Nadie por ahora. Buen trabajo.'), at.length > 5 && !todas && h('button.b', { style: 'margin-top:10px', onclick: () => { hoy.todas = true; const y = V.cont.scrollTop; hoy(); V.cont.scrollTop = y; } }, 'Ver los ' + at.length)),
+          h('section', null, h('h2', null, 'A quién felicitar'), h('p.sub', null, 'Rompieron una marca o llevan semanas cumpliendo'), fel.length ? h('div.lista', null, fel.slice(0, 5).map((m) => { const x = m.a.recSem[0]; return conMensaje(m, x ? 'Marca en ' + x.e + ': ' + (x.kg ? peso(x.kg) + ' × ' + x.r : x.r + ' reps') : m.a.racha + ' semanas seguidas cumpliendo su meta', 'felicita', 'Felicitar'); })) : h('p.vacio', null, 'Aún no hay marcas nuevas esta semana.'))),
+        h('section', null, h('h2', null, 'Cómo va tu gimnasio'), h('p.sub', null, 'Según lo que tus clientes registran en Lode'), cifras([['Entrenos esta semana', n1(w.ses), dif === 0 ? 'Igual que la semana pasada' : (dif > 0 ? '+' : '−') + Math.abs(dif) + ' que la semana pasada'], ['Siguen viniendo', w.act14 + ' de ' + US.length, 'Entrenaron en las últimas 2 semanas'], ['Cumplen sus días', prom + '%', 'De los que se propusieron, en 4 semanas'], ['Ausentes', n1(aus), '10 días o más sin entrenar']])),
         h('div.dos', null,
           h('section', null, h('h2', null, 'Entrenos por semana'), h('p.sub', null, 'Todo el gimnasio, 12 semanas. La última sigue en curso'), barras(sm, et, sm.map((v, i) => 'Semana del ' + et[i] + ': ' + v), 'Entrenos por semana')),
           h('section', null, h('h2', null, 'Cuándo entrenan'), h('p.sub', null, cl.txt ? 'Lo más concurrido: ' + cl.txt + ' (28 días)' : 'Últimos 28 días'), cl.t)));
@@ -364,23 +393,25 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
     const FILTROS = [['todos', 'Todos', () => true], ['ausente', 'Ausentes', (m) => m.a.est === 'ausente'], ['baja', 'Bajaron el ritmo', (m) => m.a.est === 'baja'], ['poco', 'Vienen poco', (m) => m.a.est === 'poco'], ['estancado', 'Sin progreso', (m) => m.a.est === 'estancado'], ['nuevo', 'Nuevos', (m) => m.a.est === 'nuevo' || m.a.est === 'espera'], ['bien', 'Al día', (m) => m.a.est === 'bien']];
     const llano = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     function usuarios() {
-      const caja = h('div.lista'), inp = h('input.campo', { type: 'search', placeholder: 'Buscar por nombre', 'aria-label': 'Buscar usuario', oninput: () => { busca = inp.value; lista(); } }); inp.value = busca;
-      const ord = h('select.campo', { 'aria-label': 'Ordenar', onchange: () => { orden = ord.value; lista(); } }, [['atencion', 'Quién necesita atención'], ['nombre', 'Nombre'], ['cumple', 'Más constantes'], ['ultimo', 'Último entreno']].map(([v, t]) => h('option', { value: v }, t))); ord.value = orden;
+      if (!US.length) { vacio('Aquí verás a tus clientes', 'Todavía no se une nadie. Mándales tu invitación.'); return; }
+      const caja = h('div.lista'), inp = h('input.campo', { type: 'search', placeholder: 'Buscar por nombre', 'aria-label': 'Buscar cliente', oninput: () => { busca = inp.value; lista(); } }); inp.value = busca;
+      const ord = h('select.campo', { 'aria-label': 'Ordenar', onchange: () => { orden = ord.value; lista(); } }, [['atencion', 'Primero, a quien escribirle'], ['nombre', 'Por nombre'], ['cumple', 'Más constantes'], ['ultimo', 'Último entreno']].map(([v, t]) => h('option', { value: v }, t))); ord.value = orden;
       const chips = h('div.chips', { role: 'toolbar', 'aria-label': 'Filtrar' }, FILTROS.map(([k, t, f]) => h('button', { 'aria-pressed': String(k === filtro), onclick: () => { filtro = k; usuarios(); } }, t + ' ' + US.filter(f).length)));
       function lista() {
         const f = FILTROS.find((x) => x[0] === filtro)[2], cmp = { atencion: (a, b) => PRIO[a.a.est] - PRIO[b.a.est] || a.nombre.localeCompare(b.nombre), nombre: (a, b) => a.nombre.localeCompare(b.nombre), cumple: (a, b) => b.a.cumple - a.a.cumple || b.a.racha - a.a.racha, ultimo: (a, b) => (b.a.r.ult || 0) - (a.a.r.ult || 0) }[orden];
         const l = US.filter((m) => f(m) && llano(m.nombre + ' ' + m.u).includes(llano(busca.trim()))).sort(cmp);
-        caja.replaceChildren(...(l.length ? l.map((m) => { const p = persona(m); p.lastChild.replaceWith(estado(m.a.est)); return p; }) : [h('p.vacio', null, 'Nadie con ese filtro.')]));
+        caja.replaceChildren(...(l.length ? l.map((m) => { const p = persona(m); p.lastChild.replaceWith(estado(m.a.est)); return p; }) : [h('p.vacio', null, 'Nadie por aquí.')]));
       }
-      V.pinta(h('section', { style: 'display:grid;gap:12px;grid-template-columns:minmax(0,1fr)' }, h('div', { style: 'display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))' }, inp, ord), chips, caja)); lista();
+      V.pinta(h('section', { style: 'display:grid;gap:12px;grid-template-columns:minmax(0,1fr)' }, h('div', { style: 'display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))' }, inp, ord), chips, GUIA[filtro] && h('div.tarj', null, h('p', { style: 'font-size:.9rem' }, GUIA[filtro][0], ' ', h('b', { style: 'font-weight:600' }, 'Qué hacer: '), GUIA[filtro][1])), caja)); lista();
     }
 
     function asistencia() {
+      if (!US.length) { vacio('Aquí verás qué días viene cada quien', 'Todavía no se une nadie. Mándales tu invitación.'); return; }
       const L = mas(lunes(Date.now()), -7 * semana), hoyD = dia0(Date.now()), l = US.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)), tot = new Array(7).fill(0);
       const filas = l.map((m) => { const set = new Set(m.a.r.d.map((x) => dia0(x[0]))); let n = 0; const c = DIAS.map((_, i) => { const t = mas(L, i), si = set.has(t); if (si) { n++; tot[i]++; } return h('td', null, si ? h('span.ok', { role: 'img', 'aria-label': 'Entrenó' }, '✓') : h('span.nada' + (t > hoyD ? '.f' : ''), { role: 'img', 'aria-label': t > hoyD ? 'Aún no llega' : 'No' })); }); return h('tr', null, h('td', null, h('button', { onclick: () => ficha(m) }, m.nombre || m.u)), c, h('td', { style: n >= m.a.meta ? 'font-weight:600' : 'color:var(--t2)' }, n + '/' + m.a.meta)); });
-      V.pinta(h('section', null, h('h2', null, 'Asistencia'), h('p.sub', null, 'Según los entrenos que cada quien registró en LODE. Al final, los días hechos y su meta'),
+      V.pinta(h('section', null, h('h2', null, 'Asistencia'), h('p.sub', null, 'Una palomita es un día con entreno registrado en Lode. A la derecha, los días que lleva y los que se propuso'),
         h('div.bots', { style: 'align-items:center;justify-content:space-between' }, h('button.b.chi', { onclick: () => { semana++; asistencia(); }, disabled: semana > 10 }, 'Anterior'), h('span', { style: 'font-size:.92rem;font-weight:500' }, semana === 0 ? 'Esta semana' : corta(L) + ' al ' + corta(mas(L, 6))), h('button.b.chi', { onclick: () => { semana--; asistencia(); }, disabled: semana === 0 }, 'Siguiente')),
-        h('table.tabla.fija', null, h('thead', null, h('tr', null, h('th', { style: 'width:32%' }, 'Usuario'), DIAS.map((d, i) => h('th' + (mas(L, i) === hoyD ? '.hoy' : ''), null, d)), h('th', { style: 'width:12%' }, 'Días'))), h('tbody', null, filas, h('tr', null, h('td', { style: 'color:var(--t2)' }, 'Total'), tot.map((n) => h('td', null, String(n))), h('td', null, String(tot.reduce((a, b) => a + b, 0)))))),
+        h('table.tabla.fija', null, h('thead', null, h('tr', null, h('th', { style: 'width:32%' }, 'Cliente'), DIAS.map((d, i) => h('th' + (mas(L, i) === hoyD ? '.hoy' : ''), null, d)), h('th', { style: 'width:12%' }, 'Días'))), h('tbody', null, filas, h('tr', null, h('td', { style: 'color:var(--t2)' }, 'Total'), tot.map((n) => h('td', null, String(n))), h('td', null, String(tot.reduce((a, b) => a + b, 0)))))),
         h('div.bots', { style: 'margin-top:16px' }, h('button.b', { onclick: csv }, 'Descargar para Excel'))));
     }
     function csv() {
@@ -391,7 +422,7 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
 
     function textoInforme() {
       const w = semanaGym(), de = (e) => US.filter((m) => m.a.est === e), nom = (l) => l.slice(0, 8).map((m) => m.nombre || '@' + m.u).join(', ') + (l.length > 8 ? ' y ' + (l.length - 8) + ' más' : ''), con = US.filter((m) => m.a.racha >= 4), rec = US.flatMap((m) => m.a.recSem.map((x) => ({ m, x }))).sort((a, b) => b.x.f - a.x.f), cl = calor(US);
-      const o = ['Informe de ' + G.nombre + ' · ' + corta(Date.now()), '', 'Asistencia', '• ' + plural(w.ses, 'entreno', 'entrenos') + ' esta semana (la pasada completa: ' + w.pasada + ').', '• ' + w.act + ' de ' + US.length + ' usuarios ya entrenaron esta semana.'];
+      const o = ['Informe de ' + G.nombre + ' · ' + corta(Date.now()), '', 'Asistencia', '• ' + plural(w.ses, 'entreno', 'entrenos') + ' esta semana (la pasada completa: ' + w.pasada + ').', '• ' + w.act + ' de ' + US.length + ' clientes ya entrenaron esta semana.'];
       if (cl.txt) o.push('• Lo más concurrido del último mes: ' + cl.txt + '.');
       if (con.length) o.push('', 'Constancia', '• Cumplen su meta 4 semanas seguidas o más: ' + nom(con) + '.');
       if (rec.length) o.push('', 'Marcas de los últimos 7 días', ...rec.slice(0, 6).map(({ m, x }) => '• ' + (m.nombre || '@' + m.u) + ': ' + x.e + ', ' + (x.kg ? peso(x.kg) + ' × ' + x.r : x.r + ' reps')));
@@ -400,8 +431,9 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
       return o.join('\n');
     }
     function informe() {
+      if (!US.length) { vacio('Aquí tendrás el resumen de la semana', 'Se escribe solo cuando tengas clientes. Mándales tu invitación.'); return; }
       const t = textoInforme();
-      V.pinta(h('section', null, h('h2', null, 'Informe de la semana'), h('p.sub', null, 'Se escribe solo con los datos de hoy. Incluye nombres: compártelo solo con tu equipo'), h('div.bots', null, h('button.b.pri', { onclick: () => V.copia(t, 'Informe copiado') }, 'Copiar'), navigator.share && h('button.b', { onclick: () => navigator.share({ text: t }).catch(() => {}) }, 'Compartir'), h('button.b', { onclick: csv }, 'Descargar para Excel')), h('div.tarj.texto', null, t)));
+      V.pinta(h('section', null, h('h2', null, 'Resumen de la semana'), h('p.sub', null, 'Ya está escrito: cópialo y mándaselo a tu equipo. Lleva nombres, no lo publiques'), h('div.bots', null, h('button.b.pri', { onclick: () => V.copia(t, 'Informe copiado') }, 'Copiar'), navigator.share && h('button.b', { onclick: () => navigator.share({ text: t }).catch(() => {}) }, 'Compartir'), h('button.b', { onclick: csv }, 'Descargar para Excel')), h('div.tarj.texto', null, t)));
     }
 
     /* --- ficha de una persona --- */
@@ -416,7 +448,7 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
       const bajos = Object.keys(GRUPOS).filter((k) => (r.mus[k] || 0) < 6), altos = Object.keys(GRUPOS).filter((k) => (r.mus[k] || 0) > 22), jl = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '');
       const sube = r.mej[0], frase = !r.tot ? [h('b', null, m.a.motivo + '.')] : [h('b', null, a.motivo + '. '), sube ? ['Su mayor avance es en ', h('b', null, sube.e), ' (+' + sube.pct + '% en el último mes). '] : '', bajos.length && r.tot > 5 ? 'Trabaja poco: ' + jl(bajos.slice(0, 3).map((k) => GRUPOS[k].toLowerCase())) + '.' : ''];
       const nota = h('textarea.campo', { placeholder: 'Lesiones, horario, metas, acuerdos…', 'aria-label': 'Notas del equipo', maxlength: '600' }); nota.value = m.nota || '';
-      const partes = [h('div', { style: 'display:grid;gap:12px;justify-items:start' }, estado(a.est), h('p.frase', null, frase), h('div.bots', null, h('button.b.pri', { onclick: () => escribir(m, a.recSem.length || (a.est === 'bien' && a.racha >= 4) ? 'felicita' : null) }, 'Escribirle'), h('button.b', { onclick: () => V.copia(textoPersona(m, ej, con, bajos), 'Resumen copiado') }, 'Copiar resumen')), contactado(m) && h('p.sub', { style: 'margin:0' }, 'Le escribiste ' + haceDias(m.contacto)))];
+      const partes = [h('div', { style: 'display:grid;gap:12px;justify-items:start' }, estado(a.est), h('p.frase', null, frase), h('div.bots', null, h('button.b.pri', { onclick: () => escribir(m, a.recSem.length || (a.est === 'bien' && a.racha >= 4) ? 'felicita' : null) }, 'Escribirle'), h('button.b', { onclick: () => V.copia(textoPersona(m, ej, con, bajos), 'Resumen copiado') }, 'Copiar resumen')), contactado(m) && h('p.sub', { style: 'margin:0' }, 'Le escribiste ' + haceDias(m.contacto)), h('div.tarj', { style: 'width:100%' }, h('p', { style: 'font-size:.92rem' }, h('b', { style: 'font-weight:600' }, 'Qué hacer: '), GUIA[a.est][1])))];
       if (r.tot) {
         partes.push(cifras([['Días por semana', n1(a.prom) + ' de ' + a.meta, 'Cumple el ' + a.cumple + '% de su meta'], ['Último entreno', haceDias(r.ult), plural(r.tot, 'entreno', 'entrenos') + ' en 6 meses'], ['Semanas seguidas', n1(a.racha), 'Cumpliendo su meta'], ['Duración', a.dur ? a.dur + ' min' : 'Sin dato', 'Objetivo: ' + ob[0].toLowerCase()]]));
         if (!ej.some((o) => o.n === ejSel)) ejSel = ej.length ? ej[0].n : null;
@@ -424,10 +456,10 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
         const et = []; for (let i = 11; i >= 0; i--) et.push(corta(mas(L, -7 * i)));
         const vol = et.map((_, i) => Math.round(pesoN(r.d.filter((x) => x[0] >= mas(L, -7 * (11 - i)) && x[0] < mas(L, -7 * (11 - i) + 7)).reduce((q, x) => q + x[3], 0)) / 100) / 10);
         partes.push(
-          h('section', null, h('h2', null, 'Plan para su próximo entreno'), h('p.sub', null, 'Sugerencia automática según sus últimas series; decide tú. Referencia: ' + ob[1] + ' a ' + ob[2] + ' repeticiones'), h('div.lista', null, ej.slice(0, 8).map((o) => { const c = con(o), p = Math.round(c.t.pct); return h('div.ej', null, h('strong', null, o.n), h('span.d', null, o.reps ? c.u.r + ' reps' : peso(c.u.kg) + ' × ' + c.u.r), h('small', null, c.paso), h('small', { style: 'text-align:right' }, o.h.length > 3 ? (p > 0 ? '+' + p : p < 0 ? '−' + -p : '0') + '% en 4 sem' : '')); }))),
+          h('section', null, h('h2', null, 'Qué ponerle en su próximo entreno'), h('p.sub', null, 'Sugerencia según sus últimas series; tú decides. Referencia: ' + ob[1] + ' a ' + ob[2] + ' repeticiones'), h('div.lista', null, ej.slice(0, 8).map((o) => { const c = con(o), p = Math.round(c.t.pct); return h('div.ej', null, h('strong', null, o.n), h('span.d', null, o.reps ? c.u.r + ' reps' : peso(c.u.kg) + ' × ' + c.u.r), h('small', null, c.paso), h('small', { style: 'text-align:right' }, o.h.length > 3 ? (p > 0 ? '+' + p : p < 0 ? '−' + -p : '0') + '% en 4 sem' : '')); }))),
           h('div.dos', null,
-            h('section', null, h('h2', null, 'Progreso por ejercicio'), h('p.sub', null, 'Máximo estimado a una repetición, según su mejor serie de cada día'), sel, gr),
-            h('section', null, h('h2', null, 'Series por músculo a la semana'), h('p.sub', null, 'Promedio de 4 semanas. La franja, de 10 a 20, es una referencia habitual' + (altos.length ? '. Muy alto: ' + jl(altos.map((k) => GRUPOS[k].toLowerCase())) : '')), musculos(r.mus))),
+            h('section', null, h('h2', null, 'Progreso por ejercicio'), h('p.sub', null, 'Lo más que podría levantar una vez, estimado con su mejor serie de cada día'), sel, gr),
+            h('section', null, h('h2', null, 'Series por músculo a la semana'), h('p.sub', null, 'Promedio de 4 semanas. Entre 10 y 20, la franja clara, es lo habitual' + (altos.length ? '. Muy alto: ' + jl(altos.map((k) => GRUPOS[k].toLowerCase())) : '')), musculos(r.mus))),
           h('div.dos', null,
             h('section', null, h('h2', null, 'Días entrenados'), h('p.sub', null, 'Últimas 12 semanas'), calendario(r.d)),
             h('section', null, h('h2', null, 'Peso total levantado'), h('p.sub', null, (uni === 'kg' ? 'Toneladas' : 'Miles de libras') + ' por semana. La última sigue en curso'), barras(vol, et, vol.map((v, i) => 'Semana del ' + et[i] + ': ' + n1(v) + (uni === 'kg' ? ' t' : ' mil lb')), 'Peso total por semana'))),
@@ -435,7 +467,7 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
             h('section', null, h('h2', null, 'Últimos entrenos'), h('div.lista', null, det.ses.slice().sort((x, z) => z.f - x.f).slice(0, 8).map((x) => h('details', null, h('summary', null, x.n || 'Entreno', h('span', null, corta(x.f) + (x.d ? ' · ' + x.d + ' min' : ''))), h('ul', null, x.ej.map((e) => h('li', null, h('b', null, e.n), e.s.map((q) => (q[3] > 1 ? q[3] + ' × ' : '') + (q[0] ? peso(q[0]) + ' × ' : '') + q[1] + (q[0] ? '' : ' reps') + (q[2] === 'w' ? ' (calentamiento)' : q[2] === 'f' ? ' (al fallo)' : q[2] === 'd' ? ' (drop set)' : '')).join('  ·  ')))))))),
             h('section', null, h('h2', null, 'Su rutina actual'), (det.rut || []).length ? h('div.lista', null, det.rut.map((x) => h('details', null, h('summary', null, x.n, h('span', null, plural(x.e.length, 'ejercicio', 'ejercicios'))), h('ul', null, x.e.map((e) => h('li', null, h('b', null, e[0]), e[1] + ' series de ' + e[2])))))) : h('p.sub', null, 'No tiene rutinas guardadas.'))));
       }
-      partes.push(h('section', null, h('h2', null, 'Notas del equipo'), h('p.sub', null, 'Las ve todo el equipo del gimnasio y también la persona, en su «Mi gimnasio»'), nota, h('div.bots', { style: 'margin-top:10px' }, h('button.b', { onclick: async () => { try { await apunta(m, { nota: nota.value }); V.aviso('Nota guardada'); } catch (e) { V.aviso(e.message); } } }, 'Guardar nota'))),
+      partes.push(h('section', null, h('h2', null, 'Apuntes sobre ' + primero(m)), h('p.sub', null, 'Los ve tu equipo y también ' + primero(m) + ', en su «Mi gimnasio»'), nota, h('div.bots', { style: 'margin-top:10px' }, h('button.b', { onclick: async () => { try { await apunta(m, { nota: nota.value }); V.aviso('Apunte guardado'); } catch (e) { V.aviso(e.message); } } }, 'Guardar apunte'))),
         h('section', null, h('button.b.rojo', { onclick: async () => { if (!await V.confirma('¿Quitar a ' + primero(m) + ' de tu gimnasio? Se borran aquí sus datos y tus notas. En su app no pierde nada.', 'Quitar')) return; try { await api('/gym/quitar', { g: G.id, u: m.u }); US = US.filter((x) => x !== m); vuelve(); } catch (e) { V.aviso(e.message); } } }, 'Quitar del gimnasio')));
       V.pinta(partes);
     }
@@ -450,12 +482,11 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
 
     /* --- invitar y equipo --- */
     function gimnasio() {
-      const url = (ctx.base || 'https://lode-fit.github.io/') + '?gym=' + G.codigo, M = qr(url), dueno = P.rol === 'dueño';
-      const q = M && s('svg', { viewBox: '-2 -2 33 33', role: 'img', 'aria-label': 'Código QR para unirse', 'shape-rendering': 'crispEdges', style: 'display:block;width:100%' }, s('path', { d: M.map((f, y) => f.map((v, x) => (v ? `M${x} ${y}h1v1h-1z` : '')).join('')).join(''), fill: '#000' }));
+      const dueno = P.rol === 'dueño';
       const inp = h('input.campo', { placeholder: '@usuario del entrenador', 'aria-label': 'Usuario del entrenador', autocapitalize: 'none', autocomplete: 'off' }), otra = () => { cierra(); gimnasio(); }, haz = async (ruta, b) => { try { const r = await api(ruta, Object.assign({ g: G.id }, b)); if (r.codigo) G.codigo = r.codigo; const p = await api('/gym/panel?g=' + encodeURIComponent(G.id)); P.equipo = p.equipo; otra(); } catch (e) { V.aviso(e.message); } };
-      const cierra = V.hoja(h('h2', null, 'Invita a tus usuarios'), h('p.sub', null, 'Que escaneen el QR o escriban el código en LODE: Perfil, «Mi gimnasio». Cada quien acepta antes de compartir.'), h('div.qr', null, q), h('p.codigo', null, G.codigo),
-        h('div.bots', { style: 'justify-content:center' }, h('button.b.pri', { onclick: () => V.copia('Únete a ' + G.nombre + ' en LODE para que podamos seguir tu progreso.\n' + url + '\nCódigo: ' + G.codigo, 'Invitación copiada') }, 'Copiar invitación'), dueno && h('button.b', { onclick: async () => { if (await V.confirma('¿Cambiar el código? El QR que ya imprimiste dejará de servir. Quienes ya se unieron siguen dentro.', 'Cambiar código')) haz('/gym/codigo', {}); } }, 'Cambiar código')),
-        h('h2', { style: 'margin-top:8px' }, 'Equipo'), h('div.lista', null, P.equipo.map((x) => h('div.fila-at', { style: 'min-height:54px' }, h('span', null, x.nombre || '@' + x.usuario, h('small', { style: 'display:block;color:var(--t2);font-size:.82rem' }, '@' + x.usuario + ' · ' + x.rol)), dueno && x.rol !== 'dueño' && h('button.b.chi.rojo', { onclick: () => haz('/gym/equipo', { u: x.usuario, quitar: true }) }, 'Quitar')))),
+      const cierra = V.hoja(h('h2', null, 'Invita a tus clientes'), h('p.sub', null, 'Que escaneen el QR con la cámara, o que abran Lode, vayan a Perfil, «Mi gimnasio», y escriban este código:'), dibujaQr(), h('p.codigo', null, G.codigo),
+        h('div.bots', { style: 'justify-content:center' }, h('button.b.pri', { onclick: invita }, 'Copiar invitación'), dueno && h('button.b', { onclick: async () => { if (await V.confirma('¿Cambiar el código? El QR que ya imprimiste dejará de servir. Quienes ya se unieron siguen dentro.', 'Cambiar código')) haz('/gym/codigo', {}); } }, 'Cambiar código')),
+        h('h2', { style: 'margin-top:8px' }, 'Quién más ve este panel'), h('p.sub', null, dueno ? 'Añade a tus entrenadores con su @usuario de Lode' : 'El dueño puede añadir o quitar entrenadores'), h('div.lista', null, P.equipo.map((x) => h('div.fila-at', { style: 'min-height:54px' }, h('span', null, x.nombre || '@' + x.usuario, h('small', { style: 'display:block;color:var(--t2);font-size:.82rem' }, '@' + x.usuario + ' · ' + x.rol)), dueno && x.rol !== 'dueño' && h('button.b.chi.rojo', { onclick: () => haz('/gym/equipo', { u: x.usuario, quitar: true }) }, 'Quitar')))),
         dueno && h('div', { style: 'display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px' }, inp, h('button.b', { onclick: () => inp.value.trim() && haz('/gym/equipo', { u: inp.value }) }, 'Añadir')),
         (carga.todos || []).length > 1 && [h('h2', null, 'Tus gimnasios'), carga.todos.map((x) => h('button.b', { onclick: () => { cierra(); cargando(V); carga(x.id); } }, x.nombre))],
         h('button.b', { onclick: () => cierra() }, 'Cerrar'));
@@ -464,31 +495,50 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
     return V;
   }
 
+  // quien abre el panel sin ser parte de un gimnasio
+  const sinPanel = () => h('section.estrecho', null, h('div', null, h('h2.grande', null, '¿Entrenas a otras personas?'), h('p', null, 'Con el panel ves quién vino, quién está dejando de venir y qué ponerle a cada quien, sin preguntarles uno por uno.')),
+    pasos([['Pide tu panel', 'Escríbenos con el nombre de tu gimnasio y tu @usuario de Lode.'], ['Ábrelo aquí mismo', 'En Perfil, «Mi gimnasio».'], ['Invita a tus clientes', 'Con un código o un QR.']]),
+    h('a.b.pri.cta', { href: PEDIR, target: '_blank', rel: 'noopener' }, 'Pedir mi panel por WhatsApp'), h('button.b', { onclick: () => abrir({ demo: true }) }, 'Ver un ejemplo'));
+
   /* ---------- «Mi gimnasio»: lo que ve el usuario ---------- */
   async function miembro(ctx, codigo) {
     const api = ctx.demo ? demoApi : ctx.api, V = marco(ctx, 'Mi gimnasio'), limpio = (t) => t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-    const lista = () => [h('section', null, h('h2', null, 'Lo que verá el equipo de tu gimnasio'), h('ul.marca', null, ['Tu nombre, @usuario y foto de perfil', 'Los días y horas en que entrenas, y cuánto dura cada entreno', 'Tus ejercicios, series, repeticiones y pesos de los últimos 6 meses', 'Tus rutinas, tu objetivo y tus marcas'].map((t) => h('li', null, h('span', null, t))))),
-      h('section', null, h('h2', null, 'Lo que nunca se comparte'), h('ul.marca.no', null, ['Tu peso corporal y tus medidas', 'Tus comidas', 'Las fotos y videos de tus ejercicios', 'Tu código de recuperación'].map((t) => h('li', null, h('span', null, t)))))];
+    const marcas = (no, l) => h('ul.marca' + (no ? '.no' : ''), null, l.map((t) => h('li', null, h('span', null, t))));
+    const lista = () => [h('section', null, h('h2', null, 'Tu entrenador sí ve'), marcas(false, ['Tu nombre, @usuario y foto de perfil', 'Qué días y a qué hora entrenas, y cuánto tardas', 'Tus ejercicios, series, repeticiones y pesos de los últimos 6 meses', 'Tus rutinas, tu objetivo y tus récords'])),
+      h('section', null, h('h2', null, 'Tu entrenador no ve'), marcas(true, ['Tu peso corporal ni tus medidas', 'Lo que comes', 'Las fotos y videos de tus ejercicios', 'Tu código de recuperación']))];
+    const dudas = () => [plega('¿Qué ve mi entrenador y qué no?', h('div.dos', null, lista())),
+      plega('¿Me puedo salir?', h('p.sub', { style: 'font-size:.92rem' }, 'Sí, cuando quieras y desde aquí mismo. Lo que compartiste y los apuntes sobre ti se borran del gimnasio en ese momento. En tu app no pierdes nada.')),
+      EQ.length === 0 && plega('¿Eres entrenador o tienes un gimnasio?', sinPanel())];
     let EQ = [];
-    const soyEquipo = () => EQ.length > 0 && !ctx.demo && h('section', null, h('h2', null, 'Trabajas en ' + EQ.map((x) => x.nombre).join(', ')), h('p.sub', null, 'Desde aquí ves a los usuarios de tu gimnasio'), h('button.b.pri', { onclick: () => { V.cerrar(); abrir(ctx); } }, 'Abrir panel de entrenador'));
+    const soyEquipo = () => EQ.length > 0 && !ctx.demo && h('section.guia', null, h('div', null, h('h2', null, 'Eres parte del equipo de ' + EQ.map((x) => x.nombre).join(', ')), h('p.sub', null, 'En tu panel ves cómo van tus clientes y a quién escribirle hoy')), h('button.b.pri.cta', { onclick: () => { V.cerrar(); abrir(ctx); } }, 'Abrir mi panel de entrenador'));
     async function inicio() {
       cargando(V);
-      let r; try { r = await api('/gym/mio'); } catch (e) { fallo(V, e, inicio); return; }
+      let r; try { r = await api('/gym/mio'); } catch (e) { if (e.sinCuenta) presenta(true); else fallo(V, e, inicio); return; }
       if (ctx.alEstado) ctx.alEstado(r.miembro); EQ = r.equipo || [];
+      if (ctx.demo) EQ = [];
       if (r.miembro) { dentro(r.miembro); return; }
       if (codigo) { ver(codigo); return; }
-      const inp = h('input.campo', { placeholder: 'Código de 6 letras y números', 'aria-label': 'Código del gimnasio', autocapitalize: 'characters', autocomplete: 'off', style: 'letter-spacing:.12em', oninput: () => { inp.value = limpio(inp.value); } }), er = h('p.err', { role: 'alert' });
-      V.pinta(soyEquipo(), h('section', { style: 'display:grid;gap:12px;max-width:460px' }, h('p.frase', null, 'Une tu cuenta a tu gimnasio para que tu entrenador siga tu progreso.'), inp, h('button.b.pri', { onclick: () => (inp.value.length === 6 ? ver(inp.value, er) : (er.textContent = 'El código tiene 6 letras y números. Pídelo en tu gimnasio.')) }, 'Continuar'), er));
+      presenta(false);
+    }
+    function presenta(sinCuenta) { // la primera pantalla: qué es, para qué sirve y cómo se entra
+      const inp = h('input.campo', { placeholder: 'Ej.: LQDE24', 'aria-label': 'Código de tu gimnasio', autocapitalize: 'characters', autocomplete: 'off', style: 'letter-spacing:.12em;text-align:center;font-size:1.15rem', oninput: () => { inp.value = limpio(inp.value); } }), er = h('p.err', { role: 'alert' });
+      const sigue = () => (inp.value.length === 6 ? ver(inp.value, er) : (er.textContent = 'El código tiene 6 letras y números. Pídelo en tu gimnasio.'));
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') sigue(); });
+      const equipo = soyEquipo(), entra = sinCuenta
+        ? h('section.estrecho', null, h('p.sub', { style: 'font-size:.92rem' }, 'Primero crea tu cuenta gratis: un nombre y un @usuario. Así tu entrenador sabe quién eres.' + (codigo ? ' Tu código ' + limpio(codigo) + ' queda guardado: vuelve aquí al terminar.' : '')), h('button.b.pri.cta', { onclick: () => { V.cerrar(); ctx.irPerfil(); } }, 'Crear mi cuenta'), h('p.sub', null, '¿Ya usas Lode en este teléfono? Abre la app desde su icono y entra a «Mi gimnasio» ahí.'))
+        : h('section.estrecho', null, h('h2', null, equipo ? '¿También entrenas en un gimnasio? Escribe su código' : 'Escribe el código de tu gimnasio'), inp, er, h('button.b.pri.cta', { onclick: sigue }, 'Continuar'), ctx.demo && h('button.enl', { onclick: () => { inp.value = DEMO ? DEMO.gym.codigo : 'LQDE24'; sigue(); } }, 'Usar el código del ejemplo'));
+      V.pinta(equipo, h('section.estrecho', null, h('div', null, h('h2.grande', null, 'Deja que tu entrenador vea cómo vas'), h('p', null, 'Verá los entrenos que registras en Lode y te ayudará a mejorar, sin que tengas que contarle.')),
+        pasos([['Pide el código en tu gimnasio', 'Son 6 letras y números. Si tienen un QR, escanéalo con la cámara de tu teléfono.'], ['Escríbelo aquí y acepta', 'Antes de aceptar ves todo lo que se comparte.'], ['Entrena como siempre', 'Al terminar cada entreno, tu entrenador lo ve.']])), entra, h('div', { style: 'display:contents' }, dudas()));
     }
     async function ver(c, er) {
-      let g; try { g = await api('/gym/info?c=' + encodeURIComponent(limpio(c))); } catch (e) { codigo = null; if (er) er.textContent = e.message; else fallo(V, e, inicio); return; }
-      const ch = h('input', { type: 'checkbox', onchange: () => { b.disabled = !ch.checked; } }), b = h('button.b.pri', { disabled: true, onclick: async () => { b.disabled = true; try { await api('/gym/unirse', { codigo: limpio(c), acepta: true }); if (ctx.alUnir) await ctx.alUnir(); codigo = null; inicio(); V.aviso('Listo: ya estás en ' + g.nombre); } catch (e) { V.aviso(e.message); b.disabled = false; } } }, 'Unirme y compartir');
-      V.pinta(h('p.frase', null, 'Vas a unirte a ', h('b', null, g.nombre), '. Podrán ver tus entrenos: ', h('b', null, g.equipo.map((x) => x.nombre || '@' + x.usuario).join(', ')), ' y los entrenadores que el gimnasio añada.'), h('div.dos', null, lista()), h('section', { style: 'display:grid;gap:14px;max-width:560px' }, h('p.sub', null, 'El equipo puede guardar apuntes sobre tu entrenamiento, y tú los ves aquí. Puedes salirte cuando quieras desde aquí: tus datos y esos apuntes se borran del gimnasio en ese momento.'), h('label.acepta', null, ch, h('span', null, 'Acepto compartir estos datos con mi gimnasio. Si tengo menos de 18 años, mi madre, padre o tutor está de acuerdo.')), h('div.bots', null, b, h('button.b', { onclick: () => V.cerrar() }, 'Ahora no'))));
+      let g; try { g = await api('/gym/info?c=' + encodeURIComponent(limpio(c))); } catch (e) { if (e.sinCuenta) { presenta(true); return; } codigo = null; if (er) er.textContent = e.message; else fallo(V, e, inicio); return; }
+      const ch = h('input', { type: 'checkbox', onchange: () => { b.disabled = !ch.checked; } }), b = h('button.b.pri.cta', { disabled: true, onclick: async () => { b.disabled = true; try { await api('/gym/unirse', { codigo: limpio(c), acepta: true }); if (ctx.alUnir) await ctx.alUnir(); codigo = null; inicio(); V.aviso('Listo: ya estás en ' + g.nombre); } catch (e) { V.aviso(e.message); b.disabled = false; } } }, 'Unirme');
+      V.pinta(h('div', null, h('h2.grande', null, 'Vas a unirte a ' + g.nombre), h('p', null, 'Verán tus entrenos: ', g.equipo.map((x) => x.nombre || '@' + x.usuario).join(', '), ' y los entrenadores que el gimnasio añada.')), h('div.dos', null, lista()), h('section.estrecho', null, h('p.sub', null, 'El equipo puede guardar apuntes sobre tu entrenamiento, y tú los ves aquí. Puedes salirte cuando quieras: tus datos y esos apuntes se borran del gimnasio en ese momento.'), h('label.acepta', null, ch, h('span', null, 'Acepto compartir estos datos con mi gimnasio. Si tengo menos de 18 años, mi madre, padre o tutor está de acuerdo.')), b, h('button.b', { onclick: () => V.cerrar() }, 'Ahora no')));
     }
     function dentro(m) {
-      V.pinta(soyEquipo(), h('p.frase', null, 'Compartes tus entrenos con ', h('b', null, m.nombre), ' desde el ' + corta(m.desde) + '. ' + (m.ts ? 'Último envío: ' + haceDias(m.ts) + '.' : 'Se envían al terminar cada entreno.')),
-        m.nota && h('section', null, h('h2', null, 'Apuntes del equipo sobre ti'), h('p.sub', null, 'Lo que tu gimnasio anotó sobre tu entrenamiento'), h('p', { style: 'white-space:pre-wrap;margin-top:8px' }, m.nota)), // v276: el usuario ve lo que el equipo anota de él
-        h('div.dos', null, lista()), h('div.bots', null, h('button.b.rojo', { onclick: async () => { if (!await V.confirma('¿Salir de ' + m.nombre + '? Se borra lo que compartiste con el gimnasio. En tu app no pierdes nada.', 'Salir del gimnasio')) return; try { await api('/gym/salir', {}); if (ctx.alSalir) ctx.alSalir(); inicio(); } catch (e) { V.aviso(e.message); } } }, 'Dejar de compartir y salir')));
+      V.pinta(soyEquipo(), h('section.estrecho', null, h('span.est.bien', null, h('i', { 'aria-hidden': 'true' }, '✓'), 'Conectado'), h('div', null, h('h2.grande', null, 'Estás en ' + m.nombre), h('p', null, 'No tienes que hacer nada más: registra tus entrenos en Lode y tu entrenador los ve al terminar.')), h('p.sub', null, 'Desde el ' + corta(m.desde) + '. ' + (m.ts ? 'Último envío: ' + haceDias(m.ts) + '.' : 'Tu próximo entreno será el primero que vea.'))),
+        h('section', null, h('h2', null, 'Apuntes de tu entrenador'), m.nota ? h('div.tarj.texto', null, m.nota) : h('p.sub', null, 'Cuando anote algo sobre tu entrenamiento, lo leerás aquí.')), // v276: el usuario ve lo que el equipo anota de él
+        h('div', { style: 'display:contents' }, plega('¿Qué ve mi entrenador y qué no?', h('div.dos', null, lista()))), h('div.bots', null, h('button.b.rojo', { onclick: async () => { if (!await V.confirma('¿Salir de ' + m.nombre + '? Se borra lo que compartiste con el gimnasio. En tu app no pierdes nada.', 'Salir del gimnasio')) return; try { await api('/gym/salir', {}); if (ctx.alSalir) ctx.alSalir(); inicio(); } catch (e) { V.aviso(e.message); } } }, 'Dejar de compartir y salir')));
     }
     await inicio(); return V;
   }
@@ -499,9 +549,9 @@ details summary { list-style: none; cursor: pointer; padding: 13px 0; min-height
     async function pinta() {
       cargando(V);
       let r; try { r = await ctx.api('/gym/admin/lista', null, true); } catch (e) { fallo(V, e, pinta); return; }
-      const nom = h('input.campo', { placeholder: 'Nombre del gimnasio', 'aria-label': 'Nombre del gimnasio', maxlength: '60' }), usu = h('input.campo', { placeholder: '@usuario del dueño en LODE', 'aria-label': 'Usuario del dueño', autocapitalize: 'none', autocomplete: 'off' });
-      V.pinta(h('section', { style: 'display:grid;gap:10px;max-width:520px' }, h('h2', null, 'Dar de alta un gimnasio'), nom, usu, h('button.b.pri', { onclick: async () => { try { await ctx.api('/gym/admin/crear', { nombre: nom.value, usuario: usu.value }, true); V.aviso('Gimnasio creado'); pinta(); } catch (e) { V.aviso(e.message); } } }, 'Crear'), h('p.sub', null, 'El dueño abre su panel en LODE: Perfil, «Mi gimnasio». Tú no ves los datos de sus usuarios.')),
-        h('section', null, h('h2', null, 'Gimnasios'), r.gimnasios.length ? h('div.lista', null, r.gimnasios.map((g) => h('div.fila-at', { style: 'min-height:62px' }, h('span', null, g.nombre, h('small', { style: 'display:block;color:var(--t2);font-size:.82rem' }, plural(g.usuarios, 'usuario', 'usuarios') + ' · código ' + g.codigo + (g.duenos ? ' · @' + g.duenos.replace(/,/g, ', @') : ''))), h('button.b.chi.rojo', { onclick: async () => { if (!await V.confirma('¿Eliminar ' + g.nombre + '? Se borran su equipo, sus notas y lo que sus usuarios compartieron. No se puede deshacer.', 'Eliminar')) return; try { await ctx.api('/gym/admin/borrar', { g: g.id }, true); pinta(); } catch (e) { V.aviso(e.message); } } }, 'Eliminar')))) : h('p.vacio', null, 'Todavía no hay ninguno.')));
+      const nom = h('input.campo', { placeholder: 'Nombre del gimnasio', 'aria-label': 'Nombre del gimnasio', maxlength: '60' }), usu = h('input.campo', { placeholder: '@usuario del dueño en Lode', 'aria-label': 'Usuario del dueño', autocapitalize: 'none', autocomplete: 'off' });
+      V.pinta(h('section', { style: 'display:grid;gap:10px;max-width:520px' }, h('h2', null, 'Dar de alta un gimnasio'), pasos([['El dueño crea su cuenta en Lode', 'Necesitas su @usuario.'], ['Escribe aquí el nombre y su @usuario', 'Con eso se crea su panel y su código.'], ['Dile que abra Perfil, «Mi gimnasio»', 'Ahí le sale «Abrir mi panel de entrenador» y ya puede invitar.']]), nom, usu, h('button.b.pri', { onclick: async () => { try { await ctx.api('/gym/admin/crear', { nombre: nom.value, usuario: usu.value }, true); V.aviso('Gimnasio creado'); pinta(); } catch (e) { V.aviso(e.message); } } }, 'Crear gimnasio'), h('p.sub', null, 'Tú no ves los entrenos de sus clientes: solo cuántos son.')),
+        h('section', null, h('h2', null, 'Gimnasios'), r.gimnasios.length ? h('div.lista', null, r.gimnasios.map((g) => h('div.fila-at', { style: 'min-height:62px' }, h('span', null, g.nombre, h('small', { style: 'display:block;color:var(--t2);font-size:.82rem' }, plural(g.usuarios, 'cliente', 'clientes') + ' · código ' + g.codigo + (g.duenos ? ' · @' + g.duenos.replace(/,/g, ', @') : ''))), h('button.b.chi.rojo', { onclick: async () => { if (!await V.confirma('¿Eliminar ' + g.nombre + '? Se borran su equipo, sus apuntes y lo que sus clientes compartieron. No se puede deshacer.', 'Eliminar')) return; try { await ctx.api('/gym/admin/borrar', { g: g.id }, true); pinta(); } catch (e) { V.aviso(e.message); } } }, 'Eliminar')))) : h('p.vacio', null, 'Todavía no hay ninguno.')));
     }
     await pinta(); return V;
   }
