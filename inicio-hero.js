@@ -158,7 +158,7 @@
     function entrar() {
       entrada = performance.now() + (reducido ? 0 : 90); // casi con el gesto: cuando la bienvenida termina de subir, el nombre ya se está formando
       if (!W) medir();
-      if (reducido) entrada -= 10000;
+      if (reducido) entrada = 1; // ya formado, sin animación (con «ahora − 10 s» salía negativo si se entraba en los primeros segundos y el nombre no se dibujaba)
       arrancar();
     }
 
@@ -217,7 +217,7 @@
       // ---------- en reposo: la imagen ya formada + franja de luz + solo los puntos que mueve el dedo ----------
       ctx.globalAlpha = 1; ctx.drawImage(formado, caja.x, caja.y, caja.w, caja.h);
       const barrido = ((t * .16) % 3.2) - .3; // franja de luz que cruza las letras
-      if (barrido > -.2 && barrido < 1.2) {
+      if (!reducido && barrido > -.2 && barrido < 1.2) {
         const cx = fx0 + barrido * (fx1 - fx0), an = (fx1 - fx0) / 6;
         const gr = ctx.createLinearGradient(cx - an, 0, cx + an, 0);
         gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, 'rgba(0,0,0,.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
