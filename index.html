@@ -2430,7 +2430,7 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-rango{color:#fff;font-weight:500;letter-spacing:.02em}
 .pl-rango::before,.pl-rango::after{color:var(--brasa);font-weight:300}
 .pl-rango::before{content:'[ '}.pl-rango::after{content:' ]'}
-.pl-creador{font-size:.84rem;color:var(--tx2)}
+.pl-creador{font-size:.84rem;color:var(--tx2)}.pf-creador{margin:2px 0 0;font-size:.8rem;color:var(--tx2);text-align:center}
 /* v284 · Gráficas de Nutrición */
 #vistaNutri{--ng:#1f9d63;--ng-l:'Montserrat Lode',-apple-system,system-ui,sans-serif}#vistaNutri .ng-prot{--ng:#2f8fe8}#vistaNutri .ng-carb{--ng:#c98a12}#vistaNutri .ng-gras{--ng:#e0568a}
 @media (max-width:959px){.nutri-layout>div{display:flex;flex-direction:column}.nutri-layout>div>*{width:100%}.nutri-layout>div>section[aria-labelledby=tituloMetas]{order:2}.nutri-layout>div>.ng-caja{order:1}.nutri-layout>div>details{order:3}}
@@ -3525,6 +3525,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
           </div>
           <h3 class="pf-usuario" id="pfUsuario">@usuario</h3>
           <p class="pf-nombre" id="pfNombre"></p>
+          <p class="pf-creador" id="pfCreador" hidden>Creador de Lode</p>
           <div class="pf-btns">
             <button type="button" id="pfVer">Perfil público</button>
             <button type="button" id="pfEditar">Editar perfil</button>
@@ -12269,6 +12270,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const nom = (usuario.nombre || '').trim();
     $('pfNombre').textContent = nom || 'Agrega tu nombre';
     $('pfNombre').classList.toggle('pf-vacio', !nom);
+    $('pfCreador').hidden = !(pp && pp.usuario === 'alejandro_mendoza'); // v285: también en su pestaña Perfil (aquí CREADOR todavía puede no existir)
   }
   const fmtK = (n) => n >= 1e6 ? fmt.format(Math.round(n / 1e5) / 10) + ' M' : n >= 1000 ? fmt.format(Math.round(n / 100) / 10) + ' K' : fmt0.format(n);
   $('pfVer').addEventListener('click', async () => {
@@ -12387,7 +12389,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v284'; // igual que APP en sw.js
+  const VERSION_APP = 'v285'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
