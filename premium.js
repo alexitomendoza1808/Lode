@@ -77,6 +77,7 @@
     nodosTema.splice(0).forEach(([n, at, v]) => n.setAttribute(at, v));
     if (filtro) { filtro.remove(); filtro = null; }
     temaPuesto = t.id; document.documentElement.dataset.temaPremium = t.id;
+    if (api && api.sala3d) api.sala3d();
     if (!t.id) { if (api && api.fondo) api.fondo(null); return; }
     const A = aHsl(...aRgb(t.a)), B = aHsl(...aRgb(t.b)); // [tono, cuánto se conserva de saturación, cuánto de luz]
     const luz = (h) => (h > 30 && h < 185 ? .86 : h > 240 && h < 300 ? 1.04 : .96); // amarillos y verdes brillan más: se bajan para que el texto blanco encima se lea
@@ -92,6 +93,33 @@
       '#liqVideo,#pieVideo,[data-lx-hero] canvas,.inicio-pie video{filter:grayscale(1) sepia(1) ' + (gris ? 'saturate(.35)' : 'saturate(' + (A[1] > .6 ? 4.2 : 2.6) + ') hue-rotate(' + Math.round(A[0] - 40) + 'deg)') + '}'; // tienen varios colores a la vez: se pasan a uno solo
     document.head.append(filtro);
     if (api && api.fondo) api.fondo([aRgb(t.a), aRgb(t.a).map((v) => Math.min(255, v + 26)), aRgb(t.b)]);
+  }
+
+  /* ==================== EL GIMNASIO 3D DEL ENTRENO EN VIVO ====================
+     El motor 3D no sabe nada de los temas: aquí se tiñen sus luces, paredes y piso desde fuera (motor._dbg.escena). Se guarda el color de fábrica
+     de cada pieza para volver a él. El avatar, los músculos y los discos no se tocan. */
+  const lin = (c) => c.map((v) => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }), DEFABRICA = new WeakMap(), PUESTO = new WeakMap();
+  const casi = (r, g, b, t) => Math.abs(r - t[0]) < .004 && Math.abs(g - t[1]) < .004 && Math.abs(b - t[2]) < .004;
+  const PIEZAS = [ // color de fábrica → qué hace con el color del tema (a: su tono a plena luz)
+    [[.10, .28, 1], (a) => a.map((v) => Math.max(v, .02))], [[.035, .085, .30], (a) => a.map((v) => v * .3)], [[.75, .86, 1], (a) => a.map((v) => .62 + v * .38)],
+    [[.036, .039, .052], (a) => a.map((v) => .026 + v * .034)], [[.024, .026, .035], (a) => a.map((v) => .018 + v * .02)]];
+  const PLANOS = [[[.07, .16, .46], (a) => a.map((v) => v * .46)], [[.044, .047, .066], (a) => a.map((v) => .036 + v * .024)], [[.059, .066, .096], (a) => a.map((v) => .05 + v * .036)]];
+  function sala(motor) { // devuelve true cuando ya no queda nada por teñir en ese motor
+    const esc = motor && motor._dbg && motor._dbg.escena; if (!esc) return true;
+    const t = TEMAS.find((x) => x.id === temaPuesto) || TEMAS[0]; if (PUESTO.get(motor) === t.id) return true;
+    const c = lin(aRgb(t.a)), mx = Math.max(...c, .001), a = c.map((v) => v / mx), nuevo = !!t.id; let hay = false;
+    esc.traverse((o) => {
+      const g = o.geometry, m = o.material; if (!g || !m) return;
+      if (m.uniforms && m.uniforms.uNie && m.uniforms.uDis && g.attributes.aMat && g.attributes.color) { // las piezas de la sala: el color va en cada vértice
+        hay = true; const at = g.attributes.color, base = DEFABRICA.get(g) || at.array.slice(); DEFABRICA.set(g, base); const s = at.array; s.set(base);
+        if (nuevo) { const pon = PIEZAS.map(([de, f]) => [de, f(a)]); for (let i = 0; i < s.length; i += 3) for (const [de, n] of pon) if (casi(base[i], base[i + 1], base[i + 2], de)) { s[i] = n[0]; s[i + 1] = n[1]; s[i + 2] = n[2]; break; } }
+        at.needsUpdate = true; return;
+      }
+      if (!m.isMeshBasicMaterial || !m.color) return;
+      const f = DEFABRICA.get(m) || [m.color.r, m.color.g, m.color.b], p = m.map && m.vertexColors ? [null, (q) => q.map((v) => .78 + v * .5)] : PLANOS.find(([de]) => casi(f[0], f[1], f[2], de)); if (!p) return;
+      DEFABRICA.set(m, f); const n = nuevo ? p[1](a) : f; m.color.setRGB(n[0], n[1], n[2]);
+    });
+    if (hay) PUESTO.set(motor, t.id); return hay;
   }
 
   /* ==================== FONDOS ANIMADOS DEL PERFIL ==================== */
@@ -466,5 +494,5 @@ input[type=text]{width:100%;min-height:48px;padding:0 14px;border:1px solid var(
   /* Ajuste automático del lunes: devuelve las rutinas nuevas que cambian */
   const ajustarTodo = (api) => api.rutinas.filter((rt) => !api.ajustadas().has(rt.id)).map((rt) => C.ajustarRutina(api, rt, api.ahora())).filter((r) => r.cambios.length);
 
-  window.LODE_PREMIUM = { abrir, ponerTema, ponerFondo, sello, ajustarTodo, TEMAS, FONDOS };
+  window.LODE_PREMIUM = { abrir, ponerTema, sala, ponerFondo, sello, ajustarTodo, TEMAS, FONDOS };
 })();

@@ -2430,7 +2430,7 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-rango{color:#fff;font-weight:500;letter-spacing:.02em}
 .pl-rango::before,.pl-rango::after{color:var(--brasa);font-weight:300}
 .pl-rango::before{content:'[ '}.pl-rango::after{content:' ]'}
-.pl-creador{font-size:.84rem;color:var(--tx2)}
+.pl-creador{font-size:.84rem;color:var(--tx2)}#vistaPerfil #pfCreador{margin:5px 0 0!important;font-size:.78rem!important;line-height:1.3;color:rgba(255,255,255,.52)!important;text-align:center}
 .prem-ent[hidden]{display:none!important}.prem-fila{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.prem-fila .btn-sec{flex:1 1 150px;margin:0}
 /* v284 · Gráficas de Nutrición */
 #vistaNutri{--ng:#1f9d63;--ng-l:'Montserrat Lode',-apple-system,system-ui,sans-serif}#vistaNutri .ng-prot{--ng:#2f8fe8}#vistaNutri .ng-carb{--ng:#c98a12}#vistaNutri .ng-gras{--ng:#e0568a}
@@ -3528,6 +3528,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
           </div>
           <h3 class="pf-usuario" id="pfUsuario">@usuario</h3>
           <p class="pf-nombre" id="pfNombre"></p>
+          <p class="pf-creador" id="pfCreador" hidden>Creador de Lode</p>
           <div class="pf-btns">
             <button type="button" id="pfVer">Perfil público</button>
             <button type="button" id="pfEditar">Editar perfil</button>
@@ -8665,7 +8666,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const avatar = archivoAvatar3d(), mo = m.crearMotor($('e3dEscenario'), Object.assign(opciones3d(alPerder3d), { alAvatar: (si) => { alListo(si); if (motor3d) esferas3d(motor3d); } }));
     if (!mo) return;
     mo.pausar(true);
-    premotor3d = { motor: mo, avatar };
+    premotor3d = { motor: mo, avatar }; premiumSala();
     const sigue = () => premotor3d && premotor3d.motor === mo; // no se lo llevó el entreno ni se soltó
     if (!await conAvatar) { if (sigue()) soltarPremotor3d(); return; }
     esferas3d(mo);
@@ -8835,7 +8836,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       motor3d.pausar(false);
       actualizarSvgVivo();
       $('e3dEscenario').classList.add('listo');
-      motor3d.listo = true;
+      motor3d.listo = true; premiumSala();
     }).catch(() => { fallo3d = true; respaldo3d(true); });
   }
   function respaldo3d(sinWebgl) {
@@ -12282,6 +12283,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const nom = (usuario.nombre || '').trim();
     $('pfNombre').textContent = nom || 'Agrega tu nombre';
     $('pfNombre').classList.toggle('pf-vacio', !nom);
+    premiumSello();
+    $('pfCreador').hidden = !(pp && pp.usuario === 'alejandro_mendoza'); // v285: también en su pestaña Perfil (aquí CREADOR todavía puede no existir)
+  }
+  function premiumSello() { // el disco de Premium, también junto a tu @usuario en tu Perfil
+    setTimeout(() => { if (!pp || !premPref().sello || !tienePremium()) return; cargarPremium().then((L) => { const u = $('pfUsuario'); if (!u.querySelector('.prem-sello')) u.append(L.sello()); }).catch(() => {}); }, 0);
   }
   const fmtK = (n) => n >= 1e6 ? fmt.format(Math.round(n / 1e5) / 10) + ' M' : n >= 1000 ? fmt.format(Math.round(n / 100) / 10) + ' K' : fmt0.format(n);
   $('pfVer').addEventListener('click', async () => {
@@ -12400,7 +12406,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v284'; // igual que APP en sw.js
+  const VERSION_APP = 'v285'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
@@ -12638,7 +12644,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       sugerir: (eq, u, n) => sugerirSiguiente(eq, u, ajustes.objetivo, n), unidad: unidadDe, enUnidad: (n, kg) => aUnidad(kg, unidadDe(n)), kilos: (n, kg) => fmt.format(aUnidad(kg, unidadDe(n))) + ' ' + unidadDe(n), textoItem: resumenItem,
       creador: esCreador(), tiene: tienePremium, estado: () => (pp && premEst.usuario === pp.usuario ? premEst : {}), refrescar: premiumRefrescar, probando: () => premiumProbando() || premiumPagado(),
       probar: (v) => { if (!esCreador()) return; premEst.probar = v ? 1 : 0; escribir(K_PREM, premEst); },
-      pref: premPref, guardar: (x) => { ajustes.premium = Object.assign({}, premPref(), x); guardarAjustes(); if (pp && ('fondo' in x || 'sello' in x)) { clearTimeout(premSubir); premSubir = setTimeout(() => sincronizarPerfil(true), 2500); } },
+      pref: premPref, guardar: (x) => { ajustes.premium = Object.assign({}, premPref(), x); guardarAjustes(); if ('sello' in x) pintarCifras(); if (pp && ('fondo' in x || 'sello' in x)) { clearTimeout(premSubir); premSubir = setTimeout(() => sincronizarPerfil(true), 2500); } },
       pagar: async (plan) => { conPerfil(); usoEv('premium_pagar'); await irStripe('/premium/pagar', { plan }); }, administrar: async () => { conPerfil(); await irStripe('/premium/administrar', {}); },
       ia: async (body) => { conPerfil(); usoEv('coach_ia'); return apiPerfil('/premium/ia', { codigo: pp.codigo, body, espera: 60000 }); },
       aviso, entrenando: () => !!vivo, irNutricion: () => mostrarTab('nutri'),
@@ -12651,8 +12657,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         x.antes.forEach((a, i) => { const v = limpiarRutina(a), k = v ? rutinas.findIndex((q) => q.id === v.id) : -1; if (k >= 0 && JSON.stringify(rutinas[k]) === x.puestas[i]) { rutinas[k] = v; n++; delete aj[v.id]; } });
         escribir(K_PREM_ANTES, {}); if (n) { ajustes.premium = Object.assign({}, premPref(), { aj }); guardarAjustes(); guardarRutinas(); renderRutinas(); } return n;
       },
-      fondo: (c) => { if (window.LODE_FONDO && LODE_FONDO.colores) LODE_FONDO.colores(c); }
+      sala3d: premiumSala, fondo: (c) => { if (window.LODE_FONDO && LODE_FONDO.colores) LODE_FONDO.colores(c); }
     };
+  }
+  let premSalaT = 0;
+  function premiumSala() { // el tema de Premium también en el gimnasio 3D: la sala llega un poco después que el motor, por eso se insiste unos segundos
+    clearInterval(premSalaT); if (!window.LODE_PREMIUM || !window.LODE_PREMIUM.sala) return; let n = 0;
+    const va = () => { const l = [motor3d, premotor3d && premotor3d.motor].filter(Boolean); let ya = true; l.forEach((m) => { try { if (!window.LODE_PREMIUM.sala(m)) ya = false; } catch (e) { /* se queda con sus colores */ } }); if (ya || ++n > 60) clearInterval(premSalaT); };
+    premSalaT = setInterval(va, 400); va();
   }
   function premiumAplicar(nuevas) {
     if (vivo) return 0; const antes = [], ids = [];
