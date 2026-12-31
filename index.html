@@ -53,7 +53,7 @@
   }
   /* Efectos sintetizados (sin archivos): cristal, aire y un grave cálido, con una reverb corta de sala.
      Todo pasa por un compresor suave, así que nunca suena fuerte ni «clipea». */
-  // v285: la sala (reverb) y el ruido son ~300 000 muestras. Se calculan antes, a ratos, mientras se ve la bienvenida; hacerlo con el primer
+  // v284: la sala (reverb) y el ruido son ~300 000 muestras. Se calculan antes, a ratos, mientras se ve la bienvenida; hacerlo con el primer
   // sonido congelaba la entrada a Inicio. Si aún no están (o el teléfono usa otra frecuencia), se calculan al momento, como antes.
   var LISTAS = {};
   function muestras(sr) {
@@ -2431,7 +2431,7 @@ button.pl-cifra{cursor:pointer}button.pl-cifra:active{opacity:.6}
 .pl-rango::before,.pl-rango::after{color:var(--brasa);font-weight:300}
 .pl-rango::before{content:'[ '}.pl-rango::after{content:' ]'}
 .pl-creador{font-size:.84rem;color:var(--tx2)}
-/* v285 · Gráficas de Nutrición */
+/* v284 · Gráficas de Nutrición */
 #vistaNutri{--ng:#1f9d63;--ng-l:'Montserrat Lode',-apple-system,system-ui,sans-serif}#vistaNutri .ng-prot{--ng:#2f8fe8}#vistaNutri .ng-carb{--ng:#c98a12}#vistaNutri .ng-gras{--ng:#e0568a}
 @media (max-width:959px){.nutri-layout>div{display:flex;flex-direction:column}.nutri-layout>div>*{width:100%}.nutri-layout>div>section[aria-labelledby=tituloMetas]{order:2}.nutri-layout>div>.ng-caja{order:1}.nutri-layout>div>details{order:3}}
 .ng-hoy{display:grid;gap:22px;margin-top:10px}.ng-plato{position:relative;width:min(250px,72vw);margin:0 auto}.ng-plato svg{display:block;width:100%;transform:rotate(-90deg)}
@@ -2996,7 +2996,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     document.addEventListener('click', bloquear, true);
     setTimeout(function () { document.removeEventListener('click', bloquear, true); }, 750);
     bv.classList.add('saliendo'); bv.classList.remove('arrastrando');
-    if (adn && adn.pausar) adn.pausar(); // v285: la hélice se queda quieta mientras sube: todo el teléfono para lo que está entrando
+    if (adn && adn.pausar) adn.pausar(); // v284: la hélice se queda quieta mientras sube: todo el teléfono para lo que está entrando
     if (window.LODE_SONIDO) LODE_SONIDO.efecto('entrada');
     try { window.dispatchEvent(new Event('lode-entrando')); } catch (e) { /* nada */ }
     H = window.innerHeight || 800;
@@ -5573,7 +5573,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     }
     const top = el('div', null, 'metas-top');
     top.append(el('span', fmt0.format(metas.kcal), 'meta-big'), el('span', 'kcal al día', 'meta-unidad'));
-    const tres = el('div', null, 'ng-tres'); // v285: aquí solo la meta; lo comido va en el plato de «Hoy has comido»
+    const tres = el('div', null, 'ng-tres'); // v284: aquí solo la meta; lo comido va en el plato de «Hoy has comido»
     [['Proteína', metas.prot, 4, 'prot'], ['Carbos', metas.carb, 4, 'carb'], ['Grasas', metas.gras, 9, 'gras']].forEach(([n, g, f, cl]) => { const x = el('div', null, 'ng-' + cl); x.append(el('span', n), el('b', fmt0.format(g) + ' g'), el('small', Math.round((g * f / metas.kcal) * 100) + ' %')); tres.append(x); });
     c.append(top, tres, el('p', 'Tu cuerpo gasta unas ' + fmt0.format(metas.tdee) + ' kcal al día con tu actividad (' + fmt0.format(metas.bmr) + ' en reposo).', 'metas-sub'));
     if (metas.aviso) c.append(el('p', metas.aviso, 'estado'));
@@ -5606,7 +5606,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
     pintarListaComidas();
   }
 
-  /* v285 · Gráficas de Nutrición (pedido de Alejandro, 31 dic 2026). «platoHoy»: el borde del plato es tu meta de calorías y cada comida ocupa su parte.
+  /* v284 · Gráficas de Nutrición (pedido de Alejandro, 31 dic 2026). «platoHoy»: el borde del plato es tu meta de calorías y cada comida ocupa su parte.
      «pintarDiasNutri»: tus últimos 7 o 30 días contra tu meta. Los días sin anotar salen vacíos, nunca como cero, y hoy no entra en el promedio. */
   const svgN = (t, at) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); Object.keys(at).forEach((k) => e.setAttribute(k, at[k])); return e; };
   function platoHoy(lista, total, meta) {
@@ -9387,8 +9387,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (hechos.length && pp && pp.multi) setTimeout(() => ctaPronto(1500), 0); // v282: el entreno recién hecho se respalda ya, aunque se cierre desde el resumen
   }
 
-  /* ---------- Tarjetas para compartir (31 dic 2026, compartir.js) · Con COMPARTIR_PARA_TODOS = false solo las ve el creador. Es gratis, no es premium. ---------- */
-  const COMPARTIR_PARA_TODOS = false;
+  /* ---------- Tarjetas para compartir (31 dic 2026, compartir.js) · Para todos desde la v284; con COMPARTIR_PARA_TODOS = false solo las ve el creador. Es gratis, no es premium. ---------- */
+  const COMPARTIR_PARA_TODOS = true;
   const compartirVisible = () => COMPARTIR_PARA_TODOS || esCreador();
   let compCarga = null;
   function cargarCompartir() {
@@ -11628,7 +11628,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const heroSec = document.querySelector('.inicio-hero');
   const heroLx = window.LODE_HERO ? LODE_HERO.crear($('heroLx')) : null;
   let heroListo = !document.getElementById('bienvenida');
-  // v285: mientras se ve la bienvenida se mide y se hornea el nombre; al entrar solo falta moverlo (antes ese trabajo caía justo en la entrada)
+  // v284: mientras se ve la bienvenida se mide y se hornea el nombre; al entrar solo falta moverlo (antes ese trabajo caía justo en la entrada)
   if (!heroListo) setTimeout(() => { if (!heroListo) ajustarHero(); }, 700);
   if (heroListo) { heroSec.classList.add('visible', 'botones'); requestAnimationFrame(() => { ajustarHero(); if (heroLx) heroLx.entrar(); }); }
   window.addEventListener('lode-entrando', () => {
@@ -15777,7 +15777,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const recargar = () => { if (recargada) return; recargada = true; location.reload(); };
       // v277: tampoco se recarga mientras la persona escribe o tiene algo abierto sin guardar (rutina, comida, perfil, hojas):
       // se ofrece «Actualizar» y, si no lo toca, la versión nueva entra al salir de la app con todo guardado.
-      const ABIERTOS = ['panelRutina', 'revisionComida', 'editarPerfil', 'hoja', 'hojaCrear', 'hojaRut', 'dialogoRep', 'admCat', 'teclado', 'pesoVivo', 'ingreso'];
+      const ABIERTOS = ['panelRutina', 'revisionComida', 'editarPerfil', 'hoja', 'hojaCrear', 'hojaRut', 'dialogoRep', 'admCat', 'teclado', 'pesoVivo', 'ingreso', 'lodeCompartir'];
       const ocupado = () => {
         const a = document.activeElement;
         if (a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
