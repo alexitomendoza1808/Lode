@@ -115,7 +115,10 @@ label{display:block;font-size:.92rem;margin:6px 0 8px;color:#c9ccd8}textarea{dis
     const va = (callado) => { if (!H.viva()) return; let r; try { r = leer(ta.value); } catch (e) { mal.textContent = callado || !ta.value.trim() ? '' : e.message; return; } ver(api, r); };
     ta.addEventListener('input', (e) => va(e.inputType !== 'insertFromPaste')); // sin «change»: salta al quitar la hoja y abriría otra encima
     const bVer = boton('Ver la rutina', () => { if (!ta.value.trim()) mal.textContent = 'Primero pega el link.'; else va(); }, 'dos');
-    if (navigator.clipboard && navigator.clipboard.readText) H.pie.append(boton('Pegar', async () => { try { ta.value = await navigator.clipboard.readText(); va(); } catch (e) { mal.textContent = 'El teléfono no dejó leer lo copiado. Mantén pulsado el recuadro y elige Pegar.'; ta.focus(); } })); else bVer.classList.remove('dos');
+    if (navigator.clipboard && navigator.clipboard.readText) H.pie.append(boton('Pegar y agregar', async () => { // un solo toque: ya vio la rutina en el link
+      try { ta.value = await navigator.clipboard.readText(); } catch (e) { mal.textContent = 'El teléfono no dejó leer lo copiado. Mantén pulsado el recuadro y elige Pegar.'; ta.focus(); return; }
+      if (!H.viva()) return; let r; try { r = leer(ta.value); } catch (e) { mal.textContent = ta.value.trim() ? e.message : 'No hay nada copiado. Copia el link y vuelve a intentarlo.'; return; }
+      if (api.yaTiene(r)) { ver(api, r); return; } try { api.agregar(r); H.cierra(); } catch (e) { mal.textContent = e.message; } })); else bVer.classList.remove('dos');
     H.pie.append(bVer);
   }
   function aMano(url) { // sin menú de compartir ni permiso para copiar

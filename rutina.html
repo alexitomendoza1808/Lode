@@ -87,7 +87,7 @@
     // En iPhone, Safari y la app instalada guardan sus datos por separado: agregarla desde aquí no llegaría a la app. Se copia el link y se pega allá.
     if (!iOS && !enApp) { location.href = './#rutina=' + r.codigo; return; }
     var ok = await copiar();
-    pasos(ok ? 'Link copiado. Ahora pégalo en Lode' : 'Copia este link y pégalo en Lode', (ok ? [] : ['Mantén pulsado el texto de abajo y cópialo.']).concat(['Abre *Lode* desde tu pantalla de inicio.', 'En la pestaña de entrenar, debajo de tus rutinas, toca *Agregar con un link*.', 'Toca *Pegar* y confirma.']), ok);
+    pasos(ok ? 'Link copiado. Ahora pégalo en Lode' : 'Copia este link y pégalo en Lode', (ok ? [] : ['Mantén pulsado el texto de abajo y cópialo.']).concat(['Abre *Lode* desde tu pantalla de inicio.', 'En la pestaña de entrenar, debajo de tus rutinas, toca *Agregar con un link*.', 'Toca *Pegar y agregar*. Listo.']), ok);
   });
   $('instalar').addEventListener('click', async function (e) {
     if (!iOS && !enApp) return; // en Android y computadora basta con volver a abrir este link

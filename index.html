@@ -2950,7 +2950,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
 .mud-tarj strong{display:block;font:600 1.02rem/1.25 -apple-system,system-ui,sans-serif;letter-spacing:-.01em;color:#fff}
 .mud-tarj small{display:block;margin-top:3px;font:400 .86rem/1.35 -apple-system,system-ui,sans-serif;color:rgba(235,238,250,.74)}
 .mud-tarj svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
-@media (max-width: 640px) { .rutina .rut-acc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .rutina .rut-acc > button { width: 100%; margin: 0; } } /* v286: cuatro botones, dos por fila */
+@media (max-width: 640px) { .rutina .rut-acc { flex-wrap: nowrap; gap: 6px; } body #vistaEntrenar .rutina .rut-acc > button.btn-sec, body #vistaEntrenar .rutina .rut-acc > button.btn-borrar { flex: 1 1 auto; min-width: 0; margin: 0; padding-left: 4px !important; padding-right: 4px !important; font-size: clamp(.74rem, 3.6vw, .88rem) !important; white-space: nowrap; } } /* v286: los cuatro botones, chicos y en una sola fila */
 </style>
 </head>
 <body>
