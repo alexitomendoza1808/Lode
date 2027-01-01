@@ -74,6 +74,26 @@ const casos = [];
 const prueba = (n, f) => casos.push([n, f]);
 function asert(cond, msg) { if (!cond) throw new Error(msg || 'falló'); }
 
+prueba('v289: ejercicio nuevo avisa al creador una sola vez y suma las demás', async () => {
+  reset(); await ponerCreador();
+  const sub = await webcrypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), b64 = (u) => Buffer.from(u).toString('base64url');
+  DB._db.prepare('INSERT INTO perfil_push (endpoint, usuario, p256dh, auth, ts) VALUES (?, ?, ?, ?, ?)').run('https://web.push.apple.com/x', 'alejandro_mendoza', b64(new Uint8Array(await webcrypto.subtle.exportKey('raw', sub.publicKey))), b64(webcrypto.getRandomValues(new Uint8Array(16))), Date.now());
+  const par = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']); env.VAPID_PRIVADA = JSON.stringify(await webcrypto.subtle.exportKey('jwk', par.privateKey));
+  let envios = 0; const f0 = globalThis.fetch; globalThis.fetch = async () => { envios++; return { status: 201 }; };
+  try {
+    const r1 = await pedir('POST', '/ejercicio/nuevo', { cuerpo: { n: 'Remo en máquina Hammer', e: 'maquina', p: 'dorsal' } });
+    asert(r1.status === 200 && r1.json.ok, 'acepta');
+    const r2 = await pedir('POST', '/ejercicio/nuevo', { cuerpo: { n: 'remo en maquina hammer', e: 'maquina', p: 'dorsal' } });
+    asert(r2.status === 200, 'segunda vez');
+    const fila = DB._db.prepare('SELECT * FROM ejercicios_nuevos').all();
+    asert(fila.length === 1 && fila[0].veces === 2, 'una fila con 2 veces: ' + JSON.stringify(fila));
+    asert(envios === 1, 'un solo aviso, fueron ' + envios);
+    const r3 = await pedir('POST', '/ejercicio/nuevo', { cuerpo: { n: 'x' } });
+    asert(r3.status === 400, 'nombre corto rechazado');
+    const r4 = await pedir('POST', '/ejercicio/nuevo', { cuerpo: { n: 'Curl raro', e: "'; DROP TABLE perfiles; --", p: 'biceps' } });
+    asert(r4.status === 200 && DB._db.prepare("SELECT equipo FROM ejercicios_nuevos WHERE clave = 'curl raro'").get().equipo === 'otro', 'equipo validado');
+  } finally { globalThis.fetch = f0; }
+});
 prueba('crear perfil válido devuelve código', async () => {
   reset(); const c = await crear('juan.perez'); asert(c && c.replace(/-/g, '').length === 20, 'código de 20');
 });

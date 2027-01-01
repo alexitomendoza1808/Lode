@@ -9709,8 +9709,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       nombreGrupo: (k) => (grupoLegado(k) === 'cuadriceps' ? 'Pierna' : NOMBRE_GRUPO[grupoLegado(k)] || MUSCULOS[k]),
       grupos: (rs) => { const t = {}; rs.forEach((r) => { const m = musculosDe(r); if (m) { const g = grupoLegado(m.p); t[g] = (t[g] || 0) + seriesDe(r).length; } }); return Object.keys(t).sort((a, b) => t[b] - t[a]).map((g) => (g === 'cuadriceps' ? 'Pierna' : NOMBRE_GRUPO[g] || g)); },
       colores: () => { const t = pp && temaValido(pp.tema) ? pp.tema : { a: '#1d4dff', b: '#e3152b' }, n = (x) => colorLegible(x, 2.6).split(',').map(Number); return { a: n(colorMapaElegido() || t.a), b: n(t.b) }; },
-      sexo: avatar3d, visorMapa: visorMapa3d, mapa2d: (cv, pesos, color) => mapa2d(cv, avatar3d(), pesos, color), // v289: sin WebGL, el mapa en 2D ya encendido archivoMapa: () => './assets/3d/mapa_' + avatar3d() + '.bin?v=' + VERSION_MAPA, modulo3d: cargarModulo3d, estudio: () => estudioMontado, archivoAvatar: archivoAvatar3d,
-      escena: (r) => { const g = reg3dDe(r.nombre, r.equipo); if (!g || g.vitrina != null) return null; // v289: sin animación ajena para un ejercicio propio const u = r.u === 'lb' || unidadDe(r.nombre) === 'lb' ? 'lb' : 'kg'; return { discos: ajustes3d().estilo, ejercicio: { clip: g.clip, focos: (g.focos || []).map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: g.tempo, camaras: g.camaras }, carga: calcularCarga(g.carga === 'discos' ? 'smith' : g.otroEq || r.equipo, aUnidad(r.peso, u, u === 'lb'), u, g.una || false) }; }
+      sexo: avatar3d, visorMapa: visorMapa3d, mapa2d: (cv, pesos, color) => mapa2d(cv, avatar3d(), pesos, color) /* v289: sin WebGL, el mapa en 2D ya encendido */, archivoMapa: () => './assets/3d/mapa_' + avatar3d() + '.bin?v=' + VERSION_MAPA, modulo3d: cargarModulo3d, estudio: () => estudioMontado, archivoAvatar: archivoAvatar3d,
+      escena: (r) => { const g = reg3dDe(r.nombre, r.equipo); if (!g || g.vitrina != null) return null; /* v289: sin animación ajena para un ejercicio propio */ const u = r.u === 'lb' || unidadDe(r.nombre) === 'lb' ? 'lb' : 'kg'; return { discos: ajustes3d().estilo, ejercicio: { clip: g.clip, focos: (g.focos || []).map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: g.tempo, camaras: g.camaras }, carga: calcularCarga(g.carga === 'discos' ? 'smith' : g.otroEq || r.equipo, aUnidad(r.peso, u, u === 'lb'), u, g.una || false) }; }
     };
   }
   async function abrirCompartir(cual, x) { let L; try { L = await cargarCompartir(); } catch (e) { aviso(e.message); return; } usoEv('compartir_' + cual); L[cual](compartirApi(), x); }
@@ -12795,7 +12795,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v288'; // igual que APP en sw.js
+  const VERSION_APP = 'v289'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {
