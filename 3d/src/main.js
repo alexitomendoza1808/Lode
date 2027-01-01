@@ -415,7 +415,7 @@ export function crearMotor(cont, op = {}) {
 
   /* ---------- cámara cinematográfica ---------- */
   const cam = { az: 90, el: 10, dist: 3.5, obj: V(0, 1, 0) };
-  let tomas = [], iToma = 0, desde = null, tToma = 0;
+  let tomas = [], iToma = 0, desde = null, tToma = 0, tVitrina = 0;
   const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
   // v254 · peso tocando el equipo (pesos.js): mientras está abierto, la cámara sigue su toma en lugar de la vista elegida
   const pesos = crearPesos({ escena, camara, mats, cam, act: () => act, cuerpo: () => cuerpo, tam: () => [W, H], libre: () => ({ fh: altoLibre() / H, asp: aspectoLibre() }) });
@@ -437,6 +437,7 @@ export function crearMotor(cont, op = {}) {
     const az0 = desde ? desde.az : tm.az;
     let dAz = ((tm.az - az0 + 540) % 360) - 180;
     cam.az = az0 + dAz * k;
+    if (!tp && !reducido && act && act.cfg && act.cfg.vitrina != null) { tVitrina += dt; cam.az += 24 * Math.sin(tVitrina * 0.32) * Math.min(1, tVitrina / 2); } // v289: vitrina: la cámara va y viene despacio alrededor del aparato
     cam.el = (desde ? desde.el : tm.el) + (tm.el - (desde ? desde.el : tm.el)) * k;
     cam.dist = (desde ? desde.dist : tm.dist) + (tm.dist - (desde ? desde.dist : tm.dist)) * k;
     const objT = tm.obj.isVector3 ? tm.obj : V(...tm.obj);
@@ -561,7 +562,8 @@ export function crearMotor(cont, op = {}) {
     renderer.info.reset();
     composer.render(dt);
     msCPU += (performance.now() - c0 - msCPU) * 0.05;
-    if (pendientes.length && act && !viaje && act.accion.time > (act.T.con + act.T.arriba) * 0.5 + 0.3) { // tras unos cuadros: pose y equipo ya colocados
+    if (act && act.cfg.vitrina != null) act.cuadrosV = (act.cuadrosV || 0) + 1; // v289: la vitrina está quieta: se cuentan cuadros, no tiempo
+    if (pendientes.length && act && !viaje && (act.cfg.vitrina != null ? act.cuadrosV > 6 : act.accion.time > (act.T.con + act.T.arriba) * 0.5 + 0.3)) { // tras unos cuadros: pose y equipo ya colocados
       const v = pendientes.shift();
       try { v.img = fotoVista(v); const b = pista.children[vistas.indexOf(v)]; if (b) b.firstChild.src = v.img; } catch (e) { /* sin foto: el resto sigue */ }
     }
@@ -693,6 +695,7 @@ export function crearMotor(cont, op = {}) {
       if (activos.has(id)) uPiel.uCol.value[id].lerp(ROJO, Math.min(1, dt * 0.9));
     }
     colocar(act, p, dt);
+    if (act.cfg.vitrina != null) sombrasPies.forEach((x) => { x.visible = false; }); // v289: sin cuerpo, sin sombra de pies (la del aparato se queda)
     // líneas neón: suben en la concéntrica y se apagan al terminar la repetición
     const alfa = (f.etapa === 0 ? Math.min(1, f.k * 1.6) : f.etapa === 1 ? 1 : f.etapa === 2 ? Math.max(0, 1 - f.k * 1.4) : 0) * (pesos.activo ? Math.min(1, pesos.vel) : 1);
     cuerpo.H.Spine1.getWorldPosition(centro);
@@ -928,6 +931,22 @@ export function crearMotor(cont, op = {}) {
     return out;
   }
   /* ---------- API ---------- */
+  // v289 · vitrina: las tomas se encuadran sobre el aparato (no sobre el cuerpo, que no se ve), un poco más cerca y desde arriba
+  function encuadrarVitrina(pp) {
+    try {
+      mixer.update(0); colocar(act, pp, 0); act.emp = null; act.empM = null; act.empS = null; // la pose quieta ya puesta; lo medido aquí no se guarda
+      const caja = new THREE.Box3(), eq = act.eq, sum = (o) => { if (o) { o.updateMatrixWorld(true); caja.expandByObject(o); } };
+      sum(eq.obj && eq.obj.grupo); (eq.manc || []).forEach((m) => sum(m.o.grupo)); (eq.partes || []).forEach((x) => sum(x.obj)); sum(act.props); sum(act.fijo);
+      if (caja.isEmpty()) return;
+      const c = caja.getCenter(V(0, 0, 0)), t = caja.getSize(V(0, 0, 0)), r = Math.max(1.5, Math.min(4.2, Math.max(t.x, t.y, t.z) * 1.35 + 0.6));
+      c.y = Math.max(0.35, Math.min(1.3, c.y));
+      const base = vistas.length ? vistas : [{ k: 'lado', t: 'Lado', az: 60, el: 14 }];
+      vistas = base.map((v) => Object.assign({}, v, { auto: false, obj: c.clone(), dist: r, el: Math.max(12, Math.min(34, (v.el || 10) + 10)), az: v.k === 'lado' ? (v.az || 90) - 30 : v.az }));
+      tomas = vistas; iToma = 0; iVista = 0; tToma = 0; desde = null;
+      cam.az = vistas[0].az; cam.el = vistas[0].el; cam.dist = r; cam.obj.copy(c);
+      pendientes.length = 0; pendientes.push(...vistas);
+    } catch (e) { /* si algo falla se queda el encuadre de siempre */ }
+  }
   function ejercicio(cfg) {
     pedido = cfg;
     const def = defs[cfg.clip];
@@ -936,9 +955,12 @@ export function crearMotor(cont, op = {}) {
     if (cuerpo.raiz.position.z) { cuerpo.raiz.position.z = 0; cuerpo.raiz.updateMatrixWorld(true); }
     const T = Object.assign({}, def.tempo, cfg.tempo || {});
     if (reducido) for (const k in T) T[k] *= 1.5;
-    const mismo = act && act.cfg.clip === cfg.clip;
+    // v289 · «vitrina» (cfg.vitrina = fase 0–1): los ejercicios que crea la persona no tienen animación propia. En vez de una al azar
+    // se ve solo el aparato (barra, mancuernas, polea, máquina…) en su sala, quieto, con el peso real, y la cámara lo recorre despacio.
+    const vit = cfg.vitrina != null;
+    const mismo = act && act.cfg.clip === cfg.clip && (act.cfg.vitrina != null) === vit;
     // v260: si se está viendo la escena, el avatar camina hasta la otra máquina; si no (o con «reducir movimiento»), cambio directo
-    const camina = !mismo && op.viaje && !reducido && act && cuerpo.real && act.def.nuevo && def.nuevo && (op.viaje === 'siempre' || (visible && !pausado && !document.hidden));
+    const camina = !mismo && !vit && !(act && act.cfg.vitrina != null) && op.viaje && !reducido && act && cuerpo.real && act.def.nuevo && def.nuevo && (op.viaje === 'siempre' || (visible && !pausado && !document.hidden));
     if (!mismo && viaje && !camina) terminarViaje();
     if (!mismo) {
       let previo = null;
@@ -981,7 +1003,13 @@ export function crearMotor(cont, op = {}) {
       if (accion !== act.accion) { accion.reset().setLoop(THREE.LoopRepeat, Infinity).play(); accion.crossFadeFrom(act.accion, 0.5, true); act.accion = accion; }
       act.cfg = cfg; act.T = T;
     }
-    focos = (cfg.focos || []).map((f) => ({ ...f }));
+    if (act && act.accion && vit) { // v289: el aparato se queda quieto en su posición de descanso
+      const pp = Math.min(1, Math.max(0, cfg.vitrina));
+      act.accion.time = T.ciclo ? Math.min(pp, 0.9999) * duracion(T) : (Math.acos(1 - 2 * pp) / Math.PI) * T.con; act.accion.paused = true;
+    } else if (act && act.accion) act.accion.paused = false;
+    cuerpo.raiz.visible = !vit; tVitrina = 0;
+    if (vit && act && !viaje) encuadrarVitrina(Math.min(1, Math.max(0, cfg.vitrina)));
+    focos = vit ? [] : (cfg.focos || []).map((f) => ({ ...f }));
     if (!viaje) ponerFoco(0, true); // brilla el músculo principal (con caminata, al llegar)
     pintarTira();
     aplicarNivel(nivel);
