@@ -8672,11 +8672,31 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (REG_MOD && vivo && vivo.ej) pintar3d();
     }).catch(() => { /* sin 3D en este teléfono: se ven la técnica y la carga */ });
   }
+  /* v289 (pedido de Alejandro) · Los ejercicios que crea la persona ya no toman la animación de otro ejercicio «parecido» (se veía una al azar).
+     Se ve el aparato solo, quieto y con el peso real, en la misma sala del entreno en vivo («vitrina» del motor 3D): cada equipo toma el
+     montaje de un ejercicio del catálogo en su posición de descanso. Mientras Alejandro lo revisa en su iPhone, la vitrina solo la ve él
+     (VITRINA_PARA_TODOS); los demás ven el dibujo del equipo con su peso, nunca una animación ajena. Con peso corporal, siempre el dibujo. */
+  const VITRINA_PARA_TODOS = false;
+  const VITRINA_CLIP = { barra: ['pesoMuerto', 0], smith: ['sentadillaSmith', 1], mancuernas: ['rumanoMancuernas', 0], disco: ['crunchDisco', 0], polea_alta: ['jalonPecho', 0],
+    polea_baja: ['remoPoleaBaja', 0], ext_pierna: ['extensionCuadriceps', 0], curl_pierna: ['curlFemoralSentado', 0], pec_deck: ['pecDeck', 0], maquina: ['pressPechoMaquina', 0] };
+  const VITRINAS = new Map();
+  function vitrinaDe(eq) {
+    const e = normEq(eq), v = VITRINA_CLIP[e];
+    if (!v || !REG_MOD || !(VITRINA_PARA_TODOS || esCreador())) return null;
+    if (VITRINAS.has(e)) return VITRINAS.get(e);
+    let base = null; REG_MOD.forEach((x) => { if (!base && x.clip === v[0]) base = x; });
+    const r = base ? Object.assign({}, base, { focos: [], vitrina: v[1], otroEq: null }) : null;
+    VITRINAS.set(e, r); return r;
+  }
   function reg3dDe(nombre, eq) {
     { const c = equivalenteCatalogo(nombre, eq); if (c) nombre = c.n0 || c.n; } // v216 (v220: con nombre cambiado, la del código): el mismo ejercicio con otro nombre usa su animación
     registroModulo();
     if (!REG_MOD) return null; // mientras carga el módulo 3D no hay registro; al llegar se repinta
-    return REG_MOD.get(normalizar(nombre) + '|' + normEq(eq)) || regParecido(nombre, eq);
+    const exacto = REG_MOD.get(normalizar(nombre) + '|' + normEq(eq));
+    if (exacto) return exacto;
+    const pr = PROPIO_MAP.get(normalizar(nombre));
+    if (pr) return vitrinaDe(eq && normEq(eq) !== 'auto' ? eq : pr.e); // v289: ejercicio propio: su aparato, no otra animación
+    return regParecido(nombre, eq);
   }
   /* v239 · Ningún ejercicio sin animación: si el nombre no está tal cual en el registro 3D (nombres antiguos o escritos a mano,
      ejercicios quitados del catálogo, ejercicios propios, otro tipo de polea…), se usa la animación del ejercicio más parecido.
@@ -8917,7 +8937,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (!r) return;
     d.renderer.setRenderTarget(d.composer.inputBuffer); // los sombreadores se preparan para donde se dibujarán de verdad (la sala también, 60 ms después)
     mo.estilo({ discos: c3.estilo, etiqueta: c3.etiqueta });
-    mo.ejercicio({ clip: r.clip, focos: r.focos.map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: r.tempo, camaras: r.camaras });
+    mo.ejercicio({ clip: r.clip, focos: r.focos.map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: r.tempo, camaras: r.camaras, vitrina: r.vitrina });
     await esperar(120);
     if (!await turno3d(1200) || !sigue()) return;
     d.renderer.setRenderTarget(d.composer.inputBuffer);
@@ -9053,7 +9073,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (!ahora) return;
       const c3 = ajustes3d();
       motor3d.estilo({ discos: c3.estilo, etiqueta: c3.etiqueta });
-      motor3d.ejercicio({ clip: ahora.clip, focos: ahora.focos.map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: ahora.tempo, camaras: ahora.camaras });
+      motor3d.ejercicio({ clip: ahora.clip, focos: ahora.focos.map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: ahora.tempo, camaras: ahora.camaras, vitrina: ahora.vitrina });
       reservar3d($('e3dTecnica'));
       motor3d.pausar(false);
       actualizarSvgVivo();
@@ -9302,7 +9322,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (await motorPrevia() === 'otro') return 'otro';
     const mo = previaMotor, r = t.r;
     mo.estilo({ discos: ajustes3d().estilo, etiqueta: false });
-    if (!mo.ejercicio({ clip: r.clip, focos: (r.focos || []).map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: r.tempo, camaras: r.camaras })) return null;
+    if (!mo.ejercicio({ clip: r.clip, focos: (r.focos || []).map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: r.tempo, camaras: r.camaras, vitrina: r.vitrina })) return null;
     mo.carga(calcularCarga(r.carga === 'discos' ? 'smith' : t.eq, r.demo || 0, 'kg', r.una || false));
     if (mo !== previaSala) { await esperar(120); if (previaMotor !== mo) return 'otro'; previaSala = mo; } // v266: el gimnasio se monta 60 ms después; sin esperar, la primera vista previa salía con el fondo a medio aparecer
     const a = mo._dbg.act;
@@ -9690,7 +9710,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       grupos: (rs) => { const t = {}; rs.forEach((r) => { const m = musculosDe(r); if (m) { const g = grupoLegado(m.p); t[g] = (t[g] || 0) + seriesDe(r).length; } }); return Object.keys(t).sort((a, b) => t[b] - t[a]).map((g) => (g === 'cuadriceps' ? 'Pierna' : NOMBRE_GRUPO[g] || g)); },
       colores: () => { const t = pp && temaValido(pp.tema) ? pp.tema : { a: '#1d4dff', b: '#e3152b' }, n = (x) => colorLegible(x, 2.6).split(',').map(Number); return { a: n(colorMapaElegido() || t.a), b: n(t.b) }; },
       sexo: avatar3d, visorMapa: visorMapa3d, mapa2d: (cv, pesos, color) => mapa2d(cv, avatar3d(), pesos, color), // v289: sin WebGL, el mapa en 2D ya encendido archivoMapa: () => './assets/3d/mapa_' + avatar3d() + '.bin?v=' + VERSION_MAPA, modulo3d: cargarModulo3d, estudio: () => estudioMontado, archivoAvatar: archivoAvatar3d,
-      escena: (r) => { const g = reg3dDe(r.nombre, r.equipo); if (!g) return null; const u = r.u === 'lb' || unidadDe(r.nombre) === 'lb' ? 'lb' : 'kg'; return { discos: ajustes3d().estilo, ejercicio: { clip: g.clip, focos: (g.focos || []).map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: g.tempo, camaras: g.camaras }, carga: calcularCarga(g.carga === 'discos' ? 'smith' : g.otroEq || r.equipo, aUnidad(r.peso, u, u === 'lb'), u, g.una || false) }; }
+      escena: (r) => { const g = reg3dDe(r.nombre, r.equipo); if (!g || g.vitrina != null) return null; // v289: sin animación ajena para un ejercicio propio const u = r.u === 'lb' || unidadDe(r.nombre) === 'lb' ? 'lb' : 'kg'; return { discos: ajustes3d().estilo, ejercicio: { clip: g.clip, focos: (g.focos || []).map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: g.tempo, camaras: g.camaras }, carga: calcularCarga(g.carga === 'discos' ? 'smith' : g.otroEq || r.equipo, aUnidad(r.peso, u, u === 'lb'), u, g.una || false) }; }
     };
   }
   async function abrirCompartir(cual, x) { let L; try { L = await cargarCompartir(); } catch (e) { aviso(e.message); return; } usoEv('compartir_' + cual); L[cual](compartirApi(), x); }
@@ -11670,6 +11690,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('hojaEj').hidden = false;
     setTimeout(() => (x ? $('ejEquipo') : $('ejNombre')).focus(), 60);
   }
+  /* v289 · Aviso anónimo al creador de Lode: nombre, equipo y músculo del ejercicio nuevo (para hacerlo en 3D). Sin foto, usuario ni código.
+     No se manda si la persona apagó las estadísticas anónimas. */
+  function avisarEjNuevo(x) {
+    try {
+      if (localStorage.getItem(USO_K.no) === '1' || !navigator.onLine) return;
+      fetch(PERFIL_API + '/ejercicio/nuevo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: x.n, e: x.e, p: x.p }), keepalive: true }).catch(() => {});
+    } catch (e) { /* sin aviso: no pasa nada */ }
+  }
   function cerrarCreadorEj() { $('hojaEj').hidden = true; ejCallback = null; }
   $('ejCerrar').addEventListener('click', cerrarCreadorEj);
   $('hojaEj').addEventListener('click', (e) => { if (e.target === $('hojaEj')) cerrarCreadorEj(); });
@@ -11703,6 +11731,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const obj = limpiarEjPropio({ id: ejEditando || idNuevo(), n, e: $('ejEquipo').value, p, s: ejSec, c: $('ejTipo').value === '1', img: ejFoto });
     EJ_PROPIOS = ejEditando ? EJ_PROPIOS.map((x) => (x.id === ejEditando ? obj : x)) : EJ_PROPIOS.concat(obj);
     guardarEjPropios();
+    if (!ejEditando) avisarEjNuevo(obj); // v289
     const cb = ejCallback;
     cerrarCreadorEj();
     if (cb) cb(obj.n);
