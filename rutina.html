@@ -76,8 +76,8 @@
   $('agregar').addEventListener('click', async function () {
     // En iPhone, Safari y la app instalada guardan sus datos por separado: agregarla desde aquí no llegaría a la app. Se copia el link y se pega allá.
     if (!iOS && !enApp) { location.href = './#rutina=' + r.codigo; return; }
-    var ok = await copiar(), t = $('aMano'), b = document.createElement('b'); b.textContent = '«Pegar rutina»';
-    $('listo').textContent = ''; $('listo').append((ok ? '' : 'Copia este link. ') + 'Abre Lode y en Entrenar toca ', b, '.');
+    var ok = await copiar(), t = $('aMano'), b = document.createElement('b'); b.textContent = '«Pégala aquí»';
+    $('listo').textContent = ''; $('listo').append((ok ? '' : 'Copia este link. ') + 'Abre Lode, en Entrenar toca «+ Nueva rutina» y luego ', b, '.');
     if (ok) { this.textContent = 'Copiada ✓'; t.hidden = true; } else { t.value = L.enlace(r.codigo); t.hidden = false; t.focus(); t.select(); }
     document.querySelector('main').style.paddingBottom = $('pie').offsetHeight + 12 + 'px'; // el mensaje hace más alto el pie: que no tape el último ejercicio
   });
