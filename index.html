@@ -3018,6 +3018,48 @@ html.desplazando .ng-plato .ng-brillo, .lejos .ng-brillo { animation-play-state:
 @keyframes fmFila { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 #chartMusculos.fm.entra .fm-cab strong { animation: ngCentro .7s cubic-bezier(.2, 1.2, .35, 1) both; }
 @media (prefers-reduced-motion: reduce) { #chartMusculos.fm.entra .fm-fila, #chartMusculos.fm.entra .fm-cab strong { animation: none; } }
+/* 6: resumen al terminar, más chico, y la imagen para publicar debajo */
+.solo-lector { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+html body #vivoResumen.caja.fin-v289 { padding: 0; border: 0; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html body #vivoResumen.fin-v289::before, html body #vivoResumen.fin-v289::after { display: none; }
+.fin-card { position: relative; padding: 16px 16px 6px; border-radius: 24px; color: #f5f5f7; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .03)), rgba(16, 17, 24, .62); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13), inset 0 1px 0 rgba(255, 255, 255, .25), 0 16px 34px -14px rgba(0, 0, 0, .8); animation: finEntra .55s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes finEntra { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+.fin-cab { display: flex; align-items: center; gap: 12px; }
+.fin-ok { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #34d27b; box-shadow: 0 0 18px -2px rgba(52, 210, 123, .7); position: relative; }
+.fin-ok::after { content: ''; position: absolute; left: 12px; top: 8px; width: 7px; height: 13px; border: solid #04150b; border-width: 0 2.6px 2.6px 0; transform: rotate(45deg); }
+.fin-cab strong { display: block; font-size: 1.02rem; font-weight: 650; letter-spacing: -.01em; }
+.fin-cab span { display: block; font-size: .84rem; color: rgba(235, 238, 250, .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62vw; }
+.fin-datos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 14px 0 8px; }
+.fin-datos div { text-align: center; padding: 8px 2px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.fin-datos b { display: block; font-size: 1.02rem; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-datos span { display: block; margin-top: 2px; font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; color: rgba(235, 238, 250, .55); }
+.fin-mus { margin: 4px 0 6px; font-size: .84rem; color: rgba(235, 238, 250, .72); text-align: center; }
+.fin-mas { margin: 4px -4px 0; }
+.fin-mas > summary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; list-style: none; cursor: pointer; font-size: .86rem; font-weight: 600; color: rgba(235, 238, 250, .8); -webkit-tap-highlight-color: transparent; }
+.fin-mas > summary::-webkit-details-marker { display: none; }
+.fin-flecha { width: 8px; height: 8px; border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .3s; }
+.fin-mas[open] .fin-flecha { transform: translateY(2px) rotate(225deg); }
+.fin-mas[open] > summary span::after { content: ''; }
+.fin-det { padding: 4px 6px 10px; animation: prAbre .4s cubic-bezier(.25, .8, .3, 1) both; }
+.fin-img { margin: 14px 0 6px; }
+.fin-img-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 4px 10px; }
+.fin-img-cab h4 { margin: 0; font: 650 1.02rem -apple-system, system-ui, sans-serif; letter-spacing: -.01em; text-transform: none; color: #fff; }
+.fin-img-cab span { font-size: .78rem; color: rgba(235, 238, 250, .55); text-align: right; }
+.ci-vista { position: relative; display: grid; place-items: center; gap: 12px; aspect-ratio: 9 / 16; max-height: 62vh; margin: 0 auto; border-radius: 22px; overflow: hidden; color: rgba(235, 238, 250, .6); font-size: .86rem;
+  background: radial-gradient(80% 55% at 50% 32%, #344565, #12151d 72%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.ci-vista::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(45deg, rgba(255, 255, 255, .03) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .03) 75%), linear-gradient(45deg, rgba(255, 255, 255, .03) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .03) 75%); background-size: 24px 24px; background-position: 0 0, 12px 12px; pointer-events: none; }
+.ci-vista img { position: relative; width: 100%; height: 100%; object-fit: contain; -webkit-touch-callout: default; animation: finEntra .5s ease both; }
+.ci-gira { width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .2); border-top-color: #fff; animation: ciGira 1s linear infinite; }
+@keyframes ciGira { to { transform: rotate(1turn); } }
+.ci-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.ci-botones button { min-height: 48px; border: 0; border-radius: 999px; font: 600 .95rem -apple-system, system-ui, sans-serif; cursor: pointer; }
+.ci-pri { background: #fff; color: #0b0b0f; }
+.ci-sec { background: rgba(255, 255, 255, .1); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+.ci-botones button:disabled { opacity: .4; }
+.ci-msg { min-height: 1.3em; margin: 8px 0 0; text-align: center; font-size: .82rem; color: rgba(235, 238, 250, .62); }
+@media (prefers-reduced-motion: reduce) { .fin-card, .ci-vista img, .fin-det { animation: none; } .ci-gira { animation-duration: 3s; } }
 </style>
 </head>
 <body>
@@ -3489,8 +3531,8 @@ html.desplazando .ng-plato .ng-brillo, .lejos .ng-brillo { animation-play-state:
         </div>
       </div>
 
-      <section id="vivoResumen" class="caja" hidden>
-        <h3>Entreno terminado</h3>
+      <section id="vivoResumen" class="caja fin-v289" hidden>
+        <h3 class="solo-lector">Entreno terminado</h3>
         <div id="vivoResumenDatos"></div>
         <div class="acciones"><button type="button" class="btn-anotar" id="btnVivoSalir" style="width:auto;padding:12px 26px">Volver</button></div>
       </section>
@@ -9596,16 +9638,17 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       nombreGrupo: (k) => (grupoLegado(k) === 'cuadriceps' ? 'Pierna' : NOMBRE_GRUPO[grupoLegado(k)] || MUSCULOS[k]),
       grupos: (rs) => { const t = {}; rs.forEach((r) => { const m = musculosDe(r); if (m) { const g = grupoLegado(m.p); t[g] = (t[g] || 0) + seriesDe(r).length; } }); return Object.keys(t).sort((a, b) => t[b] - t[a]).map((g) => (g === 'cuadriceps' ? 'Pierna' : NOMBRE_GRUPO[g] || g)); },
       colores: () => { const t = pp && temaValido(pp.tema) ? pp.tema : { a: '#1d4dff', b: '#e3152b' }, n = (x) => colorLegible(x, 2.6).split(',').map(Number); return { a: n(colorMapaElegido() || t.a), b: n(t.b) }; },
-      sexo: avatar3d, visorMapa: visorMapa3d, archivoMapa: () => './assets/3d/mapa_' + avatar3d() + '.bin?v=' + VERSION_MAPA, modulo3d: cargarModulo3d, estudio: () => estudioMontado, archivoAvatar: archivoAvatar3d,
+      sexo: avatar3d, visorMapa: visorMapa3d, mapa2d: (cv, pesos, color) => mapa2d(cv, avatar3d(), pesos, color), // v289: sin WebGL, el mapa en 2D ya encendido archivoMapa: () => './assets/3d/mapa_' + avatar3d() + '.bin?v=' + VERSION_MAPA, modulo3d: cargarModulo3d, estudio: () => estudioMontado, archivoAvatar: archivoAvatar3d,
       escena: (r) => { const g = reg3dDe(r.nombre, r.equipo); if (!g) return null; const u = r.u === 'lb' || unidadDe(r.nombre) === 'lb' ? 'lb' : 'kg'; return { discos: ajustes3d().estilo, ejercicio: { clip: g.clip, focos: (g.focos || []).map((k) => (typeof k === 'string' ? FOCOS_3D[k] : k)), tempo: g.tempo, camaras: g.camaras }, carga: calcularCarga(g.carga === 'discos' ? 'smith' : g.otroEq || r.equipo, aUnidad(r.peso, u, u === 'lb'), u, g.una || false) }; }
     };
   }
   async function abrirCompartir(cual, x) { let L; try { L = await cargarCompartir(); } catch (e) { aviso(e.message); return; } usoEv('compartir_' + cual); L[cual](compartirApi(), x); }
-  // v286 (pedido de Alejandro): al terminar, la tarjeta de ese entreno sale sola una vez y se puede omitir. Después sigue el botón del resumen. Sin conexión no dice nada.
+  // v289 (pedido de Alejandro): al terminar, la imagen para publicar ya no sale en una ventana encima: va dentro del resumen, a la vista.
   function ofrecerTarjeta(hechos, fin) {
-    if (!compartirVisible() || !vivo) return;
-    const s = { id: vivo.sesion, nombre: vivo.nombre, inicio: vivo.inicio, fin, registros: hechos.slice().sort((a, b) => a.fecha - b.fecha) }, carga = cargarCompartir().catch(() => null);
-    setTimeout(async () => { const L = await carga; for (let i = 0; i < 25 && document.querySelector('.festejo'); i++) await new Promise((ok) => setTimeout(ok, 250)); if (!L || !vivo || vivo.sesion !== s.id || !$('vivoResumen').getClientRects().length || !$('dialogo').hidden || document.getElementById('lodeCompartir')) return; usoEv('tarjeta_fin'); L.entreno(compartirApi(), s, true); }, 900);
+    if (!compartirVisible() || !vivo || !$('finImagen')) return;
+    const s = { id: vivo.sesion, nombre: vivo.nombre, inicio: vivo.inicio, fin, registros: hechos.slice().sort((a, b) => a.fecha - b.fecha) };
+    cargarCompartir().then((L) => { if (!vivo || vivo.sesion !== s.id || !$('finImagen') || !L.incrustar) return; usoEv('tarjeta_fin'); L.incrustar(compartirApi(), s, $('finImagen')); })
+      .catch(() => { const z = $('finImagen'); if (z) { z.textContent = ''; z.append(el('p', 'Sin conexión: la imagen estará en Perfil → Registro de entrenos.', 'nota')); } });
   }
   function botonCompartir(txt, sesion) { const b = el('button', txt, 'btn-sec'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); b.addEventListener('click', () => abrirCompartir('entreno', sesion)); return b; }
   $('btnRepasoMes').addEventListener('click', () => { const d = new Date(); abrirCompartir('mes', d.getFullYear() * 12 + d.getMonth() - (d.getDate() <= 5 ? 1 : 0)); }); // los primeros 5 días del mes abre el que acaba de terminar
@@ -9696,26 +9739,32 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const orden = hechos.slice().sort((a, b) => a.fecha - b.fecha);
     const vol = orden.reduce((s, r) => s + r.series * r.reps * r.peso, 0);
     const prs = orden.filter((r) => ((RECORDS[r.id] || [[]])[0] || []).length).length;
-    if (compartirVisible()) c.append(botonCompartir('Compartir entreno', { id: vivo.sesion, nombre: vivo.nombre, inicio: vivo.inicio, fin, registros: orden }));
-    const datos = el('div', null, 'vivo-datos');
-    datos.append(
-      dato('Duración', [mmss(fin - vivo.inicio)]),
-      dato('Series', [String(orden.length)]),
-      dato('Volumen', [fmt0.format(vol), el('small', 'kg')]),
-      dato('Récords', [String(prs)]));
-    c.append(datos);
+    /* v289 (pedido de Alejandro): un recuadro más chico con el resumen; el detalle (coach y series) se abre si la persona quiere.
+       Justo debajo, a la vista, la imagen para publicar. */
+    const card = el('div', null, 'fin-card');
+    const cab = el('div', null, 'fin-cab'), ico = el('span', null, 'fin-ok'); ico.setAttribute('aria-hidden', 'true');
+    const txt = el('div'); txt.append(el('strong', 'Entreno terminado'), el('span', vivo.nombre || 'Entreno libre'));
+    cab.append(ico, txt);
+    const datos = el('div', null, 'fin-datos');
+    [['Tiempo', mmss(fin - vivo.inicio)], ['Series', String(orden.length)], ['Volumen', fmt0.format(vol) + ' kg'], ['Récords', String(prs)]].forEach(([t, v]) => { const d = el('div'); d.append(el('b', v), el('span', t)); datos.append(d); });
+    card.append(cab, datos);
+    const gruposHoy = (() => { const t = {}; orden.forEach((r) => { const m = musculosDe(r); if (m) { const g = grupoLegado(m.p); t[g] = (t[g] || 0) + 1; } }); return Object.keys(t).sort((a, b) => t[b] - t[a]).slice(0, 4).map((g) => (g === 'cuadriceps' ? 'Pierna' : NOMBRE_GRUPO[g] || g)); })();
+    if (gruposHoy.length) card.append(el('p', gruposHoy.join(' · '), 'fin-mus'));
+    const mas = document.createElement('details'); mas.className = 'fin-mas';
+    const sum = document.createElement('summary'); sum.append(el('span', 'Ver todo el entreno'), el('i', null, 'fin-flecha')); mas.append(sum);
+    const det = el('div', null, 'fin-det');
     try { // v284 · el balance del coach
       const b = balanceEntreno(orden), caja = el('div', null, 'coach-balance');
       caja.append(el('h4', 'Tu coach'));
       b.bien.forEach((t) => caja.append(el('div', t, 'msg ok')));
       b.mejorar.forEach((t) => caja.append(el('div', t, 'msg aviso')));
-      c.append(caja);
+      det.append(caja);
       if (mostrarResumenVivo.avisado !== vivo.sesion) { mostrarResumenVivo.avisado = vivo.sesion; avisarBalance(b, vivo.nombre); }
     } catch (e) { console.warn('balance', e); }
     const porEj = new Map();
     orden.forEach((r) => { const k = normalizar(r.nombre); if (!porEj.has(k)) porEj.set(k, []); porEj.get(k).push(r); });
     porEj.forEach((rs) => {
-      c.append(el('h4', rs[0].nombre, 'sesion-ej'));
+      det.append(el('h4', rs[0].nombre, 'sesion-ej'));
       rs.forEach((r, j) => {
         const fl = (RECORDS[r.id] || [[]])[0] || [];
         const linea = el('div', null, 'serie-linea');
@@ -9723,9 +9772,17 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         der.append(el('b', r.reps + ' × ' + fmt.format(r.peso) + ' kg'));
         if (fl.length) der.append(insignias(fl));
         linea.append(el('span', etiquetaSerie(r.tipo, j + 1)), der);
-        c.append(linea);
+        det.append(linea);
       });
     });
+    mas.append(det); card.append(mas);
+    c.append(card);
+    if (compartirVisible()) {
+      const img = el('section', null, 'fin-img'), cabI = el('div', null, 'fin-img-cab');
+      cabI.append(el('h4', 'Imagen para publicar'), el('span', 'Sin fondo, lista para tus historias'));
+      const zona = el('div'); zona.id = 'finImagen';
+      img.append(cabI, zona); c.append(img);
+    }
   }
   $('btnVivoSalir').addEventListener('click', () => {
     vivo = null;

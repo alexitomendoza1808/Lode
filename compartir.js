@@ -74,6 +74,74 @@
     return [x.canvas];
   }
 
+  /* ==================== UN ENTRENO, SIN FONDO (v289) ====================
+     Pedido de Alejandro: más profesional y sin fondo, como la de Strava, para ponerla encima de una foto. El mapa corporal (frente y
+     espalda) con los músculos de ese entreno encendidos va al centro, y debajo sus datos. PNG transparente de 1080 × 1920.
+     Letras blancas con una sombra suave: se leen sobre cualquier foto. */
+  function musculosEntreno(api, rs) { // series por músculo: principal 1, secundario 0,5
+    const m = {}; rs.forEach((r) => { const q = api.musculosDe(r), n = ef(api, r).length || api.seriesDe(r).length; if (!q) return; m[q.p] = (m[q.p] || 0) + n; (q.s || []).forEach((k) => { m[k] = (m[k] || 0) + n * .5; }); });
+    const d = { mus: {} }; Object.keys(m).forEach((k) => { d.mus[k] = { size: m[k] }; }); return d;
+  }
+  function sombra(x, on) { x.shadowColor = on ? 'rgba(0,0,0,.55)' : 'transparent'; x.shadowBlur = on ? 18 : 0; x.shadowOffsetY = on ? 2 : 0; }
+  async function dibujarEntrenoSinFondo(api, s, im) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
+    const A = api.colores().a, rs = s.registros.slice().sort((a, b) => a.fecha - b.fecha), suave = 'rgba(255,255,255,.78)';
+    sombra(x, true);
+    logo(x, im.logo, 196, BLANCO);
+    bloque(x, May(new Date(s.inicio).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })), 204, { x: W - M, al: 'right', ancho: 640, peso: 500, max: 32, fam: MON, col: suave });
+    let y = bloque(x, s.nombre || 'Entreno', 292, { peso: 700, max: 96, min: 56, lineas: 2, fam: MON, col: '#fff', alto: 1.06 });
+    // el mapa corporal, protagonista
+    sombra(x, false);
+    const mapa = await cuerpo(api, musculosEntreno(api, rs), A), top = Math.max(y + 6, 462), alto = 840;
+    if (mapa) { const w = Math.min(W, alto * mapa.width / mapa.height), h = w * mapa.height / mapa.width; x.drawImage(mapa, (W - w) / 2, top + (alto - h) / 2, w, h); }
+    y = top + alto + 24;
+    // los músculos del día, en píldoras de cristal
+    sombra(x, true);
+    const gr = api.grupos(rs).slice(0, 4);
+    if (gr.length) {
+      letra(x, 600, 34, MON); const pad = 30, hh = 66, gap = 14, an = gr.map((t) => x.measureText(t).width + pad * 2), tot = an.reduce((a, b) => a + b, 0) + gap * (gr.length - 1); let px = Math.max(M, (W - tot) / 2);
+      gr.forEach((t, i) => { sombra(x, false); caja(x, px, y, an[i], hh, hh / 2); x.fillStyle = i ? 'rgba(255,255,255,.16)' : css(A, .9); x.fill(); x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 2; x.stroke(); sombra(x, !!i); letra(x, 600, 34, MON, i ? '#fff' : css(tinta(A))); x.fillText(t, px + pad, y + 45); px += an[i] + gap; });
+      y += hh + 56;
+    }
+    // las cifras
+    const vol = volumen(api, rs), lb = enLibras(api, rs), nS = rs.reduce((n, r) => n + ef(api, r).length, 0), cif = [];
+    if (s.fin > s.inicio + 60000 && s.fin - s.inicio < 6 * 36e5) cif.push([durar(s.fin - s.inicio), 'Tiempo']);
+    cif.push([n0.format(nS), pl(nS, 'Serie', 'Series')], vol > 0 ? [n0.format(lb ? vol / LB : vol) + (lb ? ' lb' : ' kg'), 'Peso movido'] : [n0.format(repes(api, rs)), 'Repeticiones']);
+    const recs = rs.reduce((n, r) => n + (api.records[r.id] || []).filter((f) => f && f.length).length, 0); if (recs) cif.push([String(recs), pl(recs, 'Récord', 'Récords')]);
+    const col = (W - 2 * M) / cif.length;
+    cif.forEach(([v, t], i) => { const a = M + col * (i + .5); bloque(x, v, y, { x: a, al: 'center', ancho: col - 16, peso: 700, max: 66, min: 34, fam: MON, col: '#fff' }); bloque(x, t.toUpperCase(), y + 82, { x: a, al: 'center', ancho: col - 16, peso: 600, max: 24, fam: MON, col: suave }); if (i) { sombra(x, false); x.fillStyle = 'rgba(255,255,255,.3)'; x.fillRect(M + col * i - 1, y + 8, 2, 100); sombra(x, true); } });
+    sombra(x, false);
+    return [c];
+  }
+  function entrenoSinFondo(api, s, im) { return dibujarEntrenoSinFondo(api, s, im); }
+  /* v289 · la imagen para publicar dentro del resumen del entreno (sin ventana encima): vista previa, Compartir y Guardar */
+  function incrustar(api, s, cont) {
+    if (!s || !s.registros.length || !cont) return;
+    cont.textContent = ''; cont.classList.add('ci');
+    const v = h('div.ci-vista', { role: 'status' }, h('div.ci-gira'), h('span', null, 'Preparando tu imagen…')), bC = h('button.ci-pri', { disabled: true }, 'Compartir'), bG = h('button.ci-sec', { disabled: true }, 'Guardar sin fondo'), msg = h('p.ci-msg', { role: 'status' });
+    cont.append(v, h('div.ci-botones', null, bC, bG), msg);
+    const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), d = new Date(s.inicio);
+    const puede = (f) => { try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
+    let arch = null, url = '';
+    const baja = () => { const a = document.createElement('a'); a.href = url; a.download = arch.name; document.body.append(a); a.click(); a.remove(); };
+    const comparte = async () => { msg.textContent = ''; if (!puede(arch)) { baja(); msg.textContent = 'Imagen guardada. Ya la puedes subir.'; return; } try { await navigator.share({ files: [arch] }); } catch (e) { if (e && e.name === 'AbortError') return; msg.textContent = IOS ? 'No se pudo abrir el menú. Mantén pulsada la imagen y elige «Guardar en Fotos».' : 'No se pudo abrir el menú de compartir. Guarda la imagen y súbela desde tus fotos.'; } };
+    bC.addEventListener('click', comparte);
+    bG.addEventListener('click', () => { if (IOS && puede(arch)) { comparte(); msg.textContent = 'Elige «Guardar imagen» en el menú: queda sin fondo en tus fotos.'; return; } baja(); msg.textContent = 'Imagen guardada sin fondo.'; });
+    const vuelta = turno; let suelta = () => {}; turno = new Promise((ok) => { suelta = ok; }); // el mapa 3D no se monta junto con otro dibujo
+    (async () => {
+      try {
+        if (document.fonts) await Promise.all([document.fonts.load("600 40px 'Montserrat Lode'", 'Áñ1'), document.fonts.load("700 40px 'Montserrat Lode'", 'Áñ1'), document.fonts.load("500 40px 'Montserrat Lode'", 'Áñ1')]).catch(() => {});
+        await Promise.race([vuelta, espera(20000)]);
+        const im = { logo: await imagen('logo-letras-o.webp') }, [c] = await dibujarEntrenoSinFondo(api, s, im);
+        const b = await new Promise((ok) => c.toBlob(ok, 'image/png')); c.width = c.height = 1; if (!b) throw new Error('imagen');
+        arch = new File([b], 'lode-entreno-' + api.dia(d.getTime()) + '.png', { type: 'image/png' }); url = URL.createObjectURL(arch);
+        if (!cont.isConnected) { URL.revokeObjectURL(url); return; }
+        v.textContent = ''; v.removeAttribute('role'); v.append(h('img', { src: url, alt: 'Tu entreno de hoy, listo para publicar' })); [bC, bG].forEach((x) => { x.disabled = false; });
+      } catch (e) { console.warn('imagen', e); v.textContent = ''; v.append(h('span', null, 'No se pudo crear la imagen. Vuelve a intentarlo desde Perfil → Registro de entrenos.')); }
+      finally { suelta(); }
+    })();
+  }
+
   /* ==================== EL MES ==================== */
   const NMES = (k) => May(new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString('es-MX', { month: 'long' })), llaveMes = (t) => { const d = new Date(t); return d.getFullYear() * 12 + d.getMonth(); };
   function datosMes(api, k) {
@@ -106,7 +174,10 @@
     const pesos = new Float32Array(32), mx = Math.max(1, ...Object.values(d.mus).map((s) => s.size)); api.ordenMusculos.forEach((k, i) => { const n = d.mus[k] ? d.mus[k].size : 0; pesos[i + 1] = n ? .42 + .58 * n / mx : 0; });
     const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;left:-1200px;top:0;width:1000px;height:1060px;pointer-events:none'; document.body.append(c); let v = null;
     try { const V = await tope(api.visorMapa(), 12000), B = await tope(V.cargar(api.archivoMapa()), 12000); v = V.crear(c, B, { pesos, color, quieto: true, captura: true }); if (!v) throw new Error('sin webgl'); v._.foto(0); v._.foto(0); const f = document.createElement('canvas'); f.width = c.width; f.height = c.height; f.getContext('2d').drawImage(c, 0, 0); return f; }
-    catch (e) { return await tope(imagen('mapa-' + api.sexo() + '.webp'), 8000).catch(() => null); } finally { if (v) try { v.parar(); } catch (e) { /* nada */ } c.remove(); }
+    catch (e) {
+      if (api.mapa2d) try { const d2 = document.createElement('canvas'); await tope(api.mapa2d(d2, pesos, color), 10000); if (d2.width > 1) return d2; } catch (e2) { /* sigue con la imagen */ } // v289: sin WebGL, el 2D con lo trabajado encendido
+      return await tope(imagen('mapa-' + api.sexo() + '.webp'), 8000).catch(() => null);
+    } finally { if (v) try { v.parar(); } catch (e) { /* nada */ } c.remove(); }
   }
   function discoAcostado(x, cx, y, rx, g, base, luz) { // un disco visto un poco desde arriba, para apilar
     const ry = rx * .2; x.fillStyle = css(mez(base, NEGRO, .42)); x.beginPath(); x.ellipse(cx, y + g, rx, ry, 0, 0, Math.PI); x.lineTo(cx - rx, y); x.ellipse(cx, y, rx, ry, 0, Math.PI, 0, true); x.closePath(); x.fill();
@@ -158,7 +229,7 @@
   const ICO = (d) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('viewBox', '0 0 24 24'); e.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); e.append(p); return e; };
   const CSS = `:host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}.r{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;background:#000;color:#fff;font:400 1rem/1.45 'Montserrat Lode',-apple-system,system-ui,sans-serif}
 .c{flex:none;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px}.c button{width:44px;height:44px;border:0;border-radius:50%;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}.c button:disabled{opacity:.25}.c h1{flex:1;margin:0;font-size:1.02rem;font-weight:600;text-align:center}svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.v{flex:1;min-height:0;display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:6px 0;scrollbar-width:none}.v::-webkit-scrollbar{display:none}.v::before,.v::after{content:'';flex:1 0 max(20px,calc(50vw - (100dvh - 236px) * .28125))}.v img{flex:none;height:100%;width:auto;max-width:86vw;object-fit:contain;scroll-snap-align:center;border-radius:14px;-webkit-touch-callout:default}
+.v{flex:1;min-height:0;display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:6px 0;scrollbar-width:none}.v::-webkit-scrollbar{display:none}.v::before,.v::after{content:'';flex:1 0 max(20px,calc(50vw - (100dvh - 236px) * .28125))}.v img{flex:none;height:100%;width:auto;max-width:86vw;object-fit:contain;scroll-snap-align:center;border-radius:14px;-webkit-touch-callout:default}.v img.png{background:radial-gradient(80% 60% at 50% 35%,#3a4a6a,#141821 70%)}
 .e{margin:auto;padding:30px;text-align:center;color:#b6bac4}.g{width:34px;height:34px;margin:0 auto 16px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:g 1s linear infinite}@keyframes g{to{transform:rotate(1turn)}}
 .p{flex:none;display:flex;justify-content:center;gap:7px;height:24px;align-items:center}.p i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}.p i.s{background:#fff}
 .b{flex:none;width:100%;max-width:480px;margin:0 auto;padding:4px 20px calc(env(safe-area-inset-bottom) + 14px)}.b button{width:100%;min-height:50px;border:0;border-radius:14px;background:#fff;color:#08090c;font:600 1rem 'Montserrat Lode',system-ui,sans-serif;cursor:pointer}.b .d{display:flex;gap:8px;margin-top:8px}.b .d button{background:rgba(255,255,255,.12);color:#fff;min-height:46px;font-size:.92rem}.b button:disabled{opacity:.4}.b p{margin:6px 0 0;min-height:1.3em;font-size:.82rem;color:#b6bac4;text-align:center}:focus-visible{outline:2px solid #fff;outline-offset:2px}@media (prefers-reduced-motion:reduce){.g{animation-duration:3s}}`;
@@ -185,8 +256,8 @@
         await Promise.all([document.fonts.load("800 80px 'Unbounded Lode'", 'Áñ1'), document.fonts.load("600 40px 'Montserrat Lode'", 'Áñ1'), document.fonts.load("500 40px 'Montserrat Lode'", 'Áñ1')]).catch(() => {});
         if (conCola) await Promise.race([antes3d, espera(30000)]); if (yo !== vez) return;
         const im = { logo: await imagen('logo-letras-o.webp') }, l = await op.pintar(clave, im, () => yo === vez); if (yo !== vez) return;
-        const bl = []; for (const c of l) { bl.push(await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .93))); c.width = c.height = 1; } if (yo !== vez) return; if (bl.some((b) => !b)) throw new Error('imagen');
-        arch = bl.map((b, k) => new File([b], op.archivo(clave) + (bl.length > 1 ? '-' + (k + 1) : '') + '.jpg', { type: 'image/jpeg' })); urls = arch.map((f) => URL.createObjectURL(f)); v.textContent = ''; urls.forEach((u, k) => v.append(h('img', { src: u, alt: op.nombre(clave) + (urls.length > 1 ? ', lámina ' + (k + 1) + ' de ' + urls.length : '') })));
+        const bl = []; for (const c of l) { bl.push(await new Promise((ok) => (op.png ? c.toBlob(ok, 'image/png') : c.toBlob(ok, 'image/jpeg', .93)))); c.width = c.height = 1; } if (yo !== vez) return; if (bl.some((b) => !b)) throw new Error('imagen');
+        arch = bl.map((b, k) => new File([b], op.archivo(clave) + (bl.length > 1 ? '-' + (k + 1) : '') + (op.png ? '.png' : '.jpg'), { type: op.png ? 'image/png' : 'image/jpeg' })); urls = arch.map((f) => URL.createObjectURL(f)); v.textContent = ''; urls.forEach((u, k) => v.append(h('img' + (op.png ? '.png' : ''), { src: u, alt: op.nombre(clave) + (urls.length > 1 ? ', lámina ' + (k + 1) + ' de ' + urls.length : '') })));
         const varias = arch.length > 1; if (varias) urls.forEach((u, k) => pts.append(h('i' + (k ? '' : '.s')))); bU.hidden = !varias; const todas = puede(arch); bC.textContent = varias && todas ? 'Compartir las ' + arch.length : 'Compartir'; if (varias && !todas && puede([arch[0]])) { bC.hidden = true; } else bC.hidden = false; [bC, bU, bG].forEach((b) => { b.disabled = false; }); v.scrollLeft = 0;
       } catch (e) { if (yo !== vez) return; v.textContent = ''; v.append(h('div.e', { role: 'alert' }, 'No se pudo crear la imagen. Cierra e inténtalo de nuevo.')); } finally { suelta(); }
     }
@@ -195,10 +266,10 @@
   }
 
   function entreno(api, s, alFinal) { // alFinal: sale sola al terminar el entreno; se puede omitir
-    if (!s || !s.registros.length) return; const d = new Date(s.inicio); abrir({ titulo: 'Compartir entreno', espera: 'Dibujando tu entreno…', clave: 0, omitir: !!alFinal, nombre: () => (alFinal ? 'Tu entreno de hoy' : 'Tu entreno'), archivo: () => 'lode-entreno-' + api.dia(d.getTime()), pintar: async (k, im) => dibujarEntreno(api, s, im) }); }
+    if (!s || !s.registros.length) return; const d = new Date(s.inicio); abrir({ titulo: 'Compartir entreno', espera: 'Dibujando tu entreno…', clave: 0, omitir: !!alFinal, nombre: () => (alFinal ? 'Tu entreno de hoy' : 'Tu entreno'), archivo: () => 'lode-entreno-' + api.dia(d.getTime()), png: true, pintar: async (k, im) => dibujarEntrenoSinFondo(api, s, im) }); } // v289: sin fondo
   function mes(api, k) {
     const l = [...new Set(api.registros.map((r) => llaveMes(r.fecha)))].sort((a, b) => a - b); if (!l.length) return; if (!l.includes(k)) k = l[l.length - 1];
     abrir({ titulo: 'Repaso del mes', espera: 'Preparando tu mes con tu avatar…', clave: k, nombre: (q) => NMES(q) + ' de ' + Math.floor(q / 12), archivo: (q) => 'lode-' + NMES(q).toLowerCase() + '-' + Math.floor(q / 12), otra: (q, p) => { const i = l.indexOf(q) + p; return i >= 0 && i < l.length ? l[i] : null; }, pintar: (q, im, sigue) => dibujarMes(api, q, im, sigue) });
   }
-  window.LODE_COMPARTIR = { entreno, mes, _: { dibujarEntreno, dibujarMes, datosMes } };
+  window.LODE_COMPARTIR = { entreno, mes, incrustar, _: { dibujarEntreno, dibujarEntrenoSinFondo, dibujarMes, datosMes } };
 })();
