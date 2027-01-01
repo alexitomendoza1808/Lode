@@ -108,10 +108,11 @@ export function crearPesos(k) {
   function crearMarcas(o) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = (o.n + 1) * 48; // una fila más: el hueco de la placa a medida
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const cara = new THREE.Mesh(new THREE.PlaneGeometry(0.32, (o.n + 1) * o.alto), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    const cara = new THREE.Mesh(new THREE.PlaneGeometry(0.32, (o.n + 1) * o.alto), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false }));
     const pin = new THREE.Group(), vara = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.034, 14).rotateX(Math.PI / 2), k.mats.acero), pomo = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.022, 24).rotateX(Math.PI / 2), k.mats.pin);
     vara.position.z = 0.012; pomo.position.z = 0.034; pin.add(vara, pomo);
     const fondo = new THREE.Mesh(new THREE.BoxGeometry(0.306, 1, 0.12), k.mats.cable); // tapa las rendijas entre placas
+    cara.renderOrder = 20; // v290: los números van encima de todo (asiento, cuerpo o marco delante no los tapan)
     const g = new THREE.Group(); g.add(cara, pin, fondo); g.position.copy(o.grupo.position); k.escena.add(g);
     return { o, g, cv, tex, cara, pin, clave: '', fondo };
   }
@@ -121,11 +122,12 @@ export function crearPesos(k) {
     const o = m.o, paso = o.paso || zoom.paso, fila = (y) => (o.base + (o.n + 1) * o.alto - y) / o.alto * h;
     for (let i = 0; i < o.n; i++) {
       const on = i < sel, y = fila(o.yPlaca(i)), ult = i === sel - 1 && !o.extra;
-      x.font = (ult ? '700 36px' : '600 31px') + ' -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left';
-      x.fillStyle = on ? '#ffffff' : 'rgba(214,220,232,.72)';
-      x.fillText(f.format(paso * (i + 1)), 34, y + 1);
-      x.fillStyle = on ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.8)'; x.beginPath(); x.arc(256, y, 9, 0, 7); x.fill();
-      x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 2; x.stroke();
+      const t = f.format(paso * (i + 1));
+      x.font = (ult ? '800 40px' : '700 36px') + ' -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left';
+      // v290: cada número sobre una pastilla oscura, para que se lea igual con luz fuerte, placas azules o visto de lado
+      const w = x.measureText(t).width; x.fillStyle = on ? 'rgba(8,30,70,.7)' : 'rgba(6,8,12,.66)'; x.beginPath(); x.roundRect ? x.roundRect(22, y - 21, w + 24, 42, 12) : x.rect(22, y - 21, w + 24, 42); x.fill();
+      x.fillStyle = on ? '#ffffff' : 'rgba(232,237,246,.94)';
+      x.fillText(t, 34, y + 1);
     }
     if (o.extra && o.hE > 0.3 * o.hObj) { // la placa a medida: el total a la izquierda y lo que pesa ella a la derecha
       const y = fila(o.yExtra()), a = Math.min(34, o.hE / o.alto * h * 0.92); x.font = '800 ' + a + 'px -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif';
@@ -166,7 +168,9 @@ export function crearPesos(k) {
       const m = marcas, junta = o.subida < 0.004, s = k.camara.position.z >= o.grupo.position.z ? 1 : -1;
       const clave = [o.sel, o.extra, o.paso || zoom.paso, Math.round(o.hE / o.alto * 24)].join(); if (m.clave !== clave) { m.clave = clave; pintarMarcas(m, o.sel); }
       m.g.rotation.y = s > 0 ? 0 : Math.PI;
-      m.fondo.visible = junta; m.fondo.scale.y = o.topY() - o.base - 0.006; m.fondo.position.y = o.base + m.fondo.scale.y / 2; m.cara.position.set(0, o.base + (o.n + 1) * o.alto / 2, 0.0765);
+      const gp = o.grupo.position, yaw = Math.atan2(k.camara.position.x - gp.x, k.camara.position.z - gp.z) - m.g.rotation.y, rel = Math.atan2(Math.sin(yaw), Math.cos(yaw)), gi = Math.max(-1.2, Math.min(1.2, rel));
+      m.fondo.visible = junta; m.fondo.scale.y = o.topY() - o.base - 0.006; m.fondo.position.y = o.base + m.fondo.scale.y / 2;
+      m.cara.rotation.y = gi; m.cara.position.set(Math.sin(gi) * 0.0765, o.base + (o.n + 1) * o.alto / 2, Math.cos(gi) * 0.0765);
       m.cara.material.opacity += ((junta ? 1 : 0) - m.cara.material.opacity) * (1 - Math.exp(-dt * 9));
       const y = o.pin.visible ? o.pin.position.y : o.yP, saca = Math.min(1, Math.abs(o.yPin() - o.yP) / o.alto * 1.5);
       m.pin.visible = o.sel > 0 || o.extra > 0; m.pin.position.set(0, y, 0.075 + saca * 0.05);

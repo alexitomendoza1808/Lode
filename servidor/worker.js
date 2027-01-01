@@ -139,6 +139,7 @@ function limpiarDatos(d) {
     Object.keys(d.musculos).slice(0, 30).forEach((k) => { if (MUSCULO_RE.test(k)) out.musculos[k] = entero(d.musculos[k], 0, 400); });
   }
   // v230: los dos colores del perfil público
+  if (typeof d.fotoPropia === 'boolean') out.fotoPropia = d.fotoPropia; // v290: si la foto es suya o la automática (la búsqueda muestra su fondo)
   if (d.tema && typeof d.tema === 'object' && /^#[0-9a-f]{6}$/i.test(d.tema.a) && /^#[0-9a-f]{6}$/i.test(d.tema.b)) out.tema = { a: d.tema.a.toLowerCase(), b: d.tema.b.toLowerCase() };
   // Lode Premium: fondo animado e insignia. Aquí solo se guarda lo que eligió; /perfil/u lo quita si no tiene Premium
   if (d.deco && typeof d.deco === 'object') out.deco = { f: DECO_FONDOS.includes(d.deco.f) ? d.deco.f : '', s: d.deco.s ? 1 : 0 };
@@ -226,6 +227,7 @@ const publicoDe = (p, completo) => {
   o.mini = p.mini || '';
   o.sesiones = d.sesiones || 0;
   if (d.tema) o.tema = d.tema; // v230: la tarjeta de la búsqueda también lleva sus colores
+  if (d.fotoPropia !== undefined) o.fotoPropia = !!d.fotoPropia; // v290
   if (p.conPortada !== undefined) o.portada = !!p.conPortada;
   return o;
 };
