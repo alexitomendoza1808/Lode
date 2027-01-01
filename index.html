@@ -2945,10 +2945,13 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .peso-vivo:is(.direc
 html body.peso3d:not(#_):not(#__):not(#___):not(#____):not(#_____) #teclado .tc-cab { display: flex !important; }
 html body.peso3d:not(#_):not(#__):not(#___):not(#____):not(#_____) #teclado .tc-acc { display: grid !important; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
 html body:not(#_):not(#__):not(#___):not(#____):not(#_____) #teclado .tc-acc button[hidden] { display: none !important; }
-html body.peso3d:not(#_):not(#__):not(#___):not(#____):not(#_____) #teclado .tc-teclas button { height: 42px; }
-html body.peso3d:not(#_):not(#__):not(#___):not(#____):not(#_____) #teclado :is(.tc-pasos, .tc-acc) button { height: 36px; }
+@media not all and (min-width: 960px) and (hover: hover) and (pointer: fine) {
+  html body.peso3d:not(#_):not(#__):not(#___):not(#____):not(#_____) #teclado .tc-teclas button { height: 42px; }
+  html body.peso3d:not(#_):not(#__):not(#___):not(#____):not(#_____) #teclado :is(.tc-pasos, .tc-acc) button { height: 36px; }
+}
+html body.peso3d:not(#_):not(#__):not(#___):not(#____):not(#_____) #teclado #tcEtq.aviso { color: #ffc2c7; }
 html body.peso3d:not(#_):not(#__):not(#___):not(#____):not(#_____) #teclado .tc-cab span:first-child { letter-spacing: .02em; text-transform: none; font-size: .78rem; }
-@media (max-height: 740px) { html body.peso3d:not(#_):not(#__):not(#___):not(#____):not(#_____) #teclado .tc-teclas button { height: 38px; } }
+@media not all and (min-width: 960px) and (hover: hover) and (pointer: fine) { @media (max-height: 740px) { html body.peso3d:not(#_):not(#__):not(#___):not(#____):not(#_____) #teclado .tc-teclas button { height: 38px; } } }
 /* poleas: recuadro chico y discreto */
 html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .peso-vivo.pila:not(.escribe) .pv-caja { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 6px; padding: 6px 8px 8px 14px; border-radius: 22px;
   background: rgba(14, 16, 21, .62); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 30px -14px rgba(0, 0, 0, .8); }
@@ -7857,7 +7860,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     $('tcUd').textContent = tc.k === 'peso' ? u : 'reps';
     // v290: en el peso de la animación el teclado es todo lo que sale: su cabecera muestra el número, «Placas» vuelve a la pila (solo poleas)
     $('tcOtro').textContent = px.on ? 'Placas' : tc.k === 'peso' ? 'Reps' : 'Peso';
-    $('tcOtro').hidden = px.on && !px.pila; $('tcHecha').hidden = px.on;
+    $('tcOtro').hidden = px.on && !px.pila; $('tcHecha').hidden = px.on; $('tcEtq').classList.remove('aviso'); $('tcEtq').removeAttribute('aria-live');
     const pasos = tc.k === 'reps' ? [-2, -1, 1, 2] : u === 'lb' ? [-10, -5, 5, 10] : [-5, -2.5, 2.5, 5];
     const cp = $('tcPasos'); cp.textContent = '';
     pasos.forEach((d) => { const b = el('button', (d > 0 ? '+' : '−') + fmt.format(Math.abs(d))); b.type = 'button'; b.dataset.d = d; cp.append(b); });
@@ -7994,7 +7997,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   // tocar fuera del registro y del teclado lo cierra; deslizar la página fuera de él no
   document.addEventListener('pointerdown', (e) => {
     toqueFuera = null;
-    if (!tc.inp || e.target.closest('#teclado, #vivoFilas, #pesoVivo')) return;
+    if (!tc.inp || px.on || e.target.closest('#teclado, #vivoFilas, #pesoVivo')) return; // v290: con el peso abierto el teclado solo se cierra con Listo, Placas o tocando fuera del equipo
     if (e.pointerType === 'mouse') { cerrarTeclado(); return; }
     toqueFuera = toqueNuevo(e);
   }, true);
@@ -8052,7 +8055,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     cp.hidden = false;
     pintarPeso();
     actualizarSvgVivo();
-    if (px.pila) { if (PC.matches) $('pvListo').focus({ preventScroll: true }); } else escribirPeso();
+    if (px.pila) { if (PC.matches) $('pvListo').focus({ preventScroll: true }); } else { escribirPeso(); detallePeso(); if (PC.matches) $('tcListo').focus({ preventScroll: true }); }
     margenesPeso();
     if (zoom) guardarPista(tipoPista(), 1); // ya sabe cambiarlo: el texto no vuelve a salir en este equipo
   }
@@ -8067,12 +8070,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const inp = $('pvValor');
     if (tc.inp !== inp) { if (px.pila) $('pesoVivo').classList.add('escribe'); escribirPeso(); }
     tc.txt = ''; tc.fresco = false; inp.value = ''; px.nota = PISTA_PESO; pintarValorTc();
-    pintarPeso(); margenesPeso();
+    pintarPeso(); detallePeso(); margenesPeso();
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#pesoVivo')) $('tcListo').focus({ preventScroll: true });
   }
   function volverAPlacas() {
     if (!px.pila || !tc.inp) return;
+    const foco = document.activeElement && document.activeElement.closest && document.activeElement.closest('#teclado');
     cerrarTeclado(); estudioFila = pesoFilas()[0]; $('pesoVivo').classList.remove('escribe');
     px.nota = ''; pintarPeso(); margenesPeso();
+    if (foco) $('pvOtro').focus({ preventScroll: true });
   }
   function cerrarPeso() {
     if (!px.on) return;
@@ -8101,9 +8107,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     detallePeso();
     const cp = $('pvPaso'); cp.textContent = '';
     if (px.pila && !tc.inp) { // v290: un solo botón chico; cada toque pasa al siguiente peso de placa
-      const paso = pasoPila(), ops = [...new Set([...PASOS_3D[u], paso])].sort((a, b) => a - b), sig = ops[(ops.indexOf(paso) + 1) % ops.length];
+      const paso = pasoPila(), t = numero(pesoFilas()[0].peso) || 0;
+      const ops = [...new Set([...PASOS_3D[u], paso])].filter((k) => k === paso || k * 20 >= t - 1e-9).sort((a, b) => a - b), sig = ops[(ops.indexOf(paso) + 1) % ops.length];
       const b = el('button', 'Cada placa: ' + fmt.format(paso) + ' ' + u); b.type = 'button'; b.dataset.p = sig;
-      b.setAttribute('aria-label', 'Cada placa pesa ' + fmt.format(paso) + ' ' + u + '. Toca para cambiar a ' + fmt.format(sig)); cp.append(b);
+      if (sig === paso) b.disabled = true; // con este peso solo sirve esa placa
+      b.setAttribute('aria-label', 'Cada placa pesa ' + fmt.format(paso) + ' ' + u + (sig === paso ? '' : '. Toca para cambiar a ' + fmt.format(sig))); cp.append(b);
     }
   }
   function detallePeso() {
@@ -8113,7 +8121,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (c.tipo === 'pila') txt = !c.sel && !c.extra ? 'Toca una placa o arrastra' : [c.sel ? c.sel + (c.sel === 1 ? ' placa de ' : ' placas de ') + ancho(c.paso) : '', c.extra ? 'una de ' + ancho(c.extra) : ''].filter(Boolean).join(' + ');
     else if (c.tipo === 'barra') txt = c.discos.length ? 'Por lado: ' + c.discos.map((k) => fmtP.format(k)).join(' + ') + ' ' + u : c.etiqueta;
     d.textContent = px.nota || txt;
-    if (px.on && tc.inp === $('pvValor')) $('tcEtq').textContent = px.nota || txt;
+    if (px.on && tc.inp === $('pvValor')) { const e = $('tcEtq'); e.textContent = px.nota || txt; e.classList.toggle('aviso', !!px.nota && px.nota !== PISTA_PESO); e.setAttribute('aria-live', 'polite'); }
     $('pvCopia').textContent = $('pvValor').value || '0'; // v268: el campo mide lo que su número, así nunca se corta
     d.classList.toggle('aviso', !!px.nota && px.nota !== PISTA_PESO);
   }
@@ -12584,7 +12592,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       rango: { n: R.r.n, i: R.i, c: R.r.c }, puntos: R.p, insignias: contarInsignias(),
       sesiones: new Set(registros.map((r) => r.sesion || ('dia-' + diaClave(r.fecha)))).size,
       dias30: new Set(registros.filter((r) => r.fecha >= hace30).map((r) => diaClave(r.fecha))).size,
-      desde: Number.isFinite(desde) ? desde : 0, objetivo: ajustes.objetivo, bio: pp.bio || '',
+      desde: Number.isFinite(desde) ? desde : 0, objetivo: ajustes.objetivo, bio: pp.bio || '', fotoPropia: !!usuario.foto, // v290
       racha: (() => { const sem = new Set(registros.map((r) => inicioSemana(r.fecha))); let w = inicioSemana(Date.now()), n = 0; if (!sem.has(w)) w = semanaMas(w, -1); while (sem.has(w)) { n++; w = semanaMas(w, -1); } return n; })(),
       volumen: Math.round(registros.reduce((s, r) => s + (r.tipo === 'w' ? 0 : (r.series || 0) * (r.reps || 0) * (r.peso || 0)), 0))
     };
@@ -14618,11 +14626,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   let minisDef = null; // v290: las tres fotos automáticas tal como se publican; una mini igual a ellas no es una foto propia
   function minisPredeterminadas() {
-    if (!minisDef) minisDef = Promise.race([ // si tardan (teléfono lento), la búsqueda no espera: se muestra igual
-      Promise.all(Object.values(AVATAR_AUTO).map((f) => fotoNitida(f, 144, 11500))).then((l) => new Set(l.filter(Boolean))),
-      new Promise((ok) => setTimeout(() => ok(null), 1200))
-    ]).then((x) => { if (!x) minisDef = null; return x || new Set(); }).catch(() => { minisDef = null; return new Set(); });
-    return minisDef;
+    if (!minisDef) minisDef = Promise.all(Object.values(AVATAR_AUTO).map((f) => fotoNitida(f, 144, 11500))).then((l) => new Set(l.filter(Boolean))).catch(() => new Set());
+    return Promise.race([minisDef, new Promise((ok) => setTimeout(() => ok(new Set()), 1200))]); // si tarda (teléfono lento), la búsqueda no espera
   }
   async function buscarAtletas(q) {
     const n = ++busquedaN, lista = $('comLista');
@@ -14630,8 +14635,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     try {
       const r = await apiPerfil('/perfil/buscar?q=' + encodeURIComponent(q));
       if (n !== busquedaN) return;
+      if ($('comunidad').classList.contains('lux')) { const def = await minisPredeterminadas(); if (n !== busquedaN) return; lista.textContent = ''; pintarTarjetasLux(lista, r.perfiles, q, def); return; }
       lista.textContent = '';
-      if ($('comunidad').classList.contains('lux')) { const def = await minisPredeterminadas(); if (n !== busquedaN) return; pintarTarjetasLux(lista, r.perfiles, q, def); return; }
       if (!q) lista.append(el('p', 'Los más destacados', 'com-sub'));
       if (!r.perfiles.length) lista.append(el('p', q ? 'Nadie coincide con «' + q + '».' : 'Todavía no hay perfiles públicos. ¡Sé el primero!', 'nota'));
       r.perfiles.forEach((p, k) => {
@@ -15006,7 +15011,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const media = el('div', null, 'lx-media');
       /* v290 · sin foto de perfil propia: su fondo (foto o video) y, si no tiene, el video de LODE. Para que la lista no se ponga lenta,
          cada tarjeta lleva una imagen fija y solo la tarjeta centrada reproduce su video (ver centrarVideoLux) */
-      if (!md.foto || (p.mini && minisDef && minisDef.has(p.mini))) {
+      // con la bandera del servidor (v290) se sabe; sin ella, sin mini o con la mini automática = sin foto propia
+      if (p.fotoPropia === false || (p.fotoPropia === undefined && (!p.mini || (minisDef && minisDef.has(p.mini))))) {
         card.classList.add('sin-foto');
         card.dataset.vid = md.video ? 'u' + md.video : md.tarjeta ? '' : 'def';
         const fi = el('img', null, 'fondo'); fi.alt = ''; fi.decoding = 'async'; fi.loading = k < 3 ? 'eager' : 'lazy';
@@ -15095,7 +15101,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (mejor !== LUX.centrada) centrarVideoLux(mejor);
   }
   function pararVideoTarjeta() {
-    clearTimeout(LUX.esperaVid);
+    clearTimeout(LUX.esperaVid); LUX.vidTok = (LUX.vidTok || 0) + 1;
     document.querySelectorAll('#comLista .lx-media video').forEach((v) => { v.pause(); v.remove(); });
   }
   function centrarVideoLux(card) {
@@ -15105,9 +15111,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const vid = card && card.dataset.vid;
     if (!vid || sinMovimiento()) return;
     // v290: sin foto propia, su video (o el de LODE) se reproduce solo aquí, y un momento después de que la lista se detiene
+    const tok = LUX.vidTok = (LUX.vidTok || 0) + 1;
     LUX.esperaVid = setTimeout(async () => {
       const u = card.dataset.u, ts = vid === 'def' ? '' : vid.slice(1), src = vid === 'def' ? VIDEO_DEF : await blobVideoLux(u, ts);
-      if (!src || LUX.centrada !== card || !card.isConnected) return;
+      if (!src || tok !== LUX.vidTok || LUX.centrada !== card || !card.isConnected) return;
       const media = card.querySelector('.lx-media'), v = videoMudo(src);
       v.addEventListener('error', () => v.remove(), { once: true });
       if (vid !== 'def' && !cuadrosLux.has(u + '|' + ts)) v.addEventListener('timeupdate', function cuadro() { // la imagen fija de su tarjeta pasa a ser su video

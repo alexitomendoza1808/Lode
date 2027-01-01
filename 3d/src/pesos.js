@@ -128,8 +128,6 @@ export function crearPesos(k) {
       const w = x.measureText(t).width; x.fillStyle = on ? 'rgba(8,30,70,.7)' : 'rgba(6,8,12,.66)'; x.beginPath(); x.roundRect ? x.roundRect(22, y - 21, w + 24, 42, 12) : x.rect(22, y - 21, w + 24, 42); x.fill();
       x.fillStyle = on ? '#ffffff' : 'rgba(232,237,246,.94)';
       x.fillText(t, 34, y + 1);
-      x.fillStyle = on ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.8)'; x.beginPath(); x.arc(256, y, 9, 0, 7); x.fill();
-      x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 2; x.stroke();
     }
     if (o.extra && o.hE > 0.3 * o.hObj) { // la placa a medida: el total a la izquierda y lo que pesa ella a la derecha
       const y = fila(o.yExtra()), a = Math.min(34, o.hE / o.alto * h * 0.92); x.font = '800 ' + a + 'px -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif';
