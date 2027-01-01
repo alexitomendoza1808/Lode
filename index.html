@@ -3060,6 +3060,57 @@ html body #vivoResumen.fin-v289::before, html body #vivoResumen.fin-v289::after 
 .ci-botones button:disabled { opacity: .4; }
 .ci-msg { min-height: 1.3em; margin: 8px 0 0; text-align: center; font-size: .82rem; color: rgba(235, 238, 250, .62); }
 @media (prefers-reduced-motion: reduce) { .fin-card, .ci-vista img, .fin-det { animation: none; } .ci-gira { animation-duration: 3s; } }
+/* 13: «Crear rutina» y «Crear ejercicio» en cristal líquido: más simple y premium (Entrenar, barra lateral y crear ejercicio) */
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.lg-hoja .hoja-caja, #panelRutina.lg-panel) { position: relative; isolation: isolate; overflow: hidden auto; border: 0 !important; border-radius: 34px 34px 0 0 !important; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)) !important;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .05) 28%, rgba(255, 255, 255, .02) 60%, rgba(255, 255, 255, .06) 100%), rgba(18, 20, 30, .46) !important;
+  -webkit-backdrop-filter: blur(38px) saturate(190%) !important; backdrop-filter: blur(38px) saturate(190%) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1.5px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .08), 0 -30px 70px -20px rgba(0, 0, 0, .7) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) #panelRutina.lg-panel { border-radius: 32px !important; padding: 22px 16px 18px !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1.5px 0 rgba(255, 255, 255, .5), 0 24px 50px -24px rgba(0, 0, 0, .8) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) #panelRutina.lg-panel::before { content: none !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.lg-hoja .hoja-caja, #panelRutina.lg-panel)::after { content: ''; position: absolute; left: -20%; right: -20%; top: -120px; height: 240px; pointer-events: none; z-index: -1;
+  background: radial-gradient(50% 50% at 30% 50%, rgba(255, 255, 255, .14), transparent 70%); }
+@media (min-width: 900px) { html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-hoja .hoja-caja { border-radius: 34px !important; } }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-hoja .hoja-cab { align-items: center; margin-bottom: 4px; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.lg-hoja .hoja-cab h3, #panelRutina.lg-panel > h2) { margin: 0; font: 700 1.55rem/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif !important; letter-spacing: -.03em !important; text-transform: none !important; color: #fff !important; background: none !important; -webkit-text-fill-color: #fff !important; filter: none !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) #panelRutina.lg-panel > h2 { margin-bottom: 14px; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-hoja .hoja-cab .mini { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0 !important; border-radius: 50% !important; color: #fff; background: rgba(255, 255, 255, .12) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .3) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .campo { margin-bottom: 16px; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form :is(label, .etiqueta) { display: block; margin: 0 0 7px 4px; font: 500 .8rem -apple-system, system-ui, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; color: rgba(235, 238, 250, .62) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form :is(input[type=text], input[type=number], select, textarea) { min-height: 48px; padding: 0 16px; border: 0 !important; border-radius: 16px !important; color: #fff !important; font: 500 1rem -apple-system, system-ui, sans-serif;
+  background-color: rgba(255, 255, 255, .075) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13), inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -8px 16px -12px rgba(0, 0, 0, .5) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form select { -webkit-appearance: none; appearance: none; padding-right: 38px; background-image: linear-gradient(45deg, transparent 50%, rgba(255, 255, 255, .7) 50%), linear-gradient(135deg, rgba(255, 255, 255, .7) 50%, transparent 50%) !important;
+  background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50% !important; background-size: 5px 5px, 5px 5px !important; background-repeat: no-repeat !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form :is(input, select, textarea):focus { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5), 0 0 0 4px rgba(255, 255, 255, .08) !important; outline: none; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .chips-ej { display: flex; flex-wrap: wrap; gap: 7px; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .chips-ej button { min-height: 38px; padding: 0 14px; border: 0 !important; border-radius: 999px !important; color: rgba(245, 245, 250, .86) !important; font: 500 .86rem -apple-system, system-ui, sans-serif !important; text-transform: none !important; letter-spacing: 0 !important;
+  background: rgba(255, 255, 255, .07) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 1px 0 rgba(255, 255, 255, .12) !important; transition: background .2s, color .2s, transform .15s; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .chips-ej.dias button { width: 42px; padding: 0; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .chips-ej button:active { transform: scale(.94); }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .chips-ej button.activo { color: #0b0b0f !important; background: #fff !important; box-shadow: 0 6px 16px -8px rgba(255, 255, 255, .6) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form #editorEjercicios { display: grid; gap: 10px; margin-bottom: 12px; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .ej-fila { margin: 0 !important; padding: 10px !important; border: 0 !important; border-radius: 22px !important; background: rgba(255, 255, 255, .05) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .12) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .ej-fila.en-ss { box-shadow: inset 0 0 0 1px rgba(120, 200, 255, .45), inset 0 1px 0 rgba(255, 255, 255, .12) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .ej-elegir { border: 0 !important; background: none !important; box-shadow: none !important; padding: 4px 4px 10px !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .ej-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 .8rem -apple-system, system-ui, sans-serif; color: #0b0b0f !important; background: #fff !important; box-shadow: none !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .ej-elegir-acc { font-style: normal; padding: 6px 12px; border-radius: 999px; font: 600 .78rem -apple-system, system-ui, sans-serif; color: #fff; background: rgba(255, 255, 255, .1); }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .ej-linea :is(select, input) { min-height: 40px; border-radius: 13px !important; font-size: .92rem; padding: 0 10px; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .ej-linea .mini { min-height: 40px; border: 0 !important; border-radius: 13px !important; background: rgba(255, 255, 255, .07) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1) !important; color: #fff; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .ej-linea .mini.del { color: #ff8a80; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .unir { display: block; width: 100%; margin: -2px 0; padding: 6px; border: 0 !important; background: none !important; box-shadow: none !important; font: 500 .8rem -apple-system, system-ui, sans-serif; color: rgba(235, 238, 250, .55) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .unir.activo { color: #9fd4ff !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form :is(.btn-sec.lg-mas, .ej-foto .btn-sec) { width: 100%; min-height: 48px; margin: 0 0 16px; border-radius: 999px !important; color: #fff !important; background: rgba(255, 255, 255, .08) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .22) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form :is(.btn-anotar, button[type=submit]) { width: 100%; min-height: 54px; border: 0 !important; border-radius: 999px !important; color: #0b0b0f !important; background: linear-gradient(180deg, #fff, #e9e9ef) !important;
+  font: 650 1rem -apple-system, system-ui, sans-serif !important; text-transform: none !important; letter-spacing: -.01em !important; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .08), 0 14px 30px -14px rgba(255, 255, 255, .45) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form :is(.btn-anotar, button[type=submit])::before, html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form :is(.btn-anotar, button[type=submit])::after { content: none !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .btn-sec.lg-cancelar { width: 100%; min-height: 44px; margin-top: 6px; border: 0 !important; background: none !important; box-shadow: none !important; color: rgba(235, 238, 250, .7) !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .btn-sec.lg-cancelar::before, html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .btn-sec.lg-cancelar::after, html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .lg-mas::before, html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .lg-mas::after { content: none !important; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .ej-foto { display: grid; gap: 10px; justify-items: center; padding: 14px; border-radius: 22px; background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .ej-foto .btn-sec { margin: 0; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .ej-foto img { max-width: 100%; border-radius: 16px; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .error { margin: 4px 4px 10px; }
+html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form #revisionEditor:not(:empty) { border-radius: 18px; }
+@media (prefers-reduced-transparency: reduce) { html body:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.lg-hoja .hoja-caja, #panelRutina.lg-panel) { background: #15171f !important; } }
 </style>
 </head>
 <body>
@@ -3354,10 +3405,10 @@ html body #vivoResumen.fin-v289::before, html body #vivoResumen.fin-v289::after 
         <button type="button" class="btn-anotar" id="btnLibre">Empezar entreno libre</button>
       </section>
 
-      <section class="panel" id="panelRutina" aria-labelledby="tituloRutina" hidden>
+      <section class="panel lg-panel" id="panelRutina" aria-labelledby="tituloRutina" hidden>
         <h2 id="tituloRutina">Nueva rutina</h2>
-        <button type="button" class="pr-pegar" id="btnRutinaLinkPegar" hidden>¿Te compartieron una rutina? <b>Pégala aquí</b></button>
-        <form id="formRutina" autocomplete="off" novalidate>
+        <form id="formRutina" class="lg-form" autocomplete="off" novalidate>
+          <button type="button" class="pr-pegar" id="btnRutinaLinkPegar" hidden>¿Te compartieron una rutina? <b>Pégala aquí</b></button>
           <div class="campo">
             <label for="rNombre">Nombre de la rutina</label>
             <input type="text" id="rNombre" maxlength="60" placeholder="Ej. Día de empuje">
@@ -3368,11 +3419,11 @@ html body #vivoResumen.fin-v289::before, html body #vivoResumen.fin-v289::after 
           </div>
           <span class="etiqueta">Ejercicios · equipo · series · reps</span>
           <div id="editorEjercicios"></div>
-          <button type="button" class="btn-sec" id="btnAddEj" style="width:100%;margin-bottom:14px">+ Añadir ejercicio</button>
+          <button type="button" class="btn-sec lg-mas" id="btnAddEj">+ Añadir ejercicio</button>
           <div id="revisionEditor"></div>
           <p class="error" id="errorRutina" role="alert"></p>
           <button type="submit" class="btn-anotar" id="btnGuardarRutina">Guardar rutina</button>
-          <button type="button" class="btn-sec" id="btnCancelarRutina" style="width:100%;margin-top:12px">Cancelar</button>
+          <button type="button" class="btn-sec lg-cancelar" id="btnCancelarRutina">Cancelar</button>
         </form>
       </section>
 
@@ -3965,7 +4016,7 @@ html body #vivoResumen.fin-v289::before, html body #vivoResumen.fin-v289::after 
     <button type="button" class="btn-sec cr-mios" id="crMisEj" hidden></button>
   </div>
 </div>
-<div id="hojaRut" class="hoja" role="dialog" aria-modal="true" aria-labelledby="tRut" hidden>
+<div id="hojaRut" class="hoja lg-hoja" role="dialog" aria-modal="true" aria-labelledby="tRut" hidden>
   <div class="hoja-caja desliza">
     <div class="hoja-cab">
       <h3 id="tRut">Crear rutina</h3>
@@ -4109,13 +4160,13 @@ html body #vivoResumen.fin-v289::before, html body #vivoResumen.fin-v289::after 
 </div>
 
 <!-- Crear o editar un ejercicio propio -->
-<div id="hojaEj" class="hoja" role="dialog" aria-modal="true" aria-labelledby="ejTitulo" hidden>
+<div id="hojaEj" class="hoja lg-hoja" role="dialog" aria-modal="true" aria-labelledby="ejTitulo" hidden>
   <div class="hoja-caja desliza">
     <div class="hoja-cab">
       <h3 id="ejTitulo">Crear ejercicio</h3>
       <button type="button" class="mini" id="ejCerrar" aria-label="Cerrar">✕</button>
     </div>
-    <form id="formEj" novalidate autocomplete="off">
+    <form id="formEj" class="lg-form" novalidate autocomplete="off">
       <div class="campo"><label for="ejNombre">Nombre</label><input type="text" id="ejNombre" maxlength="60" placeholder="Ej. Remo en máquina Hammer"></div>
       <div class="campo"><label for="ejEquipo">Equipo</label><select id="ejEquipo"></select></div>
       <div class="campo"><label for="ejPrincipal">Músculo principal</label><select id="ejPrincipal"></select></div>
