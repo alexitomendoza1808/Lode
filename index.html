@@ -809,6 +809,8 @@
   .tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .tag { font: 600 .66rem var(--mono); padding: 3px 8px; border: 1px solid var(--line); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
   .vivo-datos { display: flex; gap: 20px; flex-wrap: wrap; margin: 10px 0 4px; }
+  .coach-balance { display: grid; gap: 8px; margin: 14px 0 6px; }
+  .coach-balance h4 { margin: 0; }
   .historial { font-family: var(--mono); font-size: .78rem; color: var(--muted); line-height: 1.8; }
   .historial b { color: var(--chalk); font-weight: 600; }
 
@@ -9487,6 +9489,76 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function botonCompartir(txt, sesion) { const b = el('button', txt, 'btn-sec'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); b.addEventListener('click', () => abrirCompartir('entreno', sesion)); return b; }
   $('btnRepasoMes').addEventListener('click', () => { const d = new Date(); abrirCompartir('mes', d.getFullYear() * 12 + d.getMonth() - (d.getDate() <= 5 ? 1 : 0)); }); // los primeros 5 días del mes abre el que acaba de terminar
+  /* v284 · Balance del coach al terminar: lo que hiciste bien y qué mejorar (gratis, sin IA, con las reglas del coach en vivo).
+     Sale en el resumen del entreno y, si la persona tiene los avisos encendidos, también como notificación. */
+  function balanceEntreno(hechos) {
+    const bien = [], mejorar = [], obj = ajustes.objetivo;
+    const porEj = new Map();
+    hechos.slice().sort((a, b) => a.fecha - b.fecha).forEach((r) => { const k = claveMovimiento(r.nombre); if (!porEj.has(k)) porEj.set(k, []); porEj.get(k).push(r); });
+    const minus = (t) => t.charAt(0).toLowerCase() + t.slice(1); // «press Arnold», no «press arnold»
+    const conRecord = new Set(), prs = [];
+    hechos.forEach((r) => { if ((RECORDS[r.id] || [[]]).some((f) => f.length)) { const k = claveMovimiento(r.nombre); if (!conRecord.has(k)) { conRecord.add(k); prs.push(r.nombre); } } });
+    if (prs.length) bien.push({ p: 10, t: prs.length === 1 ? 'Récord nuevo en ' + minus(prs[0]) + '.' : prs.length + ' ejercicios con récord nuevo, entre ellos ' + minus(prs[0]) + '.' });
+    porEj.forEach((rs, k) => {
+      const nombre = rs[0].nombre, nomCorto = minus(nombre), ef = [];
+      rs.forEach((r) => seriesDe(r).forEach((x) => { if (x.tipo !== 'w') ef.push(Object.assign({ fecha: r.fecha }, x)); }));
+      if (!ef.length) return;
+      UNIDAD_ACTUAL = unidadDe(nombre);
+      try {
+      // contra la sesión anterior de este ejercicio
+      const prev = historialDe(nombre).filter((r) => r.sesion !== rs[0].sesion);
+      if (prev.length && !conRecord.has(k)) { // con récord ya se dijo: no repetir el mismo logro
+        const efPrev = [];
+        prev.filter((r) => r.sesion === prev[0].sesion).forEach((r) => seriesDe(r).forEach((x) => { if (x.tipo !== 'w') efPrev.push(x); }));
+        const maxHoy = Math.max(...ef.map((x) => x.peso)), maxAntes = efPrev.length ? Math.max(...efPrev.map((x) => x.peso)) : 0;
+        const repsCon = (l, pz) => Math.max(0, ...l.filter((x) => Math.abs(x.peso - pz) < 1e-6).map((x) => x.reps));
+        if (maxAntes > 0 && maxHoy > maxAntes + 1e-6) bien.push({ p: 8, t: 'Subiste de ' + fkg(maxAntes) + ' a ' + fkg(maxHoy) + ' en ' + nomCorto + '.' });
+        else if (maxAntes > 0 && Math.abs(maxHoy - maxAntes) < 1e-6 && repsCon(ef, maxHoy) > repsCon(efPrev, maxHoy)) { const n = repsCon(ef, maxHoy) - repsCon(efPrev, maxHoy); bien.push({ p: 6, t: (n === 1 ? 'Una rep más' : n + ' reps más') + ' que la vez pasada con ' + fkg(maxHoy) + ' en ' + nomCorto + '.' }); }
+      }
+      // rango de repeticiones del objetivo
+      const rg = rangoDeEj(nombre, obj), conPeso = ef.filter((x) => x.peso > 0);
+      if (conPeso.length >= 2 && conPeso.every((x) => x.reps > rg.utilMax)) mejorar.push({ p: 5, t: 'En ' + nomCorto + ' todas tus series pasaron de ' + rg.utilMax + ' reps: la próxima vez sube un poco el peso.' });
+      else if (conPeso.length >= 2 && conPeso.every((x) => x.reps < rg.utilMin)) mejorar.push({ p: 5, t: 'En ' + nomCorto + ' todas tus series quedaron por debajo de ' + rg.utilMin + ' reps: baja un poco el peso para entrar en tu rango.' });
+      // descanso corto con caída de reps (la hora de cada serie incluye ~30 s de la propia serie)
+      const tipo = tipoEj(nombre), minimo = tipo === 'bisagra' || tipo === 'pesado' ? 150 : tipo === 'compuesto' ? 90 : 60;
+      for (let i = 1; i < ef.length; i++) {
+        const a = ef[i - 1], b = ef[i], desc = (b.fecha - a.fecha) / 1000 - 30;
+        // menos de 45 s entre guardados suele ser guardar todo al final, no descanso: no se cuenta
+        if (a.peso > 0 && Math.abs(a.peso - b.peso) < 1e-6 && b.reps <= a.reps - 2 && desc >= 15 && desc < minimo) {
+          mejorar.push({ p: 7, t: 'En ' + nomCorto + ' descansaste poco entre series y perdiste ' + (a.reps - b.reps) + ' reps. Intenta descansar ' + (minimo >= 150 ? '2 a 3 minutos' : minimo >= 90 ? 'de minuto y medio a 2 minutos' : '1 a 2 minutos') + '.' });
+          break;
+        }
+      }
+      // serie que superó a la anterior: en la anterior sobró energía
+      for (let i = 1; i < ef.length; i++) {
+        const a = ef[i - 1], b = ef[i];
+        if (a.tipo === 'd' || b.tipo === 'd' || a.tipo === 'f' || !(a.peso > 0)) continue;
+        if (b.peso > a.peso + 1e-6 && e1rm(b.peso, b.reps) > e1rm(a.peso, a.reps) * 1.02) { mejorar.push({ p: 4, t: 'En ' + nomCorto + ' tu primera serie se quedó corta: la próxima vez podrías empezar un poco más pesado.' }); break; }
+      }
+      } finally { UNIDAD_ACTUAL = 'kg'; }
+    });
+    // constancia: entrenos esta semana (lunes a hoy)
+    const lun = new Date(); lun.setHours(0, 0, 0, 0); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7));
+    const dias = new Set(registros.filter((r) => r.fecha >= lun.getTime()).map((r) => diaClave(r.fecha))).size;
+    if (dias >= 3) bien.push({ p: 3, t: 'Llevas ' + dias + ' días entrenados esta semana. ¡Buena constancia!' });
+    if (!bien.length) bien.push({ p: 0, t: 'Terminaste tu entreno: eso ya suma.' });
+    const orden = (l) => l.sort((a, b) => b.p - a.p).map((x) => x.t);
+    return { bien: orden(bien).slice(0, 2), mejorar: orden(mejorar).slice(0, 2) };
+  }
+  function avisarBalance(b, nombre) { // solo con los avisos de LODE encendidos y el permiso dado
+    try {
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+      if (typeof confAvisos === 'function' && !confAvisos().on) return;
+      const cuerpo = '✓ ' + b.bien[0] + (b.mejorar[0] ? '\n→ ' + b.mejorar[0] : '');
+      const mandar = () => navigator.serviceWorker.ready.then((reg) => reg.showNotification('Tu coach' + (nombre ? ' · ' + nombre : ''), { body: cuerpo, icon: './icono-192.png', badge: './icono-192.png', tag: 'lode-coach', data: { url: './' } })).catch(() => { /* sin aviso, ya está en el resumen */ });
+      // mientras lee el resumen no hace falta: el aviso sale cuando sale de la app, si es en los siguientes 15 min
+      if (document.visibilityState === 'hidden') { mandar(); return; }
+      const hasta = Date.now() + 15 * 60000;
+      const al = () => { if (document.visibilityState !== 'hidden') return; document.removeEventListener('visibilitychange', al); if (Date.now() < hasta) mandar(); };
+      document.addEventListener('visibilitychange', al);
+      setTimeout(() => document.removeEventListener('visibilitychange', al), 15 * 60000);
+    } catch (e) { /* nada */ }
+  }
 
   function mostrarResumenVivo(hechos, fin) {
     usoEv('entreno_fin');
@@ -9512,6 +9584,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       dato('Volumen', [fmt0.format(vol), el('small', 'kg')]),
       dato('Récords', [String(prs)]));
     c.append(datos);
+    try { // v284 · el balance del coach
+      const b = balanceEntreno(orden), caja = el('div', null, 'coach-balance');
+      caja.append(el('h4', 'Tu coach'));
+      b.bien.forEach((t) => caja.append(el('div', t, 'msg ok')));
+      b.mejorar.forEach((t) => caja.append(el('div', t, 'msg aviso')));
+      c.append(caja);
+      if (mostrarResumenVivo.avisado !== vivo.sesion) { mostrarResumenVivo.avisado = vivo.sesion; avisarBalance(b, vivo.nombre); }
+    } catch (e) { console.warn('balance', e); }
     const porEj = new Map();
     orden.forEach((r) => { const k = normalizar(r.nombre); if (!porEj.has(k)) porEj.set(k, []); porEj.get(k).push(r); });
     porEj.forEach((rs) => {
@@ -12466,7 +12546,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v287'; // igual que APP en sw.js
+  const VERSION_APP = 'v288'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   function usoMod(f) {
     try {

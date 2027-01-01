@@ -1,6 +1,6 @@
 // LODE: abre al instante con la copia guardada, se actualiza en segundo plano y funciona sin internet.
 // Dos cachés: la de la app (HTML, se renueva en cada versión) y la de medios (videos, imágenes y sonidos, que se conservan).
-const APP = 'lode-app-v287';
+const APP = 'lode-app-v288';
 const MEDIOS = 'lode-medios-v1';
 // v279: './' fuera: era la misma página que './index.html' y se bajaba dos veces (la navegación ya responde con './index.html')
 const ARCHIVOS_APP = ['./index.html', './legal.html', './legal-aceptar.js', './entrenador.js', './rutina.html', './rutina-link.js', './compartir.js', './manifest.webmanifest', './fondo-estrias.js', './estilo-glass.css', './adn-config.js', './adn-bienvenida.js', './inicio-hero.js', './secciones-datos.js', './tecnica.js', './academia.js', './juego.js', './secciones-lux.js', './secciones-lux.css', './pulido.css', './escritorio.css', './telefono.css', './escritorio.js', './pulido.js'];
