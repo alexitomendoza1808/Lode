@@ -8626,7 +8626,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      worker aún no mandaba) y se bajaban otra vez. Ahora, con la app abierta y sin estorbar a Inicio, se guardan el motor, el avatar de la
      persona y su mapa corporal; y con Inicio ya quieto se deja la escena del entreno montada y en pausa (premotor3d), con el primer
      ejercicio de la rutina de hoy: al tocar el botón solo hay que enseñarla. Con ahorro de datos o señal 2G no se adelanta nada. */
-  const archivoMotor3d = () => './ejercicio3d-v2.js?v=' + VERSION_3D + 'm266';
+  const archivoMotor3d = () => './ejercicio3d-v2.js?v=' + VERSION_3D + 'm289';
   const archivosAvatar3d = () => { const a = archivoAvatar3d(); return [a, a.replace('.glb', '.corr.bin')]; };
   const swManda = () => !!(navigator.serviceWorker && navigator.serviceWorker.controller), bajando3d = new Map();
   function guardar3d(urls, fondo) { // deja cada archivo en la caché de medios (la misma de modelo3d en sw.js)
