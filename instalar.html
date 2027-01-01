@@ -93,6 +93,8 @@
   @media (max-height: 620px) { .guiando .logo { display: none; } .pista { --alto: 232px; } }
   @media (prefers-reduced-motion: reduce) { .foto, .puntos i { transition: none; } }
   .listo { font-size: 1rem; color: #8cfcb4; margin: 0; }
+  .mejora { margin: -12px 0 0; max-width: 300px; font-size: .85rem; line-height: 1.45; color: #a4a9b4; }
+  .mejora[hidden], .boton[hidden] + .mejora, .guiando .mejora { display: none; }
   .listo[hidden], .sec[hidden] { display: none; }
 </style>
 </head>
@@ -104,6 +106,7 @@
 </div>
 
 <button type="button" class="boton" id="instalar">Instalar LODE</button>
+<p class="mejora" id="mejora">LODE sigue en constante mejora: se aceptan críticas y recomendaciones.</p>
 <p class="listo" id="listo" hidden>¡Listo! Abre LODE desde tu pantalla de inicio.</p>
 
 <section class="guia" id="guia" hidden aria-live="polite">
