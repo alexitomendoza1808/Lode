@@ -58,8 +58,12 @@ export const ESTUDIO = { on: false };
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-const iman = (t) => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }; // llega, se pasa un poco y se asienta
-const T_ENTRA = 0.82, T_SALE = 0.62, ESCALON = 0.14; // segundos
+// v289 (pedido de Alejandro: «más fluida y sin ningún brinco»): ya no hay rebote ni paradas a medio camino. Cada disco recorre
+// UNA sola curva con velocidad continua: avanza por x con un easing suave y la altura (y, z) se funde a cero justo al llegar
+// a la punta de la manga, así entra alineado y se asienta sin pasarse.
+const suaveIO = (t) => t * t * t * (t * (t * 6 - 15) + 10); // smootherstep: velocidad y aceleración cero en los dos extremos
+const llegar = (t) => 1 - Math.pow(1 - t, 4); // frena suave al final, sin pasarse
+const T_ENTRA = 0.9, T_SALE = 0.7, ESCALON = 0.16; // segundos
 // material con opacidad por instancia (atributo aAlfa): permite el desvanecido sin un draw call por disco
 function materialAlfa(base) {
   const m = base.clone();
@@ -183,11 +187,10 @@ class Cargador {
           const u = easeOut(clamp01(t)); esc = u; a = clamp01(t * 2); x = v.xObj;
         } else {
           const ent = fin + 0.035, S = { x: fin + 0.34, y: 0.3, z: 0.24 };
-          if (t < 0) { x = S.x; y = S.y; z = S.z; a = 0; rot = 0.8; }
-          else if (t < 0.58) { // flota por el aire hasta la punta de la manga, girando suave
-            const u = easeIO(t / 0.58);
-            x = S.x + (ent - S.x) * u; y = S.y * (1 - u) + Math.sin(u * Math.PI) * 0.035; z = S.z * (1 - u); rot = 0.8 * (1 - u); a = clamp01(t / 0.58 * 2.2);
-          } else { const w = (t - 0.58) / 0.42; x = ent + (v.xObj - ent) * iman(w); } // se desliza y se asienta
+          const u = t < 0 ? 0 : llegar(suaveIO(clamp01(t)) * 0.35 + clamp01(t) * 0.65); // un solo recorrido, continuo
+          x = S.x + (v.xObj - S.x) * u;
+          const h = S.x > ent ? clamp01((x - ent) / (S.x - ent)) : 0, alto = h * h * (3 - 2 * h); // 1 en el aire, 0 ya en la manga
+          y = S.y * alto; z = S.z * alto; rot = 0.8 * alto; a = t < 0 ? 0 : clamp01(t * 3.2);
           v.x = x;
         }
         mov = true;
@@ -196,9 +199,10 @@ class Cargador {
         if (this.morph) { const u = clamp01(t); esc = 1 - easeIO(u); a = 1 - u; x = v.x; }
         else {
           const ent = fin + 0.035, D = { x: fin + 0.3, y: 0.26, z: 0.2 };
-          if (t < 0) x = v.x0a;
-          else if (t < 0.4) x = v.x0a + (ent - v.x0a) * easeIO(t / 0.4);
-          else { const u = easeIO((t - 0.4) / 0.6); x = ent + (D.x - ent) * u; y = D.y * u; z = D.z * u; rot = -0.9 * u; a = 1 - u; }
+          const u = t < 0 ? 0 : suaveIO(clamp01(t)); // v289: la misma curva continua, al revés
+          x = v.x0a + (D.x - v.x0a) * u;
+          const h = D.x > ent ? clamp01((x - ent) / (D.x - ent)) : 0, alto = h * h * (3 - 2 * h);
+          y = D.y * alto; z = D.z * alto; rot = -0.9 * alto; a = 1 - clamp01((u - 0.45) / 0.55);
         }
         mov = true;
       } else {
@@ -310,9 +314,9 @@ export class Barra {
       if (ahora < this.collarHasta) { // retirado: se desliza fuera y se encoge
         const u = easeOut(clamp01((ahora - this.collarDesde) / 0.22));
         this.cx += (fuera - this.cx) * suave(dt, 18); esc = 1 - u;
-      } else { // vuelve y se asienta con un pequeño rebote
-        const w = clamp01((ahora - this.collarHasta) / 0.38);
-        if (w < 1) { this.cx = fuera + (this.cxObj - fuera) * iman(w); esc = easeOut(Math.min(1, w * 2)); }
+      } else { // vuelve y se asienta suave (v289: sin rebote)
+        const w = clamp01((ahora - this.collarHasta) / 0.42);
+        if (w < 1) { this.cx = fuera + (this.cxObj - fuera) * suaveIO(w); esc = easeOut(Math.min(1, w * 1.6)); }
         else { this.collarHasta = 0; this.cx = this.cxObj; }
       }
     } else this.cx += (this.cxObj - this.cx) * suave(dt, 16);
