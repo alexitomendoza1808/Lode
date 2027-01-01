@@ -2968,6 +2968,56 @@ html body:not(#_):not(#__):not(#___):not(#____) .inicio-hero #btnInicioHoy.hero-
 .hc-rap { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; color: #f5f5f7; font: 500 .86rem -apple-system, system-ui, sans-serif; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); cursor: pointer; }
 .hc-nota { margin: 12px 0 2px; text-align: center; color: rgba(210, 220, 255, .6); font: 400 .86rem/1.4 -apple-system, system-ui, sans-serif; }
 @media (prefers-reduced-motion: reduce) { .hc-cifra strong.late { animation: none; } }
+/* 9: «Tus últimos días» con el diseño de «Volumen semanal» */
+html body #vistaNutri .caja.ng-caja.ng-vol { border: 0; border-radius: 38px; padding: 24px 20px 6px; isolation: isolate; background: linear-gradient(180deg, #2b2b2b 0%, #1d1d1d 42%, #151515 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 26px 50px -18px rgba(0, 0, 0, .85); font-family: 'Montserrat Lode', -apple-system, system-ui, sans-serif; }
+html body #vistaNutri .caja.ng-vol::before { display: none; }
+html body #vistaNutri .caja.ng-vol > h3 { font-family: 'Montserrat Lode', -apple-system, system-ui, sans-serif; font-weight: 400; font-size: 1.18rem; letter-spacing: -.01em; text-transform: none; color: #ececea; margin: 0 0 6px; background: none; -webkit-text-fill-color: currentColor; filter: none; }
+#vistaNutri .ng-vol .vol-barras { margin-top: 4px; }
+#vistaNutri .ng-vol .vol-barras.muchos { gap: 2px; }
+#vistaNutri .ng-vol .vol-barras.muchos .vol-pista i::before { inset: 6px 0 0; border-radius: 8px 8px 40% 40%; filter: blur(4px); }
+#vistaNutri .ng-vol .vol-barras.muchos .vol-pista i::after { border-radius: 8px 8px 0 0; }
+#vistaNutri .ng-vol .vol-barras.despega .vol-pista i, #vistaNutri .ng-vol .vol-barras.despega .vol-pista i::before { animation-delay: calc(var(--k) * 60ms); }
+#vistaNutri .ng-vol .vol-col.hoy small { color: #fff; }
+#vistaNutri .ng-vol .vol-col.vacia .vol-pista i { opacity: .25; }
+#vistaNutri .ng-vol .vol-barras { touch-action: pan-y; }
+/* 10: plato de «Hoy has comido» */
+.ng-plato .ng-halo { opacity: .9; }
+.ng-plato .ng-marcas line { stroke: rgba(255, 255, 255, .16); stroke-width: 1; stroke-linecap: round; }
+.ng-plato .ng-parte { stroke-linecap: round; filter: drop-shadow(0 0 5px var(--ng)); transition: none; }
+.ng-plato .ng-brillo { fill: none; stroke: rgba(255, 255, 255, .35); stroke-width: 14; stroke-linecap: round; mix-blend-mode: overlay; transform-origin: 100px 100px; animation: ngGira 7s linear infinite; }
+@keyframes ngGira { to { transform: rotate(360deg); } }
+.ng-plato.entra .ng-halo { animation: ngHalo 1.4s cubic-bezier(.2, .9, .3, 1) both; transform-origin: 100px 100px; }
+@keyframes ngHalo { 0% { opacity: 0; transform: scale(.8); } 60% { opacity: 1; transform: scale(1.04); } 100% { opacity: .9; transform: none; } }
+.ng-plato.entra .ng-centro { animation: ngCentro .8s cubic-bezier(.2, 1.2, .35, 1) both; }
+@keyframes ngCentro { from { opacity: 0; transform: scale(.82); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.ng-plato.entra { animation: ngPlato 1.1s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes ngPlato { from { transform: rotate(-24deg) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+.ng-centro b { font-variant-numeric: tabular-nums; text-shadow: 0 0 24px rgba(255, 255, 255, .18); }
+@media (prefers-reduced-motion: reduce) { .ng-plato .ng-brillo, .ng-plato.entra, .ng-plato.entra .ng-halo, .ng-plato.entra .ng-centro { animation: none; } }
+html.desplazando .ng-plato .ng-brillo, .lejos .ng-brillo { animation-play-state: paused; }
+/* 12: frecuencia por músculo, rediseño */
+#chartMusculos.fm { --bien: #5dff8f; --casi: #ffc14a; --poco: #6f7690; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+.fm-cab { display: flex; align-items: center; gap: 14px; margin: 2px 0 10px; }
+.fm-cab strong { font: 250 clamp(44px, 13vw, 58px)/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.04em; color: #f4f4f6; white-space: nowrap; }
+.fm-cab strong small { font-size: .42em; font-weight: 400; color: rgba(235, 238, 250, .5); letter-spacing: 0; }
+.fm-cab span { font-size: .84rem; line-height: 1.35; color: rgba(235, 238, 250, .66); }
+.fm-ley { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: .76rem; color: rgba(235, 238, 250, .55); }
+.fm-ley .z { width: 22px; height: 10px; border-radius: 3px; background: rgba(93, 255, 143, .16); box-shadow: inset 0 0 0 1px rgba(93, 255, 143, .4); }
+.fm-fila { display: grid; grid-template-columns: minmax(84px, 30%) 1fr 34px; align-items: center; gap: 10px; padding: 7px 0; outline: none; }
+.fm-fila + .fm-fila { border-top: 1px solid rgba(255, 255, 255, .045); }
+.fm-nom { font-size: .88rem; color: #e9eaf0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fm-riel { position: relative; height: 12px; border-radius: 999px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5); overflow: hidden; }
+.fm-zona { position: absolute; top: 0; bottom: 0; background: rgba(93, 255, 143, .13); box-shadow: inset 1px 0 0 rgba(93, 255, 143, .45), inset -1px 0 0 rgba(93, 255, 143, .45); }
+.fm-barra { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 999px; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, rgba(255, 255, 255, .5), var(--c)); box-shadow: 0 0 12px -2px var(--c); }
+.fm-fila.bien { --c: var(--bien); } .fm-fila.casi { --c: var(--casi); } .fm-fila.poco { --c: var(--poco); }
+.fm-val { font: 600 .9rem -apple-system, system-ui, sans-serif; text-align: right; color: var(--c); font-variant-numeric: tabular-nums; }
+.fm-fila:focus-visible .fm-nom, .fm-fila:active .fm-nom { color: #fff; }
+.fm-pie { margin: 12px 0 4px; font-size: .76rem; color: rgba(235, 238, 250, .45); }
+#chartMusculos.fm.entra .fm-fila { animation: fmFila .5s cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(var(--k) * 40ms); }
+@keyframes fmFila { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+#chartMusculos.fm.entra .fm-cab strong { animation: ngCentro .7s cubic-bezier(.2, 1.2, .35, 1) both; }
+@media (prefers-reduced-motion: reduce) { #chartMusculos.fm.entra .fm-fila, #chartMusculos.fm.entra .fm-cab strong { animation: none; } }
 </style>
 </head>
 <body>
@@ -3730,11 +3780,9 @@ html body:not(#_):not(#__):not(#___):not(#____) .inicio-hero #btnInicioHoy.hero-
           <div id="listaComidas" style="margin-top:8px"></div>
         </section>
 
-        <section class="caja ng-caja" aria-labelledby="tituloDiasNutri">
+        <section class="caja ng-caja vol-caja ng-vol" aria-labelledby="tituloDiasNutri">
           <h3 id="tituloDiasNutri">Tus últimos días</h3>
-          <div class="ng-seg" role="group" aria-label="Qué ver"><button type="button" data-ng-que="kcal">Calorías</button><button type="button" data-ng-que="p">Proteína</button><button type="button" data-ng-que="c">Carbos</button><button type="button" data-ng-que="g">Grasas</button></div>
           <div id="diasNutri"></div>
-          <div class="ng-seg dos" role="group" aria-label="Cuántos días"><button type="button" data-ng-dias="7">7 días</button><button type="button" data-ng-dias="30">30 días</button></div>
         </section>
 
         <section class="caja ia solo-ia" aria-labelledby="tituloSug">
@@ -5413,8 +5461,9 @@ html body:not(#_):not(#__):not(#___):not(#____) .inicio-hero #btnInicioHoy.hero-
     const io = new IntersectionObserver((es) => {
       const e = es[es.length - 1];
       if (!e.isIntersecting) { if (dentro) { dentro = false; if (sale) sale(); } }
-      else if (!dentro && (e.intersectionRatio >= T || e.intersectionRect.height > innerHeight * .6)) { dentro = true; entra(); }
-    }, { threshold: [0, T * .5, T, Math.min(1, T + .2)] });
+      // v289: arranca en cuanto asoma lo suficiente para verse (un bloque alto ya no espera a mostrar el 35-50 %)
+      else if (!dentro && (e.intersectionRatio >= Math.min(T, .18) || e.intersectionRect.height >= Math.min(120, innerHeight * .16))) { dentro = true; entra(); }
+    }, { threshold: [0, .04, .08, .12, .18, T].filter((x, i, a) => a.indexOf(x) === i) });
     io.observe(n);
     return () => io.disconnect();
   }
@@ -5636,6 +5685,7 @@ html body:not(#_):not(#__):not(#___):not(#____) .inicio-hero #btnInicioHoy.hero-
       const f = el('div', null, 'ng-mac ng-' + cl), l = el('div'), b = el('i'), z = el('em'); l.append(el('span', n), el('b', fmt0.format(v) + (m ? ' de ' + fmt0.format(m) : '') + ' g')); b.append(z); z.style.width = (m ? Math.min(100, v / m * 100) : 0) + '%'; f.append(l, b); mac.append(f);
     });
     const hoy = el('div', null, 'ng-hoy'); hoy.append(plato, mac); c.append(hoy);
+    animarPlato(c, plato, t.kcal, mac); // v289
     if (metas) { // en tono neutro: pasarse un día no es un error
       const resta = metas.kcal - t.kcal, fp = Math.max(0, Math.round(metas.prot - t.p)), q = el('p', null, 'quedan');
       if (resta >= 0) q.append('Te quedan ', el('b', fmt0.format(resta) + ' kcal'), fp ? ' y ' + fmt0.format(fp) + ' g de proteína.' : '. Ya cubriste tu proteína.');
@@ -5651,10 +5701,39 @@ html body:not(#_):not(#__):not(#___):not(#____) .inicio-hero #btnInicioHoy.hero-
   const svgN = (t, at) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); Object.keys(at).forEach((k) => e.setAttribute(k, at[k])); return e; };
   function platoHoy(lista, total, meta) {
     const R = 88, L = 2 * Math.PI * R, base = Math.max(meta, total, 1), svg = svgN('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': meta ? 'Llevas ' + fmt0.format(total) + ' de ' + fmt0.format(meta) + ' kilocalorías' : fmt0.format(total) + ' kilocalorías' });
+    // v289: halo, muescas de reloj y un brillo que recorre el aro, para darle profundidad
+    const uid = 'ngp' + Math.random().toString(36).slice(2, 7), defs = svgN('defs', {}), gr = svgN('radialGradient', { id: uid + 'h', cx: '50%', cy: '50%', r: '50%' });
+    gr.append(svgN('stop', { offset: '.62', 'stop-color': 'var(--ng)', 'stop-opacity': 0 }), svgN('stop', { offset: '.86', 'stop-color': 'var(--ng)', 'stop-opacity': .22 }), svgN('stop', { offset: '1', 'stop-color': 'var(--ng)', 'stop-opacity': 0 }));
+    defs.append(gr); svg.append(defs, svgN('circle', { cx: 100, cy: 100, r: 99, fill: 'url(#' + uid + 'h)', class: 'ng-halo' }));
     svg.append(svgN('circle', { cx: 100, cy: 100, r: 72, class: 'ng-fondo' }), svgN('circle', { cx: 100, cy: 100, r: R, class: 'ng-aro' }));
+    const marcas = svgN('g', { class: 'ng-marcas' }); for (let q = 0; q < 24; q++) { const a = q / 24 * 2 * Math.PI, r1 = q % 6 ? 76 : 74, r2 = 79; marcas.append(svgN('line', { x1: 100 + Math.cos(a) * r1, y1: 100 + Math.sin(a) * r1, x2: 100 + Math.cos(a) * r2, y2: 100 + Math.sin(a) * r2 })); } svg.append(marcas);
+    svg.append(svgN('circle', { cx: 100, cy: 100, r: R, class: 'ng-brillo', 'stroke-dasharray': '34 ' + L }));
     let va = 0; const hueco = lista.length > 1 ? 3 : 0;
     lista.forEach((x) => { const k = +x.kcal || 0, largo = k / base * L; if (largo > .5) { const c = svgN('circle', { cx: 100, cy: 100, r: R, class: 'ng-parte', 'stroke-dasharray': Math.max(1, largo - hueco) + ' ' + L, 'stroke-dashoffset': -va }); const t = svgN('title', {}); t.textContent = (x.tipo || x.nombre) + ': ' + fmt0.format(k) + ' kcal'; c.append(t); svg.append(c); } va += largo; });
     return svg;
+  }
+  /* v289 · «Hoy has comido»: al entrar a la vista cada comida se dibuja en el aro una tras otra, la cifra cuenta hasta lo comido
+     y las barras de macros se llenan. Se repite cada vez que vuelves al recuadro. */
+  function animarPlato(c, plato, total, mac) {
+    if (c._platoIO) { c._platoIO(); c._platoIO = null; }
+    const partes = [...plato.querySelectorAll('.ng-parte')], cifra = plato.querySelector('.ng-centro b'), barras = [...mac.querySelectorAll('em')];
+    if (!('IntersectionObserver' in window) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const fin = partes.map((x) => x.getAttribute('stroke-dasharray')), anchos = barras.map((b) => b.style.width), L = 2 * Math.PI * 88;
+    let raf = 0;
+    const poner = (u) => {
+      let resto = u * partes.length;
+      partes.forEach((x, i) => { const [a] = fin[i].split(' ').map(Number), k = Math.max(0, Math.min(1, resto - i)), e = 1 - Math.pow(1 - k, 3); x.setAttribute('stroke-dasharray', (a * e).toFixed(2) + ' ' + L); x.style.opacity = k > 0 ? 1 : 0; });
+      if (cifra) cifra.textContent = fmt0.format(Math.round(total * (1 - Math.pow(1 - u, 3))));
+    };
+    const quieto = () => { cancelAnimationFrame(raf); partes.forEach((x, i) => { x.setAttribute('stroke-dasharray', fin[i]); x.style.opacity = ''; }); if (cifra) cifra.textContent = fmt0.format(total); };
+    const entra = () => {
+      cancelAnimationFrame(raf); plato.classList.remove('entra'); void plato.offsetWidth; plato.classList.add('entra');
+      barras.forEach((b, i) => { b.style.transition = 'none'; b.style.width = '0%'; void b.offsetWidth; b.style.transition = 'width .9s cubic-bezier(.2, .9, .25, 1) ' + (250 + i * 90) + 'ms'; b.style.width = anchos[i]; });
+      const t0 = performance.now(), D = 1100 + Math.min(4, partes.length) * 120;
+      const paso = (ahora) => { const u = Math.min(1, (ahora - t0) / D); poner(u); if (u < 1) raf = requestAnimationFrame(paso); else quieto(); };
+      poner(0); raf = requestAnimationFrame(paso);
+    };
+    c._platoIO = alEntrar(plato, .25, entra, () => { cancelAnimationFrame(raf); poner(0); plato.classList.remove('entra'); });
   }
   const NG = { dias: 7, que: 'kcal', sel: '' };
   const NG_QUE = { kcal: ['Calorías', 'kcal', 'kcal'], p: ['Proteína', 'g', 'prot'], c: ['Carbos', 'g', 'carb'], g: ['Grasas', 'g', 'gras'] };
@@ -5663,28 +5742,65 @@ html body:not(#_):not(#__):not(#___):not(#____) .inicio-hero #btnInicioHoy.hero-
       l.push(Object.assign({ k, d, hoy: !i, hay: cs.length > 0 }, sumaComidas(cs))); }
     return l;
   }
+  /* v289 (pedido de Alejandro): «Tus últimos días» con el mismo diseño que «Volumen semanal» de Gráficas: cifra grande con el cambio,
+     filtros en píldora (Calorías, Proteína, Carbos, Grasas), barras de cristal con el día elegido resaltado, línea de tu meta,
+     pestañas 7 días / 30 días y una tabla con las comidas del día elegido. Los días sin anotar salen vacíos, nunca como cero. */
   function pintarDiasNutri() {
     const caja = $('diasNutri'); if (!caja) return;
-    const l = diasNutri(NG.dias), [nom, uni, cl] = NG_QUE[NG.que], meta = metas ? { kcal: metas.kcal, p: metas.prot, c: metas.carb, g: metas.gras }[NG.que] : 0, cerrados = l.filter((x) => x.hay && !x.hoy);
-    document.querySelectorAll('[data-ng-dias]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.ngDias === NG.dias))); document.querySelectorAll('[data-ng-que]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ngQue === NG.que)));
+    const l = diasNutri(NG.dias), [nom, uni, cl] = NG_QUE[NG.que], meta = metas ? { kcal: metas.kcal, p: metas.prot, c: metas.carb, g: metas.gras }[NG.que] : 0;
     caja.textContent = ''; caja.className = 'ng-dias ng-' + cl; caja.parentNode.classList.toggle('ng-vacia', !diasNutri(30).some((x) => x.hay));
     if (!l.some((x) => x.hay)) { caja.append(el('p', 'Anota lo que comes y aquí verás tus días uno junto al otro.', 'nota')); return; }
-    const prom = cerrados.length ? cerrados.reduce((t, x) => t + x[NG.que], 0) / cerrados.length : 0, dice = el('p', null, 'ng-dice');
-    if (cerrados.length) { dice.append(el('b', fmt0.format(prom) + ' ' + uni), ' en promedio, con ' + cerrados.length + (cerrados.length === 1 ? ' día anotado' : ' días anotados') + '.'); if (NG.que === 'p' && meta) { const si = cerrados.filter((x) => x.p >= meta * .95).length; dice.append(' Cubriste tu proteína en ' + si + ' de ' + cerrados.length + '.'); } }
-    else dice.append('Hoy es tu primer día anotado. Mañana ya podrás comparar.');
-    const mx = Math.max(meta * 1.15, ...l.map((x) => x[NG.que]), 1) * 1.04, graf = el('div', null, 'ng-graf' + (NG.dias > 7 ? ' muchos' : '')), det = el('p', null, 'ng-det'); det.setAttribute('aria-live', 'polite');
-    if (meta) { const m = el('div', null, 'ng-meta'); m.style.bottom = meta * .9 / mx * 100 + '%'; m.style.height = meta * .2 / mx * 100 + '%'; graf.append(m); }
+    const N = l.length, f0 = (v) => fmt0.format(Math.round(v));
+    let sel = l.findIndex((x) => x.k === NG.sel); if (sel < 0) { sel = N - 1; if (!l[sel].hay) for (let i = N - 1; i >= 0; i--) if (l[i].hay) { sel = i; break; } }
     const fecha = (d) => { const t = d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
-    const elegir = (x) => { NG.sel = x.k; graf.querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.k === x.k)); det.textContent = (x.hoy ? 'Hoy' : fecha(x.d)) + (x.hay ? ': ' + fmt0.format(x.kcal) + ' kcal, ' + fmt0.format(x.p) + ' g de proteína, ' + fmt0.format(x.c) + ' de carbos y ' + fmt0.format(x.g) + ' de grasas.' : ': sin anotar.'); };
-    l.forEach((x, i) => {
-      const b = el('button', null, (x.hoy ? 'hoy' : '') + (x.hay ? '' : ' nada')); b.type = 'button'; b.dataset.k = x.k; b.setAttribute('aria-label', (x.hoy ? 'Hoy' : fecha(x.d)) + ', ' + (x.hay ? fmt0.format(x[NG.que]) + ' ' + uni : 'sin anotar'));
-      const z = el('i'); z.style.height = x.hay ? Math.max(1.5, x[NG.que] / mx * 100) + '%' : ''; b.append(z);
-      if (NG.dias <= 7) b.append(el('span', x.hoy ? 'Hoy' : x.d.toLocaleDateString('es', { weekday: 'short' }).slice(0, 3))); else if (x.hoy || (l.length - 1 - i) % 7 === 0) b.append(el('span', x.hoy ? 'Hoy' : String(x.d.getDate())));
-      b.addEventListener('click', () => elegir(x)); graf.append(b);
+    const card = el('div', null, 'vol-card ng-card');
+    // cifra grande + cambio contra el día anotado anterior
+    const tot = el('div', null, 'vol-total'), cam = el('div', null, 'vol-cambio'), x = l[sel];
+    let ant = null; for (let i = sel - 1; i >= 0; i--) if (l[i].hay) { ant = l[i]; break; }
+    if (x.hay && ant && ant[NG.que] > 0) { const pc = (x[NG.que] - ant[NG.que]) / ant[NG.que] * 100; cam.append(el('b', (pc >= 0 ? '↑ +' : '↓ −') + fmt.format(Math.abs(Math.round(pc * 10) / 10)) + '%', pc >= 0 ? 'sube' : 'baja')); }
+    cam.append(el('span', uni + ' · ' + (x.hoy ? 'hoy' : fecha(x.d).toLowerCase())));
+    tot.append(el('strong', x.hay ? f0(x[NG.que]) : '—'), cam);
+    // filtros: qué ver
+    const chips = el('div', null, 'vol-chips');
+    Object.keys(NG_QUE).forEach((k) => {
+      const b = el('button', NG_QUE[k][0], 'vol-chip' + (NG.que === k ? ' activo' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(NG.que === k));
+      b.addEventListener('click', () => { NG.que = k; pintarDiasNutri(); }); chips.append(b);
     });
-    if (meta) { const y = el('p', null, 'ng-ley'); y.append(el('i'), 'Tu meta: ' + fmt0.format(meta) + ' ' + uni + ', con 10 % de margen'); caja.append(dice, y, graf, det); } else caja.append(dice, graf, det); const s = l.find((x) => x.k === NG.sel); if (s) elegir(s); else det.textContent = NG.dias > 7 ? 'Desliza el dedo por la gráfica para ver cada día.' : 'Toca un día para ver el detalle.';
-    graf.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) return; const r = graf.getBoundingClientRect(), x = l[Math.floor((e.clientX - r.left) / r.width * l.length)]; if (x && x.k !== NG.sel) elegir(x); }); // con 30 días las barras son finas: se recorren con el dedo
-    tablaDatos(caja, ['Día', 'kcal', 'Prot.', 'Carbos', 'Grasas'], l.filter((x) => x.hay).reverse().map((x) => [x.hoy ? 'Hoy' : fechaCorta(x.d.getTime()), fmt0.format(x.kcal), fmt0.format(x.p) + ' g', fmt0.format(x.c) + ' g', fmt0.format(x.g) + ' g']));
+    // barras
+    const mx = Math.max(meta * 1.15, ...l.map((d) => d[NG.que]), 1);
+    const zona = el('div', null, 'vol-barras' + (N > 7 ? ' muchos' : '')); zona.style.gridTemplateColumns = 'repeat(' + N + ', minmax(0, 1fr))';
+    l.forEach((d, i) => {
+      const col = el('button', null, 'vol-col' + (i === sel ? ' activa' : '') + (d.hay ? '' : ' vacia') + (d.hoy ? ' hoy' : '')); col.type = 'button';
+      col.setAttribute('aria-label', (d.hoy ? 'Hoy' : fecha(d.d)) + ': ' + (d.hay ? f0(d[NG.que]) + ' ' + uni : 'sin anotar'));
+      const barra = el('i'); barra.style.height = (d.hay ? Math.max(6, d[NG.que] / mx * 100) : 4) + '%'; barra.style.setProperty('--k', N > 7 ? i * 7 / N : i);
+      const pista = el('span', null, 'vol-pista'); pista.append(barra);
+      const et = N <= 7 ? (d.hoy ? 'Hoy' : d.d.toLocaleDateString('es', { weekday: 'short' }).replace('.', '').slice(0, 3)) : (d.hoy || (N - 1 - i) % 7 === 0 ? (d.hoy ? 'Hoy' : String(d.d.getDate())) : '');
+      col.append(pista, el('small', et));
+      col.addEventListener('click', () => { NG.sel = d.k; pintarDiasNutri(); });
+      zona.append(col);
+    });
+    if (meta) {
+      const lin = el('div', null, 'vol-meta'); lin.style.bottom = 'calc(var(--pie) + (100% - var(--pie)) * ' + Math.min(1, meta / mx).toFixed(4) + ')';
+      lin.append(el('span', 'Meta: ' + f0(meta) + ' ' + uni)); zona.append(lin);
+    }
+    // con 30 días las barras son finas: se recorren con el dedo
+    zona.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) return; const r = zona.getBoundingClientRect(), d = l[Math.floor((e.clientX - r.left) / r.width * N)]; if (d && d.k !== l[sel].k) { NG.sel = d.k; pintarDiasNutri(); } });
+    // pestañas: cuántos días
+    const tabs = el('div', null, 'vol-tabs'); tabs.style.gridTemplateColumns = 'repeat(2, 1fr)';
+    [[7, '7 días'], [30, '30 días']].forEach(([v, t]) => { const b = el('button', t, 'vol-tab' + (NG.dias === v ? ' activa' : '')); b.type = 'button'; b.addEventListener('click', () => { NG.dias = v; pintarDiasNutri(); }); tabs.append(b); });
+    // tabla: las comidas del día elegido
+    const tabla = el('div', null, 'vol-tabla'), fila = (a, b, c, cls) => { const f = el('div', null, 'vol-fila' + (cls ? ' ' + cls : '')); f.append(a, b, c); tabla.append(f); };
+    fila(el('span', 'Comida'), el('span', nom), el('span', 'del día'), 'cab');
+    const cs = comidasDe(x.k), totDia = x[NG.que] || 0;
+    if (!cs.length) fila(el('span', x.hoy ? 'Aún no anotas nada hoy' : 'Sin anotar ese día'), el('span', ''), el('span', ''));
+    cs.slice().sort((a2, b2) => (+b2[NG.que] || 0) - (+a2[NG.que] || 0)).slice(0, 5).forEach((c) => {
+      const v = +c[NG.que] || 0, n2 = el('span', null, 'nom'); n2.append(el('b', c.tipo || c.nombre), el('small', c.tipo ? c.nombre : (c.hora || '')));
+      fila(n2, el('span', f0(v) + ' ' + uni), el('span', totDia ? Math.round(v / totDia * 100) + '%' : '—'));
+    });
+    card.append(tot, chips, zona, tabs, tabla);
+    caja.append(card);
+    barrasAlEntrar(caja, zona);
+    tablaDatos(caja, ['Día', 'kcal', 'Prot.', 'Carbos', 'Grasas'], l.filter((d) => d.hay).reverse().map((d) => [d.hoy ? 'Hoy' : fechaCorta(d.d.getTime()), fmt0.format(d.kcal), fmt0.format(d.p) + ' g', fmt0.format(d.c) + ' g', fmt0.format(d.g) + ' g']));
   }
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-ng-dias],[data-ng-que]'); if (!b) return; if (b.dataset.ngDias) NG.dias = +b.dataset.ngDias; else NG.que = b.dataset.ngQue; pintarDiasNutri(); });
 
@@ -10318,15 +10434,17 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     card.append(cab, centro);
     cont.append(card);
     if (cont._neoIO) { cont._neoIO.disconnect(); cont._neoIO = null; }
-    if (ancha && svg.animate && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (svg.animate && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) { // v289: también en el teléfono
       const trazos = [...svg.querySelectorAll(':scope > path')], hilos = [...svg.querySelectorAll(':scope > rect')], puntos = [...svg.querySelectorAll(':scope > g')];
       trazos.forEach((p) => p.setAttribute('pathLength', '1'));
       puntos.forEach((g) => { g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center'; });
       const quitar = alEntrar(card, .4, () => {
         const op = (delay, duration) => ({ delay, duration, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
-        trazos.forEach((p) => p.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1900, easing: 'cubic-bezier(.45, .05, .2, 1)', fill: 'backwards' }));
-        hilos.forEach((h, i) => h.animate([{ opacity: 0 }, { opacity: 1 }], op(200 + i / n * 1500, 700)));
-        puntos.forEach((g, i) => g.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.35)', offset: .6 }, { opacity: 1, transform: 'none' }], op(200 + i / n * 1500, 600)));
+        const D = ancha ? 1900 : 1400, rep = D * .8; // v289: en el teléfono un poco más rápido; la cifra también entra
+        trazos.forEach((p) => p.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: D, easing: 'cubic-bezier(.45, .05, .2, 1)', fill: 'backwards' }));
+        hilos.forEach((h, i) => h.animate([{ opacity: 0 }, { opacity: 1 }], op(150 + i / n * rep, 600)));
+        puntos.forEach((g, i) => g.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.35)', offset: .6 }, { opacity: 1, transform: 'none' }], op(150 + i / n * rep, 550)));
+        const cen = card.querySelector('.neon-centro strong'); if (cen) cen.animate([{ opacity: 0, transform: 'translateY(14px) scale(.92)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { delay: D * .45, duration: 700, easing: 'cubic-bezier(.2, .9, .3, 1)', fill: 'backwards' });
       });
       cont._neoIO = { disconnect: quitar };
     }
@@ -10415,14 +10533,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
     card.append(tot, chips, zona, tabs, tabla);
     cont.append(card);
-    // despegue solo al entrar al apartado (no al tocar filtros o barras); se repite cada vez que vuelves
-    if (!cont._volIO && 'IntersectionObserver' in window && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      cont._volIO = alEntrar(cont, .35, () => {
-        const z = cont.querySelector('.vol-barras'); if (!z) return;
-        z.classList.remove('despega'); void z.offsetWidth; z.classList.add('despega'); z.classList.remove('listo');
-      }, () => { const z = cont.querySelector('.vol-barras'); if (z) { z.classList.remove('despega'); z.classList.add('listo'); } });
-      zona.classList.add('listo');
-    }
+    barrasAlEntrar(cont, zona);
+  }
+  /* v289 · despegue de barras (volumen semanal y «Tus últimos días» de Nutrición): se mira la zona de las barras, no la tarjeta entera,
+     así arrancan en cuanto asoman. Solo al entrar al apartado (no al tocar filtros o barras); se repite cada vez que vuelves. */
+  function barrasAlEntrar(cont, zona) {
+    if (!('IntersectionObserver' in window) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (cont._volIO) cont._volIO();
+    if (!cont._volVisto) zona.classList.add('listo');
+    cont._volIO = alEntrar(zona, .18, () => {
+      if (cont._volVisto) return;
+      cont._volVisto = true; zona.classList.remove('listo'); void zona.offsetWidth; zona.classList.add('despega');
+    }, () => { cont._volVisto = false; zona.classList.remove('despega'); zona.classList.add('listo'); });
   }
 
   function graficoEjercicio(cont, puntos, nombre) {
@@ -10693,66 +10815,43 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     tile('Racha', String(racha), racha === 1 ? 'semana' : 'semanas');
     tile('Más trabajado', top);
 
-    // --- Barras de frecuencia por músculo (v246: barras 3D tipo cápsula, de blanco a rojo según los días, sobre un fondo oscuro)
+    // --- Frecuencia por músculo (v289, rediseño pedido por Alejandro): cuántas veces por semana trabajas cada músculo, de más a menos,
+    // contra la zona útil de 2 a 3 veces por semana (marcada en cada riel). Verde: en la zona o más; ámbar: 1 a 2; gris: menos de 1.
     const cm = $('chartMusculos');
     cm.textContent = '';
-    cm.classList.add('f3');
-    const ref = Math.max(1, Math.round(2 * semanas));
-    const escala = Math.max(ref, ...ordenFreq.map((k) => freq[k].dias.size));
+    cm.classList.remove('f3'); cm.classList.add('fm');
+    const porSem = (k) => freq[k].dias.size / Math.max(1, semanas);
+    const filas = ordenFreq.map((k) => ({ k, n: freq[k].dias.size, v: porSem(k), series: freq[k].series })).sort((x, y) => y.v - x.v || y.series - x.series);
+    const tope = Math.max(3.5, ...filas.map((x) => x.v)), enZona = filas.filter((x) => x.v >= 2).length;
+    const nivel = (v) => (v >= 2 ? 'bien' : v >= 1 ? 'casi' : 'poco');
+    const cabF = el('div', null, 'fm-cab');
+    const cifF = el('strong'); cifF.append(String(enZona), el('small', ' / ' + filas.length));
+    cabF.append(cifF, el('span', enZona === filas.length ? 'Todos tus músculos van en la zona útil' : 'músculos en la zona útil (2 o más veces por semana)'));
+    const ley = el('div', null, 'fm-ley'); ley.append(el('i', null, 'z'), 'Zona útil · 2 a 3 por semana');
+    cm.append(cabF, ley);
     const barras = [];
-    // color por fila: azul arriba → rojo abajo, interpolado en OKLCH (pasa por violeta y magenta sin ponerse gris)
-    const PAL = [[58, 118, 255], [105, 103, 250], [136, 88, 236], [159, 74, 216], [177, 61, 190], [191, 48, 159], [201, 35, 125], [206, 26, 88], [206, 26, 44]];
-    const colorDe = (f) => {
-      const x = Math.min(1, Math.max(0, f)) * (PAL.length - 1), a = Math.floor(Math.min(x, PAL.length - 2)), t = x - a;
-      return 'rgb(' + PAL[a].map((v, q) => Math.round(v + (PAL[a + 1][q] - v) * t)).join(',') + ')';
-    };
-    ordenFreq.forEach((k, idx) => {
-      const d = freq[k], n = d.dias.size, f = n / escala, nombre = nomFreq(k), col = colorDe(idx / Math.max(1, ordenFreq.length - 1));
-      const fila = el('div', null, 'f3-fila');
-      fila.dataset.tip = nombre + ': ' + n + ' día' + (n === 1 ? '' : 's') + ' · ' + fmt.format(d.series) + ' series' + (n ? ' · ' + fmt.format(Math.round((n / semanas) * 10) / 10) + ' veces/semana' : '');
-      fila.tabIndex = 0;
-      fila.style.setProperty('--c', col);
-      const etq = el('div', null, 'f3-etq');
-      etq.append(el('span', nombre, 'f3-nom'), el('i', null, 'f3-mues'));
-      const riel = el('div', null, 'f3-riel');
-      const b = el('div', null, 'f3-barra' + (n ? '' : ' vacia'));
-      b.append(el('span', n + (n === 1 ? ' día' : ' días'), 'f3-val'));
-      riel.append(b);
-      fila.append(etq, riel);
-      barras.push([b, f]);
+    filas.forEach((x, idx) => {
+      const nombre = nomFreq(x.k), fila = el('div', null, 'fm-fila ' + nivel(x.v));
+      fila.dataset.tip = nombre + ': ' + x.n + ' día' + (x.n === 1 ? '' : 's') + ' · ' + fmt.format(x.series) + ' series' + (x.n ? ' · ' + fmt.format(Math.round(x.v * 10) / 10) + ' veces/semana' : '');
+      fila.tabIndex = 0; fila.style.setProperty('--k', idx);
+      const riel = el('div', null, 'fm-riel'), zonaU = el('i', null, 'fm-zona'), b = el('i', null, 'fm-barra');
+      zonaU.style.left = (2 / tope * 100) + '%'; zonaU.style.width = (Math.min(3, tope) - 2) / tope * 100 + '%';
+      riel.append(zonaU, b);
+      fila.append(el('span', nombre, 'fm-nom'), riel, el('b', x.n ? fmt.format(Math.round(x.v * 10) / 10) : '0', 'fm-val'));
+      barras.push([b, Math.min(1, x.v / tope)]);
       cm.append(fila);
     });
-    // eje de abajo: línea, 10 marcas y 0 · mitad · máximo (en días)
-    {
-      const eje = el('div', null, 'f3-eje'), marcas = el('div', null, 'f3-marcas'), nums = el('div', null, 'f3-nums');
-      for (let q = 0; q <= 10; q++) marcas.append(el('i'));
-      const mitad = escala / 2;
-      nums.append(el('span', '0'), el('span', Number.isInteger(mitad) ? String(mitad) : fmt.format(mitad)), el('span', escala + (escala === 1 ? ' día' : ' días')));
-      eje.append(el('b'), marcas, nums);
-      cm.append(eje);
-    }
-    // se llenan (desde el punto de luz) cuando el apartado aparece en pantalla
-    // animación cuadro a cuadro (no depende de transiciones CSS de clip-path, que Safari ignora con variables)
+    cm.append(el('p', 'Veces por semana en ' + (periodo ? 'los últimos ' + periodo + ' días' : 'todo tu historial') + '. Toca un músculo para ver días y series.', 'fm-pie'));
     const llenar = () => {
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { barras.forEach(([b, f]) => b.style.setProperty('--p', f.toFixed(4))); return; }
-      const t0 = performance.now(), DUR = 1500, ease = (t) => 1 - Math.pow(1 - t, 4), gen = cm._gen = (cm._gen || 0) + 1;
-      barras.forEach(([b]) => b.style.setProperty('--p', '0'));
-      const paso = (ahora) => {
-        if (gen !== cm._gen) return;   // se salió del apartado o volvió a empezar
-        let vivo = false;
-        barras.forEach(([b, f], j) => {
-          const t = Math.min(1, Math.max(0, (ahora - t0 - j * 45 - 120) / DUR));
-          if (t < 1) vivo = true;
-          b.style.setProperty('--p', (f * ease(t)).toFixed(4));
-        });
-        if (vivo && cm.isConnected) requestAnimationFrame(paso);
-      };
-      requestAnimationFrame(paso);
+      const gen = cm._gen = (cm._gen || 0) + 1;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { barras.forEach(([b, f]) => { b.style.transform = 'scaleX(' + f.toFixed(4) + ')'; }); return; }
+      barras.forEach(([b, f], j) => { b.style.transition = 'none'; b.style.transform = 'scaleX(0)'; void b.offsetWidth; b.style.transition = 'transform .95s cubic-bezier(.2, .9, .25, 1) ' + (j * 40) + 'ms'; if (gen === cm._gen) b.style.transform = 'scaleX(' + Math.max(.012, f).toFixed(4) + ')'; });
+      cm.classList.remove('entra'); void cm.offsetWidth; cm.classList.add('entra');
     };
     if (cm._io) cm._io.disconnect();
     if ('IntersectionObserver' in window) {
-      // se vuelven a llenar cada vez que el apartado regresa a la pantalla (al bajar y subir o al volver a la pestaña)
-      cm._io = { disconnect: alEntrar(cm, .15, () => requestAnimationFrame(() => requestAnimationFrame(llenar)), () => { cm._gen = (cm._gen || 0) + 1; barras.forEach(([b]) => b.style.setProperty('--p', '0')); }) };
+      barras.forEach(([b]) => { b.style.transform = 'scaleX(0)'; });
+      cm._io = { disconnect: alEntrar(cm, .12, llenar, () => { cm._gen = (cm._gen || 0) + 1; cm.classList.remove('entra'); barras.forEach(([b]) => { b.style.transition = 'none'; b.style.transform = 'scaleX(0)'; }); }) };
     } else llenar();
 
     // --- Mapa corporal
