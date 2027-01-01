@@ -4080,6 +4080,10 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
   const K_COMIDAS = 'lode.comidas.v1';
   const K_IA = 'lode.ia.v1';
   const K_RUT = 'lode.rutinas.v1';
+  /* v289 · Borrados a mano ({ 't:id': fecha }). El freno contra pérdidas de la cuenta (ctaPerdidos) veía «faltan todas
+     las rutinas» y las traía de vuelta a los segundos. Lo que está aquí se borró a propósito: no cuenta como pérdida. */
+  const K_BORR = 'lode.borrados.v1';
+  function marcarBorrada(k) { const b = leer(K_BORR, {}), o = (b && typeof b === 'object') ? b : {}; o[k] = Date.now(); escribir(K_BORR, o); }
   const K_AJ = 'lode.ajustes.v1';
   const NS = 'http://www.w3.org/2000/svg';
   const BARRA_KG = 20;
@@ -7383,6 +7387,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       bDel.addEventListener('click', async () => {
         if (!await confirmar('¿Borrar la rutina «' + rt.nombre + '»? Tus entrenamientos ya registrados no se tocan.', 'Borrar')) return;
         rutinas = rutinas.filter((x) => x.id !== rt.id);
+        marcarBorrada('t:' + rt.id); // v289: borrada a mano; la cuenta no la devuelve
         guardarRutinas();
         if (editando === rt.id) nuevoBorrador();
         renderRutinas();
@@ -15520,7 +15525,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const K_CTA = 'lode.cuenta.base.v1'; // { u, v, h: { clave: huella } } de la última sincronización
   const AJ_LOCALES = new Set(['avisos']); // las notificaciones son de cada dispositivo
-  const CTA_CLAVES = new Set([CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_AJ, K_SES, K_EJ, K_FUS_PROPIAS, 'lode.academia.v1', K_PP]);
+  const CTA_CLAVES = new Set([CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_AJ, K_SES, K_EJ, K_FUS_PROPIAS, 'lode.academia.v1', K_PP, K_BORR]);
   const huella = (s) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
   function ctaAplanar() { // todo lo del usuario como «clave → valor»
     const m = new Map(), pon = (k, v) => { if (v !== undefined && v !== null) m.set(k, v); };
@@ -15535,6 +15540,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (Object.keys(perfil || {}).length) pon('p:perfil', perfil);
     pon('x:academia', leer('lode.academia.v1', null)); pon('x:fusiones', leer(K_FUS_PROPIAS, null));
     ['publico', 'mapa', 'records', 'bio', 'tema'].forEach((k) => pon('pp:' + k, pp[k]));
+    const borr = leer(K_BORR, {}), viejo = Date.now() - 180 * 864e5; // v289: borrados a mano (se olvidan a los 6 meses)
+    if (borr && typeof borr === 'object') Object.keys(borr).forEach((k) => { if (+borr[k] > viejo) pon('b:' + k, +borr[k]); });
     return m;
   }
   function ctaAplicar(m) { // el camino contrario: guarda y repinta
@@ -15557,6 +15564,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       escribir(K_PERFIL, m.get('p:perfil') || {});
       if (m.has('x:academia')) escribir('lode.academia.v1', m.get('x:academia'));
       if (m.has('x:fusiones')) { escribir(K_FUS_PROPIAS, m.get('x:fusiones')); FUS_PROP = null; }
+      escribir(K_BORR, obj('b:')); // v289
       ['publico', 'mapa', 'records', 'bio', 'tema'].forEach((k) => { if (m.has('pp:' + k)) pp[k] = m.get('pp:' + k); else delete pp[k]; });
       guardarPP();
       aplicarDatos();
@@ -15564,19 +15572,22 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   /* v258 · Freno contra pérdidas: si a un lado le faltan de golpe muchos datos de un tipo (memoria del navegador borrada o
      dañada, no un borrado a mano), eso NO se copia como borrado: se recupera del otro lado. Ante la duda, se conserva. */
-  function ctaPerdidos(base, m) {
+  function ctaPerdidos(base, m, borr) { // v289: borr = claves borradas a mano en cualquiera de los dos lados: no son pérdidas
     const tot = {}, falta = {};
-    Object.keys(base || {}).forEach((k) => { const t = k.slice(0, k.indexOf(':')); tot[t] = (tot[t] || 0) + 1; if (!m.has(k)) falta[t] = (falta[t] || 0) + 1; });
+    Object.keys(base || {}).forEach((k) => { if (borr && borr.has(k)) return; const t = k.slice(0, k.indexOf(':')); tot[t] = (tot[t] || 0) + 1; if (!m.has(k)) falta[t] = (falta[t] || 0) + 1; });
     return new Set(['r', 't', 's', 'c', 'e'].filter((t) => falta[t] && (falta[t] === tot[t] || (falta[t] >= 10 && falta[t] > tot[t] * .3))));
   }
   function ctaCombinar(base, aqui, alla, ganaAqui) { // base: huellas de la última vez (null = primera vez en este dispositivo)
     const out = new Map(), claves = new Set([...aqui.keys(), ...alla.keys()]);
-    const pa = ctaPerdidos(base, aqui), pb = ctaPerdidos(base, alla);
+    const borr = new Set([...aqui.keys(), ...alla.keys()].filter((k) => k.startsWith('b:')).map((k) => k.slice(2)));
+    const pa = ctaPerdidos(base, aqui, borr), pb = ctaPerdidos(base, alla, borr);
     claves.forEach((k) => {
       const a = aqui.get(k), b = alla.get(k), h = base ? base[k] : undefined;
       const ca = a === undefined ? '' : huella(canon(a)), cb = b === undefined ? '' : huella(canon(b));
       if (ca === cb) { out.set(k, a); return; }
       const t = k.slice(0, k.indexOf(':'));
+      if (borr.has(k) && (a === undefined || b === undefined)) return; // v289: borrada a mano en un lado: se queda borrada
+      if (t === 'b') { out.set(k, a !== undefined ? a : b); return; } // v289: las marcas de borrado se suman
       if ((a === undefined && pa.has(t)) || (b === undefined && pb.has(t))) { out.set(k, a !== undefined ? a : b); return; }
       // nuevo en un lado (o en los dos: manda la cuenta, salvo con ganaAqui). v282: la primera vez de un respaldo encendido solo, si la cuenta ya
       // tenía datos, el respaldo se apaga otra vez antes de llegar aquí (ver multiAuto en ctaSincronizar).
