@@ -92,7 +92,9 @@ prueba('v289: ejercicio nuevo avisa al creador una sola vez y suma las demás', 
     asert(r3.status === 400, 'nombre corto rechazado');
     const r4 = await pedir('POST', '/ejercicio/nuevo', { cuerpo: { n: 'Curl raro', e: "'; DROP TABLE perfiles; --", p: 'biceps' } });
     asert(r4.status === 200 && DB._db.prepare("SELECT equipo FROM ejercicios_nuevos WHERE clave = 'curl raro'").get().equipo === 'otro', 'equipo validado');
-  } finally { globalThis.fetch = f0; }
+    const r5 = await pedir('POST', '/ejercicio/nuevo', { cuerpo: { n: '🔥🔥🔥' } });
+    asert(r5.status === 400, 'nombre sin letras rechazado');
+  } finally { globalThis.fetch = f0; env.VAPID_PRIVADA = '{}'; }
 });
 prueba('crear perfil válido devuelve código', async () => {
   reset(); const c = await crear('juan.perez'); asert(c && c.replace(/-/g, '').length === 20, 'código de 20');

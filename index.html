@@ -2960,6 +2960,7 @@ html body:not(#_):not(#__):not(#___):not(#____) .inicio-hero #btnInicioHoy.hero-
 .hc-fila { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
 .hc-campo { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 16px; border-radius: 999px; background: rgba(255, 255, 255, .07);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .18); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); }
+.hc-campo:focus-within { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .55), 0 0 0 4px rgba(255, 255, 255, .08); }
 .hc-campo input { flex: 1; min-width: 0; width: 100%; height: 38px; border: 0; background: none; color: #fff; font: 500 1.2rem -apple-system, system-ui, sans-serif; outline: none; }
 .hc-campo span { color: rgba(235, 238, 250, .6); font: 500 .9rem -apple-system, system-ui, sans-serif; }
 .hc-inv { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f5f5f7; color: #0b0b0f; font-size: 1.1rem; cursor: pointer; }
@@ -2985,8 +2986,9 @@ html body #vistaNutri .caja.ng-vol > h3 { font-family: 'Montserrat Lode', -apple
 .ng-plato .ng-halo { opacity: .9; }
 .ng-plato .ng-marcas line { stroke: rgba(255, 255, 255, .16); stroke-width: 1; stroke-linecap: round; }
 .ng-plato .ng-parte { stroke-linecap: round; filter: drop-shadow(0 0 5px var(--ng)); transition: none; }
-.ng-plato .ng-brillo { fill: none; stroke: rgba(255, 255, 255, .35); stroke-width: 14; stroke-linecap: round; mix-blend-mode: overlay; transform-origin: 100px 100px; animation: ngGira 7s linear infinite; }
-@keyframes ngGira { to { transform: rotate(360deg); } }
+.ng-plato .ng-brillo { fill: none; stroke: rgba(255, 255, 255, .35); stroke-width: 14; stroke-linecap: round; mix-blend-mode: overlay; transform-origin: 100px 100px; opacity: 0; }
+.ng-plato.entra .ng-brillo { animation: ngGira 3.2s cubic-bezier(.4, 0, .2, 1) .5s 2 both; }
+@keyframes ngGira { 0% { transform: rotate(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: rotate(360deg); opacity: 0; } }
 .ng-plato.entra .ng-halo { animation: ngHalo 1.4s cubic-bezier(.2, .9, .3, 1) both; transform-origin: 100px 100px; }
 @keyframes ngHalo { 0% { opacity: 0; transform: scale(.8); } 60% { opacity: 1; transform: scale(1.04); } 100% { opacity: .9; transform: none; } }
 .ng-plato.entra .ng-centro { animation: ngCentro .8s cubic-bezier(.2, 1.2, .35, 1) both; }
@@ -3032,8 +3034,8 @@ html body #vivoResumen.fin-v289::before, html body #vivoResumen.fin-v289::after 
 .fin-cab strong { display: block; font-size: 1.02rem; font-weight: 650; letter-spacing: -.01em; }
 .fin-cab span { display: block; font-size: .84rem; color: rgba(235, 238, 250, .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62vw; }
 .fin-datos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 14px 0 8px; }
-.fin-datos div { text-align: center; padding: 8px 2px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
-.fin-datos b { display: block; font-size: 1.02rem; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-datos div { min-width: 0; text-align: center; padding: 8px 2px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.fin-datos b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: clamp(.82rem, 3.9vw, 1.02rem); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fin-datos span { display: block; margin-top: 2px; font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; color: rgba(235, 238, 250, .55); }
 .fin-mus { margin: 4px 0 6px; font-size: .84rem; color: rgba(235, 238, 250, .72); text-align: center; }
 .fin-mas { margin: 4px -4px 0; }
@@ -4045,7 +4047,7 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
     <div class="hc-cifra" aria-live="polite"><strong id="hcGrande">0</strong><span id="hcUnidad">lb</span></div>
     <div class="hc-fila">
       <label class="hc-campo"><input type="number" id="hcKg" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Kilogramos"><span>kg</span></label>
-      <button type="button" class="hc-inv" id="hcInv" aria-label="Limpiar">⇄</button>
+      <button type="button" class="hc-inv" id="hcInv" aria-label="Limpiar">✕</button>
       <label class="hc-campo"><input type="number" id="hcLb" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Libras"><span>lb</span></label>
     </div>
     <div class="hc-rapidos" id="hcRapidos" aria-label="Pesos frecuentes"></div>
@@ -4242,7 +4244,7 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
   /* v289 · Borrados a mano ({ 't:id': fecha }). El freno contra pérdidas de la cuenta (ctaPerdidos) veía «faltan todas
      las rutinas» y las traía de vuelta a los segundos. Lo que está aquí se borró a propósito: no cuenta como pérdida. */
   const K_BORR = 'lode.borrados.v1';
-  function marcarBorrada(k) { const b = leer(K_BORR, {}), o = (b && typeof b === 'object') ? b : {}; o[k] = Date.now(); escribir(K_BORR, o); }
+  function marcarBorrada(k) { const b = leer(K_BORR, {}), o = {}, viejo = Date.now() - 180 * 864e5; if (b && typeof b === 'object') Object.keys(b).forEach((x) => { if (+b[x] > viejo) o[x] = +b[x]; }); o[k] = Date.now(); escribir(K_BORR, o); }
   const K_AJ = 'lode.ajustes.v1';
   const NS = 'http://www.w3.org/2000/svg';
   const BARRA_KG = 20;
@@ -5796,7 +5798,7 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
     const R = 88, L = 2 * Math.PI * R, base = Math.max(meta, total, 1), svg = svgN('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': meta ? 'Llevas ' + fmt0.format(total) + ' de ' + fmt0.format(meta) + ' kilocalorías' : fmt0.format(total) + ' kilocalorías' });
     // v289: halo, muescas de reloj y un brillo que recorre el aro, para darle profundidad
     const uid = 'ngp' + Math.random().toString(36).slice(2, 7), defs = svgN('defs', {}), gr = svgN('radialGradient', { id: uid + 'h', cx: '50%', cy: '50%', r: '50%' });
-    gr.append(svgN('stop', { offset: '.62', 'stop-color': 'var(--ng)', 'stop-opacity': 0 }), svgN('stop', { offset: '.86', 'stop-color': 'var(--ng)', 'stop-opacity': .22 }), svgN('stop', { offset: '1', 'stop-color': 'var(--ng)', 'stop-opacity': 0 }));
+    [['.62', 0], ['.86', .22], ['1', 0]].forEach(([o, a]) => { const st = svgN('stop', { offset: o }); st.style.stopColor = 'var(--ng)'; st.style.stopOpacity = a; gr.append(st); }); // el color va en style: var() en un atributo no sirve en todos los navegadores
     defs.append(gr); svg.append(defs, svgN('circle', { cx: 100, cy: 100, r: 99, fill: 'url(#' + uid + 'h)', class: 'ng-halo' }));
     svg.append(svgN('circle', { cx: 100, cy: 100, r: 72, class: 'ng-fondo' }), svgN('circle', { cx: 100, cy: 100, r: R, class: 'ng-aro' }));
     const marcas = svgN('g', { class: 'ng-marcas' }); for (let q = 0; q < 24; q++) { const a = q / 24 * 2 * Math.PI, r1 = q % 6 ? 76 : 74, r2 = 79; marcas.append(svgN('line', { x1: 100 + Math.cos(a) * r1, y1: 100 + Math.sin(a) * r1, x2: 100 + Math.cos(a) * r2, y2: 100 + Math.sin(a) * r2 })); } svg.append(marcas);
@@ -5863,7 +5865,7 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
     const mx = Math.max(meta * 1.15, ...l.map((d) => d[NG.que]), 1);
     const zona = el('div', null, 'vol-barras' + (N > 7 ? ' muchos' : '')); zona.style.gridTemplateColumns = 'repeat(' + N + ', minmax(0, 1fr))';
     l.forEach((d, i) => {
-      const col = el('button', null, 'vol-col' + (i === sel ? ' activa' : '') + (d.hay ? '' : ' vacia') + (d.hoy ? ' hoy' : '')); col.type = 'button';
+      const col = el('button', null, 'vol-col' + (i === sel ? ' activa' : '') + (d.hay ? '' : ' vacia') + (d.hoy ? ' hoy' : '')); col.type = 'button'; col.setAttribute('aria-current', String(i === sel));
       col.setAttribute('aria-label', (d.hoy ? 'Hoy' : fecha(d.d)) + ': ' + (d.hay ? f0(d[NG.que]) + ' ' + uni : 'sin anotar'));
       const barra = el('i'); barra.style.height = (d.hay ? Math.max(6, d[NG.que] / mx * 100) : 4) + '%'; barra.style.setProperty('--k', N > 7 ? i * 7 / N : i);
       const pista = el('span', null, 'vol-pista'); pista.append(barra);
@@ -5877,10 +5879,20 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
       lin.append(el('span', 'Meta: ' + f0(meta) + ' ' + uni)); zona.append(lin);
     }
     // con 30 días las barras son finas: se recorren con el dedo
-    zona.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) return; const r = zona.getBoundingClientRect(), d = l[Math.floor((e.clientX - r.left) / r.width * N)]; if (d && d.k !== l[sel].k) { NG.sel = d.k; pintarDiasNutri(); } });
+    // con 30 días las barras son finas: se recorren con el dedo. Mientras se desliza solo cambian la barra resaltada y la cifra; al soltar se repinta todo
+    let mov = null;
+    zona.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' && !e.buttons) return;
+      const r = zona.getBoundingClientRect(), i = Math.floor((e.clientX - r.left) / r.width * N), d = l[i];
+      if (!d || (mov ? mov.k : l[sel].k) === d.k) return;
+      mov = d; zona.querySelectorAll('.vol-col').forEach((c, j) => { c.classList.toggle('activa', j === i); c.setAttribute('aria-current', String(j === i)); });
+      tot.firstChild.textContent = d.hay ? f0(d[NG.que]) : '—'; const sp = cam.querySelector('span'); if (sp) sp.textContent = uni + ' · ' + (d.hoy ? 'hoy' : fecha(d.d).toLowerCase()); const bz = cam.querySelector('b'); if (bz) bz.remove();
+    });
+    const soltar = () => { if (!mov) return; NG.sel = mov.k; mov = null; pintarDiasNutri(); };
+    zona.addEventListener('pointerup', soltar); zona.addEventListener('pointercancel', soltar); zona.addEventListener('pointerleave', soltar);
     // pestañas: cuántos días
     const tabs = el('div', null, 'vol-tabs'); tabs.style.gridTemplateColumns = 'repeat(2, 1fr)';
-    [[7, '7 días'], [30, '30 días']].forEach(([v, t]) => { const b = el('button', t, 'vol-tab' + (NG.dias === v ? ' activa' : '')); b.type = 'button'; b.addEventListener('click', () => { NG.dias = v; pintarDiasNutri(); }); tabs.append(b); });
+    [[7, '7 días'], [30, '30 días']].forEach(([v, t]) => { const b = el('button', t, 'vol-tab' + (NG.dias === v ? ' activa' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(NG.dias === v)); b.addEventListener('click', () => { NG.dias = v; pintarDiasNutri(); }); tabs.append(b); });
     // tabla: las comidas del día elegido
     const tabla = el('div', null, 'vol-tabla'), fila = (a, b, c, cls) => { const f = el('div', null, 'vol-fila' + (cls ? ' ' + cls : '')); f.append(a, b, c); tabla.append(f); };
     fila(el('span', 'Comida'), el('span', nom), el('span', 'del día'), 'cab');
@@ -5895,7 +5907,6 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
     barrasAlEntrar(caja, zona);
     tablaDatos(caja, ['Día', 'kcal', 'Prot.', 'Carbos', 'Grasas'], l.filter((d) => d.hay).reverse().map((d) => [d.hoy ? 'Hoy' : fechaCorta(d.d.getTime()), fmt0.format(d.kcal), fmt0.format(d.p) + ' g', fmt0.format(d.c) + ' g', fmt0.format(d.g) + ' g']));
   }
-  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-ng-dias],[data-ng-que]'); if (!b) return; if (b.dataset.ngDias) NG.dias = +b.dataset.ngDias; else NG.que = b.dataset.ngQue; pintarDiasNutri(); });
 
   function pintarListaComidas() {
     const cont = $('listaComidas');
@@ -8679,10 +8690,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const VITRINA_PARA_TODOS = false;
   const VITRINA_CLIP = { barra: ['pesoMuerto', 0], smith: ['sentadillaSmith', 1], mancuernas: ['rumanoMancuernas', 0], disco: ['crunchDisco', 0], polea_alta: ['jalonPecho', 0],
     polea_baja: ['remoPoleaBaja', 0], ext_pierna: ['extensionCuadriceps', 0], curl_pierna: ['curlFemoralSentado', 0], pec_deck: ['pecDeck', 0], maquina: ['pressPechoMaquina', 0] };
-  const VITRINAS = new Map();
+  const VITRINAS = new Map(); let VIT_DE = null; // se vacía si cambia el registro del módulo 3D
   function vitrinaDe(eq) {
     const e = normEq(eq), v = VITRINA_CLIP[e];
     if (!v || !REG_MOD || !(VITRINA_PARA_TODOS || esCreador())) return null;
+    if (VIT_DE !== REG_MOD) { VITRINAS.clear(); VIT_DE = REG_MOD; }
     if (VITRINAS.has(e)) return VITRINAS.get(e);
     let base = null; REG_MOD.forEach((x) => { if (!base && x.clip === v[0]) base = x; });
     const r = base ? Object.assign({}, base, { focos: [], vitrina: v[1], otroEq: null }) : null;
@@ -15785,7 +15797,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     pon('x:fusiones', leer(K_FUS_PROPIAS, null));
     ['publico', 'mapa', 'records', 'bio', 'tema'].forEach((k) => pon('pp:' + k, pp[k]));
     const borr = leer(K_BORR, {}), viejo = Date.now() - 180 * 864e5; // v289: borrados a mano (se olvidan a los 6 meses)
-    if (borr && typeof borr === 'object') Object.keys(borr).forEach((k) => { if (+borr[k] > viejo) pon('b:' + k, +borr[k]); });
+    if (borr && typeof borr === 'object') Object.keys(borr).forEach((k) => { if (+borr[k] > viejo && !m.has(k)) pon('b:' + k, +borr[k]); }); // si la rutina volvió (copia, otra ventana), su marca se quita
     return m;
   }
   function ctaAplicar(m) { // el camino contrario: guarda y repinta
@@ -15822,15 +15834,25 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   function ctaCombinar(base, aqui, alla, ganaAqui) { // base: huellas de la última vez (null = primera vez en este dispositivo)
     const out = new Map(), claves = new Set([...aqui.keys(), ...alla.keys()]);
-    const borr = new Set([...aqui.keys(), ...alla.keys()].filter((k) => k.startsWith('b:')).map((k) => k.slice(2)));
+    // v289 (revisión aparte): las marcas de borrado se combinan primero, de tres vías como lo demás: una marca que un lado quitó (la rutina
+    // volvió con una copia o pasó el medio año) se va en los dos. Solo las marcas que quedan cuentan como borrado a mano.
+    const viejo = Date.now() - 180 * 864e5;
+    claves.forEach((k) => {
+      if (!k.startsWith('b:')) return;
+      const a = aqui.get(k), b = alla.get(k), h = base ? base[k] : undefined, ca = a === undefined ? '' : huella(canon(a)), cb = b === undefined ? '' : huella(canon(b));
+      let v;
+      if (ca === cb) v = a; else if (h === undefined) v = a !== undefined ? a : b; else if (ca === h) v = b; else if (cb === h) v = a; else v = a !== undefined ? a : b;
+      if (v !== undefined && +v > viejo) out.set(k, v);
+    });
+    const borr = new Set([...out.keys()].map((k) => k.slice(2)));
     const pa = ctaPerdidos(base, aqui, borr), pb = ctaPerdidos(base, alla, borr);
     claves.forEach((k) => {
+      if (k.startsWith('b:')) return;
       const a = aqui.get(k), b = alla.get(k), h = base ? base[k] : undefined;
       const ca = a === undefined ? '' : huella(canon(a)), cb = b === undefined ? '' : huella(canon(b));
       if (ca === cb) { out.set(k, a); return; }
       const t = k.slice(0, k.indexOf(':'));
       if (borr.has(k) && (a === undefined || b === undefined)) return; // v289: borrada a mano en un lado: se queda borrada
-      if (t === 'b') { out.set(k, a !== undefined ? a : b); return; } // v289: las marcas de borrado se suman
       if ((a === undefined && pa.has(t)) || (b === undefined && pb.has(t))) { out.set(k, a !== undefined ? a : b); return; }
       // nuevo en un lado (o en los dos: manda la cuenta, salvo con ganaAqui). v282: la primera vez de un respaldo encendido solo, si la cuenta ya
       // tenía datos, el respaldo se apaga otra vez antes de llegar aquí (ver multiAuto en ctaSincronizar).
@@ -15979,7 +16001,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (!pp.espera && !await ctaSincronizar()) { aviso('No se cerró la sesión: hay cambios sin guardar en tu cuenta. ' + (CTA.error || 'Termina el entreno en curso e inténtalo de nuevo.')); return; }
     const conDatos = !pp.espera;
     pp = null; guardarPP(); escribir(K_CTA, null);
-    if (conDatos) [CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_SES, K_EJ, K_FUS_PROPIAS, 'lode.academia.v1'].forEach((k) => escribir(k, null));
+    if (conDatos) [CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_SES, K_EJ, K_FUS_PROPIAS, K_BORR].forEach((k) => escribir(k, null));
     if (conDatos && ajustes.premium) { delete ajustes.premium; escribir(K_AJ, ajustes); } // lo de Premium es de la cuenta, no del teléfono (la sesión ya está cerrada: no se borra en la cuenta)
     await RESP.cola;
     location.reload();
@@ -16051,7 +16073,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   $('ingresoCerrar').addEventListener('click', cerrarIngreso);
   $('ingreso').addEventListener('click', (e) => { if (e.target === $('ingreso')) cerrarIngreso(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ingreso').hidden && $('dialogo').hidden) cerrarIngreso(); });
-  respCargar(new Set([CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_AJ, K_SES, K_EJ, K_FUS_PROPIAS, K_CTA]), () => { CTA.aplicando = true; try { FUS_PROP = null; aplicarDatos(); } finally { CTA.aplicando = false; } });
+  respCargar(new Set([CLAVE, K_RUT, K_COMIDAS, K_PERFIL, K_USUARIO, K_AJ, K_SES, K_EJ, K_FUS_PROPIAS, K_CTA, K_BORR]), () => { CTA.aplicando = true; try { FUS_PROP = null; aplicarDatos(); } finally { CTA.aplicando = false; } });
   // v278 · respaldo automático: los perfiles que ya existían y nunca lo encendieron lo encienden una vez (lo mismo que tocar el interruptor).
   // Quien lo apaga a mano (pp.multiNo) no lo vuelve a tener encendido solo. pp.espera es otro caso (se entró y la cuenta aún no tiene datos) y no se toca.
   if (pp && !pp.multi && !pp.multiNo && !pp.multiAuto && !pp.espera && pp.codigo) { pp.multi = true; pp.multiAuto = 1; guardarPP(); } // 1 = encendido solo, falta la primera comprobación (v282)

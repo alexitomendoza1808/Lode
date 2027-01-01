@@ -115,8 +115,10 @@
   }
   function entrenoSinFondo(api, s, im) { return dibujarEntrenoSinFondo(api, s, im); }
   /* v289 · la imagen para publicar dentro del resumen del entreno (sin ventana encima): vista previa, Compartir y Guardar */
+  let urlIncrustada = ''; // v289: la imagen del resumen anterior se suelta al dibujar la siguiente
   function incrustar(api, s, cont) {
     if (!s || !s.registros.length || !cont) return;
+    if (urlIncrustada) { URL.revokeObjectURL(urlIncrustada); urlIncrustada = ''; }
     cont.textContent = ''; cont.classList.add('ci');
     const v = h('div.ci-vista', { role: 'status' }, h('div.ci-gira'), h('span', null, 'Preparando tu imagen…')), bC = h('button.ci-pri', { disabled: true }, 'Compartir'), bG = h('button.ci-sec', { disabled: true }, 'Guardar sin fondo'), msg = h('p.ci-msg', { role: 'status' });
     cont.append(v, h('div.ci-botones', null, bC, bG), msg);
@@ -134,7 +136,7 @@
         await Promise.race([vuelta, espera(20000)]);
         const im = { logo: await imagen('logo-letras-o.webp') }, [c] = await dibujarEntrenoSinFondo(api, s, im);
         const b = await new Promise((ok) => c.toBlob(ok, 'image/png')); c.width = c.height = 1; if (!b) throw new Error('imagen');
-        arch = new File([b], 'lode-entreno-' + api.dia(d.getTime()) + '.png', { type: 'image/png' }); url = URL.createObjectURL(arch);
+        arch = new File([b], 'lode-entreno-' + api.dia(d.getTime()) + '.png', { type: 'image/png' }); url = urlIncrustada = URL.createObjectURL(arch);
         if (!cont.isConnected) { URL.revokeObjectURL(url); return; }
         v.textContent = ''; v.removeAttribute('role'); v.append(h('img', { src: url, alt: 'Tu entreno de hoy, listo para publicar' })); [bC, bG].forEach((x) => { x.disabled = false; });
       } catch (e) { console.warn('imagen', e); v.textContent = ''; v.append(h('span', null, 'No se pudo crear la imagen. Vuelve a intentarlo desde Perfil → Registro de entrenos.')); }
@@ -250,7 +252,7 @@
     bC.addEventListener('click', () => comparte(arch.slice())); bU.addEventListener('click', () => comparte([arch[i]])); const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     bG.addEventListener('click', () => { if (IOS && puede([arch[i]])) { comparte([arch[i]]); msg.textContent = 'Elige «Guardar imagen» en el menú.'; return; } baja([arch[i]]); msg.textContent = 'Imagen guardada.'; }); // en la app instalada del iPhone, una descarga no llega a Fotos
     async function pon() {
-      const yo = ++vez, conCola = !!op.otra, antes3d = turno; let suelta = () => {}; if (conCola) turno = new Promise((ok) => { suelta = ok; }); // la de un entreno no monta 3D: no espera a nadie
+      const yo = ++vez, conCola = !!op.otra || !!op.png, antes3d = turno; let suelta = () => {}; if (conCola) turno = new Promise((ok) => { suelta = ok; }); // v289: la del entreno también monta el mapa 3D: espera su turno
       limpia(); i = 0; tit.textContent = op.nombre(clave); [bC, bU, bG].forEach((b) => { b.disabled = true; }); pts.textContent = ''; msg.textContent = ''; v.textContent = ''; v.append(h('div.e', { role: 'status' }, h('div.g'), op.espera)); if (op.otra) { izq.disabled = op.otra(clave, -1) == null; der.disabled = op.otra(clave, 1) == null; }
       try {
         await Promise.all([document.fonts.load("800 80px 'Unbounded Lode'", 'Áñ1'), document.fonts.load("600 40px 'Montserrat Lode'", 'Áñ1'), document.fonts.load("500 40px 'Montserrat Lode'", 'Áñ1')]).catch(() => {});

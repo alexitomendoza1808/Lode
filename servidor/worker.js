@@ -617,23 +617,25 @@ const DIA_RE = /^\d{4}-\d{2}-\d{2}$/;
    Anónimo: solo el nombre del ejercicio, su equipo y su músculo; ni usuario, ni foto, ni IP guardada. La primera vez que aparece un
    nombre se le manda una notificación a los teléfonos del perfil del creador; las siguientes solo suman «veces». */
 const EQ_EJ = new Set(['barra', 'smith', 'mancuernas', 'disco', 'polea_alta', 'polea_baja', 'ext_pierna', 'curl_pierna', 'pec_deck', 'maquina', 'corporal']);
-let tablaEjNuevos = false;
+let tablaEjNuevos = null; // promesa: la tabla se crea una vez por isolate; si falla, se intenta en la siguiente
 async function ejercicioNuevo(req, env) {
-  if (!(await limite(env, 'ejn|' + await ipHash(req), 20, 86400000))) return resp(req, { error: 'espera' }, 429);
-  if (!(await limite(env, 'ejn|todos', 500, 86400000))) return resp(req, { ok: true });
+  if ((+req.headers.get('Content-Length') || 0) > 2000) return resp(req, { error: 'demasiado grande' }, 413);
   let d;
   try { const t = await req.text(); if (t.length > 2000) return resp(req, { error: 'demasiado grande' }, 413); d = JSON.parse(t); } catch (e) { return resp(req, { error: 'json' }, 400); }
   const nombre = texto(d && d.n, 60), equipo = EQ_EJ.has(d && d.e) ? d.e : 'otro', musculo = /^[a-z_]{2,20}$/.test((d && d.p) || '') ? d.p : '';
-  if (nombre.length < 2) return resp(req, { error: 'nombre' }, 400);
-  const clave = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim();
-  if (!tablaEjNuevos) {
-    tablaEjNuevos = true;
-    await env.DB.prepare('CREATE TABLE IF NOT EXISTS ejercicios_nuevos (clave TEXT PRIMARY KEY, nombre TEXT NOT NULL, equipo TEXT NOT NULL, musculo TEXT NOT NULL, veces INTEGER NOT NULL DEFAULT 1, primero INTEGER NOT NULL, ultimo INTEGER NOT NULL)').run();
-  }
+  const clave = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  if (clave.length < 2) return resp(req, { error: 'nombre' }, 400);
+  // los topes se cuentan después de validar: lo inválido no gasta el cupo de los demás
+  if (!(await limite(env, 'ejn|' + await ipHash(req), 20, 86400000))) return resp(req, { error: 'espera' }, 429);
+  if (!(await limite(env, 'ejn|todos', 500, 86400000))) return resp(req, { ok: true });
+  if (!tablaEjNuevos) tablaEjNuevos = Promise.resolve().then(() => env.DB.prepare('CREATE TABLE IF NOT EXISTS ejercicios_nuevos (clave TEXT PRIMARY KEY, nombre TEXT NOT NULL, equipo TEXT NOT NULL, musculo TEXT NOT NULL, veces INTEGER NOT NULL DEFAULT 1, primero INTEGER NOT NULL, ultimo INTEGER NOT NULL)').run())
+    .catch((e) => { tablaEjNuevos = null; throw e; });
+  await tablaEjNuevos;
   const ahora = Date.now();
   const r = await env.DB.prepare('INSERT INTO ejercicios_nuevos (clave, nombre, equipo, musculo, veces, primero, ultimo) VALUES (?, ?, ?, ?, 1, ?, ?) ON CONFLICT(clave) DO UPDATE SET veces = veces + 1, ultimo = excluded.ultimo RETURNING veces')
     .bind(clave, nombre, equipo, musculo, ahora, ahora).first();
-  if (r && r.veces === 1 && !GROSERIAS.test(nombre)) {
+  // a lo más 15 avisos al día: el resto queda anotado en la tabla (así nadie puede llenar de notificaciones el teléfono del creador)
+  if (r && r.veces === 1 && !GROSERIAS.test(nombre) && await limite(env, 'ejn|push', 15, 86400000)) {
     const nomEq = { barra: 'barra', smith: 'Smith', mancuernas: 'mancuernas', disco: 'disco', polea_alta: 'polea alta', polea_baja: 'polea baja', ext_pierna: 'extensión de pierna', curl_pierna: 'curl de pierna', pec_deck: 'pec deck', maquina: 'máquina', corporal: 'peso corporal' }[equipo] || 'otro equipo';
     const msg = { t: 'Ejercicio nuevo para 3D', b: 'Alguien creó «' + nombre + '» (' + nomEq + ').', tag: 'lode-ej-' + clave.slice(0, 40), u: './' };
     const { results } = await env.DB.prepare('SELECT * FROM perfil_push WHERE usuario = ? ORDER BY ts DESC LIMIT 3').bind(CREADOR).all();

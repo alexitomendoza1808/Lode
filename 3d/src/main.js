@@ -562,7 +562,8 @@ export function crearMotor(cont, op = {}) {
     renderer.info.reset();
     composer.render(dt);
     msCPU += (performance.now() - c0 - msCPU) * 0.05;
-    if (pendientes.length && act && !viaje && act.accion.time > (act.T.con + act.T.arriba) * 0.5 + 0.3) { // tras unos cuadros: pose y equipo ya colocados
+    if (act && act.cfg.vitrina != null) act.cuadrosV = (act.cuadrosV || 0) + 1; // v289: la vitrina está quieta: se cuentan cuadros, no tiempo
+    if (pendientes.length && act && !viaje && (act.cfg.vitrina != null ? act.cuadrosV > 6 : act.accion.time > (act.T.con + act.T.arriba) * 0.5 + 0.3)) { // tras unos cuadros: pose y equipo ya colocados
       const v = pendientes.shift();
       try { v.img = fotoVista(v); const b = pista.children[vistas.indexOf(v)]; if (b) b.firstChild.src = v.img; } catch (e) { /* sin foto: el resto sigue */ }
     }
@@ -694,7 +695,7 @@ export function crearMotor(cont, op = {}) {
       if (activos.has(id)) uPiel.uCol.value[id].lerp(ROJO, Math.min(1, dt * 0.9));
     }
     colocar(act, p, dt);
-    if (act.cfg.vitrina != null) { sombrasPies.forEach((x) => { x.visible = false; }); if (act.sombras) act.sombras.forEach((x) => { x.visible = false; }); }
+    if (act.cfg.vitrina != null) sombrasPies.forEach((x) => { x.visible = false; }); // v289: sin cuerpo, sin sombra de pies (la del aparato se queda)
     // líneas neón: suben en la concéntrica y se apagan al terminar la repetición
     const alfa = (f.etapa === 0 ? Math.min(1, f.k * 1.6) : f.etapa === 1 ? 1 : f.etapa === 2 ? Math.max(0, 1 - f.k * 1.4) : 0) * (pesos.activo ? Math.min(1, pesos.vel) : 1);
     cuerpo.H.Spine1.getWorldPosition(centro);
@@ -933,7 +934,7 @@ export function crearMotor(cont, op = {}) {
   // v289 · vitrina: las tomas se encuadran sobre el aparato (no sobre el cuerpo, que no se ve), un poco más cerca y desde arriba
   function encuadrarVitrina(pp) {
     try {
-      colocar(act, pp, 0);
+      mixer.update(0); colocar(act, pp, 0); act.emp = null; act.empM = null; act.empS = null; // la pose quieta ya puesta; lo medido aquí no se guarda
       const caja = new THREE.Box3(), eq = act.eq, sum = (o) => { if (o) { o.updateMatrixWorld(true); caja.expandByObject(o); } };
       sum(eq.obj && eq.obj.grupo); (eq.manc || []).forEach((m) => sum(m.o.grupo)); (eq.partes || []).forEach((x) => sum(x.obj)); sum(act.props); sum(act.fijo);
       if (caja.isEmpty()) return;
