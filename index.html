@@ -12803,6 +12803,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return d;
   }
   let sincronizando = null;
+  /* v294 · tras publicar en segundo plano se repinta el perfil, pero no mientras escribes en él (se perdía la bio): espera a que sueltes el campo */
+  const CAMPO_TEXTO = 'textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=color])';
+  function repintarPerfilSinCortar() {
+    const cu = $('ppCuerpo'), ae = document.activeElement;
+    if (!(cu && ae && cu.contains(ae) && ae.matches(CAMPO_TEXTO))) { pintarPerfilPublico(); return; }
+    if (!repintarPerfilSinCortar.al) repintarPerfilSinCortar.al = () => setTimeout(() => { if (!$('vistaPerfil').hidden) repintarPerfilSinCortar(); }, 250);
+    ae.addEventListener('blur', repintarPerfilSinCortar.al, { once: true }); // la misma función: no se acumula
+  }
   async function sincronizarPerfil(silencioso) {
     if (pp && pp.sinCombinar) { sincronizarPerfil.error = 'Tu perfil se publicará en cuanto termine de unirse con tu cuenta.'; if (!silencioso) estadoPP(sincronizarPerfil.error); return false; } // v282
     if (!pp || pp.espera) return; // v253: recién entrado y sin datos todavía: publicaría el perfil a cero (v282: ni restaurado sin combinar)
@@ -12835,8 +12843,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         if (/código no válido/.test(e.message)) { estadoPP('Tu código ya no sirve: se cambió desde otro dispositivo o se borró el perfil. Si lo cambiaste, entra otra vez con @usuario y el código nuevo.', 'mal'); pp = null; guardarPP(); pintarPerfilPublico(); } // v276
         else if (!silencioso) estadoPP(e.message, 'mal');
         return false;
-      } finally { sincronizando = null; const cu = $('ppCuerpo'), ae = document.activeElement, enUso = !!(cu && ae && cu.contains(ae) && ae.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])'));
-        if ($('vistaPerfil') && !$('vistaPerfil').hidden) { if (!enUso) pintarPerfilPublico(); else ae.addEventListener('blur', () => setTimeout(() => { if (!$('vistaPerfil').hidden && !(cu.contains(document.activeElement) && document.activeElement.matches('textarea, input[type=text]'))) pintarPerfilPublico(); }, 250), { once: true }); } } // v294: no se repinta mientras escribe (perdía la bio); se repinta al soltar
+      } finally { sincronizando = null; if ($('vistaPerfil') && !$('vistaPerfil').hidden) repintarPerfilSinCortar(); }
     })();
     return sincronizando;
   }
@@ -14857,12 +14864,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   function difFirma(a, b) { let t = 0; for (let i = 0; i < a.length; i += 4) t += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return t / (a.length / 4 * 3); }
   function firmasPredeterminadas() { // de la automática tal como se publica (144 px en JPEG, como la mini), así las dos pasan por lo mismo
     if (!firmasAuto) {
-      firmasAuto = Promise.all(Object.values(AVATAR_AUTO).map((f) => fotoNitida(f, 144, 11500).then(firmaFoto))).then((l) => l.filter(Boolean)).catch(() => []);
-      firmasAuto.then((l) => { if (!l.length) firmasAuto = null; }); // si no cargaron (sin señal), se intenta otra vez después
+      const todas = Object.keys(AVATAR_AUTO).length;
+      firmasAuto = (minisDef || Promise.resolve(new Set())).then((set) => (set.size === todas ? [...set] : Promise.all(Object.values(AVATAR_AUTO).map((f) => fotoNitida(f, 144, 11500)))))
+        .then((l) => Promise.all(l.filter(Boolean).map(firmaFoto))).then((l) => l.filter(Boolean)).catch(() => []);
+      const esta = firmasAuto; esta.then((l) => { if (l.length < todas && firmasAuto === esta) firmasAuto = null; }); // si alguna no cargó (sin señal), se intenta otra vez después
     }
     return firmasAuto;
   }
-  const claveMini = (m) => m.length + ':' + m.slice(120, 200) + m.slice(-96);
+  const claveMini = (m) => { let h = 2166136261; for (let i = 0; i < m.length; i++) { h ^= m.charCodeAt(i); h = Math.imul(h, 16777619); } return m.length + ':' + (h >>> 0).toString(36); }; // FNV-1a de toda la mini
   function miniEsAuto(mini) { // true, false o null si no se pudo ver
     if (!mini) return Promise.resolve(false);
     const k = claveMini(mini);
