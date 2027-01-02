@@ -55,7 +55,9 @@ html body:not(#_):not(#__):not(#___):not(#____) #perfilTiles .marcador:nth-child
 html body:not(#_):not(#__):not(#___):not(#____) #perfilTiles .marcador:nth-child(4) strong { font-size: min(4.7rem, calc(146vw / var(--n, 7))) !important; letter-spacing: -.06em !important; line-height: 1 !important; font-weight: 200 !important; white-space: nowrap; }
 html body:not(#_):not(#__):not(#___):not(#____) #perfilTiles .marcador strong small { letter-spacing: 0 !important; }
 html body:not(#_):not(#__):not(#___):not(#____) #perfilTiles .marcador:nth-child(4) strong small { font-size: 1.1rem !important; margin-left: .3em; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .adm-cat-abrir { background: rgba(255, 255, 255, .06) !important; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .adm-cat-abrir:not(.pf-acc) { background: rgba(255, 255, 255, .06) !important; }
+/* v297: los accesos de Perfil (pf-acc) llevan su propio fondo; su brillo va sin filtro en el teléfono */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pfa-ico svg { filter: none; }
 
 /* ---------- Remates ---------- */
 html body:not(#_):not(#__):not(#___):not(#____) .neon-pill select { padding-right: 2.5em !important; padding-left: 1.1em !important; width: auto !important; min-width: 0 !important; } html body:not(#_):not(#__):not(#___):not(#____) .neon-pill::after { right: 1em; }

@@ -650,6 +650,30 @@
   html.adm-cat-abierto, html.adm-cat-abierto body { overflow: hidden; }
   /* v220 · catálogo con animaciones (tarjetas) y récords */
   .cat-ver-abrir { margin: 0 0 20px; }
+  /* v297 · Perfil: «Catálogo de ejercicios», «Mi gimnasio» e «Invitar a un amigo» (pedido de Alejandro: que no se vean genéricos, que
+     concuerden con la app y tengan entrada). Misma familia (cristal oscuro, ícono de línea con brillo, flecha en círculo) y cada uno con su color. */
+  #vistaPerfil .pf-acc { --a: #d7ff3d; --ar: 215, 255, 61; position: relative; isolation: isolate; overflow: hidden; grid-template-columns: 54px minmax(0, 1fr) 30px; gap: 14px; padding: 14px 16px 14px 14px;
+    border-radius: 22px; border: 1px solid rgba(var(--ar), .26); color: #f4f3ec;
+    background: radial-gradient(130% 150% at 0% 50%, rgba(var(--ar), .15), transparent 58%), linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .012)), #151514;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 12px 30px -20px rgba(var(--ar), .6); }
+  #vistaPerfil .pf-acc[data-acc="gym"] { --a: #5ee6ff; --ar: 94, 230, 255; }
+  #vistaPerfil .pf-acc[data-acc="invitar"] { --a: #ff8d5e; --ar: 255, 141, 94; }
+  #vistaPerfil .pf-acc[data-acc="premium"] { --a: #ffc94d; --ar: 255, 201, 77; }
+  .pfa-brillo { position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-115%);
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .12) 50%, transparent 65%); }
+  .pfa-ico { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 17px; background: rgba(var(--ar), .1);
+    box-shadow: inset 0 0 0 1px rgba(var(--ar), .34), 0 0 24px -8px rgba(var(--ar), .7); transition: box-shadow .2s, background-color .2s; }
+  .pfa-ico svg { width: 28px; height: 28px; fill: none; stroke: var(--a); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(var(--ar), .65)); }
+  #vistaPerfil .pf-acc .aca-txt strong { font: 600 1.02rem 'Montserrat Lode', -apple-system, system-ui, sans-serif; letter-spacing: -.005em; }
+  #vistaPerfil .pf-acc .aca-txt small { color: rgba(241, 239, 230, .6); opacity: 1; }
+  .pfa-ir { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(var(--ar), .45); color: var(--a); justify-self: end; transition: background-color .2s; }
+  .pfa-ir::before { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateX(-1px) rotate(45deg); }
+  #vistaPerfil .pf-acc:active { transform: scale(.975); }
+  #vistaPerfil .pf-acc:active .pfa-ico { background-color: rgba(var(--ar), .2); box-shadow: inset 0 0 0 1px rgba(var(--ar), .6), 0 0 30px -6px rgba(var(--ar), .9); }
+  #vistaPerfil .pf-acc:active .pfa-ir { background-color: rgba(var(--ar), .16); }
+  #vistaPerfil .pf-acc:focus-visible { outline: 2px solid var(--a); outline-offset: 3px; }
+  #vistaPerfil .pf-acc.pfa-espera { opacity: 0; }
+  @media (hover: hover) { #vistaPerfil .pf-acc:hover .pfa-ir { background-color: rgba(var(--ar), .12); } }
   #vistaPerfil .pf-invitar { margin: 0 0 20px; } /* v296 */
   .adm-cat-lista.con-previas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; align-content: start; }
   @media (min-width: 560px) { .adm-cat-lista.con-previas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -3904,15 +3928,15 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
       </section>
       <div>
         <section class="marcadores seis" id="perfilTiles" aria-label="Resumen del perfil"></section>
-        <button type="button" class="adm-cat-abrir cat-ver-abrir" id="catVerAbrir" aria-haspopup="dialog" aria-controls="admCat">
-          <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
+        <button type="button" class="adm-cat-abrir cat-ver-abrir pf-acc" data-acc="cat" id="catVerAbrir" aria-haspopup="dialog" aria-controls="admCat"><span class="pfa-brillo" aria-hidden="true"></span>
+          <span class="pfa-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12h12"/><path d="M6 7v10"/><path d="M18 7v10"/><path d="M3 9.5v5"/><path d="M21 9.5v5"/></svg></span>
           <span class="aca-txt"><strong>Catálogo de ejercicios</strong><small id="catVerResumen">Todos los ejercicios y tus récords</small></span>
-          <span class="aca-flecha" aria-hidden="true"></span>
+          <span class="pfa-ir" aria-hidden="true"></span>
         </button>
-        <button type="button" class="adm-cat-abrir pf-invitar" id="pfInvitar"><!-- v296 -->
-          <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
+        <button type="button" class="adm-cat-abrir pf-invitar pf-acc" data-acc="invitar" id="pfInvitar"><span class="pfa-brillo" aria-hidden="true"></span><!-- v296 -->
+          <span class="pfa-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3.3"/><path d="M3.3 19.5a5.7 5.7 0 0 1 11.4 0"/><path d="M18.5 8v6"/><path d="M15.5 11h6"/></svg></span>
           <span class="aca-txt"><strong>Invitar a un amigo</strong><small>Pásale LODE a quien entrene contigo</small></span>
-          <span class="aca-flecha" aria-hidden="true"></span>
+          <span class="pfa-ir" aria-hidden="true"></span>
         </button>
         <section class="caja" aria-labelledby="tRutinasHechas">
           <h3 id="tRutinasHechas">Rutinas realizadas</h3>
@@ -3922,15 +3946,15 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
           <summary id="tRegistro"><span>Registro de entrenos</span><i class="pr-flecha" aria-hidden="true"></i></summary>
           <div id="perfilRegistro"></div>
         </details>
-        <button type="button" class="adm-cat-abrir prem-ent" id="pfPremium" data-prem="" aria-haspopup="dialog" hidden>
-          <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
+        <button type="button" class="adm-cat-abrir prem-ent pf-acc" data-acc="premium" id="pfPremium" data-prem="" aria-haspopup="dialog" hidden><span class="pfa-brillo" aria-hidden="true"></span>
+          <span class="pfa-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17.5 3 8l5 3.6L12 5l4 6.6L21 8l-1 9.5Z"/><path d="M5 20.5h14"/></svg></span>
           <span class="aca-txt"><strong>Lode Premium</strong><small id="pfPremiumSub">Coach con IA, colores y gráficas a fondo</small></span>
-          <span class="aca-flecha" aria-hidden="true"></span>
+          <span class="pfa-ir" aria-hidden="true"></span>
         </button>
-        <button type="button" class="adm-cat-abrir" id="pfGym" aria-haspopup="dialog" hidden>
-          <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
+        <button type="button" class="adm-cat-abrir pf-acc" data-acc="gym" id="pfGym" aria-haspopup="dialog" hidden><span class="pfa-brillo" aria-hidden="true"></span>
+          <span class="pfa-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.3 19.8a5.6 5.6 0 1 1 7.4 0Z"/><path d="M8.6 11V8.6a3.4 3.4 0 0 1 6.8 0V11"/></svg></span>
           <span class="aca-txt"><strong>Mi gimnasio</strong><small id="pfGymSub">Que tu entrenador vea cómo vas</small></span>
-          <span class="aca-flecha" aria-hidden="true"></span>
+          <span class="pfa-ir" aria-hidden="true"></span>
         </button>
         <section class="caja pf-admin" id="pfAdmin" aria-labelledby="tAdmin" hidden>
           <h3 id="tAdmin">Administrador</h3>
@@ -5762,7 +5786,8 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
      y al salir de la vista ya no se vacía. v295 (Alejandro: «ni siquiera alcanzan a verse completas de lo antes que empiezan»): arranca cuando
      ya se ve bien. Una gráfica que cabe en pantalla, cuando se ve casi entera (90 %); una más alta, cuando ocupa el 40 % de la pantalla.
      En el teléfono no cuenta lo que queda debajo de la barra de pestañas. */
-  function alAsomar(n, entra) {
+  function alAsomar(n, minCorto, entra) { // minCorto (v297, opcional): cuánto de un elemento bajito debe verse (si no, 90 %)
+    if (typeof minCorto === 'function') { entra = minCorto; minCorto = .9; }
     let hecho = false;
     const t = !PC.matches && document.querySelector('.tabs'), rt = t && t.getBoundingClientRect();
     const tapa = rt && rt.height && rt.top < innerHeight ? Math.max(0, Math.min(innerHeight * .3, Math.round(innerHeight - rt.top))) : 0;
@@ -5772,7 +5797,7 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
       const e = es[es.length - 1];
       if (!e.isIntersecting) return;
       const vis = Math.max(120, innerHeight - tapa), h = e.boundingClientRect ? e.boundingClientRect.height : 0;
-      const ok = h <= vis * .7 ? e.intersectionRatio >= .9 : (e.intersectionRatio >= .45 || (e.intersectionRect ? e.intersectionRect.height : 0) >= vis * .4);
+      const ok = h <= vis * .7 ? e.intersectionRatio >= minCorto : (e.intersectionRatio >= .45 || (e.intersectionRect ? e.intersectionRect.height : 0) >= vis * .4);
       if (!ok) return;
       hecho = true; io.disconnect(); entra();
     }, { threshold: umbrales, rootMargin: '0px 0px -' + tapa + 'px 0px' });
@@ -13056,7 +13081,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v296'; // igual que APP en sw.js
+  const VERSION_APP = 'v297'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   /* v292 · lo que hace el creador no entra en las gráficas. Cuenta como suyo el teléfono (o navegador) donde abrió su perfil o el panel
      alguna vez, aunque después cierre sesión: ahí solo se manda la marca «creador» (para que el panel aparte lo que ya se había contado) */
@@ -15221,6 +15246,33 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const SVG_MAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18" cy="12" r="1.7" fill="currentColor"/></svg>';
   const SVG_ATRAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function botonRedondo(svg, etq) { const b = el('button', null, 'lx-redondo'); b.type = 'button'; b.innerHTML = svg; b.setAttribute('aria-label', etq); return b; }
+  /* v297 · entrada de los tres accesos de Perfil, una vez por visita a la pestaña, cuando cada uno ya se ve casi entero (alAsomar):
+     la tarjeta sube, el ícono salta y su dibujo se traza, la flecha llega y un brillo la cruza. Sin movimiento, se quedan quietos.
+     (También «Lode Premium», en dorado, cuando se muestra.) */
+  const ACC_IO = new Map();
+  function armarAccesos() {
+    ACC_IO.forEach((q) => q()); ACC_IO.clear();
+    const bs = [...document.querySelectorAll('#vistaPerfil .pf-acc')];
+    bs.forEach((b) => { b.classList.remove('pfa-espera'); if (b._pfa) { b._pfa.forEach((x) => x.cancel()); b._pfa = null; } });
+    if ($('vistaPerfil').hidden || !('IntersectionObserver' in window) || !Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let lote = 0, loteT = 0;
+    bs.filter((b) => !b.hidden).forEach((b) => {
+      b.classList.add('pfa-espera');
+      ACC_IO.set(b, alAsomar(b, .55, () => { // tarjetas bajitas: con algo más de la mitad a la vista ya arrancan
+        ACC_IO.delete(b);
+        const k = lote++; clearTimeout(loteT); loteT = setTimeout(() => { lote = 0; }, 120); // las que entran juntas, escalonadas
+        const d = k * 90, S = 'cubic-bezier(.2, .9, .25, 1)', ico = b.querySelector('.pfa-ico'), ir = b.querySelector('.pfa-ir'), trazos = [...b.querySelectorAll('.pfa-ico svg > *')];
+        b.classList.remove('pfa-espera');
+        const an = [b.animate([{ opacity: 0, transform: 'translateY(16px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: d, easing: S, fill: 'backwards' })];
+        if (ico) an.push(ico.animate([{ transform: 'scale(.45) rotate(-14deg)', opacity: 0 }, { transform: 'scale(1.12) rotate(3deg)', opacity: 1, offset: .65 }, { transform: 'none', opacity: 1 }], { duration: 720, delay: d + 110, easing: 'cubic-bezier(.3, .8, .3, 1)', fill: 'backwards' }));
+        trazos.forEach((t, j) => { t.setAttribute('pathLength', '1'); an.push(t.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 760, delay: d + 200 + j * 90, easing: 'cubic-bezier(.45, .05, .2, 1)', fill: 'backwards' })); });
+        if (ir) an.push(ir.animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: d + 380, easing: S, fill: 'backwards' }));
+        const br = b.querySelector('.pfa-brillo'); // con Web Animations: no se pausa al deslizar ni se repite
+        if (br) an.push(br.animate([{ transform: 'translateX(-115%)' }, { transform: 'translateX(115%)' }], { duration: 1150, delay: d + 520, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'both' }));
+        b._pfa = an;
+      }));
+    });
+  }
   /* v296 · «Invitar a un amigo» (pedido de Alejandro): en el teléfono abre su menú de compartir con la página de descarga de siempre y un texto
      corto; en la computadora copia el texto con el link. Si no se puede copiar, sale el link en una hoja para copiarlo a mano.
      No lee contactos ni da premios: solo comparte el link. */
@@ -16098,7 +16150,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (cual === 'inicio') { pintarInicio(); requestAnimationFrame(() => typeof ajustarHero === 'function' && ajustarHero()); }
     if (cual === 'inicio' && document.readyState === 'complete') setTimeout(prepararAvatares, 600); // v270: de vuelta en Inicio (tras un entreno o con otro avatar), se deja lista otra vez
     if (cual === 'progreso') { $('chartVolumen')._volVisto = false; renderProgreso(); } // v294: cada visita a la pestaña, las barras despegan de nuevo
-    if (cual === 'perfil') { pintarPerfil(); requestAnimationFrame(gorroSanta); }
+    if (cual === 'perfil') { pintarPerfil(); requestAnimationFrame(gorroSanta); requestAnimationFrame(armarAccesos); }
     if (typeof miniVivoActualizar === 'function') miniVivoActualizar();
     window.scrollTo({ top: 0 });
   }
