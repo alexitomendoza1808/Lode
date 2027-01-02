@@ -31,17 +31,19 @@
     v.addEventListener('playing', function () { soltar(v); });
   }
   function soltar(v) {
-    if (!v.__lodeB) return; v.__lodeB = 0; v.classList.remove('vid-bloq');
+    if (!v.__lodeB) return; v.__lodeB = 0; v.classList.remove('vid-bloq', 'vid-fuera');
     if (v.__lodeR) { var r = v.__lodeR; v.__lodeR = null; r.style.transition = 'opacity .35s'; r.style.opacity = '0'; setTimeout(function () { r.remove(); }, 380); }
   }
   function bloqueado(v) {
-    if (!v.isConnected || !v.parentNode || v.__lodeB || !v.paused) return;
+    if (v.__lodeB) { v.__lodeBT = Date.now(); return; }
+    if (!v.isConnected || !v.parentNode || !v.paused) return;
     v.__lodeB = 1; v.__lodeBT = Date.now(); v.classList.add('vid-bloq');
     if (!v.poster || v.__lodeR) return; // sin póster: lo de detrás (la foto del perfil, el fondo) queda a la vista
     var cs = getComputedStyle(v), im = document.createElement('img');
     im.className = 'vid-respaldo'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); im.decoding = 'async'; im.src = v.poster;
     ['position', 'top', 'right', 'bottom', 'left', 'width', 'height', 'objectFit', 'objectPosition', 'transform', 'borderRadius', 'zIndex', 'webkitMaskImage', 'maskImage', 'filter', 'margin'].forEach(function (k) { try { im.style[k] = cs[k]; } catch (e) { /* nada */ } });
-    if (cs.position === 'static') { im.style.display = 'block'; im.style.width = v.offsetWidth ? v.offsetWidth + 'px' : '100%'; im.style.height = v.offsetHeight ? v.offsetHeight + 'px' : 'auto'; im.style.objectFit = 'cover'; }
+    if (cs.position === 'static') { im.style.display = 'block'; im.style.width = v.offsetWidth ? v.offsetWidth + 'px' : '100%'; im.style.height = v.offsetHeight ? v.offsetHeight + 'px' : 'auto'; im.style.objectFit = 'cover'; v.classList.add('vid-fuera'); } // el video deja su lugar a la imagen
+    else if (cs.position === 'absolute' && /^0(px)?$/.test(cs.top) && /^0(px)?$/.test(cs.left) && v.offsetWidth === v.parentNode.clientWidth) { im.style.top = im.style.left = '0'; im.style.right = im.style.bottom = 'auto'; im.style.width = im.style.height = '100%'; } // llena su caja: así sigue bien al girar el teléfono
     im.style.pointerEvents = 'none';
     v.parentNode.insertBefore(im, v); v.__lodeR = im;
   }
@@ -50,16 +52,26 @@
     if (esDeco(v)) preparar(v);
     try { r = play0.apply(v, arguments); } catch (e) { if (esDeco(v)) bloqueado(v); throw e; }
     if (!esDeco(v)) return r;
-    var t0 = Date.now();
+    var t0 = Date.now(), vis0 = visCambio;
     if (r && r.then) r.then(null, function (e) { if (e && e.name === 'NotAllowedError') bloqueado(v); });
-    setTimeout(function () { if (v.paused && !v.ended && !(v.__lodePausa >= t0) && (v.currentSrc || v.src)) bloqueado(v); }, 2500); // a veces el iPhone ni siquiera avisa
+    setTimeout(function () { if (v.paused && !v.ended && !(v.__lodePausa >= t0) && (v.currentSrc || v.src) && !document.hidden && visCambio === vis0 && aLaVista(v)) bloqueado(v); }, 2500); // a veces el iPhone ni siquiera avisa
     return r;
   };
+  var visCambio = 0; document.addEventListener('visibilitychange', function () { visCambio++; });
+  function aLaVista(v) { if (!v.isConnected || !v.getClientRects().length) return false; var r = v.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; }
   M.pause = function () { this.__lodePausa = Date.now(); return pausa0.apply(this, arguments); };
   // al primer toque se vuelve a intentar (con un toque el iPhone sí deja reproducir)
   function reintentar() {
     var vs = document.querySelectorAll('video.vid-bloq');
-    for (var i = 0; i < vs.length; i++) { var v = vs[i]; if (v.isConnected && !(v.__lodePausa > (v.__lodeBT || 0))) { try { var q = play0.call(v); if (q && q.catch) q.catch(function () {}); } catch (e) { /* nada */ } } }
+    for (var i = 0; i < vs.length; i++) {
+      var v = vs[i];
+      if (v.__lodePausa > (v.__lodeBT || 0) || v._lejos) continue;
+      v.classList.remove('vid-fuera'); // así se puede medir
+      if (!aLaVista(v) && !v.__lodeR) continue;
+      try { var q = play0.call(v); if (q && q.catch) q.catch(function () {}); } catch (e) { /* nada */ }
+      if (v.__lodeR && v.__lodeR.style.display === 'block') v.classList.add('vid-fuera');
+    }
+    var rs = document.querySelectorAll('img.vid-respaldo'); for (var j = 0; j < rs.length; j++) { var n = rs[j].nextElementSibling; if (!n || n.tagName !== 'VIDEO') rs[j].remove(); }
   }
   ['touchend', 'pointerup', 'keydown'].forEach(function (t) { document.addEventListener(t, reintentar, { capture: true, passive: true }); });
   // los que arrancan solos por su atributo autoplay (sin que la app llame a play)
@@ -1350,6 +1362,7 @@
   video::-webkit-media-controls-start-playback-button, video::-webkit-media-controls-play-button { display: none !important; -webkit-appearance: none; opacity: 0 !important; }
   video::-webkit-media-controls-enclosure, video::-webkit-media-controls-overlay-enclosure { display: none !important; }
   video.vid-bloq { visibility: hidden !important; } /* v292: con Ahorro de energía queda su imagen fija, sin el botón de play */
+  video.vid-bloq.vid-fuera { display: none !important; }
   /* Video del líquido oscuro: entre la frase y los cuadros de metal, de borde a borde, con los bordes fundidos en negro */
   .inicio-liquida { position: relative; width: 100vw; margin-left: calc(50% - 50vw); aspect-ratio: 1280 / 656; background: #000; overflow: hidden; }
   .inicio-liquida video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
@@ -2994,8 +3007,8 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
 @media (max-width: 640px) { .rutina .rut-acc { flex-wrap: nowrap; gap: 6px; } body #vistaEntrenar .rutina .rut-acc > button.btn-sec, body #vistaEntrenar .rutina .rut-acc > button.btn-borrar { flex: 1 1 auto; min-width: 0; margin: 0; padding-left: 4px !important; padding-right: 4px !important; font-size: clamp(.74rem, 3.6vw, .88rem) !important; white-space: nowrap; } } /* v286: los cuatro botones, chicos y en una sola fila */
 </style>
 <style id="estilo-v291">
-/* v291 · buscar atletas: el nombre entra con su tarjeta, sin subir (antes llegaba tarde y subía descentrado), y las tarjetas que no
-   se ven no se pintan, para que la lista no se trabe al abrir */
+/* v291 · buscar atletas: el nombre entra con su tarjeta (antes llegaba tarde y subía descentrado). v292 quitó content-visibility:
+   hacía que las tarjetas aparecieran de golpe al deslizar */
 /* v292 · entrada rápida y suave: la tarjeta sube con su nombre, la foto aparece desde un fondo con los colores del perfil (no desde
    negro) y cada toque se nota al instante. La animación solo rige al empezar (backwards): así el toque puede encoger la tarjeta */
 .lx-lista .lx-card{animation:lxEntra2 .38s cubic-bezier(.2,.9,.25,1) backwards;animation-delay:calc(var(--i,0) * 40ms);transition:transform .16s cubic-bezier(.2,.8,.2,1)}
@@ -3003,6 +3016,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
 .lx-lista .lx-card.tocada::after{background-color:rgba(0,0,0,.12)}
 @keyframes lxEntra2{from{opacity:0;transform:translateY(16px) scale(.975)}to{opacity:1;transform:none}}
 .lx-lista .lx-card.tocada{transform:scale(.965)}
+.lx-lista .lx-card:active:not(.tocada){transform:none}
 .lx-vidrio{animation:lxVidrioAparece .34s cubic-bezier(.2,.9,.25,1) calc(var(--i,0) * 40ms + 60ms) backwards}
 @keyframes lxVidrioAparece{from{transform:translate(-50%,8px)}to{transform:translate(-50%,0)}}
 .lx-vidrio :is(.l,.c){animation:lxCapaAparece .34s ease-out calc(var(--i,0) * 40ms + 60ms) backwards}
@@ -3021,7 +3035,7 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
 .lx-lista.entro .lx-card,.lx-lista.entro .lx-vidrio,.lx-lista.entro .lx-vidrio :is(.l,.c){animation:none}
 .lx-card.esqueleto{cursor:default;pointer-events:none}
 .lx-card.esqueleto .lx-media{background:#15161c}
-@media (prefers-reduced-motion:reduce){.lx-lista .lx-card,.lx-vidrio{animation:none}.lx-lista .lx-media::before{animation:none}.lx-lista .lx-media img{scale:1;transition:opacity .2s}}
+@media (prefers-reduced-motion:reduce){.lx-lista .lx-card,.lx-lista.de-esqueleto .lx-card,.lx-vidrio,.lx-vidrio :is(.l,.c){animation:none}.lx-lista .lx-media::before{animation:none}.lx-lista .lx-media img{scale:1;transition:opacity .2s}}
 .adm-tec{margin:26px 4px 8px;font-size:.78rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#8d93a0}
 </style>
 <style id="estilo-v290">
@@ -13042,7 +13056,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (localStorage.getItem(USO_K.no) === '1' || automatico) { localStorage.removeItem(USO_K.pend); return; }
       if (localStorage.getItem(K_TOQUE) !== '1') return; // nadie ha tocado la app todavía: se guarda y se manda tras el primer toque
       if (usoEsYo()) { // v292: en tus teléfonos no se manda tu actividad, solo la marca que los aparta en el panel
-        try { const P0 = usoLeer(), k0 = hoyClave(); if (Object.keys(P0).some((k) => k !== k0 || Object.keys(P0[k].e || {}).some((n) => n !== 'creador') || P0[k].a || P0[k].s)) localStorage.removeItem(USO_K.pend); } catch (e) { /* nada */ }
+        try { localStorage.removeItem(USO_K.pend); } catch (e) { /* nada */ }
         usoMod((d) => { d.a = 0; d.s = 0; d.h = new Array(24).fill(0); d.e = { creador: 1 }; }, true);
       }
       const P = usoLeer(); if (!Object.keys(P).length) return;
@@ -14740,7 +14754,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if ($('comunidad').classList.contains('lux')) { // v292: el lugar de las tarjetas ya se ve mientras llegan
         lista.classList.add('lx-lista');
         for (let i = 0; i < 3; i++) { const c = el('div', null, 'lx-card esqueleto'); c.style.setProperty('--i', String(i)); c.setAttribute('aria-hidden', 'true'); c.append(el('div', null, 'lx-media')); lista.append(c); }
-        const b = el('p', 'Buscando…', 'solo-lector'); b.setAttribute('role', 'status'); lista.append(b);
+        const b = el('p', '', 'solo-lector'); b.setAttribute('role', 'status'); lista.append(b); requestAnimationFrame(() => { b.textContent = 'Buscando…'; });
       } else lista.append(el('p', 'Buscando…', 'nota'));
     }
     try {
@@ -15197,15 +15211,17 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     card.addEventListener('click', () => abrirTarjetaLux(card, p));
     card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirTarjetaLux(card, p); } });
     // v292: respuesta inmediata al dedo (en iPhone :active llega tarde); se quita al soltar, al deslizar o si se cancela
-    let tq = null;
-    const soltar = () => { if (tq) { clearTimeout(tq.t); tq = null; } card.classList.remove('tocada'); };
+    let tq = null, fuera = 0;
+    const soltar = () => { if (tq) { clearTimeout(tq.t); tq = null; } clearTimeout(fuera); card.classList.remove('tocada'); };
     card.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' || e.target.closest('.lx-redondo')) return;
       soltar(); tq = { x: e.clientX, y: e.clientY, t: setTimeout(() => { if (tq) card.classList.add('tocada'); }, 70) }; // si en 70 ms no se desliza, es un toque
     }, { passive: true });
     card.addEventListener('pointermove', (e) => { if (tq && Math.hypot(e.clientX - tq.x, e.clientY - tq.y) > 6) soltar(); }, { passive: true });
-    card.addEventListener('pointerup', () => { if (tq && !card.classList.contains('tocada')) card.classList.add('tocada'); setTimeout(soltar, 90); }, { passive: true }); // un toque rápido también se nota
-    ['pointercancel', 'pointerleave', 'lostpointercapture'].forEach((t) => card.addEventListener(t, soltar, { passive: true }));
+    card.addEventListener('pointerup', () => { // un toque rápido también se nota: la tarjeta se suelta un momento después
+      if (!tq) return; clearTimeout(tq.t); tq = null; card.classList.add('tocada'); clearTimeout(fuera); fuera = setTimeout(() => card.classList.remove('tocada'), 110);
+    }, { passive: true });
+    card.addEventListener('pointercancel', soltar, { passive: true });
     lista.append(card);
   }
   const cuadrosLux = new Map(); // v290: usuario|ts → un cuadro (JPEG) de su video, para la imagen fija de su tarjeta
