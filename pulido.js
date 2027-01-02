@@ -46,7 +46,7 @@
   // v274: solo «regresa» si antes salió del todo. La propia animación mueve el bloque: si estaba justo en el borde de abajo salía y volvía
   // a entrar sin parar (el recuadro de abajo brincaba). Por eso una línea dice cuándo salió y otra, más adentro, cuándo entra.
   var MARGEN = 50, hay = 'IntersectionObserver' in window;
-  function espera(el) { el._lodeFuera = true; if (PC) el.classList.add('por-entrar'); }
+  function espera(el) { if (el._lodeFija) return; el._lodeFuera = true; if (PC) el.classList.add('por-entrar'); }
   function entra(el) { if (!el._lodeFuera) return; el._lodeFuera = false; if (sinMovimiento()) { el.classList.remove('por-entrar'); return; } aparecer(el, 0); contarEn(el); }
   var ioSale = hay ? new IntersectionObserver(function (en) {
     en.forEach(function (e) {
@@ -62,10 +62,12 @@
     if (sinMovimiento()) return;
     var alto = window.innerHeight || 800, n = 0;
     bloques(vista).forEach(function (el) {
-      var r = el.getBoundingClientRect();
+      var r = el.getBoundingClientRect(), fija = el._lodeFija = !!el.closest('#vistaProgreso .graficas') && !el.matches('.pr-caja, .ia'); // v294: las gráficas traen su propia entrada; no se vuelven a desvanecer al deslizar
       if (r.top < alto && r.bottom > 0) { el._lodeFuera = false; if (n < 8) aparecer(el, n++ * 55); }
-      else if (io) espera(el);
-      if (io) { io.observe(el); ioSale.observe(el); }
+      else if (io && !fija) espera(el);
+      else if (fija) { el._lodeFuera = false; el.classList.remove('por-entrar'); }
+      if (io && !fija) { io.observe(el); ioSale.observe(el); }
+      else if (fija && io) { io.unobserve(el); ioSale.unobserve(el); }
     });
     contarEn(vista);
   }

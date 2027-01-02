@@ -3203,7 +3203,13 @@ html.desplazando .ng-plato .ng-brillo, .lejos .ng-brillo { animation-play-state:
 .fm-val { font: 600 .9rem -apple-system, system-ui, sans-serif; text-align: right; color: var(--c); font-variant-numeric: tabular-nums; }
 .fm-fila:focus-visible .fm-nom, .fm-fila:active .fm-nom { color: #fff; }
 .fm-pie { margin: 12px 0 4px; font-size: .76rem; color: rgba(235, 238, 250, .45); }
-#chartMusculos.fm.entra .fm-fila { animation: fmFila .5s cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(var(--k) * 40ms); }
+#chartMusculos.fm.entra .fm-fila { animation: fmFila .45s cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(min(var(--k), 12) * 28ms); }
+#chartMusculos.fm.espera .fm-fila, #chartMusculos.fm.espera .fm-cab strong { opacity: 0; } /* v294 */
+.neon-card.neo-espera svg > path, .neon-card.neo-espera svg > rect, .neon-card.neo-espera svg > g, .neon-card.neo-espera .neon-centro strong { opacity: 0; }
+#chartVolumen .vol-barras.despega .vol-pista i, #chartVolumen .vol-barras.despega .vol-pista i::before { animation-duration: .85s; animation-delay: calc(var(--k) * 45ms); }
+/* v294: en el teléfono, mientras deslizas se pausan todas las animaciones (estilo-fluidez): las barras y filas de Gráficas se quedaban a medias
+   hasta soltar. Son cortas y de una vez, así que siguen mientras deslizas. */
+html.desplazando #chartVolumen .vol-pista i, html.desplazando #chartVolumen .vol-pista i::before, html.desplazando #chartMusculos .fm-fila, html.desplazando #chartMusculos .fm-cab strong { animation-play-state: running !important; }
 @keyframes fmFila { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 #chartMusculos.fm.entra .fm-cab strong { animation: ngCentro .7s cubic-bezier(.2, 1.2, .35, 1) both; }
 @media (prefers-reduced-motion: reduce) { #chartMusculos.fm.entra .fm-fila, #chartMusculos.fm.entra .fm-cab strong { animation: none; } }
@@ -5745,6 +5751,18 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
     }, { threshold: [0, .04, .08, .12, .18, T].filter((x, i, a) => a.indexOf(x) === i) });
     io.observe(n);
     return () => io.disconnect();
+  }
+  /* v294 · Gráficas (pedido de Alejandro: «que cada una aparezca completa y a tiempo, de manera fluida»): la animación arranca un poco antes
+     de que la gráfica asome (en cuanto entra en el 12 % de pantalla de más por abajo), una sola vez por visita a la pestaña, y al salir de la
+     vista ya no se vacía: al volver a subir o bajar sigue completa. */
+  function alAsomar(n, entra) {
+    let hecho = false;
+    const io = new IntersectionObserver((es) => {
+      if (hecho || !es.some((e) => e.isIntersecting)) return;
+      hecho = true; io.disconnect(); entra();
+    }, { rootMargin: '0px 0px 12% 0px', threshold: 0 });
+    io.observe(n);
+    return () => { hecho = true; io.disconnect(); };
   }
   if ('IntersectionObserver' in window) {
     alEntrar($('rangoCard'), .5, () => { rgLuz.listo = false; rgAnimar(); });
@@ -10686,7 +10704,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const animar = () => {
       cancelAnimationFrame(raf);
       if (quieto) { pintar(1); return; }
-      const t0 = performance.now(), dur = 2100;
+      const t0 = performance.now(), dur = 1300; // v294: antes 2,1 s; completa a tiempo
       const paso = (now) => {
         const u = Math.min(1, (now - t0) / dur), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
         pintar(e);
@@ -10696,7 +10714,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     };
     if (quieto || !('IntersectionObserver' in window)) { pintar(1); cont._ola = null; return; }
     pintar(0);
-    const quitar = alEntrar(caja, .45, animar, () => { cancelAnimationFrame(raf); pintar(0); }); // al salir del todo se reinicia: al volver se reconstruye otra vez
+    const quitar = alAsomar(caja, animar); // v294: arranca un poco antes de asomar y ya no se vacía al salir de la vista
     cont._ola = () => { quitar(); cancelAnimationFrame(raf); };
   }
 
@@ -10773,9 +10791,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const trazos = [...svg.querySelectorAll(':scope > path')], hilos = [...svg.querySelectorAll(':scope > rect')], puntos = [...svg.querySelectorAll(':scope > g')];
       trazos.forEach((p) => p.setAttribute('pathLength', '1'));
       puntos.forEach((g) => { g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center'; });
-      const quitar = alEntrar(card, .4, () => {
+      card.classList.add('neo-espera'); // v294: oculta hasta que arranca (antes se veía completa, se borraba y se volvía a dibujar)
+      const quitar = alAsomar(card, () => {
+        card.classList.remove('neo-espera');
         const op = (delay, duration) => ({ delay, duration, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
-        const D = ancha ? 1900 : 1400, rep = D * .8; // v289: en el teléfono un poco más rápido; la cifra también entra
+        const D = ancha ? 1200 : 950, rep = D * .8; // v294: más corta para que esté completa a tiempo
         trazos.forEach((p) => p.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: D, easing: 'cubic-bezier(.45, .05, .2, 1)', fill: 'backwards' }));
         hilos.forEach((h, i) => h.animate([{ opacity: 0 }, { opacity: 1 }], op(150 + i / n * rep, 600)));
         puntos.forEach((g, i) => g.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.35)', offset: .6 }, { opacity: 1, transform: 'none' }], op(150 + i / n * rep, 550)));
@@ -10868,14 +10888,19 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
     card.append(tot, chips, zona, tabs, tabla);
     cont.append(card);
-    barrasAlEntrar(cont, zona);
+    barrasAlEntrar(cont, zona, true);
   }
   /* v289 · despegue de barras (volumen semanal y «Tus últimos días» de Nutrición): se mira la zona de las barras, no la tarjeta entera,
      así arrancan en cuanto asoman. Solo al entrar al apartado (no al tocar filtros o barras); se repite cada vez que vuelves. */
-  function barrasAlEntrar(cont, zona) {
+  function barrasAlEntrar(cont, zona, unaVez) { // unaVez (v294, Gráficas): despega un poco antes de asomar y al salir no se vacía
     if (!('IntersectionObserver' in window) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     if (cont._volIO) cont._volIO();
     if (!cont._volVisto) zona.classList.add('listo');
+    if (unaVez) {
+      if (cont._volVisto) return;
+      cont._volIO = alAsomar(zona, () => { cont._volVisto = true; zona.classList.remove('listo'); void zona.offsetWidth; zona.classList.add('despega'); });
+      return;
+    }
     cont._volIO = alEntrar(zona, .18, () => {
       if (cont._volVisto) return;
       cont._volVisto = true; zona.classList.remove('listo'); void zona.offsetWidth; zona.classList.add('despega');
@@ -10883,6 +10908,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
 
   function graficoEjercicio(cont, puntos, nombre) {
+    if (cont._ola) { cont._ola(); cont._ola = null; } // v294: la animación anterior ya no se queda viva
     cont.textContent = '';
     if (!puntos.length) { cont.append(el('p', 'Este ejercicio aún no tiene registros con peso.', 'nota')); return; }
     const vals = puntos.map((p) => p.peso);
@@ -11082,6 +11108,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   ];
   const DEGRADADOS_MUSCULO = Array.from({ length: 20 }, (_, i) => MORADO_AZUL[i % 3]);
   function renderProgreso() {
+    if ($('vistaProgreso').hidden) return; // v294: oculta no se pinta (se pinta al abrir la pestaña); así no se arman gráficas ni observadores de más
     $('btnRepasoMes').hidden = !(compartirVisible() && registros.length);
     const ahora = Date.now();
     const desde = periodo ? ahora - periodo * DIA : 0;
@@ -11154,7 +11181,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     // contra la zona útil de 2 a 3 veces por semana (marcada en cada riel). Verde: en la zona o más; ámbar: 1 a 2; gris: menos de 1.
     const cm = $('chartMusculos');
     cm.textContent = '';
-    cm.classList.remove('f3'); cm.classList.add('fm');
+    cm.classList.remove('f3', 'entra'); cm.classList.add('fm'); // v294: sin «entra» de la vez anterior, las filas nuevas esperan ocultas
     const porSem = (k) => freq[k].dias.size / Math.max(1, semanas);
     const filas = ordenFreq.map((k) => ({ k, n: freq[k].dias.size, v: porSem(k), series: freq[k].series })).sort((x, y) => y.v - x.v || y.series - x.series);
     const tope = Math.max(3.5, ...filas.map((x) => x.v)), enZona = filas.filter((x) => x.v >= 2).length;
@@ -11179,14 +11206,16 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     cm.append(el('p', 'Veces por semana en ' + (periodo ? 'los últimos ' + periodo + ' días' : 'todo tu historial') + '. Toca un músculo para ver días y series.', 'fm-pie'));
     const llenar = () => {
       const gen = cm._gen = (cm._gen || 0) + 1;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { barras.forEach(([b, f]) => { b.style.transform = 'scaleX(' + f.toFixed(4) + ')'; }); return; }
-      barras.forEach(([b, f], j) => { b.style.transition = 'none'; b.style.transform = 'scaleX(0)'; void b.offsetWidth; b.style.transition = 'transform .95s cubic-bezier(.2, .9, .25, 1) ' + (j * 40) + 'ms'; if (gen === cm._gen) b.style.transform = 'scaleX(' + Math.max(.012, f).toFixed(4) + ')'; });
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { cm.classList.remove('espera'); barras.forEach(([b, f]) => { b.style.transform = 'scaleX(' + f.toFixed(4) + ')'; }); return; }
+      cm.classList.remove('espera');
+      barras.forEach(([b, f], j) => { b.style.transition = 'none'; b.style.transform = 'scaleX(0)'; void b.offsetWidth; b.style.transition = 'transform .7s cubic-bezier(.2, .9, .25, 1) ' + (Math.min(j, 12) * 28) + 'ms'; if (gen === cm._gen) b.style.transform = 'scaleX(' + Math.max(.012, f).toFixed(4) + ')'; });
       cm.classList.remove('entra'); void cm.offsetWidth; cm.classList.add('entra');
     };
     if (cm._io) cm._io.disconnect();
     if ('IntersectionObserver' in window) {
       barras.forEach(([b]) => { b.style.transform = 'scaleX(0)'; });
-      cm._io = { disconnect: alEntrar(cm, .12, llenar, () => { cm._gen = (cm._gen || 0) + 1; cm.classList.remove('entra'); barras.forEach(([b]) => { b.style.transition = 'none'; b.style.transform = 'scaleX(0)'; }); }) };
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) cm.classList.add('espera'); // v294: filas ocultas hasta que arrancan, nunca a medias
+      cm._io = { disconnect: alAsomar(cm, llenar) };
     } else llenar();
 
     // --- Mapa corporal
@@ -11256,7 +11285,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const k = $('selEjercicio').value;
     const g = grupos.get(k);
     const cont = $('chartEjercicio');
-    if (!g) { cont.textContent = ''; cont.append(el('p', 'Registra entrenamientos para ver tu progresión.', 'nota')); return; }
+    if (!g) { if (cont._ola) { cont._ola(); cont._ola = null; } cont.textContent = ''; cont.append(el('p', 'Registra entrenamientos para ver tu progresión.', 'nota')); return; }
     const porDia = new Map();
     g.regs.filter((r) => r.peso > 0).forEach((r) => {
       const dk = diaClave(r.fecha);
@@ -12774,6 +12803,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return d;
   }
   let sincronizando = null;
+  /* v294 · tras publicar en segundo plano se repinta el perfil, pero no mientras escribes en él (se perdía la bio): espera a que sueltes el campo */
+  const CAMPO_TEXTO = 'textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=color])';
+  function repintarPerfilSinCortar() {
+    const cu = $('ppCuerpo'), ae = document.activeElement;
+    if (!(cu && ae && cu.contains(ae) && ae.matches(CAMPO_TEXTO))) { pintarPerfilPublico(); return; }
+    if (!repintarPerfilSinCortar.al) repintarPerfilSinCortar.al = () => setTimeout(() => { if (!$('vistaPerfil').hidden) repintarPerfilSinCortar(); }, 250);
+    ae.addEventListener('blur', repintarPerfilSinCortar.al, { once: true }); // la misma función: no se acumula
+  }
   async function sincronizarPerfil(silencioso) {
     if (pp && pp.sinCombinar) { sincronizarPerfil.error = 'Tu perfil se publicará en cuanto termine de unirse con tu cuenta.'; if (!silencioso) estadoPP(sincronizarPerfil.error); return false; } // v282
     if (!pp || pp.espera) return; // v253: recién entrado y sin datos todavía: publicaría el perfil a cero (v282: ni restaurado sin combinar)
@@ -12790,7 +12827,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         if (conPortada) cuerpo.portada = pp.portada || '';
         const r = await apiPerfil('/perfil/guardar', { codigo: pp.codigo, body: cuerpo });
         if (conPortada) delete pp.portadaPend;
-        pp.sync = Date.now(); pp.oculto = !!r.oculto; guardarPP();
+        pp.sync = Date.now(); pp.oculto = !!r.oculto; pp.fp294 = 1; guardarPP();
         enviarGym();
         if (!privado) { subirFotoGrande(); subirMediosLux(); }
         if (!silencioso) estadoPP('Perfil actualizado ✓', 'ok');
@@ -12806,7 +12843,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         if (/código no válido/.test(e.message)) { estadoPP('Tu código ya no sirve: se cambió desde otro dispositivo o se borró el perfil. Si lo cambiaste, entra otra vez con @usuario y el código nuevo.', 'mal'); pp = null; guardarPP(); pintarPerfilPublico(); } // v276
         else if (!silencioso) estadoPP(e.message, 'mal');
         return false;
-      } finally { sincronizando = null; if ($('vistaPerfil') && !$('vistaPerfil').hidden) pintarPerfilPublico(); }
+      } finally { sincronizando = null; if ($('vistaPerfil') && !$('vistaPerfil').hidden) repintarPerfilSinCortar(); }
     })();
     return sincronizando;
   }
@@ -13004,7 +13041,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v293'; // igual que APP en sw.js
+  const VERSION_APP = 'v294'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   /* v292 · lo que hace el creador no entra en las gráficas. Cuenta como suyo el teléfono (o navegador) donde abrió su perfil o el panel
      alguna vez, aunque después cierre sesión: ahí solo se manda la marca «creador» (para que el panel aparte lo que ya se había contado) */
@@ -14798,11 +14835,69 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (!minisDef) minisDef = Promise.all(Object.values(AVATAR_AUTO).map((f) => fotoNitida(f, 144, 11500))).then((l) => new Set(l.filter(Boolean))).catch(() => new Set());
     return Promise.race([minisDef, new Promise((ok) => setTimeout(() => ok(new Set()), 400))]); // v291: si tarda (teléfono lento), la búsqueda no espera
   }
+  /* v294 · cada teléfono guarda la foto automática con bytes un poco distintos (cada navegador comprime a su modo), así que la comparación
+     exacta de la v290 no la reconocía y esas tarjetas salían con la foto de LODE en vez de su fondo. Ahora se compara cómo se ve: las dos
+     fotos se reducen a 16 × 16 y se mide la diferencia media de color (0 a 255). Una automática vuelta a comprimir queda por debajo de 4 y
+     cualquier otra imagen, por encima de 20; el corte va en 11. Solo para perfiles sin la marca fotoPropia del servidor. */
+  const FIRMA_LADO = 16, FIRMA_CORTE = 11, firmasMini = new Map();
+  let firmasAuto = null;
+  function firmaFoto(src) {
+    return new Promise((ok) => {
+      if (!src) return ok(null);
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const G = FIRMA_LADO * 4, c = document.createElement('canvas'); c.width = c.height = G; // a 64 × 64 y luego promedio de 4 × 4 aquí:
+          const x = c.getContext('2d', { willReadFrequently: true }), m = Math.min(im.naturalWidth, im.naturalHeight); // igual en todo navegador
+          if (!m) return ok(null);
+          x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+          x.drawImage(im, (im.naturalWidth - m) / 2, (im.naturalHeight - m) / 2, m, m, 0, 0, G, G);
+          const d = x.getImageData(0, 0, G, G).data, f = new Float32Array(FIRMA_LADO * FIRMA_LADO * 4);
+          for (let y = 0; y < G; y++) for (let X = 0; X < G; X++) { const i = (y * G + X) * 4, j = ((y >> 2) * FIRMA_LADO + (X >> 2)) * 4; f[j] += d[i] / 16; f[j + 1] += d[i + 1] / 16; f[j + 2] += d[i + 2] / 16; }
+          ok(f);
+        } catch (e) { ok(null); }
+      };
+      im.onerror = () => ok(null);
+      im.src = src;
+    });
+  }
+  function difFirma(a, b) { let t = 0; for (let i = 0; i < a.length; i += 4) t += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return t / (a.length / 4 * 3); }
+  function firmasPredeterminadas() { // de la automática tal como se publica (144 px en JPEG, como la mini), así las dos pasan por lo mismo
+    if (!firmasAuto) {
+      const todas = Object.keys(AVATAR_AUTO).length;
+      firmasAuto = (minisDef || Promise.resolve(new Set())).then((set) => (set.size === todas ? [...set] : Promise.all(Object.values(AVATAR_AUTO).map((f) => fotoNitida(f, 144, 11500)))))
+        .then((l) => Promise.all(l.filter(Boolean).map(firmaFoto))).then((l) => l.filter(Boolean)).catch(() => []);
+      const esta = firmasAuto; esta.then((l) => { if (l.length < todas && firmasAuto === esta) firmasAuto = null; }); // si alguna no cargó (sin señal), se intenta otra vez después
+    }
+    return firmasAuto;
+  }
+  const claveMini = (m) => { let h = 2166136261; for (let i = 0; i < m.length; i++) { h ^= m.charCodeAt(i); h = Math.imul(h, 16777619); } return m.length + ':' + (h >>> 0).toString(36); }; // FNV-1a de toda la mini
+  function miniEsAuto(mini) { // true, false o null si no se pudo ver
+    if (!mini) return Promise.resolve(false);
+    const k = claveMini(mini);
+    if (firmasMini.has(k)) return firmasMini.get(k);
+    const pr = Promise.all([firmasPredeterminadas(), firmaFoto(mini)]).then(([F, f]) => (!F.length || !f ? null : F.some((g) => difFirma(f, g) < FIRMA_CORTE)));
+    firmasMini.set(k, pr);
+    pr.then((v) => { if (v === null) firmasMini.delete(k); });
+    if (firmasMini.size > 80) firmasMini.delete(firmasMini.keys().next().value);
+    return pr;
+  }
+  // las que se ven iguales a una automática; lo que no termine en 500 ms se queda como estaba (queda guardado para la próxima búsqueda)
+  async function minisAutomaticas(perfiles) {
+    const out = new Set();
+    const pend = (perfiles || []).filter((p) => p && p.fotoPropia === undefined && p.mini);
+    if (!pend.length) return out;
+    await Promise.race([
+      Promise.all(pend.map((p) => miniEsAuto(p.mini).then((si) => { if (si) out.add(p.mini); }))),
+      new Promise((ok) => setTimeout(ok, 500))
+    ]);
+    return new Set(out);
+  }
   // v291: se preparan cuando la app está quieta, así al abrir la búsqueda ya están y no compiten con la entrada de las tarjetas
-  setTimeout(() => { const f = () => minisPredeterminadas(); if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 4000 }); else f(); }, 2500);
+  setTimeout(() => { const f = () => { minisPredeterminadas().then(() => firmasPredeterminadas()); }; if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 4000 }); else f(); }, 2500);
   async function buscarAtletas(q) {
     const n = ++busquedaN, lista = $('comLista');
-    minisPredeterminadas(); // v291: se preparan mientras llega la búsqueda
+    minisPredeterminadas(); firmasPredeterminadas(); // v291: se preparan mientras llega la búsqueda
     if (!lista.childElementCount) {
       if ($('comunidad').classList.contains('lux')) { // v292: el lugar de las tarjetas ya se ve mientras llegan
         lista.classList.add('lx-lista');
@@ -14813,7 +14908,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     try {
       const r = await apiPerfil('/perfil/buscar?q=' + encodeURIComponent(q));
       if (n !== busquedaN) return;
-      if ($('comunidad').classList.contains('lux')) { const def = await minisPredeterminadas(); if (n !== busquedaN) return; await pintarTarjetasLux(lista, r.perfiles, q, def, () => n === busquedaN); return; }
+      if ($('comunidad').classList.contains('lux')) { const [ex, au] = await Promise.all([minisPredeterminadas(), minisAutomaticas(r.perfiles)]); const def = new Set([...ex, ...au]); if (n !== busquedaN) return; await pintarTarjetasLux(lista, r.perfiles, q, def, () => n === busquedaN); return; }
       lista.textContent = '';
       if (!q) lista.append(el('p', 'Los más destacados', 'com-sub'));
       if (!r.perfiles.length) lista.append(el('p', q ? 'Nadie coincide con «' + q + '».' : 'Todavía no hay perfiles públicos. ¡Sé el primero!', 'nota'));
@@ -15845,7 +15940,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('comunidad').hidden) cerrarComunidad(); });
   $('comBuscar').addEventListener('input', () => { clearTimeout(busquedaT); busquedaT = setTimeout(() => buscarAtletas($('comBuscar').value.trim().toLowerCase()), 280); });
   // se mantiene al día solo: al abrir la app (si pasaron 3 h) y al terminar cada entreno
+  /* v294: también una vez por teléfono aunque no hayan pasado 3 h, tal como está el perfil (no cambia nada de lo que la persona puso),
+     para que el servidor guarde si la foto es propia (fotoPropia) y la búsqueda muestre su fondo en vez de la foto automática.
+     Se marca hecho en cualquier publicación que salga bien; si falla, se intenta la próxima vez que abra la app. */
   setTimeout(() => { if (pp && Date.now() - (pp.sync || 0) > 3 * 3600000) sincronizarPerfil(true); }, 4000);
+  setTimeout(() => { // la de una vez va después de la entrada de la app y cuando está quieta
+    const f = () => { if (pp && !pp.fp294 && !pp.espera && !pp.sinCombinar) sincronizarPerfil(true); };
+    if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 5000 }); else f();
+  }, 9000);
   setTimeout(() => { if (pp && !pp.espera && pp.sync && !document.hidden) { subirFotoGrande(); subirMediosLux(); } }, 15000); // v266: lo que quedó sin subir (app cerrada mientras se preparaba el video) se sube al volver a abrirla; si está al día no hace nada
   setTimeout(() => { if (pp) cargarSocial(true); marcarTab(); }, 5000);
   gymEnlace(); rutinaEnlace();
@@ -15955,7 +16057,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (cual === 'entrenar' && !vivo) { renderRutinas(); pintarBanner(); }
     if (cual === 'inicio') { pintarInicio(); requestAnimationFrame(() => typeof ajustarHero === 'function' && ajustarHero()); }
     if (cual === 'inicio' && document.readyState === 'complete') setTimeout(prepararAvatares, 600); // v270: de vuelta en Inicio (tras un entreno o con otro avatar), se deja lista otra vez
-    if (cual === 'progreso') renderProgreso();
+    if (cual === 'progreso') { $('chartVolumen')._volVisto = false; renderProgreso(); } // v294: cada visita a la pestaña, las barras despegan de nuevo
     if (cual === 'perfil') { pintarPerfil(); requestAnimationFrame(gorroSanta); }
     if (typeof miniVivoActualizar === 'function') miniVivoActualizar();
     window.scrollTo({ top: 0 });
