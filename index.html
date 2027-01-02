@@ -5765,8 +5765,8 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
       if (hecho) return;
       const e = es[es.length - 1];
       if (!e.isIntersecting) return;
-      const vis = Math.max(120, innerHeight - tapa), h = e.boundingClientRect.height;
-      const ok = h <= vis * .7 ? e.intersectionRatio >= .9 : (e.intersectionRatio >= .45 || e.intersectionRect.height >= vis * .4);
+      const vis = Math.max(120, innerHeight - tapa), h = e.boundingClientRect ? e.boundingClientRect.height : 0;
+      const ok = h <= vis * .7 ? e.intersectionRatio >= .9 : (e.intersectionRatio >= .45 || (e.intersectionRect ? e.intersectionRect.height : 0) >= vis * .4);
       if (!ok) return;
       hecho = true; io.disconnect(); entra();
     }, { threshold: umbrales, rootMargin: '0px 0px -' + tapa + 'px 0px' });
