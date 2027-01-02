@@ -601,6 +601,9 @@ html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #catVerAbrir { grid
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #pfGym { grid-column: 7 / -1; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #pfInvitar { grid-column: 1 / -1; min-height: 80px; } /* v296 */
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #pfPremium { grid-column: 1 / -1; min-height: 80px; } /* v297 */
+/* v297: Catálogo y Mi gimnasio lado a lado; Invitar y Premium debajo, a todo lo ancho; luego las secciones */
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil :is(#pfInvitar, #pfPremium) { order: 3; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > :is(section.caja, details.caja, .pf-version) { order: 4; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div:has(> #pfGym[hidden]) > #catVerAbrir { grid-column: 1 / -1; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > section.caja:not(.pf-admin) { grid-column: 1 / -1; margin: 0; padding: 30px 34px; border-radius: var(--caja-r); }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > section.caja.pf-admin { margin: 0; }
