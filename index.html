@@ -650,6 +650,7 @@
   html.adm-cat-abierto, html.adm-cat-abierto body { overflow: hidden; }
   /* v220 · catálogo con animaciones (tarjetas) y récords */
   .cat-ver-abrir { margin: 0 0 20px; }
+  #vistaPerfil .pf-invitar { margin: 0 0 20px; } /* v296 */
   .adm-cat-lista.con-previas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; align-content: start; }
   @media (min-width: 560px) { .adm-cat-lista.con-previas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .adm-cat-lista.con-previas > :is(.adm-cat-letra, .adm-cat-vacio) { grid-column: 1 / -1; }
@@ -3908,7 +3909,7 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
           <span class="aca-txt"><strong>Catálogo de ejercicios</strong><small id="catVerResumen">Todos los ejercicios y tus récords</small></span>
           <span class="aca-flecha" aria-hidden="true"></span>
         </button>
-        <button type="button" class="adm-cat-abrir" id="pfInvitar"><!-- v296 -->
+        <button type="button" class="adm-cat-abrir pf-invitar" id="pfInvitar"><!-- v296 -->
           <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="aca-txt"><strong>Invitar a un amigo</strong><small>Pásale LODE a quien entrene contigo</small></span>
           <span class="aca-flecha" aria-hidden="true"></span>
@@ -13929,7 +13930,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   const TIPO_TXT = { tu: 'Tú', real: 'Persona real', auto: 'Automático' };
   const NOMBRES_EV = {
-    serie: 'Series anotadas', entreno_inicio: 'Entrenos iniciados', entreno_fin: 'Entrenos terminados', invitar: 'Invitar a un amigo', record: 'Récords', rutina_creada: 'Rutinas creadas',
+    serie: 'Series anotadas', entreno_inicio: 'Entrenos iniciados', entreno_fin: 'Entrenos terminados', invitar: 'Toques en «Invitar a un amigo»', record: 'Récords', rutina_creada: 'Rutinas creadas',
     rutina_editada: 'Rutinas editadas', nutricion: 'Registros de nutrición', comunidad: 'Comunidad (buscar atletas)', perfil_visto: 'Perfiles públicos vistos',
     notificaciones: 'Notificaciones abiertas', editar_perfil: 'Editar perfil', crear_ejercicio: 'Crear ejercicio', coach_ia: 'Coach con IA', avisos: 'Activar avisos',
     inicio_hoy: 'Botón «Comenzar rutina de hoy»', inicio_rutinas: 'Botón «Ver mis rutinas»'
@@ -15220,22 +15221,29 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const SVG_MAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18" cy="12" r="1.7" fill="currentColor"/></svg>';
   const SVG_ATRAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function botonRedondo(svg, etq) { const b = el('button', null, 'lx-redondo'); b.type = 'button'; b.innerHTML = svg; b.setAttribute('aria-label', etq); return b; }
-  /* v296 · «Invitar a un amigo» (pedido de Alejandro): abre el menú de compartir del teléfono con la página de descarga de siempre y un texto corto.
-     Sin menú de compartir (computadora), copia el texto con el link. No lee contactos ni da premios: solo comparte el link. */
+  /* v296 · «Invitar a un amigo» (pedido de Alejandro): en el teléfono abre su menú de compartir con la página de descarga de siempre y un texto
+     corto; en la computadora copia el texto con el link. Si no se puede copiar, sale el link en una hoja para copiarlo a mano.
+     No lee contactos ni da premios: solo comparte el link. */
   const LINK_INVITAR = 'https://lode-fit.github.io/instalar.html';
-  const TEXTO_INVITAR = 'Te paso LODE, la app con la que entreno: rutinas, récords y animaciones 3D de cada ejercicio. Instálala aquí:';
+  const TEXTO_INVITAR = 'Te paso LODE, la app con la que entreno: rutinas, récords y animaciones 3D de cada ejercicio.';
   let invitando = false;
+  const invitarAMano = () => cargarRutinaLink().then((R) => R.aMano(TEXTO_INVITAR + ' ' + LINK_INVITAR, 'Link para invitar a LODE')).catch(() => aviso('Comparte este link: ' + LINK_INVITAR));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) invitando = false; }); // si el menú nunca respondió al volver a la app
   $('pfInvitar').addEventListener('click', async () => {
     if (invitando) return;
     invitando = true;
     try {
       usoEv('invitar');
-      if (navigator.share) {
-        try { await navigator.share({ title: 'LODE', text: TEXTO_INVITAR, url: LINK_INVITAR }); return; }
-        catch (e) { if (e && e.name === 'AbortError') return; } // la persona cerró el menú: no se hace nada más
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        try { await navigator.share({ text: TEXTO_INVITAR, url: LINK_INVITAR }); return; }
+        catch (e) {
+          const n = e && e.name;
+          if (n === 'AbortError' || n === 'InvalidStateError') return; // lo cerró, o ya hay otro menú abierto
+          if (n === 'NotAllowedError') { invitarAMano(); return; }
+        }
       }
       try { await navigator.clipboard.writeText(TEXTO_INVITAR + ' ' + LINK_INVITAR); aviso('Link copiado. Pégalo en el chat de tu amigo.'); }
-      catch (e) { aviso('Comparte este link: ' + LINK_INVITAR); }
+      catch (e) { invitarAMano(); }
     } finally { invitando = false; }
   });
   async function copiarUsuario(u) { try { await navigator.clipboard.writeText('@' + u); aviso('Copiado: @' + u); } catch (e) { aviso('@' + u); } }
