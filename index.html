@@ -13703,7 +13703,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   rutinaDelCreadorHoy();
   $('latAsa').addEventListener('click', revisarAdmin, true);
-  let admDias = 30, admVer = 'real';
+  let admDias = 30;
   /* v235 · Personas reales. Cada teléfono es «tu» (abrió la app con el perfil del creador, o es este teléfono),
      «real» o «auto» (robot, vista previa de enlace o prueba automática: los datos de antes de v235 también los traen). */
   const EV_REAL = new Set(['toque', 'serie', 'entreno_inicio', 'entreno_fin', 'record', 'rutina_creada', 'rutina_editada', 'nutricion', 'crear_ejercicio', 'editar_perfil', 'notificaciones', 'avisos', 'coach_ia', 'inicio_hoy', 'inicio_rutinas']);
@@ -13772,7 +13772,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return /pixel/i.test(m) ? 'Google ' + m : m;
   }
   const fmtN = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
-  const minTxt = (seg) => seg >= 3600 ? fmtN.format(seg / 3600) + ' h' : Math.round(seg / 60) + ' min';
+  const minTxt = (seg) => seg >= 3600 ? fmtN.format(seg / 3600) + ' h' : seg > 0 && seg < 59.5 ? Math.max(1, Math.round(seg)) + ' s' : Math.round(seg / 60) + ' min'; // v291: menos de un minuto, en segundos
   const diaCorto = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'short' }); };
   const fechaRel = (ms) => { const d = Math.floor((Date.now() - ms) / 86400000); return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'; };
   function admTip(e, txt) {
@@ -13879,7 +13879,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const vale = (id) => conApp[id];
     const nApp = Object.values(conApp).filter(Boolean).length, fuera = (r.dispositivos || []).length - nApp;
     const av = $('admAvisoReal'); av.hidden = false;
-    av.textContent = 'Solo se cuentan las ' + nApp + (nApp === 1 ? ' persona que tiene' : ' personas que tienen') + ' la app instalada. Quedan fuera ' + fuera + ': tus teléfonos, quien solo entró por la web y los robots o agentes automáticos.';
+    av.textContent = (nApp === 1 ? 'Solo se cuenta 1 persona que tiene la app instalada.' : 'Solo se cuentan ' + nApp + ' personas que tienen la app instalada.') +
+      (fuera > 0 ? ' No se cuentan otros ' + fuera + (fuera === 1 ? ' teléfono' : ' teléfonos') + ': los tuyos, quien solo entró por la web y los robots o agentes automáticos.' : '');
     pintarAdmin(Object.assign({}, r, { dispositivos: (r.dispositivos || []).filter((d) => vale(d.id)), filas: (r.filas || []).filter((f) => vale(f.id)) }), tipo);
     const olvidar = document.createElement('button'); olvidar.type = 'button'; olvidar.className = 'btn-sec'; olvidar.textContent = 'Olvidar la clave en este teléfono';
     olvidar.addEventListener('click', () => { try { localStorage.removeItem(K_CLAVE_ADM); } catch (err) { /* nada */ } pedirClaveAdm(); });
@@ -13927,8 +13928,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (!activos) frases.push('Todavía no hay actividad registrada en este periodo. Los datos empiezan a llegar desde esta versión (v124) conforme cada persona abre la app.');
     else {
       frases.push('En los últimos ' + r.dias + ' días, ' + activos + (activos === 1 ? ' persona con la app instalada la usó' : ' personas con la app instalada la usaron') + (nuevos ? ' (' + nuevos + (nuevos === 1 ? ' nueva' : ' nuevas') + ')' : '') + '.');
-      frases.push('Cada una la abrió en promedio ' + fmtN.format(diasActivos / activos) + (diasActivos / activos === 1 ? ' día' : ' días') + ' y la usó unos ' + minTxt(diasActivos ? totS / diasActivos : 0) + ' cada uno de esos días.');
-      if (topEv.length) frases.push('Lo que más usan: ' + topEv.slice(0, 3).map((n) => (NOMBRES_EV[n] || n).toLowerCase() + ' (' + fmtN.format(ev[n]) + ')').join(', ') + '.');
+      const dpp = fmtN.format(diasActivos / activos);
+      frases.push('Cada una la abrió en promedio ' + dpp + (dpp === '1' ? ' día' : ' días') + ' y la usó unos ' + minTxt(diasActivos ? totS / diasActivos : 0) + ' cada uno de esos días.');
+      const porGente0 = topEv.slice().sort((a, b) => evIds[b].size - evIds[a].size || ev[b] - ev[a]);
+      if (porGente0.length) frases.push('Lo que más usan: ' + porGente0.slice(0, 3).map((n) => (NOMBRES_EV[n] || n).toLowerCase() + ' (' + evIds[n].size + (evIds[n].size === 1 ? ' persona' : ' personas') + ')').join(', ') + '.');
       const entrenan = evIds.entreno_inicio ? evIds.entreno_inicio.size : 0;
       frases.push(entrenan + ' de ' + activos + ' (' + Math.round(entrenan / activos * 100) + '%) iniciaron al menos un entreno' + (evIds.nutricion ? ' y ' + evIds.nutricion.size + ' usaron Nutrición' : '') + '.');
       if (topTab) frases.push('La pestaña más visitada es ' + (NOMBRES_TAB[topTab] || topTab) + ' y la hora en que más abren la app es alrededor de las ' + horaTop + ':00.');
@@ -13941,7 +13944,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     // v291 · gráficas en palabras sencillas: cada una responde una pregunta
     const g1 = admTarjeta('¿Cuántas personas la usan cada día?', 'Personas distintas que abrieron la app ese día. Toca una barra para ver el número.'); g1.append(admBarras(serie((d) => d.ids.size), (v) => fmtN.format(v), et));
     const g2 = admTarjeta('¿Cuántas personas nuevas llegan?', 'Personas que abrieron Lode por primera vez ese día.'); g2.append(admBarras(serie((d) => d.nuevos), (v) => fmtN.format(v), et));
-    const g4 = admTarjeta('¿Cuánto tiempo la usan?', 'Minutos que la usó, en promedio, cada persona que la abrió ese día.'); g4.append(admBarras(serie((d) => (d.ids.size ? d.s / 60 / d.ids.size : 0)), (v, eje) => eje ? fmtN.format(Math.round(v)) : minTxt(v * 60), et));
+    const g4 = admTarjeta('¿Cuánto tiempo la usan?', 'Minutos que la usó, en promedio, cada persona que la abrió ese día.'); g4.append(admBarras(serie((d) => (d.ids.size ? d.s / 60 / d.ids.size : 0)), (v, eje) => eje ? fmtN.format(v) : minTxt(v * 60), et));
     const g5 = admTarjeta('¿A qué hora la abren?', 'Cuántas veces la abren en cada hora del día, con la hora de su teléfono.');
     g5.append(admBarras(horas.map((v, i) => ({ k: i + ':00', et: i + 'h', v })), (v) => fmtN.format(v), [0, 6, 12, 18, 23]));
     const g6 = admTarjeta('¿Qué usan más?', 'Cuántas personas usaron cada función, y cuántas veces en total.');
@@ -13987,6 +13990,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
     if (!algo) g11.append(el('p', 'Sin medidas todavía: llegan desde la v281 conforme la gente abre la app.', 'nota'));
     const tec = el('h4', 'Técnico (para pasárselo a Claude)', 'adm-tec');
+    g10.append(el('p', 'Solo de teléfonos con la app instalada.', 'nota')); g11.append(el('p', 'Solo de teléfonos con la app instalada.', 'nota'));
     cuerpo.append(kpis, res, g1, g2, g4, g6, g5, g7, g8, g9, tec, g11, g10);
     // ronda 3: catálogo en este teléfono (referencias migradas por fusiones y las que aún usan ejercicios eliminados)
     try {
@@ -14058,11 +14062,6 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   document.querySelectorAll('.adm-filtro button').forEach((b) => b.addEventListener('click', () => {
     admDias = +b.dataset.dias;
     document.querySelectorAll('.adm-filtro button').forEach((x) => x.classList.toggle('activo', x === b));
-    cargarAdmin();
-  }));
-  document.querySelectorAll('.adm-ver button').forEach((b) => b.addEventListener('click', () => {
-    admVer = b.dataset.ver;
-    document.querySelectorAll('.adm-ver button').forEach((x) => x.classList.toggle('activo', x === b));
     cargarAdmin();
   }));
   $('hojaAdmin').querySelector('.hoja-caja').addEventListener('scroll', () => { $('admTip').hidden = true; }, { passive: true });
@@ -14469,7 +14468,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (typeof limpiarPerfilLux === 'function') { limpiarPerfilLux(); pararVideoTarjeta(); LUX.centrada = null; LUX.perfilU = ''; }
     $('comPerfil').textContent = '';
   }
-  function mostrarBusqueda() { $('comunidad').classList.remove('viendo-perfil'); $('comLista').hidden = false; $('comBuscarCaja').hidden = false; $('comPerfil').hidden = true; $('comVolver').hidden = true; $('comTitulo').textContent = 'Atletas'; }
+  function mostrarBusqueda() {
+    $('comunidad').classList.remove('viendo-perfil'); $('comLista').hidden = false; $('comBuscarCaja').hidden = false; $('comPerfil').hidden = true; $('comVolver').hidden = true; $('comTitulo').textContent = 'Atletas';
+    // v291: nombres pintados mientras la lista estaba oculta (sin ancho) se vuelven a pintar con su ancho real
+    requestAnimationFrame(() => document.querySelectorAll('#comLista .lx-card').forEach((c) => { const w = c.clientWidth - 28; if (w > 0 && c._anchoNom && Math.abs(w - c._anchoNom) > 2) { c._anchoNom = w; pintarNombreLux(c); } }));
+  }
   /* --- Fondo de la tarjeta de perfil: foto o video del usuario (se guarda en este teléfono) --- */
   let fondoLocal = null, fondoUrl = '', fondoLeido = false;
   function fondoDB() {
@@ -14637,9 +14640,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     return Promise.race([minisDef, new Promise((ok) => setTimeout(() => ok(new Set()), 400))]); // v291: si tarda (teléfono lento), la búsqueda no espera
   }
   // v291: se preparan cuando la app está quieta, así al abrir la búsqueda ya están y no compiten con la entrada de las tarjetas
-  setTimeout(() => { const f = () => minisPredeterminadas(); if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 8000 }); else f(); }, 6000);
+  setTimeout(() => { const f = () => minisPredeterminadas(); if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 4000 }); else f(); }, 2500);
   async function buscarAtletas(q) {
     const n = ++busquedaN, lista = $('comLista');
+    minisPredeterminadas(); // v291: se preparan mientras llega la búsqueda
     if (!lista.childElementCount) lista.append(el('p', 'Buscando…', 'nota'));
     try {
       const r = await apiPerfil('/perfil/buscar?q=' + encodeURIComponent(q));
@@ -14990,6 +14994,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   async function pintarNombreLux(card, anchoLista) {
     const caja = card.querySelector('.lx-vidrio'); if (!caja) return;
     let fs = tamanoNombreLux(); const ancho = card.isConnected && card.clientWidth ? Math.max(60, card.clientWidth - 28) : anchoLista || Math.max(60, ($('comLista').clientWidth || 360) - 28);
+    card._anchoNom = ancho;
     try { if (document.fonts && document.fonts.load) await document.fonts.load(FUENTE_VIDRIO(fs)); } catch (e) { /* nada */ }
     const x = document.createElement('canvas').getContext('2d'); if (!x) return;
     x.font = FUENTE_VIDRIO(fs);
@@ -15062,11 +15067,13 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       tarjetaLuxFin(card, p, media, cv, k, frag); cards.push(card);
     });
     // v291: el nombre de cristal se prepara antes de mostrar la lista, con el ancho real de las tarjetas: entra ya centrado
-    const cs = getComputedStyle(lista), ancho = Math.max(60, lista.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 28);
-    await Promise.race([Promise.all(cards.map((c) => pintarNombreLux(c, ancho))), new Promise((ok) => setTimeout(ok, 700))]);
+    // en la computadora las tarjetas van en rejilla (no miden lo que la lista) y con la lista oculta no hay ancho: ahí se pintan ya puestas
+    const cs = getComputedStyle(lista), anchoL = lista.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 28;
+    const antes = !PC.matches && anchoL > 60 ? anchoL : 0;
+    if (antes) await Promise.race([Promise.all(cards.map((c) => { c._anchoNom = antes; return pintarNombreLux(c, antes); })), new Promise((ok) => setTimeout(ok, 700))]);
     if (vigente && !vigente()) return;
     lista.textContent = ''; lista.classList.add('lx-lista'); lista.append(frag);
-    cards.forEach((c) => { if (!c.querySelector('.lx-vidrio').style.getPropertyValue('--m')) pintarNombreLux(c); }); // los que no alcanzaron
+    cards.forEach((c) => { const w = c.clientWidth - 28; if (!antes || !c.querySelector('.lx-vidrio').style.getPropertyValue('--m') || (w > 0 && Math.abs(w - c._anchoNom) > 2)) pintarNombreLux(c); }); // los que faltan o midieron distinto
     activarScrollLux();
     vigilarVideosLux(cards);
   }
@@ -15116,7 +15123,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     if (mejor !== LUX.centrada) centrarVideoLux(mejor);
   }
   function pararVideoTarjeta() {
-    document.querySelectorAll('#comLista .lx-card').forEach((c) => { c._vt = (c._vt || 0) + 1; c._ve = false; });
+    document.querySelectorAll('#comLista .lx-card').forEach((c) => { c._vt = (c._vt || 0) + 1; c._ve = false; }); VID_LUX.pend.clear();
     document.querySelectorAll('#comLista .lx-media video').forEach((v) => { v.pause(); v.remove(); });
   }
   function centrarVideoLux(card) { // v226: la tarjeta centrada lleva el brillo del nombre
@@ -15125,7 +15132,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   /* v291 · toda vista previa con video lo reproduce mientras se ve (antes solo la del centro). Para que no se trabe: hasta dos a la vez,
      empiezan cuando termina la entrada de las tarjetas y se quitan al salir de la pantalla (queda un cuadro del video) */
-  const VID_LUX = { obs: null, desde: 0, max: 2 };
+  const VID_LUX = { obs: null, desde: 0, max: 2, pend: new Set() };
   function vigilarVideosLux(cards) {
     if (!window.IntersectionObserver) return;
     VID_LUX.desde = performance.now() + 750;
@@ -15133,26 +15140,35 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const c = e.target; c._ve = e.isIntersecting && e.intersectionRatio >= 0.4;
       if (c._ve) videoTarjeta(c); else quitarVideoTarjeta(c);
     }), { root: $('comLista'), threshold: [0, 0.4, 0.8] });
+    VID_LUX.obs.disconnect(); VID_LUX.pend.clear(); // la lista se reemplaza entera: las tarjetas viejas se sueltan
     cards.forEach((c) => { if (c.dataset.vid) VID_LUX.obs.observe(c); });
   }
   function quitarVideoTarjeta(c) {
     c._vt = (c._vt || 0) + 1;
     const v = c.querySelector('.lx-media video'); if (!v) return;
     v.pause(); v.remove();
-    const otra = [...document.querySelectorAll('#comLista .lx-card')].find((x) => x._ve && x.dataset.vid && !x.querySelector('.lx-media video'));
-    if (otra) videoTarjeta(otra); // la que esperaba su turno
+    siguienteVideoLux();
   }
+  function siguienteVideoLux() { // la que esperaba su turno
+    const otra = [...document.querySelectorAll('#comLista .lx-card')].find((x) => x._ve && x.dataset.vid && !x._vidMal && !VID_LUX.pend.has(x) && !x.querySelector('.lx-media video'));
+    if (otra) videoTarjeta(otra);
+  }
+  const videosLuxActivos = () => document.querySelectorAll('#comLista .lx-media video').length + VID_LUX.pend.size;
   function videoTarjeta(card) {
     const vid = card && card.dataset.vid;
-    if (!vid || sinMovimiento() || card.querySelector('.lx-media video')) return;
-    if (document.querySelectorAll('#comLista .lx-media video').length >= VID_LUX.max) return;
+    if (!vid || card._vidMal || sinMovimiento() || card.querySelector('.lx-media video') || VID_LUX.pend.has(card)) return;
+    if (videosLuxActivos() >= VID_LUX.max) return;
     const tok = card._vt = (card._vt || 0) + 1;
+    VID_LUX.pend.add(card); // el lugar se aparta ya: así nunca pasan de dos aunque lleguen varias a la vez
     setTimeout(async () => {
-      if (tok !== card._vt || !card._ve) return;
+      const fin = () => { VID_LUX.pend.delete(card); };
+      if (tok !== card._vt || !card._ve) { fin(); siguienteVideoLux(); return; }
       const u = card.dataset.u, ts = vid === 'def' ? '' : vid.slice(1), src = vid === 'def' ? VIDEO_DEF : await blobVideoLux(u, ts);
-      if (!src || tok !== card._vt || !card._ve || !card.isConnected || card.querySelector('.lx-media video')) return;
+      fin();
+      if (!src) card._vidMal = true;
+      if (!src || tok !== card._vt || !card._ve || !card.isConnected || card.querySelector('.lx-media video') || document.querySelectorAll('#comLista .lx-media video').length >= VID_LUX.max) { siguienteVideoLux(); return; }
       const media = card.querySelector('.lx-media'), v = videoMudo(src);
-      v.addEventListener('error', () => v.remove(), { once: true });
+      v.addEventListener('error', () => { v.remove(); card._vidMal = true; siguienteVideoLux(); }, { once: true });
       if (vid !== 'def' && !cuadrosLux.has(u + '|' + ts)) v.addEventListener('timeupdate', function cuadro() { // la imagen fija de su tarjeta pasa a ser su video
         if (v.currentTime < 0.3 || !v.videoWidth) return;
         v.removeEventListener('timeupdate', cuadro);
