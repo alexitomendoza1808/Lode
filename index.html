@@ -3908,6 +3908,11 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
           <span class="aca-txt"><strong>Catálogo de ejercicios</strong><small id="catVerResumen">Todos los ejercicios y tus récords</small></span>
           <span class="aca-flecha" aria-hidden="true"></span>
         </button>
+        <button type="button" class="adm-cat-abrir" id="pfInvitar"><!-- v296 -->
+          <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="aca-txt"><strong>Invitar a un amigo</strong><small>Pásale LODE a quien entrene contigo</small></span>
+          <span class="aca-flecha" aria-hidden="true"></span>
+        </button>
         <section class="caja" aria-labelledby="tRutinasHechas">
           <h3 id="tRutinasHechas">Rutinas realizadas</h3>
           <div id="perfilRutinas"></div>
@@ -13050,7 +13055,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v295'; // igual que APP en sw.js
+  const VERSION_APP = 'v296'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   /* v292 · lo que hace el creador no entra en las gráficas. Cuenta como suyo el teléfono (o navegador) donde abrió su perfil o el panel
      alguna vez, aunque después cierre sesión: ahí solo se manda la marca «creador» (para que el panel aparte lo que ya se había contado) */
@@ -13924,7 +13929,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   const TIPO_TXT = { tu: 'Tú', real: 'Persona real', auto: 'Automático' };
   const NOMBRES_EV = {
-    serie: 'Series anotadas', entreno_inicio: 'Entrenos iniciados', entreno_fin: 'Entrenos terminados', record: 'Récords', rutina_creada: 'Rutinas creadas',
+    serie: 'Series anotadas', entreno_inicio: 'Entrenos iniciados', entreno_fin: 'Entrenos terminados', invitar: 'Invitar a un amigo', record: 'Récords', rutina_creada: 'Rutinas creadas',
     rutina_editada: 'Rutinas editadas', nutricion: 'Registros de nutrición', comunidad: 'Comunidad (buscar atletas)', perfil_visto: 'Perfiles públicos vistos',
     notificaciones: 'Notificaciones abiertas', editar_perfil: 'Editar perfil', crear_ejercicio: 'Crear ejercicio', coach_ia: 'Coach con IA', avisos: 'Activar avisos',
     inicio_hoy: 'Botón «Comenzar rutina de hoy»', inicio_rutinas: 'Botón «Ver mis rutinas»'
@@ -15215,6 +15220,24 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const SVG_MAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18" cy="12" r="1.7" fill="currentColor"/></svg>';
   const SVG_ATRAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function botonRedondo(svg, etq) { const b = el('button', null, 'lx-redondo'); b.type = 'button'; b.innerHTML = svg; b.setAttribute('aria-label', etq); return b; }
+  /* v296 · «Invitar a un amigo» (pedido de Alejandro): abre el menú de compartir del teléfono con la página de descarga de siempre y un texto corto.
+     Sin menú de compartir (computadora), copia el texto con el link. No lee contactos ni da premios: solo comparte el link. */
+  const LINK_INVITAR = 'https://lode-fit.github.io/instalar.html';
+  const TEXTO_INVITAR = 'Te paso LODE, la app con la que entreno: rutinas, récords y animaciones 3D de cada ejercicio. Instálala aquí:';
+  let invitando = false;
+  $('pfInvitar').addEventListener('click', async () => {
+    if (invitando) return;
+    invitando = true;
+    try {
+      usoEv('invitar');
+      if (navigator.share) {
+        try { await navigator.share({ title: 'LODE', text: TEXTO_INVITAR, url: LINK_INVITAR }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; } // la persona cerró el menú: no se hace nada más
+      }
+      try { await navigator.clipboard.writeText(TEXTO_INVITAR + ' ' + LINK_INVITAR); aviso('Link copiado. Pégalo en el chat de tu amigo.'); }
+      catch (e) { aviso('Comparte este link: ' + LINK_INVITAR); }
+    } finally { invitando = false; }
+  });
   async function copiarUsuario(u) { try { await navigator.clipboard.writeText('@' + u); aviso('Copiado: @' + u); } catch (e) { aviso('@' + u); } }
   async function seguirDesdeMenu(u) {
     if (!pp) { pedirPerfil('seguir a otros atletas'); return; }
