@@ -81,6 +81,45 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', revisar); else revisar();
 })();
 </script>
+<script>
+/* v293 · sin «Guardar imagen» / «Descargar» al mantener presionado (Android) ni al arrastrar o con clic derecho (computadora).
+   La foto de perfil, al mantenerla presionada, se ve en grande en una vista que dibuja la app (como fondo de un recuadro, no como
+   imagen), así no hay nada que guardar. La imagen de tu entreno para compartir (.ci-vista) sí se puede guardar. */
+(function () {
+  var MEDIO = 'img,video,canvas,picture,.lx-media,.pl-media,.pl-av,.com-av,.vt-av';
+  function libre(t) { return !!(t && t.closest && t.closest('.ci-vista')); }
+  document.addEventListener('contextmenu', function (e) { var t = e.target; if (t && t.closest && t.closest(MEDIO) && !libre(t)) e.preventDefault(); }, true);
+  document.addEventListener('dragstart', function (e) { var t = e.target; if (t && t.closest && t.closest('img,video,canvas') && !libre(t)) e.preventDefault(); }, true);
+  var FOTO = '.pl-av,.com-av,.vt-av', vista = null, espera = 0, ini = null, toco = null;
+  function fuente(n) { var im = n.querySelector('img'); return im && (im.currentSrc || im.src) || ''; }
+  function abrir(src) {
+    cerrar(true);
+    vista = document.createElement('div'); vista.className = 'vista-foto'; vista.setAttribute('aria-hidden', 'true');
+    var f = document.createElement('i'), im0 = new Image(); im0.onload = function () { if (im0.naturalWidth && im0.naturalWidth < 300) f.style.width = 'min(60vw,' + Math.max(160, im0.naturalWidth * 1.6) + 'px)'; }; im0.src = src; // una foto pequeña no se estira
+    f.style.backgroundImage = 'url("' + String(src).replace(/["\\\n]/g, '') + '")'; vista.append(f);
+    vista.addEventListener('pointerup', function () { cerrar(); }); vista.addEventListener('pointercancel', function () { cerrar(); });
+    document.body.append(vista);
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { /* nada */ }
+  }
+  function cerrar(ya) {
+    if (!vista) return; var v = vista; vista = null;
+    if (toco) { toco.__vf = Date.now(); toco = null; }
+    if (ya) { v.remove(); return; }
+    v.classList.add('sale'); setTimeout(function () { v.remove(); }, 190);
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var n = e.target && e.target.closest && e.target.closest(FOTO); clearTimeout(espera); ini = null; if (n) n.__vf = 0;
+    if (!n || e.pointerType === 'mouse') return;
+    var src = fuente(n); if (!src) return;
+    ini = { x: e.clientX, y: e.clientY, n: n };
+    espera = setTimeout(function () { if (ini) { abrir(src); toco = n; } }, 420);
+  }, true);
+  document.addEventListener('pointermove', function (e) { if (ini && Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > 8) { clearTimeout(espera); ini = null; } }, true);
+  ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { clearTimeout(espera); ini = null; if (vista) cerrar(); }, true); });
+  // tras la vista previa, el toque no cuenta como clic
+  document.addEventListener('click', function (e) { var n = e.target && e.target.closest && e.target.closest(FOTO); if (n && n.__vf && Date.now() - n.__vf < 450) { n.__vf = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+})();
+</script>
 <script src="escritorio.js"></script>
 <script>
 /* Sonido de LODE: se mezcla con tu música (Spotify, etc.) en vez de pausarla, y se puede apagar en Perfil. */
@@ -3005,6 +3044,20 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
 .mud-tarj small{display:block;margin-top:3px;font:400 .86rem/1.35 -apple-system,system-ui,sans-serif;color:rgba(235,238,250,.74)}
 .mud-tarj svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
 @media (max-width: 640px) { .rutina .rut-acc { flex-wrap: nowrap; gap: 6px; } body #vistaEntrenar .rutina .rut-acc > button.btn-sec, body #vistaEntrenar .rutina .rut-acc > button.btn-borrar { flex: 1 1 auto; min-width: 0; margin: 0; padding-left: 4px !important; padding-right: 4px !important; font-size: clamp(.74rem, 3.6vw, .88rem) !important; white-space: nowrap; } } /* v286: los cuatro botones, chicos y en una sola fila */
+</style>
+<style id="estilo-v293">
+/* v293 · ninguna foto ni video de la app se puede guardar, copiar ni compartir al mantenerlo presionado (iPhone y Android).
+   La excepción es la imagen de tu propio entreno para compartir (.ci-vista), que sí se guarda a propósito. */
+img,video,canvas,picture{-webkit-touch-callout:none;-webkit-user-drag:none;user-drag:none;-webkit-user-select:none;user-select:none}
+.ci-vista img{-webkit-touch-callout:default}
+/* vista previa de una foto de perfil al mantenerla presionada: la hace la app, sin el menú del sistema */
+.vista-foto{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);animation:vfEntra .22s ease-out both;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
+.vista-foto i{display:block;width:min(78vw,360px);aspect-ratio:1;border-radius:32px;background:#15161c center/cover no-repeat;box-shadow:0 30px 80px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,255,255,.12);animation:vfFoto .28s cubic-bezier(.2,.9,.25,1.1) both}
+.vista-foto.sale{animation:vfSale .18s ease-in both}
+@keyframes vfEntra{from{opacity:0}to{opacity:1}}
+@keyframes vfSale{to{opacity:0}}
+@keyframes vfFoto{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.vista-foto,.vista-foto.sale,.vista-foto i{animation:none}}
 </style>
 <style id="estilo-v291">
 /* v291 · buscar atletas: el nombre entra con su tarjeta (antes llegaba tarde y subía descentrado). v292 quitó content-visibility:
@@ -12951,7 +13004,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v292'; // igual que APP en sw.js
+  const VERSION_APP = 'v293'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   /* v292 · lo que hace el creador no entra en las gráficas. Cuenta como suyo el teléfono (o navegador) donde abrió su perfil o el panel
      alguna vez, aunque después cierre sesión: ahí solo se manda la marca «creador» (para que el panel aparte lo que ya se había contado) */
