@@ -3207,6 +3207,9 @@ html.desplazando .ng-plato .ng-brillo, .lejos .ng-brillo { animation-play-state:
 #chartMusculos.fm.espera .fm-fila, #chartMusculos.fm.espera .fm-cab strong { opacity: 0; } /* v294 */
 .neon-card.neo-espera svg > path, .neon-card.neo-espera svg > rect, .neon-card.neo-espera svg > g, .neon-card.neo-espera .neon-centro strong { opacity: 0; }
 #chartVolumen .vol-barras.despega .vol-pista i, #chartVolumen .vol-barras.despega .vol-pista i::before { animation-duration: .85s; animation-delay: calc(var(--k) * 45ms); }
+/* v294: en el teléfono, mientras deslizas se pausan todas las animaciones (estilo-fluidez): las barras y filas de Gráficas se quedaban a medias
+   hasta soltar. Son cortas y de una vez, así que siguen mientras deslizas. */
+html.desplazando #chartVolumen .vol-pista i, html.desplazando #chartVolumen .vol-pista i::before, html.desplazando #chartMusculos .fm-fila, html.desplazando #chartMusculos .fm-cab strong { animation-play-state: running !important; }
 @keyframes fmFila { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 #chartMusculos.fm.entra .fm-cab strong { animation: ngCentro .7s cubic-bezier(.2, 1.2, .35, 1) both; }
 @media (prefers-reduced-motion: reduce) { #chartMusculos.fm.entra .fm-fila, #chartMusculos.fm.entra .fm-cab strong { animation: none; } }
@@ -10905,6 +10908,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
 
   function graficoEjercicio(cont, puntos, nombre) {
+    if (cont._ola) { cont._ola(); cont._ola = null; } // v294: la animación anterior ya no se queda viva
     cont.textContent = '';
     if (!puntos.length) { cont.append(el('p', 'Este ejercicio aún no tiene registros con peso.', 'nota')); return; }
     const vals = puntos.map((p) => p.peso);
@@ -11177,7 +11181,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     // contra la zona útil de 2 a 3 veces por semana (marcada en cada riel). Verde: en la zona o más; ámbar: 1 a 2; gris: menos de 1.
     const cm = $('chartMusculos');
     cm.textContent = '';
-    cm.classList.remove('f3'); cm.classList.add('fm');
+    cm.classList.remove('f3', 'entra'); cm.classList.add('fm'); // v294: sin «entra» de la vez anterior, las filas nuevas esperan ocultas
     const porSem = (k) => freq[k].dias.size / Math.max(1, semanas);
     const filas = ordenFreq.map((k) => ({ k, n: freq[k].dias.size, v: porSem(k), series: freq[k].series })).sort((x, y) => y.v - x.v || y.series - x.series);
     const tope = Math.max(3.5, ...filas.map((x) => x.v)), enZona = filas.filter((x) => x.v >= 2).length;
@@ -11281,7 +11285,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const k = $('selEjercicio').value;
     const g = grupos.get(k);
     const cont = $('chartEjercicio');
-    if (!g) { cont.textContent = ''; cont.append(el('p', 'Registra entrenamientos para ver tu progresión.', 'nota')); return; }
+    if (!g) { if (cont._ola) { cont._ola(); cont._ola = null; } cont.textContent = ''; cont.append(el('p', 'Registra entrenamientos para ver tu progresión.', 'nota')); return; }
     const porDia = new Map();
     g.regs.filter((r) => r.peso > 0).forEach((r) => {
       const dk = diaClave(r.fecha);
@@ -12831,7 +12835,8 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         if (/código no válido/.test(e.message)) { estadoPP('Tu código ya no sirve: se cambió desde otro dispositivo o se borró el perfil. Si lo cambiaste, entra otra vez con @usuario y el código nuevo.', 'mal'); pp = null; guardarPP(); pintarPerfilPublico(); } // v276
         else if (!silencioso) estadoPP(e.message, 'mal');
         return false;
-      } finally { sincronizando = null; const enUso = $('ppCuerpo') && $('ppCuerpo').contains(document.activeElement); if ($('vistaPerfil') && !$('vistaPerfil').hidden && !enUso) pintarPerfilPublico(); } // v294: no se repinta mientras escribe (perdía la bio)
+      } finally { sincronizando = null; const cu = $('ppCuerpo'), ae = document.activeElement, enUso = !!(cu && ae && cu.contains(ae) && ae.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])'));
+        if ($('vistaPerfil') && !$('vistaPerfil').hidden) { if (!enUso) pintarPerfilPublico(); else ae.addEventListener('blur', () => setTimeout(() => { if (!$('vistaPerfil').hidden && !(cu.contains(document.activeElement) && document.activeElement.matches('textarea, input[type=text]'))) pintarPerfilPublico(); }, 250), { once: true }); } } // v294: no se repinta mientras escribe (perdía la bio); se repinta al soltar
     })();
     return sincronizando;
   }
@@ -14825,7 +14830,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   /* v294 · cada teléfono guarda la foto automática con bytes un poco distintos (cada navegador comprime a su modo), así que la comparación
      exacta de la v290 no la reconocía y esas tarjetas salían con la foto de LODE en vez de su fondo. Ahora se compara cómo se ve: las dos
-     fotos se reducen a 16 × 16 y se mide la diferencia media de color (0 a 255). Una automática vuelta a comprimir queda por debajo de 6 y
+     fotos se reducen a 16 × 16 y se mide la diferencia media de color (0 a 255). Una automática vuelta a comprimir queda por debajo de 4 y
      cualquier otra imagen, por encima de 20; el corte va en 11. Solo para perfiles sin la marca fotoPropia del servidor. */
   const FIRMA_LADO = 16, FIRMA_CORTE = 11, firmasMini = new Map();
   let firmasAuto = null;
@@ -14835,12 +14840,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const im = new Image();
       im.onload = () => {
         try {
-          const c = document.createElement('canvas'); c.width = c.height = FIRMA_LADO;
-          const x = c.getContext('2d', { willReadFrequently: true }), m = Math.min(im.naturalWidth, im.naturalHeight);
+          const G = FIRMA_LADO * 4, c = document.createElement('canvas'); c.width = c.height = G; // a 64 × 64 y luego promedio de 4 × 4 aquí:
+          const x = c.getContext('2d', { willReadFrequently: true }), m = Math.min(im.naturalWidth, im.naturalHeight); // igual en todo navegador
           if (!m) return ok(null);
           x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-          x.drawImage(im, (im.naturalWidth - m) / 2, (im.naturalHeight - m) / 2, m, m, 0, 0, FIRMA_LADO, FIRMA_LADO);
-          ok(x.getImageData(0, 0, FIRMA_LADO, FIRMA_LADO).data);
+          x.drawImage(im, (im.naturalWidth - m) / 2, (im.naturalHeight - m) / 2, m, m, 0, 0, G, G);
+          const d = x.getImageData(0, 0, G, G).data, f = new Float32Array(FIRMA_LADO * FIRMA_LADO * 4);
+          for (let y = 0; y < G; y++) for (let X = 0; X < G; X++) { const i = (y * G + X) * 4, j = ((y >> 2) * FIRMA_LADO + (X >> 2)) * 4; f[j] += d[i] / 16; f[j + 1] += d[i + 1] / 16; f[j + 2] += d[i + 2] / 16; }
+          ok(f);
         } catch (e) { ok(null); }
       };
       im.onerror = () => ok(null);
@@ -14848,34 +14855,40 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     });
   }
   function difFirma(a, b) { let t = 0; for (let i = 0; i < a.length; i += 4) t += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return t / (a.length / 4 * 3); }
-  function firmasPredeterminadas() {
-    if (!firmasAuto) firmasAuto = Promise.all(Object.values(AVATAR_AUTO).map(firmaFoto)).then((l) => l.filter(Boolean)).catch(() => []);
+  function firmasPredeterminadas() { // de la automática tal como se publica (144 px en JPEG, como la mini), así las dos pasan por lo mismo
+    if (!firmasAuto) {
+      firmasAuto = Promise.all(Object.values(AVATAR_AUTO).map((f) => fotoNitida(f, 144, 11500).then(firmaFoto))).then((l) => l.filter(Boolean)).catch(() => []);
+      firmasAuto.then((l) => { if (!l.length) firmasAuto = null; }); // si no cargaron (sin señal), se intenta otra vez después
+    }
     return firmasAuto;
   }
+  const claveMini = (m) => m.length + ':' + m.slice(120, 200) + m.slice(-96);
   function miniEsAuto(mini) { // true, false o null si no se pudo ver
     if (!mini) return Promise.resolve(false);
-    if (firmasMini.has(mini)) return firmasMini.get(mini);
+    const k = claveMini(mini);
+    if (firmasMini.has(k)) return firmasMini.get(k);
     const pr = Promise.all([firmasPredeterminadas(), firmaFoto(mini)]).then(([F, f]) => (!F.length || !f ? null : F.some((g) => difFirma(f, g) < FIRMA_CORTE)));
-    firmasMini.set(mini, pr);
-    if (firmasMini.size > 300) firmasMini.delete(firmasMini.keys().next().value);
+    firmasMini.set(k, pr);
+    pr.then((v) => { if (v === null) firmasMini.delete(k); });
+    if (firmasMini.size > 80) firmasMini.delete(firmasMini.keys().next().value);
     return pr;
   }
-  // las minis exactas de la v290 más las que se ven iguales a una automática; lo que no termine en 900 ms se queda como estaba
-  async function minisAutomaticas(perfiles, exactas) {
-    const out = new Set(exactas || []);
-    const pend = (perfiles || []).filter((p) => p && p.fotoPropia === undefined && p.mini && !out.has(p.mini));
+  // las que se ven iguales a una automática; lo que no termine en 500 ms se queda como estaba (queda guardado para la próxima búsqueda)
+  async function minisAutomaticas(perfiles) {
+    const out = new Set();
+    const pend = (perfiles || []).filter((p) => p && p.fotoPropia === undefined && p.mini);
     if (!pend.length) return out;
     await Promise.race([
       Promise.all(pend.map((p) => miniEsAuto(p.mini).then((si) => { if (si) out.add(p.mini); }))),
-      new Promise((ok) => setTimeout(ok, 900))
+      new Promise((ok) => setTimeout(ok, 500))
     ]);
     return new Set(out);
   }
   // v291: se preparan cuando la app está quieta, así al abrir la búsqueda ya están y no compiten con la entrada de las tarjetas
-  setTimeout(() => { const f = () => { minisPredeterminadas(); firmasPredeterminadas(); }; if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 4000 }); else f(); }, 2500);
+  setTimeout(() => { const f = () => { minisPredeterminadas().then(() => firmasPredeterminadas()); }; if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 4000 }); else f(); }, 2500);
   async function buscarAtletas(q) {
     const n = ++busquedaN, lista = $('comLista');
-    minisPredeterminadas(); // v291: se preparan mientras llega la búsqueda
+    minisPredeterminadas(); firmasPredeterminadas(); // v291: se preparan mientras llega la búsqueda
     if (!lista.childElementCount) {
       if ($('comunidad').classList.contains('lux')) { // v292: el lugar de las tarjetas ya se ve mientras llegan
         lista.classList.add('lx-lista');
@@ -14886,7 +14899,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     try {
       const r = await apiPerfil('/perfil/buscar?q=' + encodeURIComponent(q));
       if (n !== busquedaN) return;
-      if ($('comunidad').classList.contains('lux')) { const def = await minisAutomaticas(r.perfiles, await minisPredeterminadas()); if (n !== busquedaN) return; await pintarTarjetasLux(lista, r.perfiles, q, def, () => n === busquedaN); return; }
+      if ($('comunidad').classList.contains('lux')) { const [ex, au] = await Promise.all([minisPredeterminadas(), minisAutomaticas(r.perfiles)]); const def = new Set([...ex, ...au]); if (n !== busquedaN) return; await pintarTarjetasLux(lista, r.perfiles, q, def, () => n === busquedaN); return; }
       lista.textContent = '';
       if (!q) lista.append(el('p', 'Los más destacados', 'com-sub'));
       if (!r.perfiles.length) lista.append(el('p', q ? 'Nadie coincide con «' + q + '».' : 'Todavía no hay perfiles públicos. ¡Sé el primero!', 'nota'));
@@ -15921,7 +15934,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   /* v294: también una vez por teléfono aunque no hayan pasado 3 h, tal como está el perfil (no cambia nada de lo que la persona puso),
      para que el servidor guarde si la foto es propia (fotoPropia) y la búsqueda muestre su fondo en vez de la foto automática.
      Se marca hecho en cualquier publicación que salga bien; si falla, se intenta la próxima vez que abra la app. */
-  setTimeout(() => { if (pp && (Date.now() - (pp.sync || 0) > 3 * 3600000 || !pp.fp294)) sincronizarPerfil(true); }, 4000);
+  setTimeout(() => { if (pp && Date.now() - (pp.sync || 0) > 3 * 3600000) sincronizarPerfil(true); }, 4000);
+  setTimeout(() => { // la de una vez va después de la entrada de la app y cuando está quieta
+    const f = () => { if (pp && !pp.fp294 && !pp.espera && !pp.sinCombinar) sincronizarPerfil(true); };
+    if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 5000 }); else f();
+  }, 9000);
   setTimeout(() => { if (pp && !pp.espera && pp.sync && !document.hidden) { subirFotoGrande(); subirMediosLux(); } }, 15000); // v266: lo que quedó sin subir (app cerrada mientras se preparaba el video) se sube al volver a abrirla; si está al día no hace nada
   setTimeout(() => { if (pp) cargarSocial(true); marcarTab(); }, 5000);
   gymEnlace(); rutinaEnlace();

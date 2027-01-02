@@ -62,10 +62,12 @@
     if (sinMovimiento()) return;
     var alto = window.innerHeight || 800, n = 0;
     bloques(vista).forEach(function (el) {
-      var r = el.getBoundingClientRect();
+      var r = el.getBoundingClientRect(), fija = !!el.closest('#vistaProgreso .graficas'); // v294: las gráficas traen su propia entrada; no se vuelven a desvanecer al deslizar
       if (r.top < alto && r.bottom > 0) { el._lodeFuera = false; if (n < 8) aparecer(el, n++ * 55); }
-      else if (io) espera(el);
-      if (io) { io.observe(el); ioSale.observe(el); }
+      else if (io && !fija) espera(el);
+      else if (fija) { el._lodeFuera = false; el.classList.remove('por-entrar'); }
+      if (io && !fija) { io.observe(el); ioSale.observe(el); }
+      else if (fija && io) { io.unobserve(el); ioSale.unobserve(el); }
     });
     contarEn(vista);
   }
