@@ -596,9 +596,10 @@ html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #perfilTiles .marca
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .pf-semana { grid-column: 1 / -1; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--hueco); }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .semana > * { width: 100%; }
-html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil :is(#catVerAbrir, #pfGym) { order: 2; margin: 0; min-height: 96px; border-radius: var(--caja-r); padding: 0 26px; align-self: stretch; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil :is(#catVerAbrir, #pfGym, #pfInvitar) { order: 2; margin: 0; min-height: 96px; border-radius: var(--caja-r); padding: 0 26px; align-self: stretch; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #catVerAbrir { grid-column: 1 / 7; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #pfGym { grid-column: 7 / -1; }
+html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil #pfInvitar { grid-column: 1 / -1; min-height: 80px; } /* v296 */
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div:has(> #pfGym[hidden]) > #catVerAbrir { grid-column: 1 / -1; }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > section.caja:not(.pf-admin) { grid-column: 1 / -1; margin: 0; padding: 30px 34px; border-radius: var(--caja-r); }
 html body:not(#_):not(#__):not(#___):not(#____) #vistaPerfil .layout > div > section.caja.pf-admin { margin: 0; }

@@ -127,13 +127,13 @@ label{display:block;font-size:.92rem;margin:6px 0 8px;color:#c9ccd8}textarea{dis
       if (api.yaTiene(r)) { ver(api, r); return; } try { api.agregar(r); H.cierra(); } catch (e) { mal.textContent = e.message; } })); else bVer.classList.remove('dos');
     H.pie.append(bVer);
   }
-  function aMano(url) { // sin menú de compartir ni permiso para copiar
-    const H = hoja('Copia el link', 'Mantén pulsado el texto, cópialo y pégalo en el chat.'), ta = document.createElement('textarea'); ta.readOnly = true; ta.value = url; ta.setAttribute('aria-label', 'Link de la rutina'); H.cue.append(ta); H.pie.append(boton('Listo', H.cierra)); ta.focus(); ta.select();
+  function aMano(url, rotulo) { // sin menú de compartir ni permiso para copiar (v296: también lo usa «Invitar a un amigo»)
+    const H = hoja('Copia el link', 'Mantén pulsado el texto, cópialo y pégalo en el chat.'), ta = document.createElement('textarea'); ta.readOnly = true; ta.value = url; ta.setAttribute('aria-label', rotulo || 'Link de la rutina'); H.cue.append(ta); H.pie.append(boton('Listo', H.cierra)); ta.focus(); ta.select();
   }
   async function compartir(api, rt, propios) {
     const url = enlace(await crear(rt, propios)), texto = 'Te comparto mi rutina «' + rt.nombre + '». Ábrela para verla y agregarla a tu Lode:';
     if (navigator.share && api.telefono) { try { await navigator.share({ title: rt.nombre, text: texto, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(texto + ' ' + url); api.aviso('Link copiado. Pégalo en el chat.'); } catch (e) { aMano(url); }
   }
-  window.LODE_RUTINA = { crear, leer, enlace, lista, resumen, CSS_LISTA, compartir, pegar, recibir: (api, t) => { let r; try { r = leer(t); } catch (e) { api.aviso(e.message); return; } ver(api, r); }, _inflar: inflar };
+  window.LODE_RUTINA = { crear, leer, enlace, lista, resumen, CSS_LISTA, compartir, pegar, aMano, recibir: (api, t) => { let r; try { r = leer(t); } catch (e) { api.aviso(e.message); return; } ver(api, r); }, _inflar: inflar };
 })();
