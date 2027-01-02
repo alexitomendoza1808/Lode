@@ -15,6 +15,60 @@
   document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && /^(\+|=|-|_|0)$/.test(e.key)) e.preventDefault(); });
 })();
 </script>
+<script>
+/* v292 · Videos de fondo: nunca enseñan el botón de play ni que son video. Con Ahorro de energía el iPhone no deja que arranquen solos:
+   entonces el video se esconde y queda su imagen fija (el póster) en el mismo lugar, sin ningún ícono, y se vuelve a intentar al primer toque.
+   Aplica a todos los videos mudos de la app (los que la app crea después también), no a los que solo se leen para sacar un cuadro. */
+(function () {
+  var M = window.HTMLMediaElement && HTMLMediaElement.prototype; if (!M || M.__lodeVid) return; M.__lodeVid = 1;
+  var play0 = M.play, pausa0 = M.pause;
+  function esDeco(v) { return v && v.tagName === 'VIDEO' && (v.muted || v.hasAttribute('muted')); }
+  function preparar(v) {
+    if (v.__lodeP) return; v.__lodeP = 1;
+    try { v.muted = true; v.defaultMuted = true; v.playsInline = true; v.controls = false; v.disablePictureInPicture = true; } catch (e) { /* nada */ }
+    ['muted', 'playsinline', 'webkit-playsinline', 'disableremoteplayback', 'disablepictureinpicture'].forEach(function (a) { if (!v.hasAttribute(a)) v.setAttribute(a, ''); });
+    v.removeAttribute('controls'); if (!v.hasAttribute('controlslist')) v.setAttribute('controlslist', 'nodownload nofullscreen noremoteplayback');
+    v.addEventListener('playing', function () { soltar(v); });
+  }
+  function soltar(v) {
+    if (!v.__lodeB) return; v.__lodeB = 0; v.classList.remove('vid-bloq');
+    if (v.__lodeR) { var r = v.__lodeR; v.__lodeR = null; r.style.transition = 'opacity .35s'; r.style.opacity = '0'; setTimeout(function () { r.remove(); }, 380); }
+  }
+  function bloqueado(v) {
+    if (!v.isConnected || !v.parentNode || v.__lodeB || !v.paused) return;
+    v.__lodeB = 1; v.__lodeBT = Date.now(); v.classList.add('vid-bloq');
+    if (!v.poster || v.__lodeR) return; // sin póster: lo de detrás (la foto del perfil, el fondo) queda a la vista
+    var cs = getComputedStyle(v), im = document.createElement('img');
+    im.className = 'vid-respaldo'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); im.decoding = 'async'; im.src = v.poster;
+    ['position', 'top', 'right', 'bottom', 'left', 'width', 'height', 'objectFit', 'objectPosition', 'transform', 'borderRadius', 'zIndex', 'webkitMaskImage', 'maskImage', 'filter', 'margin'].forEach(function (k) { try { im.style[k] = cs[k]; } catch (e) { /* nada */ } });
+    if (cs.position === 'static') { im.style.display = 'block'; im.style.width = v.offsetWidth ? v.offsetWidth + 'px' : '100%'; im.style.height = v.offsetHeight ? v.offsetHeight + 'px' : 'auto'; im.style.objectFit = 'cover'; }
+    im.style.pointerEvents = 'none';
+    v.parentNode.insertBefore(im, v); v.__lodeR = im;
+  }
+  M.play = function () {
+    var v = this, r;
+    if (esDeco(v)) preparar(v);
+    try { r = play0.apply(v, arguments); } catch (e) { if (esDeco(v)) bloqueado(v); throw e; }
+    if (!esDeco(v)) return r;
+    var t0 = Date.now();
+    if (r && r.then) r.then(null, function (e) { if (e && e.name === 'NotAllowedError') bloqueado(v); });
+    setTimeout(function () { if (v.paused && !v.ended && !(v.__lodePausa >= t0) && (v.currentSrc || v.src)) bloqueado(v); }, 2500); // a veces el iPhone ni siquiera avisa
+    return r;
+  };
+  M.pause = function () { this.__lodePausa = Date.now(); return pausa0.apply(this, arguments); };
+  // al primer toque se vuelve a intentar (con un toque el iPhone sí deja reproducir)
+  function reintentar() {
+    var vs = document.querySelectorAll('video.vid-bloq');
+    for (var i = 0; i < vs.length; i++) { var v = vs[i]; if (v.isConnected && !(v.__lodePausa > (v.__lodeBT || 0))) { try { var q = play0.call(v); if (q && q.catch) q.catch(function () {}); } catch (e) { /* nada */ } } }
+  }
+  ['touchend', 'pointerup', 'keydown'].forEach(function (t) { document.addEventListener(t, reintentar, { capture: true, passive: true }); });
+  // los que arrancan solos por su atributo autoplay (sin que la app llame a play)
+  function revisar() {
+    var vs = document.querySelectorAll('video'); for (var i = 0; i < vs.length; i++) if (esDeco(vs[i])) preparar(vs[i]);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', revisar); else revisar();
+})();
+</script>
 <script src="escritorio.js"></script>
 <script>
 /* Sonido de LODE: se mezcla con tu música (Spotify, etc.) en vez de pausarla, y se puede apagar en Perfil. */
@@ -1294,6 +1348,8 @@
   video { pointer-events: none; }
   video::-webkit-media-controls, video::-webkit-media-controls-panel, video::-webkit-media-controls-overlay-play-button,
   video::-webkit-media-controls-start-playback-button, video::-webkit-media-controls-play-button { display: none !important; -webkit-appearance: none; opacity: 0 !important; }
+  video::-webkit-media-controls-enclosure, video::-webkit-media-controls-overlay-enclosure { display: none !important; }
+  video.vid-bloq { visibility: hidden !important; } /* v292: con Ahorro de energía queda su imagen fija, sin el botón de play */
   /* Video del líquido oscuro: entre la frase y los cuadros de metal, de borde a borde, con los bordes fundidos en negro */
   .inicio-liquida { position: relative; width: 100vw; margin-left: calc(50% - 50vw); aspect-ratio: 1280 / 656; background: #000; overflow: hidden; }
   .inicio-liquida video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
@@ -2942,20 +2998,27 @@ html body:not(#_):not(#__) .mud-tarj[hidden]{display:none}
    se ven no se pintan, para que la lista no se trabe al abrir */
 /* v292 · entrada rápida y suave: la tarjeta sube con su nombre, la foto aparece desde un fondo con los colores del perfil (no desde
    negro) y cada toque se nota al instante. La animación solo rige al empezar (backwards): así el toque puede encoger la tarjeta */
-.lx-lista .lx-card{animation:lxEntra2 .38s cubic-bezier(.2,.9,.25,1) backwards;animation-delay:calc(var(--i,0) * 40ms);transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s}
+.lx-lista .lx-card{animation:lxEntra2 .38s cubic-bezier(.2,.9,.25,1) backwards;animation-delay:calc(var(--i,0) * 40ms);transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.lx-lista .lx-card::after{transition:background-color .16s}
+.lx-lista .lx-card.tocada::after{background-color:rgba(0,0,0,.12)}
 @keyframes lxEntra2{from{opacity:0;transform:translateY(16px) scale(.975)}to{opacity:1;transform:none}}
-.lx-lista .lx-card:active,.lx-lista .lx-card.tocada{transform:scale(.965);filter:brightness(.92)}
+.lx-lista .lx-card.tocada{transform:scale(.965)}
 .lx-vidrio{animation:lxVidrioAparece .34s cubic-bezier(.2,.9,.25,1) calc(var(--i,0) * 40ms + 60ms) backwards}
-@keyframes lxVidrioAparece{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes lxVidrioAparece{from{transform:translate(-50%,8px)}to{transform:translate(-50%,0)}}
+.lx-vidrio :is(.l,.c){animation:lxCapaAparece .34s ease-out calc(var(--i,0) * 40ms + 60ms) backwards}
+@keyframes lxCapaAparece{from{opacity:0}to{opacity:1}}
 .lx-lista .lx-media{background:radial-gradient(110% 85% at 25% 15%,rgba(var(--t1,200,40,60),.42),transparent 60%),radial-gradient(100% 80% at 85% 90%,rgba(var(--t2,40,90,220),.38),transparent 62%),#15161c}
-.lx-lista .lx-media::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.09) 48%,transparent 66%) 0 0/250% 100% no-repeat;animation:lxBrilloCarga 1.2s ease-in-out infinite}
-.lx-lista .lx-media:has(img.listo,video.listo)::before{display:none}
-@keyframes lxBrilloCarga{from{background-position:130% 0}to{background-position:-30% 0}}
+.lx-lista .lx-media::before{content:'';position:absolute;top:0;bottom:0;left:-60%;width:60%;z-index:-1;background:linear-gradient(100deg,transparent,rgba(255,255,255,.09) 50%,transparent);animation:lxBrilloCarga 1.2s ease-in-out 6;will-change:transform}
+.lx-lista .lx-media:is(.cargada,:has(img.listo,video.listo,img.sola))::before{display:none}
+@keyframes lxBrilloCarga{from{transform:translateX(0)}to{transform:translateX(270%)}}
 .lx-lista .lx-media img{transition:opacity .32s ease,scale .45s cubic-bezier(.2,.9,.25,1);scale:1.05}
 .lx-lista .lx-media img.listo{scale:1}
 .lx-lista .lx-media img.ya{transition:none}
 .lx-lista .lx-media img.mini{scale:1}
 .lx-lista .lx-media video{transition:opacity .35s ease}
+.lx-lista.de-esqueleto .lx-card{animation-name:lxEntraSuave}
+@keyframes lxEntraSuave{from{transform:translateY(8px)}to{transform:none}}
+.lx-lista.entro .lx-card,.lx-lista.entro .lx-vidrio,.lx-lista.entro .lx-vidrio :is(.l,.c){animation:none}
 .lx-card.esqueleto{cursor:default;pointer-events:none}
 .lx-card.esqueleto .lx-media{background:#15161c}
 @media (prefers-reduced-motion:reduce){.lx-lista .lx-card,.lx-vidrio{animation:none}.lx-lista .lx-media::before{animation:none}.lx-lista .lx-media img{scale:1;transition:opacity .2s}}
@@ -12876,9 +12939,20 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const CREADOR = 'alejandro_mendoza';
   const VERSION_APP = 'v292'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
-  function usoMod(f) {
+  /* v292 · lo que hace el creador no entra en las gráficas. Cuenta como suyo el teléfono (o navegador) donde abrió su perfil o el panel
+     alguna vez, aunque después cierre sesión: ahí solo se manda la marca «creador» (para que el panel aparte lo que ya se había contado) */
+  const K_USO_YO = 'lode.uso.yo';
+  function usoEsYo() {
+    try {
+      let c = false; try { c = esCreador(); } catch (e) { c = false; } // al abrir la app aún no existe: no cuenta como error
+      if (c) { if (localStorage.getItem(K_USO_YO) !== '1') localStorage.setItem(K_USO_YO, '1'); return true; }
+      return localStorage.getItem(K_USO_YO) === '1' || !!localStorage.getItem('lode.creador.clave');
+    } catch (e) { return false; }
+  }
+  function usoMod(f, marca) {
     try {
       if (localStorage.getItem(USO_K.no) === '1') return;
+      if (!marca && usoEsYo()) return;
       const P = usoLeer(), k = hoyClave();
       const d = P[k] || (P[k] = { a: 0, s: 0, h: new Array(24).fill(0), e: {} });
       if (!Array.isArray(d.h) || d.h.length !== 24) d.h = new Array(24).fill(0);
@@ -12967,7 +13041,10 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const enviar = () => {
       if (localStorage.getItem(USO_K.no) === '1' || automatico) { localStorage.removeItem(USO_K.pend); return; }
       if (localStorage.getItem(K_TOQUE) !== '1') return; // nadie ha tocado la app todavía: se guarda y se manda tras el primer toque
-      try { if (esCreador()) usoMod((d) => { d.e.creador = 1; }); } catch (e) { /* aún sin perfil */ } // v235: el panel separa los teléfonos del creador
+      if (usoEsYo()) { // v292: en tus teléfonos no se manda tu actividad, solo la marca que los aparta en el panel
+        try { const P0 = usoLeer(), k0 = hoyClave(); if (Object.keys(P0).some((k) => k !== k0 || Object.keys(P0[k].e || {}).some((n) => n !== 'creador') || P0[k].a || P0[k].s)) localStorage.removeItem(USO_K.pend); } catch (e) { /* nada */ }
+        usoMod((d) => { d.a = 0; d.s = 0; d.h = new Array(24).fill(0); d.e = { creador: 1 }; }, true);
+      }
       const P = usoLeer(); if (!Object.keys(P).length) return;
       let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* nada */ }
       const cuerpo = JSON.stringify({ id, plat, inst: inst ? 1 : 0, v: VERSION_APP, tz, mod: modelo.slice(0, 40), dias: P });
@@ -14663,7 +14740,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if ($('comunidad').classList.contains('lux')) { // v292: el lugar de las tarjetas ya se ve mientras llegan
         lista.classList.add('lx-lista');
         for (let i = 0; i < 3; i++) { const c = el('div', null, 'lx-card esqueleto'); c.style.setProperty('--i', String(i)); c.setAttribute('aria-hidden', 'true'); c.append(el('div', null, 'lx-media')); lista.append(c); }
-        lista.append(el('p', 'Buscando…', 'solo-lector'));
+        const b = el('p', 'Buscando…', 'solo-lector'); b.setAttribute('role', 'status'); lista.append(b);
       } else lista.append(el('p', 'Buscando…', 'nota'));
     }
     try {
@@ -15051,7 +15128,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         card.classList.add('sin-foto');
         card.dataset.vid = md.video ? 'u' + md.video : md.tarjeta ? '' : 'def';
         const fi = el('img', null, 'fondo'); fi.alt = ''; fi.decoding = 'async'; fi.loading = k < 3 ? 'eager' : 'lazy';
-        fi.addEventListener('load', () => fi.classList.add('listo'));
+        fi.addEventListener('load', () => { fi.classList.add('listo'); media.classList.add('cargada'); });
         const cuadro = md.video && cuadrosLux.get(p.usuario + '|' + md.video);
         if (cuadro) fi.src = cuadro; // un cuadro de su video que ya se vio
         else if (md.tarjeta) {
@@ -15069,7 +15146,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       if (p.mini) { const mi = el('img', null, 'mini'); mi.alt = ''; mi.src = p.mini; media.append(mi); } // al instante, difuminada
       const img = el('img', null, 'foto'); img.alt = ''; img.decoding = 'async'; img.loading = k < 3 ? 'eager' : 'lazy';
       if (k < 2) img.setAttribute('fetchpriority', 'high');
-      img.addEventListener('load', () => img.classList.add('listo'));
+      img.addEventListener('load', () => { img.classList.add('listo'); media.classList.add('cargada'); });
       img.src = medioUrl(p.usuario, 'foto', md.foto || ''); // v226: la foto de perfil, grande
       if (img.complete && img.naturalWidth) img.classList.add('listo', 'ya'); // v292: ya estaba guardada: sin fundido
       media.append(img);
@@ -15078,7 +15155,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       card._nom = nombreReal(p);
       const sinFoto = () => { // no hubo manera (sin conexión): la mini, sin difuminar, para que se reconozca a la persona
         const mi = media.querySelector('.mini');
-        if (mi) { mi.classList.add('sola'); img.remove(); } else img.src = AVATAR_AUTO.n;
+        if (mi) { mi.classList.add('sola'); img.remove(); media.classList.add('cargada'); } else img.src = AVATAR_AUTO.n;
       };
       img.addEventListener('error', () => { // v266: 1) la foto recompuesta; 2) la de la tarjeta (portada o foto del perfil); 3) la mini
         const n = +(img.dataset.f || 0); img.dataset.f = String(n + 1);
@@ -15095,7 +15172,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const antes = !PC.matches && anchoL > 60 ? anchoL : 0;
     if (antes) await Promise.race([Promise.all(cards.map((c) => { c._anchoNom = antes; return pintarNombreLux(c, antes); })), new Promise((ok) => setTimeout(ok, 700))]);
     if (vigente && !vigente()) return;
-    lista.textContent = ''; lista.classList.add('lx-lista'); lista.append(frag);
+    const deEsq = !!lista.querySelector('.lx-card.esqueleto');
+    lista.textContent = ''; lista.classList.add('lx-lista'); lista.classList.remove('entro'); lista.classList.toggle('de-esqueleto', deEsq); lista.append(frag);
+    clearTimeout(lista._entroT); lista._entroT = setTimeout(() => lista.classList.add('entro'), 900); // ya entraron: al volver de un perfil no se repite
     cards.forEach((c) => { const w = c.clientWidth - 28; if (!antes || !c.querySelector('.lx-vidrio').style.getPropertyValue('--m') || (w > 0 && Math.abs(w - c._anchoNom) > 2)) pintarNombreLux(c); }); // los que faltan o midieron distinto
     activarScrollLux();
     vigilarVideosLux(cards);
@@ -15118,8 +15197,15 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     card.addEventListener('click', () => abrirTarjetaLux(card, p));
     card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirTarjetaLux(card, p); } });
     // v292: respuesta inmediata al dedo (en iPhone :active llega tarde); se quita al soltar, al deslizar o si se cancela
-    card.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && !e.target.closest('.lx-redondo')) card.classList.add('tocada'); }, { passive: true });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => card.addEventListener(t, () => card.classList.remove('tocada'), { passive: true }));
+    let tq = null;
+    const soltar = () => { if (tq) { clearTimeout(tq.t); tq = null; } card.classList.remove('tocada'); };
+    card.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' || e.target.closest('.lx-redondo')) return;
+      soltar(); tq = { x: e.clientX, y: e.clientY, t: setTimeout(() => { if (tq) card.classList.add('tocada'); }, 70) }; // si en 70 ms no se desliza, es un toque
+    }, { passive: true });
+    card.addEventListener('pointermove', (e) => { if (tq && Math.hypot(e.clientX - tq.x, e.clientY - tq.y) > 6) soltar(); }, { passive: true });
+    card.addEventListener('pointerup', () => { if (tq && !card.classList.contains('tocada')) card.classList.add('tocada'); setTimeout(soltar, 90); }, { passive: true }); // un toque rápido también se nota
+    ['pointercancel', 'pointerleave', 'lostpointercapture'].forEach((t) => card.addEventListener(t, soltar, { passive: true }));
     lista.append(card);
   }
   const cuadrosLux = new Map(); // v290: usuario|ts → un cuadro (JPEG) de su video, para la imagen fija de su tarjeta
