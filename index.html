@@ -658,14 +658,13 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 12px 30px -20px rgba(var(--ar), .6); }
   #vistaPerfil .pf-acc[data-acc="gym"] { --a: #5ee6ff; --ar: 94, 230, 255; }
   #vistaPerfil .pf-acc[data-acc="invitar"] { --a: #ff8d5e; --ar: 255, 141, 94; }
-  #vistaPerfil .pf-acc::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-115%);
+  #vistaPerfil .pf-acc[data-acc="premium"] { --a: #ffc94d; --ar: 255, 201, 77; }
+  .pfa-brillo { position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-115%);
     background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .12) 50%, transparent 65%); }
-  #vistaPerfil .pf-acc.brilla::after { animation: pfaBrillo 1.15s cubic-bezier(.3, .7, .2, 1) both; }
-  @keyframes pfaBrillo { to { transform: translateX(115%); } }
   .pfa-ico { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 17px; background: rgba(var(--ar), .1);
     box-shadow: inset 0 0 0 1px rgba(var(--ar), .34), 0 0 24px -8px rgba(var(--ar), .7); transition: box-shadow .2s, background-color .2s; }
   .pfa-ico svg { width: 28px; height: 28px; fill: none; stroke: var(--a); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(var(--ar), .65)); }
-  #vistaPerfil .pf-acc .aca-txt strong { font: 700 1.02rem 'Montserrat Lode', -apple-system, system-ui, sans-serif; letter-spacing: -.005em; }
+  #vistaPerfil .pf-acc .aca-txt strong { font: 600 1.02rem 'Montserrat Lode', -apple-system, system-ui, sans-serif; letter-spacing: -.005em; }
   #vistaPerfil .pf-acc .aca-txt small { color: rgba(241, 239, 230, .6); opacity: 1; }
   .pfa-ir { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(var(--ar), .45); color: var(--a); justify-self: end; transition: background-color .2s; }
   .pfa-ir::before { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateX(-1px) rotate(45deg); }
@@ -3929,13 +3928,13 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
       </section>
       <div>
         <section class="marcadores seis" id="perfilTiles" aria-label="Resumen del perfil"></section>
-        <button type="button" class="adm-cat-abrir cat-ver-abrir pf-acc" data-acc="cat" id="catVerAbrir" aria-haspopup="dialog" aria-controls="admCat">
-          <span class="pfa-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9.5v5M6 7v10M18 7v10M21 9.5v5M6 12h12"/></svg></span>
+        <button type="button" class="adm-cat-abrir cat-ver-abrir pf-acc" data-acc="cat" id="catVerAbrir" aria-haspopup="dialog" aria-controls="admCat"><span class="pfa-brillo" aria-hidden="true"></span>
+          <span class="pfa-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12h12"/><path d="M6 7v10"/><path d="M18 7v10"/><path d="M3 9.5v5"/><path d="M21 9.5v5"/></svg></span>
           <span class="aca-txt"><strong>Catálogo de ejercicios</strong><small id="catVerResumen">Todos los ejercicios y tus récords</small></span>
           <span class="pfa-ir" aria-hidden="true"></span>
         </button>
-        <button type="button" class="adm-cat-abrir pf-invitar pf-acc" data-acc="invitar" id="pfInvitar"><!-- v296 -->
-          <span class="pfa-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3.3"/><path d="M3.3 19.5a5.7 5.7 0 0 1 11.4 0"/><path d="M18.5 8v6M15.5 11h6"/></svg></span>
+        <button type="button" class="adm-cat-abrir pf-invitar pf-acc" data-acc="invitar" id="pfInvitar"><span class="pfa-brillo" aria-hidden="true"></span><!-- v296 -->
+          <span class="pfa-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3.3"/><path d="M3.3 19.5a5.7 5.7 0 0 1 11.4 0"/><path d="M18.5 8v6"/><path d="M15.5 11h6"/></svg></span>
           <span class="aca-txt"><strong>Invitar a un amigo</strong><small>Pásale LODE a quien entrene contigo</small></span>
           <span class="pfa-ir" aria-hidden="true"></span>
         </button>
@@ -3947,13 +3946,13 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
           <summary id="tRegistro"><span>Registro de entrenos</span><i class="pr-flecha" aria-hidden="true"></i></summary>
           <div id="perfilRegistro"></div>
         </details>
-        <button type="button" class="adm-cat-abrir prem-ent" id="pfPremium" data-prem="" aria-haspopup="dialog" hidden>
-          <span class="aca-ico" aria-hidden="true"><i></i><i></i><i></i></span>
+        <button type="button" class="adm-cat-abrir prem-ent pf-acc" data-acc="premium" id="pfPremium" data-prem="" aria-haspopup="dialog" hidden><span class="pfa-brillo" aria-hidden="true"></span>
+          <span class="pfa-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17.5 3 8l5 3.6L12 5l4 6.6L21 8l-1 9.5Z"/><path d="M5 20.5h14"/></svg></span>
           <span class="aca-txt"><strong>Lode Premium</strong><small id="pfPremiumSub">Coach con IA, colores y gráficas a fondo</small></span>
-          <span class="aca-flecha" aria-hidden="true"></span>
+          <span class="pfa-ir" aria-hidden="true"></span>
         </button>
-        <button type="button" class="adm-cat-abrir pf-acc" data-acc="gym" id="pfGym" aria-haspopup="dialog" hidden>
-          <span class="pfa-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.6 9.2a3.4 3.4 0 1 1 6.8 0"/><path d="M6.9 10.4h10.2l1.1 6.9a2.4 2.4 0 0 1-2.4 2.7H8.2a2.4 2.4 0 0 1-2.4-2.7Z"/></svg></span>
+        <button type="button" class="adm-cat-abrir pf-acc" data-acc="gym" id="pfGym" aria-haspopup="dialog" hidden><span class="pfa-brillo" aria-hidden="true"></span>
+          <span class="pfa-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.3 19.8a5.6 5.6 0 1 1 7.4 0Z"/><path d="M8.6 11V8.6a3.4 3.4 0 0 1 6.8 0V11"/></svg></span>
           <span class="aca-txt"><strong>Mi gimnasio</strong><small id="pfGymSub">Que tu entrenador vea cómo vas</small></span>
           <span class="pfa-ir" aria-hidden="true"></span>
         </button>
@@ -5787,7 +5786,8 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
      y al salir de la vista ya no se vacía. v295 (Alejandro: «ni siquiera alcanzan a verse completas de lo antes que empiezan»): arranca cuando
      ya se ve bien. Una gráfica que cabe en pantalla, cuando se ve casi entera (90 %); una más alta, cuando ocupa el 40 % de la pantalla.
      En el teléfono no cuenta lo que queda debajo de la barra de pestañas. */
-  function alAsomar(n, entra) {
+  function alAsomar(n, minCorto, entra) { // minCorto (v297, opcional): cuánto de un elemento bajito debe verse (si no, 90 %)
+    if (typeof minCorto === 'function') { entra = minCorto; minCorto = .9; }
     let hecho = false;
     const t = !PC.matches && document.querySelector('.tabs'), rt = t && t.getBoundingClientRect();
     const tapa = rt && rt.height && rt.top < innerHeight ? Math.max(0, Math.min(innerHeight * .3, Math.round(innerHeight - rt.top))) : 0;
@@ -5797,7 +5797,7 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
       const e = es[es.length - 1];
       if (!e.isIntersecting) return;
       const vis = Math.max(120, innerHeight - tapa), h = e.boundingClientRect ? e.boundingClientRect.height : 0;
-      const ok = h <= vis * .7 ? e.intersectionRatio >= .9 : (e.intersectionRatio >= .45 || (e.intersectionRect ? e.intersectionRect.height : 0) >= vis * .4);
+      const ok = h <= vis * .7 ? e.intersectionRatio >= minCorto : (e.intersectionRatio >= .45 || (e.intersectionRect ? e.intersectionRect.height : 0) >= vis * .4);
       if (!ok) return;
       hecho = true; io.disconnect(); entra();
     }, { threshold: umbrales, rootMargin: '0px 0px -' + tapa + 'px 0px' });
@@ -15247,17 +15247,18 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   const SVG_ATRAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function botonRedondo(svg, etq) { const b = el('button', null, 'lx-redondo'); b.type = 'button'; b.innerHTML = svg; b.setAttribute('aria-label', etq); return b; }
   /* v297 · entrada de los tres accesos de Perfil, una vez por visita a la pestaña, cuando cada uno ya se ve casi entero (alAsomar):
-     la tarjeta sube, el ícono salta y su dibujo se traza, la flecha llega y un brillo la cruza. Sin movimiento, se quedan quietos. */
+     la tarjeta sube, el ícono salta y su dibujo se traza, la flecha llega y un brillo la cruza. Sin movimiento, se quedan quietos.
+     (También «Lode Premium», en dorado, cuando se muestra.) */
   const ACC_IO = new Map();
   function armarAccesos() {
     ACC_IO.forEach((q) => q()); ACC_IO.clear();
     const bs = [...document.querySelectorAll('#vistaPerfil .pf-acc')];
-    bs.forEach((b) => { b.classList.remove('pfa-espera', 'brilla'); if (b._pfa) { b._pfa.forEach((x) => x.cancel()); b._pfa = null; } });
+    bs.forEach((b) => { b.classList.remove('pfa-espera'); if (b._pfa) { b._pfa.forEach((x) => x.cancel()); b._pfa = null; } });
     if ($('vistaPerfil').hidden || !('IntersectionObserver' in window) || !Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let lote = 0, loteT = 0;
     bs.filter((b) => !b.hidden).forEach((b) => {
       b.classList.add('pfa-espera');
-      ACC_IO.set(b, alAsomar(b, () => {
+      ACC_IO.set(b, alAsomar(b, .55, () => { // tarjetas bajitas: con algo más de la mitad a la vista ya arrancan
         ACC_IO.delete(b);
         const k = lote++; clearTimeout(loteT); loteT = setTimeout(() => { lote = 0; }, 120); // las que entran juntas, escalonadas
         const d = k * 90, S = 'cubic-bezier(.2, .9, .25, 1)', ico = b.querySelector('.pfa-ico'), ir = b.querySelector('.pfa-ir'), trazos = [...b.querySelectorAll('.pfa-ico svg > *')];
@@ -15266,8 +15267,9 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
         if (ico) an.push(ico.animate([{ transform: 'scale(.45) rotate(-14deg)', opacity: 0 }, { transform: 'scale(1.12) rotate(3deg)', opacity: 1, offset: .65 }, { transform: 'none', opacity: 1 }], { duration: 720, delay: d + 110, easing: 'cubic-bezier(.3, .8, .3, 1)', fill: 'backwards' }));
         trazos.forEach((t, j) => { t.setAttribute('pathLength', '1'); an.push(t.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 760, delay: d + 200 + j * 90, easing: 'cubic-bezier(.45, .05, .2, 1)', fill: 'backwards' })); });
         if (ir) an.push(ir.animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: d + 380, easing: S, fill: 'backwards' }));
+        const br = b.querySelector('.pfa-brillo'); // con Web Animations: no se pausa al deslizar ni se repite
+        if (br) an.push(br.animate([{ transform: 'translateX(-115%)' }, { transform: 'translateX(115%)' }], { duration: 1150, delay: d + 520, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'both' }));
         b._pfa = an;
-        setTimeout(() => { if (b.isConnected) { b.classList.remove('brilla'); void b.offsetWidth; b.classList.add('brilla'); } }, d + 520);
       }));
     });
   }
