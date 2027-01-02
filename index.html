@@ -3203,10 +3203,10 @@ html.desplazando .ng-plato .ng-brillo, .lejos .ng-brillo { animation-play-state:
 .fm-val { font: 600 .9rem -apple-system, system-ui, sans-serif; text-align: right; color: var(--c); font-variant-numeric: tabular-nums; }
 .fm-fila:focus-visible .fm-nom, .fm-fila:active .fm-nom { color: #fff; }
 .fm-pie { margin: 12px 0 4px; font-size: .76rem; color: rgba(235, 238, 250, .45); }
-#chartMusculos.fm.entra .fm-fila { animation: fmFila .45s cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(min(var(--k), 12) * 28ms); }
+#chartMusculos.fm.entra .fm-fila { animation: fmFila .55s cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(min(var(--k), 12) * 40ms); }
 #chartMusculos.fm.espera .fm-fila, #chartMusculos.fm.espera .fm-cab strong { opacity: 0; } /* v294 */
 .neon-card.neo-espera svg > path, .neon-card.neo-espera svg > rect, .neon-card.neo-espera svg > g, .neon-card.neo-espera .neon-centro strong { opacity: 0; }
-#chartVolumen .vol-barras.despega .vol-pista i, #chartVolumen .vol-barras.despega .vol-pista i::before { animation-duration: .85s; animation-delay: calc(var(--k) * 45ms); }
+#chartVolumen .vol-barras.despega .vol-pista i, #chartVolumen .vol-barras.despega .vol-pista i::before { animation-duration: 1.35s; animation-delay: calc(var(--k) * 70ms); }
 /* v294: en el teléfono, mientras deslizas se pausan todas las animaciones (estilo-fluidez): las barras y filas de Gráficas se quedaban a medias
    hasta soltar. Son cortas y de una vez, así que siguen mientras deslizas. */
 html.desplazando #chartVolumen .vol-pista i, html.desplazando #chartVolumen .vol-pista i::before, html.desplazando #chartMusculos .fm-fila, html.desplazando #chartMusculos .fm-cab strong { animation-play-state: running !important; }
@@ -5752,15 +5752,24 @@ html body:not(#_):not(#__):not(#___):not(#____):not(#_____) .lg-form .revision, 
     io.observe(n);
     return () => io.disconnect();
   }
-  /* v294 · Gráficas (pedido de Alejandro: «que cada una aparezca completa y a tiempo, de manera fluida»): la animación arranca un poco antes
-     de que la gráfica asome (en cuanto entra en el 12 % de pantalla de más por abajo), una sola vez por visita a la pestaña, y al salir de la
-     vista ya no se vacía: al volver a subir o bajar sigue completa. */
+  /* v294 · Gráficas (pedido de Alejandro: «que cada una aparezca completa y a tiempo, de manera fluida»): una sola vez por visita a la pestaña,
+     y al salir de la vista ya no se vacía. v295 (Alejandro: «ni siquiera alcanzan a verse completas de lo antes que empiezan»): arranca cuando
+     ya se ve bien. Una gráfica que cabe en pantalla, cuando se ve casi entera (90 %); una más alta, cuando ocupa el 40 % de la pantalla.
+     En el teléfono no cuenta lo que queda debajo de la barra de pestañas. */
   function alAsomar(n, entra) {
     let hecho = false;
+    const t = !PC.matches && document.querySelector('.tabs'), rt = t && t.getBoundingClientRect();
+    const tapa = rt && rt.height && rt.top < innerHeight ? Math.max(0, Math.min(innerHeight * .3, Math.round(innerHeight - rt.top))) : 0;
+    const umbrales = []; for (let i = 0; i <= 20; i++) umbrales.push(i / 20);
     const io = new IntersectionObserver((es) => {
-      if (hecho || !es.some((e) => e.isIntersecting)) return;
+      if (hecho) return;
+      const e = es[es.length - 1];
+      if (!e.isIntersecting) return;
+      const vis = Math.max(120, innerHeight - tapa), h = e.boundingClientRect ? e.boundingClientRect.height : 0;
+      const ok = h <= vis * .7 ? e.intersectionRatio >= .9 : (e.intersectionRatio >= .45 || (e.intersectionRect ? e.intersectionRect.height : 0) >= vis * .4);
+      if (!ok) return;
       hecho = true; io.disconnect(); entra();
-    }, { rootMargin: '0px 0px 12% 0px', threshold: 0 });
+    }, { threshold: umbrales, rootMargin: '0px 0px -' + tapa + 'px 0px' });
     io.observe(n);
     return () => { hecho = true; io.disconnect(); };
   }
@@ -10704,7 +10713,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
     const animar = () => {
       cancelAnimationFrame(raf);
       if (quieto) { pintar(1); return; }
-      const t0 = performance.now(), dur = 1300; // v294: antes 2,1 s; completa a tiempo
+      const t0 = performance.now(), dur = 1900; // v295: arranca ya a la vista, con tiempo para verse entera
       const paso = (now) => {
         const u = Math.min(1, (now - t0) / dur), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
         pintar(e);
@@ -10795,7 +10804,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const quitar = alAsomar(card, () => {
         card.classList.remove('neo-espera');
         const op = (delay, duration) => ({ delay, duration, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
-        const D = ancha ? 1200 : 950, rep = D * .8; // v294: más corta para que esté completa a tiempo
+        const D = ancha ? 1800 : 1400, rep = D * .8; // v295: con tiempo para verla dibujarse entera
         trazos.forEach((p) => p.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: D, easing: 'cubic-bezier(.45, .05, .2, 1)', fill: 'backwards' }));
         hilos.forEach((h, i) => h.animate([{ opacity: 0 }, { opacity: 1 }], op(150 + i / n * rep, 600)));
         puntos.forEach((g, i) => g.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.35)', offset: .6 }, { opacity: 1, transform: 'none' }], op(150 + i / n * rep, 550)));
@@ -10892,7 +10901,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   }
   /* v289 · despegue de barras (volumen semanal y «Tus últimos días» de Nutrición): se mira la zona de las barras, no la tarjeta entera,
      así arrancan en cuanto asoman. Solo al entrar al apartado (no al tocar filtros o barras); se repite cada vez que vuelves. */
-  function barrasAlEntrar(cont, zona, unaVez) { // unaVez (v294, Gráficas): despega un poco antes de asomar y al salir no se vacía
+  function barrasAlEntrar(cont, zona, unaVez) { // unaVez (v294, Gráficas): despega cuando ya se ve bien (v295) y al salir no se vacía
     if (!('IntersectionObserver' in window) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     if (cont._volIO) cont._volIO();
     if (!cont._volVisto) zona.classList.add('listo');
@@ -11208,11 +11217,11 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
       const gen = cm._gen = (cm._gen || 0) + 1;
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) { cm.classList.remove('espera'); barras.forEach(([b, f]) => { b.style.transform = 'scaleX(' + f.toFixed(4) + ')'; }); return; }
       cm.classList.remove('espera');
-      barras.forEach(([b, f], j) => { b.style.transition = 'none'; b.style.transform = 'scaleX(0)'; void b.offsetWidth; b.style.transition = 'transform .7s cubic-bezier(.2, .9, .25, 1) ' + (Math.min(j, 12) * 28) + 'ms'; if (gen === cm._gen) b.style.transform = 'scaleX(' + Math.max(.012, f).toFixed(4) + ')'; });
+      barras.forEach(([b, f], j) => { b.style.transition = 'none'; b.style.transform = 'scaleX(0)'; void b.offsetWidth; b.style.transition = 'transform 1s cubic-bezier(.2, .9, .25, 1) ' + (Math.min(j, 12) * 40) + 'ms'; if (gen === cm._gen) b.style.transform = 'scaleX(' + Math.max(.012, f).toFixed(4) + ')'; });
       cm.classList.remove('entra'); void cm.offsetWidth; cm.classList.add('entra');
     };
     if (cm._io) cm._io.disconnect();
-    if ('IntersectionObserver' in window) {
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) { // v295: sin movimiento, las barras ya salen llenas
       barras.forEach(([b]) => { b.style.transform = 'scaleX(0)'; });
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) cm.classList.add('espera'); // v294: filas ocultas hasta que arrancan, nunca a medias
       cm._io = { disconnect: alAsomar(cm, llenar) };
@@ -13041,7 +13050,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v294'; // igual que APP en sw.js
+  const VERSION_APP = 'v295'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   /* v292 · lo que hace el creador no entra en las gráficas. Cuenta como suyo el teléfono (o navegador) donde abrió su perfil o el panel
      alguna vez, aunque después cierre sesión: ahí solo se manda la marca «creador» (para que el panel aparte lo que ya se había contado) */
