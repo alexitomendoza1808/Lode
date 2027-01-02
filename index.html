@@ -86,36 +86,38 @@
    La foto de perfil, al mantenerla presionada, se ve en grande en una vista que dibuja la app (como fondo de un recuadro, no como
    imagen), así no hay nada que guardar. La imagen de tu entreno para compartir (.ci-vista) sí se puede guardar. */
 (function () {
-  var MEDIO = 'img,video,canvas,picture,.lx-media,.pl-media,.pl-av,.com-av';
+  var MEDIO = 'img,video,canvas,picture,.lx-media,.pl-media,.pl-av,.com-av,.vt-av';
   function libre(t) { return !!(t && t.closest && t.closest('.ci-vista')); }
   document.addEventListener('contextmenu', function (e) { var t = e.target; if (t && t.closest && t.closest(MEDIO) && !libre(t)) e.preventDefault(); }, true);
   document.addEventListener('dragstart', function (e) { var t = e.target; if (t && t.closest && t.closest('img,video,canvas') && !libre(t)) e.preventDefault(); }, true);
-  var FOTO = '.pl-av,.com-av', vista = null, espera = 0, ini = null;
+  var FOTO = '.pl-av,.com-av,.vt-av', vista = null, espera = 0, ini = null, toco = null;
   function fuente(n) { var im = n.querySelector('img'); return im && (im.currentSrc || im.src) || ''; }
   function abrir(src) {
     cerrar(true);
     vista = document.createElement('div'); vista.className = 'vista-foto'; vista.setAttribute('aria-hidden', 'true');
-    var f = document.createElement('i'); f.style.backgroundImage = 'url("' + String(src).replace(/["\\\n]/g, '') + '")'; vista.append(f);
+    var f = document.createElement('i'), im0 = new Image(); im0.onload = function () { if (im0.naturalWidth && im0.naturalWidth < 300) f.style.width = 'min(60vw,' + Math.max(160, im0.naturalWidth * 1.6) + 'px)'; }; im0.src = src; // una foto pequeña no se estira
+    f.style.backgroundImage = 'url("' + String(src).replace(/["\\\n]/g, '') + '")'; vista.append(f);
     vista.addEventListener('pointerup', function () { cerrar(); }); vista.addEventListener('pointercancel', function () { cerrar(); });
     document.body.append(vista);
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { /* nada */ }
   }
   function cerrar(ya) {
     if (!vista) return; var v = vista; vista = null;
+    if (toco) { toco.__vf = Date.now(); toco = null; }
     if (ya) { v.remove(); return; }
     v.classList.add('sale'); setTimeout(function () { v.remove(); }, 190);
   }
   document.addEventListener('pointerdown', function (e) {
-    var n = e.target && e.target.closest && e.target.closest(FOTO); clearTimeout(espera); ini = null;
+    var n = e.target && e.target.closest && e.target.closest(FOTO); clearTimeout(espera); ini = null; if (n) n.__vf = 0;
     if (!n || e.pointerType === 'mouse') return;
     var src = fuente(n); if (!src) return;
     ini = { x: e.clientX, y: e.clientY, n: n };
-    espera = setTimeout(function () { if (ini) { n.__vf = Date.now(); abrir(src); } }, 420);
+    espera = setTimeout(function () { if (ini) { abrir(src); toco = n; } }, 420);
   }, true);
   document.addEventListener('pointermove', function (e) { if (ini && Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > 8) { clearTimeout(espera); ini = null; } }, true);
   ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { clearTimeout(espera); ini = null; if (vista) cerrar(); }, true); });
   // tras la vista previa, el toque no cuenta como clic
-  document.addEventListener('click', function (e) { var n = e.target && e.target.closest && e.target.closest(FOTO); if (n && n.__vf && Date.now() - n.__vf < 900) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('click', function (e) { var n = e.target && e.target.closest && e.target.closest(FOTO); if (n && n.__vf && Date.now() - n.__vf < 450) { n.__vf = 0; e.preventDefault(); e.stopPropagation(); } }, true);
 })();
 </script>
 <script src="escritorio.js"></script>
@@ -3055,7 +3057,7 @@ img,video,canvas,picture{-webkit-touch-callout:none;-webkit-user-drag:none;user-
 @keyframes vfEntra{from{opacity:0}to{opacity:1}}
 @keyframes vfSale{to{opacity:0}}
 @keyframes vfFoto{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.vista-foto,.vista-foto i{animation:none}}
+@media (prefers-reduced-motion:reduce){.vista-foto,.vista-foto.sale,.vista-foto i{animation:none}}
 </style>
 <style id="estilo-v291">
 /* v291 · buscar atletas: el nombre entra con su tarjeta (antes llegaba tarde y subía descentrado). v292 quitó content-visibility:
