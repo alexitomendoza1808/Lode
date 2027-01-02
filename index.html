@@ -13004,7 +13004,7 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
      ==================================================================== */
   const USO_K = { id: 'lode.uso.id', pend: 'lode.uso.pend', no: 'lode.uso.no' };
   const CREADOR = 'alejandro_mendoza';
-  const VERSION_APP = 'v293'; // igual que APP en sw.js
+  const VERSION_APP = 'v294'; // igual que APP en sw.js
   function usoLeer() { try { const P = JSON.parse(localStorage.getItem(USO_K.pend) || '{}'); return P && typeof P === 'object' ? P : {}; } catch (e) { return {}; } }
   /* v292 · lo que hace el creador no entra en las gráficas. Cuenta como suyo el teléfono (o navegador) donde abrió su perfil o el panel
      alguna vez, aunque después cierre sesión: ahí solo se manda la marca «creador» (para que el panel aparte lo que ya se había contado) */
@@ -15846,7 +15846,14 @@ Vino|vino tinto;vino blanco;copa de vino|85,0.1,2.6,0|copa:150,ml:1`;
   $('comBuscar').addEventListener('input', () => { clearTimeout(busquedaT); busquedaT = setTimeout(() => buscarAtletas($('comBuscar').value.trim().toLowerCase()), 280); });
   // se mantiene al día solo: al abrir la app (si pasaron 3 h) y al terminar cada entreno
   setTimeout(() => { if (pp && Date.now() - (pp.sync || 0) > 3 * 3600000) sincronizarPerfil(true); }, 4000);
-  setTimeout(() => { if (pp && !pp.espera && pp.sync && !document.hidden) { subirFotoGrande(); subirMediosLux(); } }, 15000); // v266: lo que quedó sin subir (app cerrada mientras se preparaba el video) se sube al volver a abrirla; si está al día no hace nada
+  setTimeout(() => { if (pp && !pp.espera && pp.sync && !document.hidden) { subirFotoGrande(); subirMediosLux(); } }, 15000);
+  /* v294 · una sola vez por teléfono: el perfil se vuelve a publicar solo, tal como está (no cambia nada de lo que la persona puso),
+     para que el servidor guarde si la foto es propia o la automática (fotoPropia) y la búsqueda muestre su fondo en vez de la foto
+     automática. Si falla (sin señal, servidor ocupado) se intenta la próxima vez que abra la app. */
+  setTimeout(() => {
+    if (!pp || pp.espera || pp.sinCombinar || !pp.sync || pp.fp294 || document.hidden || navigator.onLine === false) return;
+    Promise.resolve(sincronizarPerfil(true)).then((ok) => { if (ok === true && pp) { pp.fp294 = 1; guardarPP(); } }).catch(() => {});
+  }, 18000); // v266: lo que quedó sin subir (app cerrada mientras se preparaba el video) se sube al volver a abrirla; si está al día no hace nada
   setTimeout(() => { if (pp) cargarSocial(true); marcarTab(); }, 5000);
   gymEnlace(); rutinaEnlace();
   if (location.hash === '#actividad') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irActividad, 600); }
